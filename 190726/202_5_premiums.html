@@ -44,11 +44,21 @@ button.b{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:
 .q p.fb{font-weight:600}
 footer{color:var(--muted);font-size:13px;text-align:center;padding:30px 0}
 @media(max-width:600px){h1{font-size:1.7rem}h2{font-size:1.35rem}.card{padding:14px}}
+.td{margin:16px 0 6px;padding:12px 10px 8px;border:1px solid var(--line);border-radius:10px;background:var(--card);overflow-x:auto}
+.td figcaption{font-size:12.5px;color:var(--muted);font-weight:600;margin:0 0 8px 4px;letter-spacing:.01em}
+.td svg{display:block;width:100%;min-width:600px;height:auto}
+.td .ax{stroke:var(--ink);stroke-width:1.6}.td .tk{stroke:var(--ink);stroke-width:1.1}
+.td .bn{stroke:var(--accent);stroke-width:2.2}.td .pr{stroke:var(--accent2);stroke-width:2.2}
+.td .br{stroke:var(--muted);stroke-width:1.1;stroke-dasharray:4 3;fill:none}
+.td text{fill:var(--ink);font:12px Inter,system-ui,sans-serif;paint-order:stroke;stroke:var(--card);stroke-width:3px;stroke-linejoin:round}
+.td .sm{fill:var(--muted);font-size:10.5px}.td .hd{font-weight:700;font-size:11.5px}
+.td .amt{font-weight:600;font-size:11px}.td .bnl{fill:var(--accent)}.td .prl{fill:var(--accent2)}
+.q h3{margin-top:0}.q table td,.q table th{font-size:13.5px;padding:6px 8px}
 </style>
 </head>
 <body>
 <nav id="nav">
-<a href="#scen">Scenario</a><a href="#def">Definition</a><a href="#concept">Concept</a><a href="#types">Types</a><a href="#single">Single premium</a><a href="#annual">Annual premium</a><a href="#gross">Gross premium</a><a href="#ex">Examples</a><a href="#practice">Practice</a><a href="#deriv">Derivations</a><a href="#formulas">Formulas</a><a href="#calc">Calculator</a>
+<a href="#scen">Scenario</a><a href="#def">Definition</a><a href="#concept">Concept</a><a href="#types">Types</a><a href="#single">Single premium</a><a href="#annual">Annual premium</a><a href="#gross">Gross premium</a><a href="#ex">Examples</a><a href="#practice">Practice</a><a href="202_6_life_table.html">Life table</a><a href="#deriv">Derivations</a><a href="#formulas">Formulas</a><a href="#calc">Calculator</a>
 <button id="th" title="Toggle theme" aria-label="Toggle theme">☀☾</button>
 </nav>
 <main>
@@ -154,6 +164,12 @@ The \(D_{x}\) cancels because both sides of the equivalence are measured <i>per 
 
 <div class="box warn"><b class="t">A sanity check to use every time</b>
 An annual premium should be a <b>small fraction</b> of the sum assured — typically a few percent. If you ever compute an annual premium that is 20%, 50% or 76% of the sum assured, you have almost certainly divided by a premium annuity that is far too small. Recheck the \(N\)-values.</div>
+
+<div class="box"><b class="t">Equivalence is a budget constraint, not a profit formula</b>
+At issue the insurer cannot know the actual profit on a policy; it can only require that the <b>expected</b> present value of what it receives equals the <b>expected</b> present value of what it pays. That is a budget constraint written in expectations. Profit, adverse deviation, capital cost and tax are added afterwards as <i>loadings</i>. This separation is useful: first find the net premium from mortality and interest alone, then add expense loadings, then add a margin for risk. If you muddle the three, you can no longer tell whether a high premium is due to expensive benefits or inefficient expenses.</div>
+
+<div class="box"><b class="t">Why premium-related expenses must be solved, not added</b>
+An expense of “\(5\%\) of each office premium” depends on the very quantity you are trying to find. Writing \(0.95P\ddot{a}\) on the left is therefore not a cosmetic step: it moves the unknown premium to one side and produces the factor \(1-c\) in the denominator. A fixed expense, by contrast, is simply added to the benefit EPV. Recognising which expenses are proportional to \(P\) and which are fixed is the main skill in gross-premium questions.</div>
 </section>
 
 <!-- ================= 4. TYPES ================= -->
@@ -316,9 +332,164 @@ Compare with the net premium of \$5,000: the loading is \$925.93 per year — <i
 
 <!-- ================= 9. PRACTICE ================= -->
 <section id="practice">
-<h2>9 · Practice (click an answer)</h2>
-<div id="quiz"></div>
+<h2>9 · Practice · exam standard</h2>
+<p class="lead">These questions use the practice-sheet layout: given commutation functions, a time diagram, and a table asking for formula → substitution → net or office premium. Use the equivalence principle throughout and keep four decimal places in factors.</p>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ah-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker>
+<marker id="ah-p" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent2)"/></marker>
+<marker id="ah-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker>
+</defs></svg>
+
+<div class="card q">
+<h3>Question 1 · Five premium schemes on one policy</h3>
+<p>A life aged 60 buys a policy with sum assured \$100,000. Net premiums are found from the equivalence principle at \(i=5\%\), with death benefits payable at the end of the year of death. The commutation values are:</p>
+<div class="tw"><table>
+<tr><th>\(x\)</th><th>\(D_x\)</th><th>\(M_x\)</th><th>\(N_x\)</th></tr>
+<tr><td>60</td><td>53.5355</td><td>37.3251</td><td>340.4184</td></tr>
+<tr><td>65</td><td>33.5572</td><td>28.2798</td><td>110.8244</td></tr>
+</table></div>
+<figure class="td"><figcaption>Time diagram · premiums in advance (below the axis) and the death benefit at the end of the year of death (above)</figcaption>
+<svg viewBox="0 0 720 220" role="img" aria-label="Timeline with premium payments at the start of each year and a death benefit at the end of year 3">
+<line class="ax" x1="60" y1="110" x2="675" y2="110" marker-end="url(#ah-g)"/>
+<g class="tk"><line x1="120" y1="110" x2="120" y2="120"/><line x1="230" y1="110" x2="230" y2="120"/><line x1="340" y1="110" x2="340" y2="120"/><line x1="450" y1="110" x2="450" y2="120"/><line x1="560" y1="110" x2="560" y2="120"/><line x1="650" y1="110" x2="650" y2="120"/></g>
+<text x="120" y="147" text-anchor="middle">0</text><text x="230" y="147" text-anchor="middle">1</text><text x="340" y="147" text-anchor="middle">2</text><text x="450" y="147" text-anchor="middle">3</text><text x="560" y="147" text-anchor="middle">4</text><text x="650" y="147" text-anchor="middle">5</text>
+<text class="sm" x="120" y="167" text-anchor="middle">age 60</text><text class="sm" x="230" y="167" text-anchor="middle">61</text><text class="sm" x="340" y="167" text-anchor="middle">62</text><text class="sm" x="450" y="167" text-anchor="middle">63</text><text class="sm" x="560" y="167" text-anchor="middle">64</text><text class="sm" x="650" y="167" text-anchor="middle">65</text>
+<line class="pr" x1="120" y1="115" x2="120" y2="165" marker-end="url(#ah-p)"/><line class="pr" x1="230" y1="115" x2="230" y2="165" marker-end="url(#ah-p)"/><line class="pr" x1="340" y1="115" x2="340" y2="165" marker-end="url(#ah-p)"/><line class="pr" x1="450" y1="115" x2="450" y2="165" marker-end="url(#ah-p)"/><line class="pr" x1="560" y1="115" x2="560" y2="165" marker-end="url(#ah-p)"/>
+<text class="amt prl" x="340" y="197" text-anchor="middle">premium at the start of each year while alive</text>
+<line class="bn" x1="450" y1="105" x2="450" y2="55" marker-end="url(#ah-b)"/><text class="amt bnl" x="450" y="42" text-anchor="middle">100,000 at end of year of death</text>
+</svg></figure>
+<p><b>(a)</b> Complete the table below for each scheme: formula, substitution, net premium per 1 and net premium per \$100,000.<br>
+<b>(b)</b> Rank the five premiums and explain the ordering in one sentence each.</p>
+<div class="tw"><table class="l">
+<tr><th>Scheme</th><th>Premium formula</th><th>Net premium per 1</th><th>Net premium per 100,000</th></tr>
+<tr><td>(a) Whole life, single premium</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td>(b) Whole life, annual premiums for life</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td>(c) Whole life, annual premiums for 5 years only</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td>(d) 5-year term, annual premiums for 5 years</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td>(e) 5-year endowment, annual premiums for 5 years</td><td>—</td><td>—</td><td>—</td></tr>
+</table></div>
+<details><summary>Solution · Question 1</summary>
+<div class="tw"><table class="l">
+<tr><th>Scheme</th><th>Formula and substitution</th><th>Per 1</th><th>Per 100,000</th></tr>
+<tr><td>(a) Whole life, single</td><td>\(M_{60}/D_{60}=37.3251/53.5355\)</td><td>0.6972</td><td>69,720</td></tr>
+<tr><td>(b) Whole life, life premiums</td><td>\(M_{60}/N_{60}=37.3251/340.4184\)</td><td>0.1096</td><td>10,964</td></tr>
+<tr><td>(c) Whole life, 5 premiums</td><td>\(M_{60}/(N_{60}-N_{65})=37.3251/229.5940\)</td><td>0.1626</td><td>16,257</td></tr>
+<tr><td>(d) 5-year term, 5 premiums</td><td>\((M_{60}-M_{65})/(N_{60}-N_{65})=9.0453/229.5940\)</td><td>0.0394</td><td>3,940</td></tr>
+<tr><td>(e) 5-year endowment, 5 premiums</td><td>\((M_{60}-M_{65}+D_{65})/(N_{60}-N_{65})=42.6025/229.5940\)</td><td>0.1856</td><td>18,556</td></tr>
+</table></div>
+<p><b>(b)</b> Term \(<\) whole life (life premiums) \(<\) limited-payment whole life \(<\) endowment \(<\) single premium. Term is cheapest because the insurer probably pays nothing. Whole-life annual premiums spread the same benefit over many payments, so each is smaller than the single premium. Limiting the premiums to five years raises each one. The endowment is dearest among the annual schemes because it is certain to pay within five years, and the single premium is the whole cost paid at once.</p>
+</details>
+</div>
+
+<div class="card q">
+<h3>Question 2 · Gross premium with initial and renewal expenses</h3>
+<p>A life aged 60 buys a whole-life policy with sum assured \$100,000. Premiums are payable annually in advance for life. The annual office premium \(P\) must cover the benefit and:</p>
+<ul>
+<li>commission and expenses of \(5\%\) of each office premium;</li>
+<li>a renewal expense of \(0.25\%\) of the sum assured at the start of every year, including the first;</li>
+<li>an initial expense of \(2.5\%\) of the sum assured at the start of the policy.</li>
+</ul>
+<p>Use the commutation values of Question 1 and \(i=5\%\).</p>
+<figure class="td"><figcaption>Time diagram · office premium, premium-related expenses and the two fixed expense layers</figcaption>
+<svg viewBox="0 0 720 230" role="img" aria-label="Timeline with premiums and expenses below the axis and the death benefit above">
+<line class="ax" x1="60" y1="110" x2="675" y2="110" marker-end="url(#ah-g)"/>
+<g class="tk"><line x1="120" y1="110" x2="120" y2="120"/><line x1="230" y1="110" x2="230" y2="120"/><line x1="340" y1="110" x2="340" y2="120"/><line x1="450" y1="110" x2="450" y2="120"/><line x1="560" y1="110" x2="560" y2="120"/><line x1="650" y1="110" x2="650" y2="120"/></g>
+<text x="120" y="147" text-anchor="middle">0</text><text x="230" y="147" text-anchor="middle">1</text><text x="340" y="147" text-anchor="middle">2</text><text x="450" y="147" text-anchor="middle">3</text><text x="560" y="147" text-anchor="middle">4</text><text x="650" y="147" text-anchor="middle">5</text>
+<text class="sm" x="120" y="167" text-anchor="middle">age 60</text><text class="sm" x="230" y="167" text-anchor="middle">61</text><text class="sm" x="450" y="167" text-anchor="middle">63</text><text class="sm" x="650" y="167" text-anchor="middle">65</text>
+<line class="pr" x1="120" y1="115" x2="120" y2="160" marker-end="url(#ah-p)"/><line class="pr" x1="230" y1="115" x2="230" y2="160" marker-end="url(#ah-p)"/><line class="pr" x1="340" y1="115" x2="340" y2="160" marker-end="url(#ah-p)"/><line class="pr" x1="450" y1="115" x2="450" y2="160" marker-end="url(#ah-p)"/><line class="pr" x1="560" y1="115" x2="560" y2="160" marker-end="url(#ah-p)"/>
+<text class="amt prl" x="340" y="190" text-anchor="middle">office premium P at each date 0, 1, 2, …</text>
+<line class="pr" x1="120" y1="170" x2="120" y2="200" marker-end="url(#ah-p)"/><text class="sm" x="120" y="216" text-anchor="middle">2,500 initial</text>
+<text class="sm" x="230" y="180" text-anchor="middle">+250 renewal each year</text><text class="sm" x="340" y="180" text-anchor="middle">+5% of P</text>
+<line class="bn" x1="450" y1="105" x2="450" y2="55" marker-end="url(#ah-b)"/><text class="amt bnl" x="450" y="42" text-anchor="middle">100,000 at end of year of death</text>
+</svg></figure>
+<p><b>(a)</b> Write the equation of equivalence for \(P\).<br>
+<b>(b)</b> Calculate \(A_{60}\) and \(\ddot{a}_{60}\) from the commutation functions.<br>
+<b>(c)</b> Hence find the annual office premium \(P\).<br>
+<b>(d)</b> What percentage loading does \(P\) represent over the net premium in Question 1(b)?</p>
+<details><summary>Solution · Question 2</summary>
+<p><b>(a)</b> The EPV of premiums net of the \(5\%\) premium-related expense must equal the EPV of the benefit plus fixed expenses:
+\[ 0.95\,P\,\ddot{a}_{60}=100{,}000A_{60}+250\,\ddot{a}_{60}+2{,}500. \]</p>
+<p><b>(b)</b> \[ A_{60}=\frac{M_{60}}{D_{60}}=\frac{37.3251}{53.5355}=0.6972,\qquad \ddot{a}_{60}=\frac{N_{60}}{D_{60}}=\frac{340.4184}{53.5355}=6.3587. \]</p>
+<p><b>(c)</b> The right-hand side is
+\[ 69{,}720.28+250(6.3587)+2{,}500=73{,}810.0. \]
+Hence
+\[ P=\frac{73{,}810.0}{0.95(6.3587)}=\frac{73{,}810.0}{6.0408}=\$12{,}219\ \text{per year}. \]</p>
+<p><b>(d)</b> Net premium \(=0.1096(100{,}000)=\$10{,}964\). Loading \(=12{,}219/10{,}964-1=11.4\%\). The \(5\%\) commission alone would suggest a smaller loading; the fixed initial and renewal expenses account for the rest.</p>
+</details>
+</div>
+
+<div class="card q">
+<h3>Question 3 · Office premium for a 20-year endowment</h3>
+<p>A 20-year endowment policy is issued to a life aged 35 with sum assured Tk 1,000. Premiums are payable annually in advance for 20 years. Expenses are:</p>
+<ul>
+<li>\(15\%\) of each office premium;</li>
+<li>Tk 2.50 per Tk 1,000 sum assured at the start of each year;</li>
+<li>Tk 5 per Tk 1,000 sum assured at the start of the policy.</li>
+</ul>
+<p>Given \(A_{35:\overline{20}|}=0.6621\) and \(\ddot{a}_{35:\overline{20}|}=16.8934\), calculate the annual office premium.</p>
+<figure class="td"><figcaption>Time diagram · twenty premiums in advance; the endowment benefit is paid at death or at time 20</figcaption>
+<svg viewBox="0 0 720 200" role="img" aria-label="Compressed timeline with premiums from time 0 to 19 and a benefit at death or time 20">
+<line class="ax" x1="55" y1="105" x2="680" y2="105" marker-end="url(#ah-g)"/>
+<g class="tk"><line x1="80" y1="105" x2="80" y2="115"/><line x1="130" y1="105" x2="130" y2="115"/><line x1="180" y1="105" x2="180" y2="115"/><line x1="230" y1="105" x2="230" y2="115"/><line x1="500" y1="105" x2="500" y2="115"/><line x1="550" y1="105" x2="550" y2="115"/><line x1="620" y1="105" x2="620" y2="115"/></g>
+<text x="80" y="142" text-anchor="middle">0</text><text x="130" y="142" text-anchor="middle">1</text><text x="180" y="142" text-anchor="middle">2</text><text x="230" y="142" text-anchor="middle">3</text><text x="500" y="142" text-anchor="middle">19</text><text x="550" y="142" text-anchor="middle">20</text>
+<text class="sm" x="80" y="162" text-anchor="middle">age 35</text><text class="sm" x="180" y="162" text-anchor="middle">37</text><text class="sm" x="500" y="162" text-anchor="middle">54</text><text class="sm" x="550" y="162" text-anchor="middle">55</text>
+<text class="sm" x="365" y="142" text-anchor="middle">· · ·</text>
+<line class="pr" x1="80" y1="110" x2="80" y2="155" marker-end="url(#ah-p)"/><line class="pr" x1="130" y1="110" x2="130" y2="155" marker-end="url(#ah-p)"/><line class="pr" x1="180" y1="110" x2="180" y2="155" marker-end="url(#ah-p)"/><line class="pr" x1="500" y1="110" x2="500" y2="155" marker-end="url(#ah-p)"/><line class="pr" x1="550" y1="110" x2="550" y2="155" marker-end="url(#ah-p)"/>
+<text class="amt prl" x="300" y="185" text-anchor="middle">20 office premiums in advance</text>
+<line class="bn" x1="620" y1="100" x2="620" y2="55" marker-end="url(#ah-b)"/><text class="amt bnl" x="620" y="42" text-anchor="middle">Tk 1,000 at death or at 20</text>
+</svg></figure>
+<p><b>(a)</b> Write the equivalence equation with expenses.<br>
+<b>(b)</b> Evaluate the EPV of the benefit and of each expense layer per Tk 1,000 sum assured.<br>
+<b>(c)</b> Solve for the annual office premium \(P\).<br>
+<b>(d)</b> Find the net premium and the expense loading as a percentage of it.</p>
+<details><summary>Solution · Question 3</summary>
+<p><b>(a)</b> \[ 0.85P(16.8934)=1{,}000(0.6621)+2.50(16.8934)+5. \]</p>
+<p><b>(b)</b> Benefit: \(1{,}000(0.6621)=662.10\). Renewal expenses: \(2.50(16.8934)=42.23\). Initial expense: \(5.00\). Total \(=709.33\).</p>
+<p><b>(c)</b> \[ 0.85(16.8934)P=709.33\quad\Longrightarrow\quad 14.3594P=709.33\quad\Longrightarrow\quad P=\text{Tk }49.40. \]</p>
+<p><b>(d)</b> Net premium \(=1{,}000(0.6621)/16.8934=\text{Tk }39.19\). Loading \(=49.40/39.19-1=26.1\%\). The \(15\%\) commission is charged on the gross premium, and the fixed expense layers add a further margin.</p>
+</details>
+</div>
+
+<div class="card q">
+<h3>Question 4 · Pension scheme: premiums before retirement, pension after</h3>
+<p>A life aged \(x\) joins a pension scheme and retires at age \(r\), so there are \(n=r-x\) years to retirement. The pension is Tk 100 per year, payable annually in advance from age \(r\) for life. Premiums are payable annually in advance until retirement.</p>
+<figure class="td"><figcaption>Time diagram · premiums during the \(n=r-x\) years to retirement, pension from age \(r\) for life</figcaption>
+<svg viewBox="0 0 720 210" role="img" aria-label="Timeline with premiums before retirement and pension payments after retirement">
+<line class="ax" x1="55" y1="115" x2="680" y2="115" marker-end="url(#ah-g)"/>
+<g class="tk"><line x1="110" y1="115" x2="110" y2="125"/><line x1="300" y1="115" x2="300" y2="125"/><line x1="450" y1="115" x2="450" y2="125"/><line x1="580" y1="115" x2="580" y2="125"/><line x1="650" y1="115" x2="650" y2="125"/></g>
+<text x="110" y="152" text-anchor="middle">0</text><text x="300" y="152" text-anchor="middle">n</text><text x="450" y="152" text-anchor="middle">n+1</text><text x="580" y="152" text-anchor="middle">n+2</text>
+<text class="sm" x="110" y="172" text-anchor="middle">age x</text><text class="sm" x="300" y="172" text-anchor="middle">age r</text><text class="sm" x="450" y="172" text-anchor="middle">r+1</text><text class="sm" x="580" y="172" text-anchor="middle">r+2</text>
+<line class="pr" x1="110" y1="120" x2="110" y2="165" marker-end="url(#ah-p)"/><line class="pr" x1="160" y1="120" x2="160" y2="165" marker-end="url(#ah-p)"/><line class="pr" x1="210" y1="120" x2="210" y2="165" marker-end="url(#ah-p)"/><line class="pr" x1="260" y1="120" x2="260" y2="165" marker-end="url(#ah-p)"/>
+<text class="amt prl" x="185" y="195" text-anchor="middle">premiums P: n payments</text>
+<path class="br" d="M110,80 L110,70 L300,70 L300,80"/><text class="sm" x="205" y="64" text-anchor="middle">n = r − x years</text>
+<line class="bn" x1="300" y1="110" x2="300" y2="55" marker-end="url(#ah-b)"/><line class="bn" x1="450" y1="110" x2="450" y2="55" marker-end="url(#ah-b)"/><line class="bn" x1="580" y1="110" x2="580" y2="55" marker-end="url(#ah-b)"/><line class="bn" x1="650" y1="110" x2="650" y2="55" marker-end="url(#ah-b)"/>
+<text class="amt bnl" x="500" y="42" text-anchor="middle">Tk 100 per year for life from age r</text>
+</svg></figure>
+<p><b>(a)</b> Draw/interpret the time diagram: mark the premium period and the pension period.<br>
+<b>(b)</b> Show that the actuarial present value of the pension at age \(x\) is \(\dfrac{D_r}{D_x}\,100\,\ddot{a}_r\).<br>
+<b>(c)</b> Using the equivalence principle, write an expression for the annual premium \(P\) in terms of \(D\), \(N\) and \(\ddot{a}\).<br>
+<b>(d)</b> Simplify your answer to \(P=\dfrac{100N_r}{N_x-N_r}\).</p>
+<details><summary>Solution · Question 4</summary>
+<p><b>(b)</b> A payment of 100 at age \(r\) (time \(n\)) is made only if the life survives \(n\) years. Its EPV is
+\[ 100\,v^n\,{}_{n}p_x=100\frac{D_r}{D_x}. \]
+Thereafter each pension payment is an annuity-due on a life aged \(r\), valued at issue as \(\ddot{a}_r\) multiplied by the same survival-and-discount factor:
+\[ \text{EPV(pension)}=100\frac{D_r}{D_x}\ddot{a}_r
+=100\frac{D_r}{D_x}\frac{N_r}{D_r}=\frac{100N_r}{D_x}. \]</p>
+<p><b>(c)</b> Premiums are a temporary annuity-due for \(n\) years:
+\[ \text{EPV(premiums)}=P\,\ddot{a}_{x:\overline{n}|}=P\frac{N_x-N_r}{D_x}. \]
+Equivalence gives
+\[ P\frac{N_x-N_r}{D_x}=\frac{100N_r}{D_x}\quad\Longrightarrow\quad P=\frac{100N_r}{N_x-N_r}. \]</p>
+<p><b>(d)</b> The \(D_x\) cancels. The result says the premium is the ratio of the discounted pension liability at retirement to the discounted number of premium payments before retirement. If \(N_r\) is large relative to \(N_x-N_r\), the scheme is mature and the premium is high.</p>
+</details>
+</div>
+
+<div class="box"><b class="t">Reference formulas</b>
+\[\text{Equivalence: }\text{EPV(premiums)}=\text{EPV(benefits)}+\text{EPV(expenses)},\]
+\[P=\frac{A}{\ddot{a}},\qquad P_{\text{whole life}}=\frac{M_x}{N_x},\qquad P_{\text{term}}=\frac{M_x-M_{x+n}}{N_x-N_{x+n}},\qquad P_{\text{endowment}}=\frac{M_x-M_{x+n}+D_{x+n}}{N_x-N_{x+n}},\]
+\[P^{g}=\frac{A+F}{\ddot{a}(1-c)}\quad\text{when expenses are a fraction }c\text{ of each premium.}\]
+</div>
 </section>
+
 
 <!-- ================= 10. DERIVATIONS ================= -->
 <section id="deriv">
@@ -481,38 +652,7 @@ function preset(){
 }
 calcP();
 
-/* ---------- quiz ---------- */
-var Q=[
- {q:'The principle of equivalence states that at issue:',
-  o:['The premium equals the sum assured','EPV of premiums = EPV of benefits','Total premiums paid = sum assured','The premium equals the net single premium'],a:1,
-  s:'The insurer sets the premium so that what it expects to receive equals what it expects to pay, in present-value terms.'},
- {q:'A net premium is calculated using:',
-  o:['Mortality, interest and benefits only','Mortality, interest, benefits and expenses','Benefits and profit margin only','Expenses and commission only'],a:0,
-  s:'Expenses, commission and profit are excluded from the net premium; they are loaded on to get the gross premium.'},
- {q:'For a whole-life assurance with annual premiums in advance, the net annual premium is:',
-  o:['\\(N_x/M_x\\)','\\(M_x/N_x\\)','\\(M_x/D_x\\)','\\(D_x/N_x\\)'],a:1,
-  s:'\\(P=A_x/\\ddot a_x=(M_x/D_x)/(N_x/D_x)=M_x/N_x\\) — the \\(D_x\\) cancels.'},
- {q:'Why does \\(D_x\\) disappear from the premium formula?',
-  o:['Because it is zero','Because it appears in both the numerator and the denominator','Because it is cancelled by the interest rate','Because premiums are paid in advance'],a:1,
-  s:'Both the benefit and the premium annuity are "per life aged \\(x\\)", so the same \\(D_x\\) scaling factor sits in both and cancels.'},
- {q:'A limited-payment whole-life premium is higher than the whole-life-for-life premium because:',
-  o:['The benefit is larger','The same EPV is collected over fewer payment years','Mortality is higher','Interest is lower'],a:1,
-  s:'The benefit \\(A_x\\) is unchanged, but the premium annuity \\(\\ddot a_{x:\\overline n|}\\) is smaller, so \\(P\\) must be larger.'},
- {q:'For the same age, sum assured and basis, which premium is largest?',
-  o:['Term assurance','Whole-life assurance','Endowment assurance','Pure endowment'],a:2,
-  s:'An endowment pays for certain and probably soon, so its EPV of benefit is highest and its premium is largest.'},
- {q:'The gross (office) premium differs from the net premium because it includes:',
-  o:['A larger sum assured','Expenses, commission, taxes and profit loading','A different interest rate','A different mortality table'],a:1,
-  s:'Gross = net + loadings for expenses and profit; the underlying mortality and interest basis is the same.'},
- {q:'Premiums paid at the beginning of each period correspond to:',
-  o:['An annuity-immediate, \\(a_x\\)','An annuity-due, \\(\\ddot a_x\\)','A single premium','A deferred annuity'],a:1,
-  s:'Payment in advance is an annuity-due; it makes the premium slightly smaller than if paid in arrears.'}
-];
-(function(){var h='';Q.forEach(function(x,k){h+='<div class="card q" id="q'+k+'"><b>Q'+(k+1)+'.</b> '+x.q;x.o.forEach(function(o,m){h+='<button class="opt" onclick="ans('+k+','+m+')">'+'ABCD'[m]+') '+o+'</button>'});h+='<p class="fb"></p></div>'});document.getElementById('quiz').innerHTML=h})();
-function ans(k,m){var x=Q[k],c=document.getElementById('q'+k),b=c.querySelectorAll('.opt');
- b.forEach(function(e,n){e.disabled=true;if(n===x.a)e.classList.add('right');else if(n===m)e.classList.add('wrong')});
- c.querySelector('.fb').innerHTML=(m===x.a?'✔ Correct. ':'✘ Not quite. ')+x.s;
- if(window.MathJax&&MathJax.typesetPromise)MathJax.typesetPromise([c])}
+
 </script>
 </body>
 </html>

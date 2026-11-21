@@ -44,11 +44,21 @@ button.b{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:
 .q p.fb{font-weight:600}
 footer{color:var(--muted);font-size:13px;text-align:center;padding:30px 0}
 @media(max-width:600px){h1{font-size:1.7rem}h2{font-size:1.35rem}.card{padding:14px}}
+.td{margin:16px 0 6px;padding:12px 10px 8px;border:1px solid var(--line);border-radius:10px;background:var(--card);overflow-x:auto}
+.td figcaption{font-size:12.5px;color:var(--muted);font-weight:600;margin:0 0 8px 4px;letter-spacing:.01em}
+.td svg{display:block;width:100%;min-width:600px;height:auto}
+.td .ax{stroke:var(--ink);stroke-width:1.6}.td .tk{stroke:var(--ink);stroke-width:1.1}
+.td .bn{stroke:var(--accent);stroke-width:2.2}.td .pr{stroke:var(--accent2);stroke-width:2.2}
+.td .br{stroke:var(--muted);stroke-width:1.1;stroke-dasharray:4 3;fill:none}
+.td text{fill:var(--ink);font:12px Inter,system-ui,sans-serif;paint-order:stroke;stroke:var(--card);stroke-width:3px;stroke-linejoin:round}
+.td .sm{fill:var(--muted);font-size:10.5px}.td .hd{font-weight:700;font-size:11.5px}
+.td .amt{font-weight:600;font-size:11px}.td .bnl{fill:var(--accent)}.td .prl{fill:var(--accent2)}
+.q h3{margin-top:0}.q table td,.q table th{font-size:13.5px;padding:6px 8px}
 </style>
 </head>
 <body>
 <nav id="nav">
-<a href="#scen">Scenario</a><a href="#def">Definition</a><a href="#concept">Concept</a><a href="#blocks">Building blocks</a><a href="#types">Types</a><a href="#comm">Commutation</a><a href="#ex">Examples</a><a href="#practice">Practice</a><a href="#deriv">Derivations</a><a href="#formulas">Formulas</a><a href="#calc">Calculator</a>
+<a href="#scen">Scenario</a><a href="#def">Definition</a><a href="#concept">Concept</a><a href="#blocks">Building blocks</a><a href="#types">Types</a><a href="#comm">Commutation</a><a href="#ex">Examples</a><a href="#practice">Practice</a><a href="202_6_life_table.html">Life table</a><a href="#deriv">Derivations</a><a href="#formulas">Formulas</a><a href="#calc">Calculator</a>
 <button id="th" title="Toggle theme" aria-label="Toggle theme">☀☾</button>
 </nav>
 <main>
@@ -114,6 +124,14 @@ A <b>series of payments</b> made to an individual <b>conditional on that individ
 </div>
 <div class="box key"><b class="t">The one-line idea</b>
 \[\text{Expected PV of a payment at time }k \;=\; \underbrace{v^{k}}_{\text{discount}}\times\underbrace{{}_{k}p_{x}}_{\text{survival}}\]</div>
+
+<div class="box"><b class="t">Due or immediate? The first payment decides</b>
+An annuity-<b>due</b> pays at the <b>start</b> of each year. Its time-0 payment is certain, contributes exactly 1, and needs neither discount nor survival probability. An annuity-<b>immediate</b> pays at the <b>end</b> of each year, so even the first payment is a full year away and carries both \(v\) and \({}_{1}p_{x}\). Every due/immediate identity on this page is a consequence of that one-year shift:
+\[\ddot{a}_{x}=1+a_{x},\qquad \ddot{a}_{x:\overline{n}|}=1+a_{x:\overline{n-1}|}.\]
+In a life annuity the shift is <i>not</i> just a discount factor, because the survival probability attached to the first payment also changes. Always ask <b>when</b> the first payment falls before choosing the formula.</div>
+
+<div class="box"><b class="t">EPV is a fund, not a forecast</b>
+The insurer does not expect Priya to die at the average age. It expects the <i>aggregate</i> of thousands of independent policies to cost the sum of their EPVs, with relative fluctuations shrinking like \(1/\sqrt{N}\). The EPV is the amount the insurer must hold <b>per policy</b> so that the portfolio is solvent in expectation; the variance around that expectation is managed by capital, reinsurance and a margin in the premium. This is why the same mortality table can price both a single policy and a pension scheme of a million members.</div>
 </section>
 
 <!-- ============ 3. CONCEPT ============ -->
@@ -314,9 +332,138 @@ With \(x=55,\ k=5\):
 
 <!-- ============ 8. PRACTICE ============ -->
 <section id="practice">
-<h2>8 · Practice (click an answer)</h2>
-<div id="quiz"></div>
+<h2>8 · Practice · exam standard</h2>
+<p class="lead">Work each question on paper before opening the solution. Every question gives the mortality/commutation data, a time diagram fixing the cash-flow dates, and parts (a)–(d) in the style of the practice sheet. Round factors to 4 decimal places and money to the nearest unit unless told otherwise.</p>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ah-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker>
+<marker id="ah-p" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent2)"/></marker>
+<marker id="ah-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker>
+</defs></svg>
+
+<div class="card q">
+<h3>Question 1 · From a life table to annuity factors</h3>
+<p>A mortality table has radix \(\ell_{60}=1{,}000\) and the extract below. The valuation rate is \(i=5\%\), so \(v=1/1.05\).</p>
+<div class="tw"><table>
+<tr><th>\(x\)</th><th>60</th><th>61</th><th>62</th><th>63</th><th>64</th><th>65</th></tr>
+<tr><th>\(\ell_x\)</th><td>1,000</td><td>900</td><td>750</td><td>500</td><td>250</td><td>0</td></tr>
+</table></div>
+<figure class="td"><figcaption>Time diagram · whole-life annuity-due: one payment at the start of each year while alive</figcaption>
+<svg viewBox="0 0 720 190" role="img" aria-label="Timeline from age 60 to 65 with payments at times 0 to 4 and no payment at time 5">
+<line class="ax" x1="60" y1="105" x2="675" y2="105" marker-end="url(#ah-g)"/>
+<g class="tk"><line x1="100" y1="105" x2="100" y2="115"/><line x1="200" y1="105" x2="200" y2="115"/><line x1="300" y1="105" x2="300" y2="115"/><line x1="400" y1="105" x2="400" y2="115"/><line x1="500" y1="105" x2="500" y2="115"/><line x1="600" y1="105" x2="600" y2="115"/></g>
+<text x="100" y="142" text-anchor="middle">0</text><text x="200" y="142" text-anchor="middle">1</text><text x="300" y="142" text-anchor="middle">2</text><text x="400" y="142" text-anchor="middle">3</text><text x="500" y="142" text-anchor="middle">4</text><text x="600" y="142" text-anchor="middle">5</text>
+<text class="sm" x="100" y="162" text-anchor="middle">age 60</text><text class="sm" x="200" y="162" text-anchor="middle">61</text><text class="sm" x="300" y="162" text-anchor="middle">62</text><text class="sm" x="400" y="162" text-anchor="middle">63</text><text class="sm" x="500" y="162" text-anchor="middle">64</text><text class="sm" x="600" y="162" text-anchor="middle">65</text>
+<line class="pr" x1="100" y1="100" x2="100" y2="55" marker-end="url(#ah-p)"/><line class="pr" x1="200" y1="100" x2="200" y2="55" marker-end="url(#ah-p)"/><line class="pr" x1="300" y1="100" x2="300" y2="55" marker-end="url(#ah-p)"/><line class="pr" x1="400" y1="100" x2="400" y2="55" marker-end="url(#ah-p)"/><line class="pr" x1="500" y1="100" x2="500" y2="55" marker-end="url(#ah-p)"/>
+<text class="amt prl" x="300" y="42" text-anchor="middle">50,000 at each date 0–4</text>
+<text class="sm" x="600" y="88" text-anchor="middle">no survivor</text><text class="sm" x="600" y="75" text-anchor="middle">ℓ₆₅ = 0</text>
+</svg></figure>
+<p><b>(a)</b> Complete the columns \(D_x=v^x\ell_x\) and \(N_x=\sum_{y\ge x}D_y\).<br>
+<b>(b)</b> Hence calculate \(\ddot{a}_{60}\) and \(a_{60}\), and verify \(\ddot{a}_{60}=1+a_{60}\).<br>
+<b>(c)</b> Find the EPV of a whole-life annuity-due of \$50,000 and of a 3-year temporary annuity-due of \$50,000.<br>
+<b>(d)</b> Find the EPV of a whole-life annuity-due of \$50,000 deferred 2 years.</p>
+<details><summary>Solution · Question 1</summary>
+<div class="tw"><table>
+<tr><th>\(x\)</th><th>\(\ell_x\)</th><th>\(D_x\)</th><th>\(N_x\)</th></tr>
+<tr><td>60</td><td>1,000</td><td>53.5355</td><td>169.9758</td></tr>
+<tr><td>61</td><td>900</td><td>45.8876</td><td>116.4403</td></tr>
+<tr><td>62</td><td>750</td><td>36.4187</td><td>70.5527</td></tr>
+<tr><td>63</td><td>500</td><td>23.1230</td><td>34.1340</td></tr>
+<tr><td>64</td><td>250</td><td>11.0110</td><td>11.0110</td></tr>
+<tr><td>65</td><td>0</td><td>0</td><td>0</td></tr>
+</table></div>
+<p><b>(b)</b> \[ \ddot{a}_{60}=\frac{N_{60}}{D_{60}}=\frac{169.9758}{53.5355}=3.1750,\qquad a_{60}=\frac{N_{61}}{D_{60}}=\frac{116.4403}{53.5355}=2.1750. \]
+Hence \(1+a_{60}=1+2.1750=3.1750=\ddot{a}_{60}\). The difference is exactly the certain payment at time 0.</p>
+<p><b>(c)</b> Whole life: \(50{,}000(3.1750)=\$158{,}750\). Three-year temporary:
+\[ \ddot{a}_{60:\overline{3}|}=\frac{N_{60}-N_{63}}{D_{60}}=\frac{169.9758-34.1340}{53.5355}=2.5374, \]
+so the EPV is \(50{,}000(2.5374)=\$126{,}871\). The temporary annuity is smaller because payments stop at age 63 even if the annuitant survives.</p>
+<p><b>(d)</b> \[ {}_{2|}\ddot{a}_{60}=\frac{N_{62}}{D_{60}}=\frac{70.5527}{53.5355}=1.3179, \]
+so the EPV is \(50{,}000(1.3179)=\$65{,}893\). Deferral removes the first two payments and discounts the rest further.</p>
+</details>
+</div>
+
+<div class="card q">
+<h3>Question 2 · Temporary annuity-due, immediate and deferred</h3>
+<p>A life aged 45 uses a fund to buy an annuity of \$30,000 per year, payable annually in advance for at most 15 years. The commutation values are
+\[D_{45}=10{,}000,\quad N_{45}=250{,}000,\quad N_{46}=242{,}000,\quad N_{50}=150{,}000,\quad N_{60}=90{,}000,\quad N_{61}=84{,}000.\]
+</p>
+<figure class="td"><figcaption>Time diagram · 15 payments in advance, ages 45 to 59; payment at age 60 is not made</figcaption>
+<svg viewBox="0 0 720 190" role="img" aria-label="Compressed timeline of fifteen annual payments in advance from age 45 to 59">
+<line class="ax" x1="55" y1="105" x2="680" y2="105" marker-end="url(#ah-g)"/>
+<g class="tk"><line x1="80" y1="105" x2="80" y2="115"/><line x1="130" y1="105" x2="130" y2="115"/><line x1="180" y1="105" x2="180" y2="115"/><line x1="230" y1="105" x2="230" y2="115"/><line x1="480" y1="105" x2="480" y2="115"/><line x1="530" y1="105" x2="530" y2="115"/><line x1="580" y1="105" x2="580" y2="115"/><line x1="630" y1="105" x2="630" y2="115"/></g>
+<text x="80" y="142" text-anchor="middle">0</text><text x="130" y="142" text-anchor="middle">1</text><text x="180" y="142" text-anchor="middle">2</text><text x="230" y="142" text-anchor="middle">3</text><text x="480" y="142" text-anchor="middle">13</text><text x="530" y="142" text-anchor="middle">14</text><text x="580" y="142" text-anchor="middle">15</text>
+<text class="sm" x="80" y="162" text-anchor="middle">age 45</text><text class="sm" x="180" y="162" text-anchor="middle">47</text><text class="sm" x="480" y="162" text-anchor="middle">58</text><text class="sm" x="530" y="162" text-anchor="middle">59</text><text class="sm" x="580" y="162" text-anchor="middle">60</text>
+<line class="pr" x1="80" y1="100" x2="80" y2="55" marker-end="url(#ah-p)"/><line class="pr" x1="130" y1="100" x2="130" y2="55" marker-end="url(#ah-p)"/><line class="pr" x1="180" y1="100" x2="180" y2="55" marker-end="url(#ah-p)"/><line class="pr" x1="230" y1="100" x2="230" y2="55" marker-end="url(#ah-p)"/><line class="pr" x1="480" y1="100" x2="480" y2="55" marker-end="url(#ah-p)"/><line class="pr" x1="530" y1="100" x2="530" y2="55" marker-end="url(#ah-p)"/>
+<text class="amt prl" x="290" y="42" text-anchor="middle">30,000 at each payment date</text><text class="sm" x="395" y="96" text-anchor="middle">· · ·</text><text class="sm" x="580" y="88" text-anchor="middle">no payment</text>
+<path class="br" d="M80,32 L80,24 L530,24 L530,32"/><text class="sm" x="305" y="19" text-anchor="middle">15 payments: t = 0, 1, …, 14</text>
+</svg></figure>
+<p><b>(a)</b> Find the EPV of the 15-year temporary annuity-due.<br>
+<b>(b)</b> Find the EPV if the same 15 payments are made in arrears instead.<br>
+<b>(c)</b> Find the EPV if the annuity is deferred 5 years and then runs for 10 years only.<br>
+<b>(d)</b> Find the EPV of a whole-life annuity-due deferred 5 years.</p>
+<details><summary>Solution · Question 2</summary>
+<p><b>(a)</b> \[ \ddot{a}_{45:\overline{15}|}=\frac{N_{45}-N_{60}}{D_{45}}=\frac{250-90}{10}=16, \qquad \text{EPV}=30{,}000(16)=\$480{,}000. \]</p>
+<p><b>(b)</b> \[ a_{45:\overline{15}|}=\frac{N_{46}-N_{61}}{D_{45}}=\frac{242-84}{10}=15.8, \qquad \text{EPV}=30{,}000(15.8)=\$474{,}000. \] The immediate annuity is smaller by one payment because nothing is paid at time 0.</p>
+<p><b>(c)</b> Payments fall at ages 50–59, so \[ {}_{5|}\ddot{a}_{45:\overline{10}|}=\frac{N_{50}-N_{60}}{D_{45}}=\frac{150-90}{10}=6, \qquad \text{EPV}=\$180{,}000. \]</p>
+<p><b>(d)</b> \[ {}_{5|}\ddot{a}_{45}=\frac{N_{50}}{D_{45}}=\frac{150}{10}=15, \qquad \text{EPV}=\$450{,}000. \] Part (d) exceeds part (c) by exactly the value of the payments after age 60.</p>
+</details>
+</div>
+
+<div class="card q">
+<h3>Question 3 · Deferred whole-life versus deferred temporary</h3>
+<p>A life aged 55 has \(\{D_{55},N_{60},N_{75}\}=\{5{,}000,\ 60{,}000,\ 9{,}000\}\) and \(i=5\%\). She is offered \$20,000 per year, payable annually in advance, beginning at age 60.</p>
+<figure class="td"><figcaption>Time diagram · five-year deferment, then fifteen payments from age 60 to 74</figcaption>
+<svg viewBox="0 0 720 190" role="img" aria-label="Timeline showing five years with no payments, then payments from time 5 to 19">
+<line class="ax" x1="55" y1="105" x2="680" y2="105" marker-end="url(#ah-g)"/>
+<g class="tk"><line x1="100" y1="105" x2="100" y2="115"/><line x1="250" y1="105" x2="250" y2="115"/><line x1="500" y1="105" x2="500" y2="115"/><line x1="620" y1="105" x2="620" y2="115"/></g>
+<text x="100" y="142" text-anchor="middle">0</text><text x="250" y="142" text-anchor="middle">5</text><text x="500" y="142" text-anchor="middle">19</text><text x="620" y="142" text-anchor="middle">20</text>
+<text class="sm" x="100" y="162" text-anchor="middle">age 55</text><text class="sm" x="250" y="162" text-anchor="middle">60</text><text class="sm" x="500" y="162" text-anchor="middle">74</text><text class="sm" x="620" y="162" text-anchor="middle">75</text>
+<path class="br" d="M100,70 L100,62 L250,62 L250,70"/><text class="sm" x="175" y="57" text-anchor="middle">deferment: no payments</text>
+<line class="pr" x1="250" y1="100" x2="250" y2="55" marker-end="url(#ah-p)"/><line class="pr" x1="285" y1="100" x2="285" y2="55" marker-end="url(#ah-p)"/><line class="pr" x1="320" y1="100" x2="320" y2="55" marker-end="url(#ah-p)"/><line class="pr" x1="440" y1="100" x2="440" y2="55" marker-end="url(#ah-p)"/><line class="pr" x1="475" y1="100" x2="475" y2="55" marker-end="url(#ah-p)"/>
+<text class="amt prl" x="365" y="42" text-anchor="middle">20,000 at each date 5–19</text><text class="sm" x="385" y="96" text-anchor="middle">· · ·</text><text class="sm" x="560" y="88" text-anchor="middle">no payment after 74</text>
+</svg></figure>
+<p><b>(a)</b> Find the EPV of a whole-life annuity-due deferred 5 years.<br>
+<b>(b)</b> Find the EPV of an annuity-due deferred 5 years but payable for 15 years only (ages 60–74).<br>
+<b>(c)</b> Explain why the difference between (a) and (b) is \(\$20{,}000\,N_{75}/D_{55}\).</p>
+<details><summary>Solution · Question 3</summary>
+<p><b>(a)</b> \[ {}_{5|}\ddot{a}_{55}=\frac{N_{60}}{D_{55}}=\frac{60{,}000}{5{,}000}=12, \qquad \text{EPV}=\$240{,}000. \]</p>
+<p><b>(b)</b> \[ {}_{5|}\ddot{a}_{55:\overline{15}|}=\frac{N_{60}-N_{75}}{D_{55}}=\frac{60{,}000-9{,}000}{5{,}000}=10.2, \qquad \text{EPV}=\$204{,}000. \]</p>
+<p><b>(c)</b> The whole-life contract contains the temporary contract plus all payments from age 75 onward. Those later payments have EPV \(20{,}000\,N_{75}/D_{55}=20{,}000(1.8)=\$36{,}000\), and indeed \(204{,}000+36{,}000=240{,}000\).</p>
+</details>
+</div>
+
+<div class="card q">
+<h3>Question 4 · Turning a fund into income</h3>
+<p>A life aged 62 has a fund of \$500,000 and \(i=5\%\). For this question use the commutation values
+\[D_{62}=8{,}000,\quad N_{62}=80{,}000,\quad N_{67}=56{,}000,\quad N_{87}=16{,}000.\]
+</p>
+<figure class="td"><figcaption>Time diagram · deferred temporary annuity-due: deferment to age 67, then twenty payments to age 86</figcaption>
+<svg viewBox="0 0 720 190" role="img" aria-label="Timeline from age 62 with no payments until age 67, then payments until age 86">
+<line class="ax" x1="55" y1="105" x2="680" y2="105" marker-end="url(#ah-g)"/>
+<g class="tk"><line x1="100" y1="105" x2="100" y2="115"/><line x1="230" y1="105" x2="230" y2="115"/><line x1="560" y1="105" x2="560" y2="115"/><line x1="640" y1="105" x2="640" y2="115"/></g>
+<text x="100" y="142" text-anchor="middle">0</text><text x="230" y="142" text-anchor="middle">5</text><text x="560" y="142" text-anchor="middle">24</text><text x="640" y="142" text-anchor="middle">25</text>
+<text class="sm" x="100" y="162" text-anchor="middle">age 62</text><text class="sm" x="230" y="162" text-anchor="middle">67</text><text class="sm" x="560" y="162" text-anchor="middle">86</text><text class="sm" x="640" y="162" text-anchor="middle">87</text>
+<path class="br" d="M100,70 L100,62 L230,62 L230,70"/><text class="sm" x="165" y="57" text-anchor="middle">5-year deferment</text>
+<line class="pr" x1="230" y1="100" x2="230" y2="55" marker-end="url(#ah-p)"/><line class="pr" x1="265" y1="100" x2="265" y2="55" marker-end="url(#ah-p)"/><line class="pr" x1="300" y1="100" x2="300" y2="55" marker-end="url(#ah-p)"/><line class="pr" x1="490" y1="100" x2="490" y2="55" marker-end="url(#ah-p)"/><line class="pr" x1="525" y1="100" x2="525" y2="55" marker-end="url(#ah-p)"/>
+<text class="amt prl" x="345" y="42" text-anchor="middle">20 payments, ages 67–86</text><text class="sm" x="410" y="96" text-anchor="middle">· · ·</text>
+</svg></figure>
+<p><b>(a)</b> A whole-life annuity-due beginning immediately. Find the annual income.<br>
+<b>(b)</b> A whole-life annuity-due deferred 5 years. Find the annual income.<br>
+<b>(c)</b> An annuity-due deferred 5 years and payable for 20 years only. Find the annual income.<br>
+<b>(d)</b> Explain why (c) gives the largest income and why an insurer can offer it.</p>
+<details><summary>Solution · Question 4</summary>
+<p><b>(a)</b> \(\ddot{a}_{62}=N_{62}/D_{62}=80/8=10\), so income \(=500{,}000/10=\$50{,}000\).</p>
+<p><b>(b)</b> \({}_{5|}\ddot{a}_{62}=N_{67}/D_{62}=56/8=7\), so income \(=500{,}000/7=\$71{,}428.57\).</p>
+<p><b>(c)</b> The 20 payments fall at ages 67–86, so \[ {}_{5|}\ddot{a}_{62:\overline{20}|}=\frac{N_{67}-N_{87}}{D_{62}}=\frac{56-16}{8}=5, \qquad \text{income}=\frac{500{,}000}{5}=\$100{,}000. \]</p>
+<p><b>(d)</b> The temporary contract gives up all payments after age 86, so the same fund is spread over fewer expected payments. It is cheaper for the insurer and therefore supports a higher income. The whole-life contract must keep paying however long the annuitant lives.</p>
+</details>
+</div>
+
+<div class="box"><b class="t">Reference formulas</b>
+\[D_x=v^x\ell_x,\qquad N_x=\sum_{y\ge x}D_y,\qquad \ddot{a}_x=\frac{N_x}{D_x},\qquad a_x=\frac{N_{x+1}}{D_x},\]
+\[\ddot{a}_{x:\overline{n}|}=\frac{N_x-N_{x+n}}{D_x},\qquad a_{x:\overline{n}|}=\frac{N_{x+1}-N_{x+n+1}}{D_x},\qquad {}_{k|}\ddot{a}_x=\frac{N_{x+k}}{D_x}.\]
+</div>
 </section>
+
 
 <!-- ============ 9. DERIVATIONS ============ -->
 <section id="deriv">
@@ -485,32 +632,7 @@ function preset(){
 }
 calcA();
 
-/* ---------- quiz ---------- */
-var Q=[
- {q:'The expected present value of a payment of 1 at time \\(k\\), conditional on survival, is:',
-  o:['\\(v^{k}\\)','\\({}_{k}p_{x}\\)','\\(v^{k}{}_{k}p_{x}\\)','\\(v^{k}/{}_{k}p_{x}\\)'],a:2,
-  s:'Both effects multiply: discount for time, survival probability for mortality.'},
- {q:'In a whole-life annuity-<b>due</b>, the first payment is made:',
-  o:['At the end of year 1','Immediately, at time 0','After the deferral period','At the end of each year for \\(n\\) years'],a:1,
-  s:'"Due" means payments at the beginning of each year, so the time-0 payment is certain and contributes exactly 1.'},
- {q:'\\(\\ddot{a}_{x}\\) expressed with \\(\\bar{a}_{x}\\) equals:',
-  o:['\\(\\bar{a}_{x}-1\\)','\\(\\bar{a}_{x}\\)','\\(1+\\bar{a}_{x}\\)','\\(v\\,\\bar{a}_{x}\\)'],a:2,
-  s:'\\(N_{x}=D_{x}+N_{x+1}\\), so \\(N_{x}/D_{x}=1+N_{x+1}/D_{x}\\).'},
- {q:'The commutation form of the \\(n\\)-year temporary annuity-due is:',
-  o:['\\((N_{x+1}-N_{x+n+1})/D_{x}\\)','\\((N_{x}-N_{x+n})/D_{x}\\)','\\(N_{x+n}/D_{x}\\)','\\(N_{x}/D_{x+n}\\)'],a:1,
-  s:'Payments at \\(0,\\dots,n-1\\) give \\(D_x+\\cdots+D_{x+n-1}\\), i.e. \\(N_x-N_{x+n}\\), over \\(D_x\\).'},
- {q:'A \\(k\\)-year deferred whole-life annuity-immediate has value:',
-  o:['\\(N_{x+k}/D_{x}\\)','\\(N_{x+k+1}/D_{x}\\)','\\(N_{x+1}/D_{x+k}\\)','\\((N_{x+1}-N_{x+k+1})/D_{x}\\)'],a:1,
-  s:'First payment falls at the end of year \\(k+1\\), so the numerator starts at \\(D_{x+k+1}\\); the whole tail from there is \\(N_{x+k+1}\\).'},
- {q:'If \\(\\ell_{60}=100{,}000\\) and \\(\\ell_{65}=85{,}000\\), then \\({}_{5}p_{60}\\) is:',
-  o:['0.850','0.150','0.085','1.176'],a:0,
-  s:'\\({}_{5}p_{60}=\\ell_{65}/\\ell_{60}=85{,}000/100{,}000=0.850\\).'}
-];
-(function(){var h='';Q.forEach(function(x,k){h+='<div class="card q" id="q'+k+'"><b>Q'+(k+1)+'.</b> '+x.q;x.o.forEach(function(o,m){h+='<button class="opt" onclick="ans('+k+','+m+')">'+'ABCD'[m]+') '+o+'</button>'});h+='<p class="fb"></p></div>'});document.getElementById('quiz').innerHTML=h})();
-function ans(k,m){var x=Q[k],c=document.getElementById('q'+k),b=c.querySelectorAll('.opt');
- b.forEach(function(e,n){e.disabled=true;if(n===x.a)e.classList.add('right');else if(n===m)e.classList.add('wrong')});
- c.querySelector('.fb').innerHTML=(m===x.a?'✔ Correct. ':'✘ Not quite. ')+x.s;
- if(window.MathJax&&MathJax.typesetPromise)MathJax.typesetPromise([c])}
+
 </script>
 </body>
 </html>

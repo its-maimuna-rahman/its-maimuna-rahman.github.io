@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Life Tables & Commutation Functions – Theory of Interest Study Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet">
+<script>
+window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea']}};
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+:root{--bg:#fbfaf7;--card:#fff;--ink:#1d2433;--muted:#5d6678;--line:#e3e0d8;--accent:#8b1a1a;--accent2:#1f3a8a;--soft:#f4efe9;--def:#eef3ff;--key:#fff6e0;--ok:#e8f6ec;--bad:#fdeaea;--nav:#fffffff2;--shadow:0 1px 3px rgba(20,25,40,.08)}
+:root[data-theme=dark]{--bg:#12151c;--card:#1a1f2b;--ink:#e8eaf0;--muted:#9aa3b5;--line:#2c3446;--accent:#ff8a80;--accent2:#8fb0ff;--soft:#222839;--def:#1b2540;--key:#2e2915;--ok:#16301f;--bad:#3a1b1b;--nav:#12151cf2;--shadow:none}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Inter,system-ui,sans-serif}
+nav{position:sticky;top:0;z-index:50;background:var(--nav);backdrop-filter:blur(8px);border-bottom:2px solid var(--accent);display:flex;align-items:center;gap:4px;padding:8px 16px;overflow-x:auto;white-space:nowrap}
+nav a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;padding:6px 11px;border-radius:7px}
+nav a:hover{background:var(--soft);color:var(--ink)}nav a.on{background:var(--accent);color:#fff}
+nav button{margin-left:auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:5px 10px;cursor:pointer;font-size:15px}
+main{max-width:960px;margin:0 auto;padding:0 18px 80px}
+header.hero{padding:44px 0 10px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.tag{display:inline-block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1,h2,h3{font-family:'Source Serif 4',Georgia,serif;line-height:1.25}
+h1{font-size:2.3rem;margin:.2em 0}h2{font-size:1.65rem;margin:2.4em 0 .5em;padding-bottom:.25em;border-bottom:2px solid var(--accent)}h3{font-size:1.2rem;margin:1.6em 0 .4em;color:var(--accent2)}
+p{margin:.6em 0}.lead{color:var(--muted);font-size:1.05rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:16px 0;box-shadow:var(--shadow)}
+.box{border-left:4px solid var(--accent2);background:var(--def);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.box.key{border-color:#d49a00;background:var(--key)}.box.warn{border-color:var(--accent);background:var(--bad)}.box b.t{display:block;font-size:12px;letter-spacing:.07em;text-transform:uppercase;margin-bottom:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.step{margin:10px 0;padding-left:14px;border-left:3px solid var(--line)}.step>b:first-child{color:var(--accent2)}
+.sol{background:var(--ok);border-radius:10px;padding:10px 16px;margin:12px 0;font-weight:500}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:12px 0}th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right}th{background:var(--soft);font-weight:600}td:first-child,th:first-child{text-align:center}
+.tw{overflow-x:auto}table.l td,table.l th{text-align:left}
+mark{background:#ffe27a66;color:inherit;padding:0 3px;border-radius:3px;font-weight:600}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin:10px 0;background:var(--card)}summary{cursor:pointer;font-weight:600;color:var(--accent2)}
+.mjx-chtml{outline:0}mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;margin:.9em 0!important}
+.calc label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:3px}.calc input{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:10px 0}
+button.b{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font:inherit;font-weight:600;margin:4px 6px 4px 0}button.b.alt{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.kpi{background:var(--soft);border-radius:10px;padding:10px 12px}.kpi small{display:block;color:var(--muted);font-size:12px}.kpi b{font-size:1.15rem}
+footer{color:var(--muted);font-size:13px;text-align:center;padding:30px 0}
+.td{margin:16px 0 6px;padding:12px 10px 8px;border:1px solid var(--line);border-radius:10px;background:var(--card);overflow-x:auto}
+.td figcaption{font-size:12.5px;color:var(--muted);font-weight:600;margin:0 0 8px 4px;letter-spacing:.01em}
+.td svg{display:block;width:100%;min-width:600px;height:auto}
+.td .ax{stroke:var(--ink);stroke-width:1.6}.td .tk{stroke:var(--ink);stroke-width:1.1}
+.td .bn{stroke:var(--accent);stroke-width:2.2}.td .pr{stroke:var(--accent2);stroke-width:2.2}
+.td .br{stroke:var(--muted);stroke-width:1.1;stroke-dasharray:4 3;fill:none}
+.td text{fill:var(--ink);font:12px Inter,system-ui,sans-serif;paint-order:stroke;stroke:var(--card);stroke-width:3px;stroke-linejoin:round}
+.td .sm{fill:var(--muted);font-size:10.5px}.td .hd{font-weight:700;font-size:11.5px}
+.td .amt{font-weight:600;font-size:11px}.td .bnl{fill:var(--accent)}.td .prl{fill:var(--accent2)}
+.q h3{margin-top:0}.q table td,.q table th{font-size:13.5px;padding:6px 8px}
+@media(max-width:600px){h1{font-size:1.7rem}h2{font-size:1.35rem}.card{padding:14px}}
+</style>
+</head>
+<body>
+<nav id="nav">
+<a href="#overview">Overview</a><a href="#columns">Columns</a><a href="#money">Commutation</a><a href="#worked">Worked table</a><a href="#reading">Reading it</a><a href="#practice">Practice</a><a href="#deriv">Derivations</a><a href="#formulas">Formulas</a><a href="#builder">Builder</a>
+<button id="th" title="Toggle theme" aria-label="Toggle theme">☀☾</button>
+</nav>
+<main>
+<header class="hero">
+<span class="tag">Theory of Interest · Actuarial Statistics</span>
+<h1>Life Tables &amp; Commutation Functions</h1>
+<p class="lead">One table of survivors generates every probability, every discount factor, and every assurance, annuity and premium factor in the course. This page builds that table from a radix, explains each column, and shows how the columns collapse into the compact symbols \(D\), \(C\), \(M\) and \(N\).</p>
+</header>
+
+<section id="overview">
+<h2>1 · What a life table contains</h2>
+<div class="card">
+<p>A <b>life table</b> follows a synthetic cohort of lives from a chosen starting age. The starting number is the <b>radix</b>, usually written \(\ell_{0}\) or \(\ell_{x_0}\). Every other column is derived from it under a stated mortality assumption. The table is not a forecast for one person; it is a schedule of how many of a large group survive each age.</p>
+<div class="tw"><table class="l">
+<tr><th>Symbol</th><th>Meaning</th><th>Definition</th></tr>
+<tr><td>\(\ell_x\)</td><td>Number alive at exact age \(x\)</td><td>the radix column</td></tr>
+<tr><td>\(d_x\)</td><td>Number dying between \(x\) and \(x+1\)</td><td>\(\ell_x-\ell_{x+1}\)</td></tr>
+<tr><td>\(q_x\)</td><td>Probability of dying in the year</td><td>\(d_x/\ell_x\)</td></tr>
+<tr><td>\(p_x\)</td><td>Probability of surviving the year</td><td>\(\ell_{x+1}/\ell_x=1-q_x\)</td></tr>
+<tr><td>\(L_x\)</td><td>Person-years lived between \(x\) and \(x+1\)</td><td>\(\int_0^1\ell_{x+t}\,dt\)</td></tr>
+<tr><td>\(T_x\)</td><td>Total future person-years above age \(x\)</td><td>\(\sum_{y\ge x}L_y\)</td></tr>
+<tr><td>\(\mathring{e}_x\)</td><td>Complete expectation of life at \(x\)</td><td>\(T_x/\ell_x\)</td></tr>
+</table></div>
+<div class="box key"><b class="t">The two identities everything rests on</b>
+\[d_x=\ell_x-\ell_{x+1},\qquad {}_{k}p_x=\frac{\ell_{x+k}}{\ell_x}.\]
+The first says deaths are the drop in survivors. The second says survival over \(k\) years is just a ratio of two entries in the same column. Multi-year survival therefore needs no chaining of \(p\)'s: the table has already done it.</div>
+</div>
+</section>
+
+<section id="columns">
+<h2>2 · From lives to money: the commutation columns</h2>
+<div class="card">
+<p>A present value needs a discount factor as well as a probability. The trick is to attach the discount factor to the age itself. Define</p>
+\[D_x=v^x\ell_x,\qquad C_x=v^{x+1}d_x,\qquad M_x=\sum_{y\ge x}C_y,\qquad N_x=\sum_{y\ge x}D_y.\]
+<p>Each symbol is a <b>discounted count</b>:</p>
+<div class="tw"><table class="l">
+<tr><th>Column</th><th>Counts</th><th>Used for</th></tr>
+<tr><td>\(D_x\)</td><td>discounted lives at exact age \(x\)</td><td>survival benefits, annuity denominators</td></tr>
+<tr><td>\(C_x\)</td><td>discounted deaths during year \(x\to x+1\)</td><td>death benefits in that year</td></tr>
+<tr><td>\(M_x\)</td><td>discounted deaths from age \(x\) onward</td><td>whole-life and term assurance</td></tr>
+<tr><td>\(N_x\)</td><td>discounted lives from age \(x\) onward</td><td>whole-life and temporary annuities</td></tr>
+</table></div>
+<div class="box"><b class="t">Why \(C_x\) uses \(v^{x+1}\), not \(v^x\)</b>
+A death during year \(x\to x+1\) is paid at the <b>end</b> of that year, at age \(x+1\). The discounted number of such deaths is therefore \(v^{x+1}d_x\). The exponent in \(D_x\) is \(x\) because a life alive at exact age \(x\) is counted <b>now</b>. Getting these exponents right is the most common source of factor-of-\(v\) errors.</div>
+</div>
+</section>
+
+<section id="money">
+<h2>3 · The bridge identity</h2>
+<div class="card">
+<p>Divide one \(D\) by another and the age-\(x\) discounting cancels:
+\[\frac{D_{x+k}}{D_x}=\frac{v^{x+k}\ell_{x+k}}{v^x\ell_x}=v^k\,{}_{k}p_x.\]
+This single identity converts every probability-weighted present value into a ratio of commutation columns:
+\[A_x=\frac{M_x}{D_x},\qquad \ddot{a}_x=\frac{N_x}{D_x},\qquad {}_{n}E_x=\frac{D_{x+n}}{D_x}.\]
+<div class="sol">Interpretation: the numerator is the discounted number of <b>relevant events</b>; the denominator is the discounted number of <b>lives at risk</b>. Their ratio is the expected discounted payment per policy.</div>
+</div>
+</section>
+
+<section id="worked">
+<h2>4 · A complete worked table</h2>
+<div class="card">
+<p>Take \(\ell_{70}=1{,}000\), \(\ell_{71}=900\), \(\ell_{72}=780\), \(\ell_{73}=640\), \(\ell_{74}=480\), \(\ell_{75}=300\), \(\ell_{76}=0\), and \(i=6\%\). Then \(v=1/1.06=0.943396\).</p>
+<div class="tw"><table>
+<tr><th>\(x\)</th><th>\(\ell_x\)</th><th>\(d_x\)</th><th>\(q_x\)</th><th>\(D_x\)</th><th>\(C_x\)</th><th>\(M_x\)</th><th>\(N_x\)</th></tr>
+<tr><td>70</td><td>1,000</td><td>100</td><td>0.1000</td><td>16.9274</td><td>1.5969</td><td>13.3966</td><td>62.3772</td></tr>
+<tr><td>71</td><td>900</td><td>120</td><td>0.1333</td><td>14.3723</td><td>1.8078</td><td>11.7997</td><td>45.4499</td></tr>
+<tr><td>72</td><td>780</td><td>140</td><td>0.1795</td><td>11.7509</td><td>1.9898</td><td>9.9918</td><td>31.0776</td></tr>
+<tr><td>73</td><td>640</td><td>160</td><td>0.2500</td><td>9.0960</td><td>2.1453</td><td>8.0021</td><td>19.3266</td></tr>
+<tr><td>74</td><td>480</td><td>180</td><td>0.3750</td><td>6.4359</td><td>2.2768</td><td>5.8568</td><td>10.2306</td></tr>
+<tr><td>75</td><td>300</td><td>300</td><td>1.0000</td><td>3.7947</td><td>3.5799</td><td>3.5799</td><td>3.7947</td></tr>
+<tr><td>76</td><td>0</td><td>—</td><td>—</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+</table></div>
+<div class="step"><b>Read one row.</b> At age 70: \(D_{70}=v^{70}(1{,}000)=16.9274\), \(C_{70}=v^{71}(100)=1.5969\), \(M_{70}=C_{70}+C_{71}+\cdots=13.3966\), \(N_{70}=D_{70}+D_{71}+\cdots=62.3772\).</div>
+<div class="step"><b>Check the assurance.</b> \(A_{70}=M_{70}/D_{70}=13.3966/16.9274=0.7914\).</div>
+<div class="step"><b>Check the annuity.</b> \(\ddot{a}_{70}=N_{70}/D_{70}=62.3772/16.9274=3.6850\).</div>
+<div class="step"><b>Check the identity.</b> With \(d=i/(1+i)=0.06/1.06=0.0566038\),
+\[A_{70}+d\,\ddot{a}_{70}=0.7914+0.0566038(3.6850)=0.7914+0.2086=1.0000.\ \checkmark\]</div>
+</div>
+</section>
+
+<section id="reading">
+<h2>5 · Reading a valuation off the table</h2>
+<div class="tw"><table class="l">
+<tr><th>Quantity</th><th>Formula</th><th>What to look up</th></tr>
+<tr><td>Whole-life assurance</td><td>\(A_x=M_x/D_x\)</td><td>\(M_x,D_x\)</td></tr>
+<tr><td>\(n\)-year term</td><td>\((M_x-M_{x+n})/D_x\)</td><td>difference of \(M\)'s</td></tr>
+<tr><td>Pure endowment</td><td>\(D_{x+n}/D_x\)</td><td>one \(D\)</td></tr>
+<tr><td>\(n\)-year endowment</td><td>\((M_x-M_{x+n}+D_{x+n})/D_x\)</td><td>\(M\)'s and \(D\)</td></tr>
+<tr><td>Whole-life annuity-due</td><td>\(N_x/D_x\)</td><td>one \(N\) and one \(D\)</td></tr>
+<tr><td>\(n\)-year temporary due</td><td>\((N_x-N_{x+n})/D_x\)</td><td>difference of \(N\)'s</td></tr>
+<tr><td>Net premium</td><td>benefit factor / annuity factor</td><td>the \(D_x\) cancels</td></tr>
+</table></div>
+<div class="box"><b class="t">A practical warning</b>
+Commutation functions are consistent only if every column uses the <b>same radix, the same mortality basis and the same interest rate</b>. Never mix a \(D\) from one table with an \(M\) from another. In exam questions the given values already satisfy this; when you build your own table, recompute all four columns from the same \(\ell_x\) and \(i\).</div>
+</section>
+
+<section id="practice">
+<h2>6 · Practice · exam standard</h2>
+<p class="lead">Build the table first, then value the contracts. Each question gives the data, a time diagram and parts (a)–(d); solutions are collapsed. Keep four decimal places in factors.</p>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ah-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker>
+<marker id="ah-p" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent2)"/></marker>
+<marker id="ah-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker>
+</defs></svg>
+
+<div class="card q">
+<h3>Question 1 · Construct the columns</h3>
+<p>The extract below starts at age 70 with radix 1,000 and ends at age 76. Interest is \(6\%\) per year.</p>
+<div class="tw"><table>
+<tr><th>\(x\)</th><th>70</th><th>71</th><th>72</th><th>73</th><th>74</th><th>75</th><th>76</th></tr>
+<tr><th>\(\ell_x\)</th><td>1,000</td><td>900</td><td>780</td><td>640</td><td>480</td><td>300</td><td>0</td></tr>
+</table></div>
+<figure class="td"><figcaption>Time diagram · the cohort loses \(d_x\) lives in each year; \(\ell_x\) is the number alive at the start</figcaption>
+<svg viewBox="0 0 720 210" role="img" aria-label="Cohort timeline from age 70 to 76 showing survivors above and deaths below">
+<line class="ax" x1="55" y1="110" x2="680" y2="110" marker-end="url(#ah-g)"/>
+<g class="tk"><line x1="95" y1="110" x2="95" y2="120"/><line x1="180" y1="110" x2="180" y2="120"/><line x1="265" y1="110" x2="265" y2="120"/><line x1="350" y1="110" x2="350" y2="120"/><line x1="435" y1="110" x2="435" y2="120"/><line x1="520" y1="110" x2="520" y2="120"/><line x1="605" y1="110" x2="605" y2="120"/></g>
+<text x="95" y="147" text-anchor="middle">70</text><text x="180" y="147" text-anchor="middle">71</text><text x="265" y="147" text-anchor="middle">72</text><text x="350" y="147" text-anchor="middle">73</text><text x="435" y="147" text-anchor="middle">74</text><text x="520" y="147" text-anchor="middle">75</text><text x="605" y="147" text-anchor="middle">76</text>
+<text class="amt bnl" x="95" y="62" text-anchor="middle">1,000</text><text class="amt bnl" x="180" y="62" text-anchor="middle">900</text><text class="amt bnl" x="265" y="62" text-anchor="middle">780</text><text class="amt bnl" x="350" y="62" text-anchor="middle">640</text><text class="amt bnl" x="435" y="62" text-anchor="middle">480</text><text class="amt bnl" x="520" y="62" text-anchor="middle">300</text><text class="amt bnl" x="605" y="62" text-anchor="middle">0</text>
+<text class="sm" x="137" y="86" text-anchor="middle">d₇₀=100</text><text class="sm" x="222" y="86" text-anchor="middle">d₇₁=120</text><text class="sm" x="307" y="86" text-anchor="middle">d₇₂=140</text><text class="sm" x="392" y="86" text-anchor="middle">d₇₃=160</text><text class="sm" x="477" y="86" text-anchor="middle">d₇₄=180</text><text class="sm" x="562" y="86" text-anchor="middle">d₇₅=300</text>
+<text class="sm" x="350" y="185" text-anchor="middle">each interval loses \(d_x=\ell_x-\ell_{x+1}\) lives</text>
+</svg></figure>
+<p><b>(a)</b> Complete \(d_x\) and \(q_x\).<br>
+<b>(b)</b> Complete \(D_x=v^x\ell_x\) and \(N_x=\sum_{y\ge x}D_y\).<br>
+<b>(c)</b> Complete \(C_x=v^{x+1}d_x\) and \(M_x=\sum_{y\ge x}C_y\).<br>
+<b>(d)</b> Verify that \(D_{70}=v^{70}\ell_{70}\) and \(C_{70}=v^{71}d_{70}\).</p>
+<details><summary>Solution · Question 1</summary>
+<div class="tw"><table>
+<tr><th>\(x\)</th><th>\(\ell_x\)</th><th>\(d_x\)</th><th>\(q_x\)</th><th>\(D_x\)</th><th>\(C_x\)</th><th>\(M_x\)</th><th>\(N_x\)</th></tr>
+<tr><td>70</td><td>1,000</td><td>100</td><td>0.1000</td><td>16.9274</td><td>1.5969</td><td>13.3966</td><td>62.3772</td></tr>
+<tr><td>71</td><td>900</td><td>120</td><td>0.1333</td><td>14.3723</td><td>1.8078</td><td>11.7997</td><td>45.4499</td></tr>
+<tr><td>72</td><td>780</td><td>140</td><td>0.1795</td><td>11.7509</td><td>1.9898</td><td>9.9918</td><td>31.0776</td></tr>
+<tr><td>73</td><td>640</td><td>160</td><td>0.2500</td><td>9.0960</td><td>2.1453</td><td>8.0021</td><td>19.3266</td></tr>
+<tr><td>74</td><td>480</td><td>180</td><td>0.3750</td><td>6.4359</td><td>2.2768</td><td>5.8568</td><td>10.2306</td></tr>
+<tr><td>75</td><td>300</td><td>300</td><td>1.0000</td><td>3.7947</td><td>3.5799</td><td>3.5799</td><td>3.7947</td></tr>
+<tr><td>76</td><td>0</td><td>—</td><td>—</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+</table></div>
+<p><b>(d)</b> \(v^{70}=0.943396^{70}=0.016927\), so \(D_{70}=0.016927(1{,}000)=16.9274\). Also \(v^{71}=0.015969\), so \(C_{70}=0.015969(100)=1.5969\). ✓</p>
+</details>
+</div>
+
+<div class="card q">
+<h3>Question 2 · Value the four basic contracts</h3>
+<p>Using the completed table of Question 1, a sum assured of \$100,000 and \(i=6\%\):</p>
+<figure class="td"><figcaption>Time diagram · death benefits above the axis, survival benefit below</figcaption>
+<svg viewBox="0 0 720 200" role="img" aria-label="Timeline from age 70 to 73 with death benefits at each year end and a survival benefit at time 3">
+<line class="ax" x1="60" y1="105" x2="675" y2="105" marker-end="url(#ah-g)"/>
+<g class="tk"><line x1="140" y1="105" x2="140" y2="115"/><line x1="300" y1="105" x2="300" y2="115"/><line x1="460" y1="105" x2="460" y2="115"/><line x1="620" y1="105" x2="620" y2="115"/></g>
+<text x="140" y="142" text-anchor="middle">0</text><text x="300" y="142" text-anchor="middle">1</text><text x="460" y="142" text-anchor="middle">2</text><text x="620" y="142" text-anchor="middle">3</text>
+<text class="sm" x="140" y="162" text-anchor="middle">age 70</text><text class="sm" x="300" y="162" text-anchor="middle">71</text><text class="sm" x="460" y="162" text-anchor="middle">72</text><text class="sm" x="620" y="162" text-anchor="middle">73</text>
+<line class="bn" x1="300" y1="100" x2="300" y2="55" marker-end="url(#ah-b)"/><line class="bn" x1="460" y1="100" x2="460" y2="55" marker-end="url(#ah-b)"/><line class="bn" x1="620" y1="100" x2="620" y2="55" marker-end="url(#ah-b)"/>
+<text class="amt bnl" x="460" y="42" text-anchor="middle">death benefit in years 1–3</text>
+<line class="pr" x1="665" y1="115" x2="665" y2="160" marker-end="url(#ah-p)"/><text class="amt prl" x="665" y="180" text-anchor="middle">survival at 3</text>
+</svg></figure>
+<p><b>(a)</b> Whole-life assurance \(A_{70}\) and its EPV.<br>
+<b>(b)</b> 3-year term assurance and its EPV.<br>
+<b>(c)</b> 3-year pure endowment and its EPV.<br>
+<b>(d)</b> 3-year endowment assurance and its EPV; verify term \(+\) pure \(=\) endowment.</p>
+<details><summary>Solution · Question 2</summary>
+<p><b>(a)</b> \(A_{70}=M_{70}/D_{70}=13.3966/16.9274=0.7914\), EPV \(=\$79{,}142\).</p>
+<p><b>(b)</b> \[ A^{1}_{70:\overline{3}|}=\frac{M_{70}-M_{73}}{D_{70}}=\frac{13.3966-8.0021}{16.9274}=0.3187, \] EPV \(=\$31{,}869\).</p>
+<p><b>(c)</b> \[ {}_{3}E_{70}=\frac{D_{73}}{D_{70}}=\frac{9.0960}{16.9274}=0.5374, \] EPV \(=\$53{,}736\).</p>
+<p><b>(d)</b> \[ A_{70:\overline{3}|}=\frac{M_{70}-M_{73}+D_{73}}{D_{70}}=\frac{5.3945+9.0960}{16.9274}=0.8560, \] EPV \(=\$85{,}604\). Check: \(0.3187+0.5374=0.8561\), the small difference being rounding. ✓</p>
+</details>
+</div>
+
+<div class="card q">
+<h3>Question 3 · The assurance–annuity identity</h3>
+<p>For the same table and \(i=6\%\), let \(d=i/(1+i)=0.0566038\).</p>
+<figure class="td"><figcaption>Time diagram · assurance benefit at the end of the year of death; annuity-due payments at the start of each year</figcaption>
+<svg viewBox="0 0 720 220" role="img" aria-label="Timeline with death benefit above and annuity payments below">
+<line class="ax" x1="60" y1="110" x2="675" y2="110" marker-end="url(#ah-g)"/>
+<g class="tk"><line x1="120" y1="110" x2="120" y2="120"/><line x1="230" y1="110" x2="230" y2="120"/><line x1="340" y1="110" x2="340" y2="120"/><line x1="450" y1="110" x2="450" y2="120"/><line x1="560" y1="110" x2="560" y2="120"/><line x1="650" y1="110" x2="650" y2="120"/></g>
+<text x="120" y="147" text-anchor="middle">0</text><text x="230" y="147" text-anchor="middle">1</text><text x="340" y="147" text-anchor="middle">2</text><text x="450" y="147" text-anchor="middle">3</text><text x="560" y="147" text-anchor="middle">4</text><text x="650" y="147" text-anchor="middle">5</text>
+<text class="sm" x="120" y="167" text-anchor="middle">age 70</text><text class="sm" x="230" y="167" text-anchor="middle">71</text><text class="sm" x="450" y="167" text-anchor="middle">73</text><text class="sm" x="650" y="167" text-anchor="middle">75</text>
+<line class="bn" x1="450" y1="105" x2="450" y2="55" marker-end="url(#ah-b)"/><text class="amt bnl" x="450" y="42" text-anchor="middle">assurance pays on death</text>
+<line class="pr" x1="120" y1="115" x2="120" y2="165" marker-end="url(#ah-p)"/><line class="pr" x1="230" y1="115" x2="230" y2="165" marker-end="url(#ah-p)"/><line class="pr" x1="340" y1="115" x2="340" y2="165" marker-end="url(#ah-p)"/><line class="pr" x1="450" y1="115" x2="450" y2="165" marker-end="url(#ah-p)"/><line class="pr" x1="560" y1="115" x2="560" y2="165" marker-end="url(#ah-p)"/>
+<text class="amt prl" x="340" y="195" text-anchor="middle">annuity-due pays while alive</text>
+</svg></figure>
+<p><b>(a)</b> Calculate \(A_{70}\) and \(\ddot{a}_{70}\).<br>
+<b>(b)</b> Verify numerically that \(A_{70}+d\,\ddot{a}_{70}=1\).<br>
+<b>(c)</b> Interpret the identity in words: what does each term represent?<br>
+<b>(d)</b> Find the EPV of a \$100,000 whole-life assurance and a \$10,000 whole-life annuity-due.</p>
+<details><summary>Solution · Question 3</summary>
+<p><b>(a)</b> \(A_{70}=0.7914\), \(\ddot{a}_{70}=3.6850\).</p>
+<p><b>(b)</b> \[ 0.7914+0.0566038(3.6850)=0.7914+0.2086=1.0000.\ \checkmark \]</p>
+<p><b>(c)</b> \(A_{70}\) is the EPV of \$1 paid at death. \(d\,\ddot{a}_{70}\) is the EPV of interest on \$1 paid at the start of each year while alive, where \(d=i/(1+i)\) is the effective rate of discount. Together they equal \$1: either the insurer pays the capital at death, or it pays the interest while the life survives. The two exhaustive outcomes account for the whole dollar.</p>
+<p><b>(d)</b> \(100{,}000(0.7914)=\$79{,}140\). \(10{,}000(3.6850)=\$36{,}850\).</p>
+</details>
+</div>
+
+<div class="card q">
+<h3>Question 4 · Deferred contracts</h3>
+<p>A life aged 70 buys a whole-life assurance and a whole-life annuity-due, both deferred 2 years. Sum assured \$100,000; annuity \$10,000 per year. Use the table of Question 1.</p>
+<figure class="td"><figcaption>Time diagram · nothing is paid in the first two years; both contracts start at age 72</figcaption>
+<svg viewBox="0 0 720 210" role="img" aria-label="Timeline with a two-year deferment and payments after age 72">
+<line class="ax" x1="60" y1="110" x2="675" y2="110" marker-end="url(#ah-g)"/>
+<g class="tk"><line x1="110" y1="110" x2="110" y2="120"/><line x1="230" y1="110" x2="230" y2="120"/><line x1="350" y1="110" x2="350" y2="120"/><line x1="470" y1="110" x2="470" y2="120"/><line x1="590" y1="110" x2="590" y2="120"/></g>
+<text x="110" y="147" text-anchor="middle">0</text><text x="230" y="147" text-anchor="middle">2</text><text x="350" y="147" text-anchor="middle">3</text><text x="470" y="147" text-anchor="middle">4</text><text x="590" y="147" text-anchor="middle">5</text>
+<text class="sm" x="110" y="167" text-anchor="middle">age 70</text><text class="sm" x="230" y="167" text-anchor="middle">72</text><text class="sm" x="350" y="167" text-anchor="middle">73</text><text class="sm" x="470" y="167" text-anchor="middle">74</text><text class="sm" x="590" y="167" text-anchor="middle">75</text>
+<path class="br" d="M110,75 L110,65 L230,65 L230,75"/><text class="sm" x="170" y="60" text-anchor="middle">2-year deferment</text>
+<line class="bn" x1="350" y1="105" x2="350" y2="55" marker-end="url(#ah-b)"/><line class="bn" x1="470" y1="105" x2="470" y2="55" marker-end="url(#ah-b)"/><line class="bn" x1="590" y1="105" x2="590" y2="55" marker-end="url(#ah-b)"/>
+<text class="amt bnl" x="470" y="42" text-anchor="middle">death benefit after age 72</text>
+<line class="pr" x1="230" y1="115" x2="230" y2="165" marker-end="url(#ah-p)"/><line class="pr" x1="350" y1="115" x2="350" y2="165" marker-end="url(#ah-p)"/><line class="pr" x1="470" y1="115" x2="470" y2="165" marker-end="url(#ah-p)"/><line class="pr" x1="590" y1="115" x2="590" y2="165" marker-end="url(#ah-p)"/>
+<text class="amt prl" x="410" y="195" text-anchor="middle">annuity-due from age 72</text>
+</svg></figure>
+<p><b>(a)</b> Find \({}_{2|}A_{70}\) and the EPV of the assurance.<br>
+<b>(b)</b> Find \({}_{2|}\ddot{a}_{70}\) and the EPV of the annuity.<br>
+<b>(c)</b> Verify that term cover for the first 2 years plus the deferred cover equals whole-life cover.<br>
+<b>(d)</b> Why is each deferred EPV smaller than the corresponding immediate EPV?</p>
+<details><summary>Solution · Question 4</summary>
+<p><b>(a)</b> \({}_{2|}A_{70}=M_{72}/D_{70}=9.9918/16.9274=0.5903\). EPV \(=100{,}000(0.5903)=\$59{,}028\).</p>
+<p><b>(b)</b> \({}_{2|}\ddot{a}_{70}=N_{72}/D_{70}=31.0776/16.9274=1.8359\). EPV \(=10{,}000(1.8359)=\$18{,}359\).</p>
+<p><b>(c)</b> Term for 2 years: \((M_{70}-M_{72})/D_{70}=3.4048/16.9274=0.2011\). Then \(0.2011+0.5903=0.7914=A_{70}\). ✓</p>
+<p><b>(d)</b> The first two years produce no benefit, and all later payments are discounted for two extra years. Deferral therefore removes value on both counts; the amount removed is exactly the term cover for the deferment period.</p>
+</details>
+</div>
+
+<div class="box"><b class="t">Reference formulas</b>
+\[d_x=\ell_x-\ell_{x+1},\quad q_x=d_x/\ell_x,\quad D_x=v^x\ell_x,\quad C_x=v^{x+1}d_x,\quad M_x=\sum_{y\ge x}C_y,\quad N_x=\sum_{y\ge x}D_y,\]
+\[A_x=\frac{M_x}{D_x},\quad \ddot{a}_x=\frac{N_x}{D_x},\quad A^{1}_{x:\overline{n}|}=\frac{M_x-M_{x+n}}{D_x},\quad {}_{n}E_x=\frac{D_{x+n}}{D_x},\quad A_{x:\overline{n}|}=\frac{M_x-M_{x+n}+D_{x+n}}{D_x}.\]
+</div>
+</section>
+
+<section id="deriv">
+<h2>7 · Derivations</h2>
+<details open><summary>D1 · Why \(D_{x+k}/D_x=v^k{}_{k}p_x\)</summary>
+<p>By definition \(D_x=v^x\ell_x\). Therefore
+\[\frac{D_{x+k}}{D_x}=\frac{v^{x+k}\ell_{x+k}}{v^x\ell_x}=v^k\frac{\ell_{x+k}}{\ell_x}=v^k{}_{k}p_x.\]
+The \(v^x\) cancels. This is the single most useful identity in the chapter: it converts a discounted survival probability into a ratio of table entries.</details>
+
+<details><summary>D2 · Why \(A_x=M_x/D_x\)</summary>
+<p>A death during year \(x+k\to x+k+1\) is paid at age \(x+k+1\). Its probability is \(d_{x+k}/\ell_x\), and its present value factor is \(v^{k+1}\). Hence
+\[A_x=\sum_{k\ge0}v^{k+1}\frac{d_{x+k}}{\ell_x}
+=\frac{\sum_{k\ge0}v^{x+k+1}d_{x+k}}{v^x\ell_x}
+=\frac{\sum_{k\ge0}C_{x+k}}{D_x}=\frac{M_x}{D_x}.\]
+The numerator counts discounted deaths; the denominator counts discounted lives.</details>
+
+<details><summary>D3 · Why \(\ddot{a}_x=N_x/D_x\)</summary>
+<p>A payment at time \(k\) is made with probability \({}_{k}p_x\). Thus
+\[\ddot{a}_x=\sum_{k\ge0}v^k{}_{k}p_x
+=\sum_{k\ge0}\frac{D_{x+k}}{D_x}
+=\frac{N_x}{D_x}.\]
+The zero-th term is \(D_x/D_x=1\), the certain payment today. This also proves \(\ddot{a}_x=1+a_x\), since \(N_x=D_x+N_{x+1}\).</details>
+
+<details><summary>D4 · Why \(A_x+d\,\ddot{a}_x=1\)</summary>
+<p>Start from the two commutation forms:
+\[A_x+d\,\ddot{a}_x=\frac{M_x}{D_x}+\frac{i}{1+i}\frac{N_x}{D_x}.\]
+Using \(d=iv\) and \(M_x=\sum_{k\ge0}v^{x+k+1}d_{x+k}\), \(N_x=\sum_{k\ge0}v^{x+k}\ell_{x+k}\), the numerator can be rearranged term by term. A shorter route is probabilistic: a unit of capital is either paid at death (EPV \(A_x\)) or retained while the life survives, earning interest at effective rate \(d\) on the annuity due (EPV \(d\ddot{a}_x\)). These outcomes are exhaustive, so the two EPVs sum to the unit capital.</details>
+
+<details><summary>D5 · Why \(N_x\) and \(M_x\) are suffix sums</summary>
+<p>Annuity payments at ages \(x,x+1,x+2,\dots\) contribute \(D_x,D_{x+1},D_{x+2},\dots\), so the whole stream is the suffix sum \(N_x\). Death benefits from age \(x\) onward contribute \(C_x,C_{x+1},\dots\), so the whole-life assurance is the suffix sum \(M_x\). A temporary contract keeps only the first \(n\) terms; subtracting the tail leaves \(M_x-M_{x+n}\) or \(N_x-N_{x+n}\).</details>
+</section>
+
+<section id="formulas">
+<h2>8 · Formula sheet</h2>
+<div class="tw"><table class="l">
+<tr><th>Column or quantity</th><th>Definition</th><th>Use</th></tr>
+<tr><td>\(D_x\)</td><td>\(v^x\ell_x\)</td><td>survival and annuity denominator</td></tr>
+<tr><td>\(C_x\)</td><td>\(v^{x+1}d_x\)</td><td>death benefit in year \(x\)</td></tr>
+<tr><td>\(M_x\)</td><td>\(\sum_{y\ge x}C_y\)</td><td>whole-life and term assurance</td></tr>
+<tr><td>\(N_x\)</td><td>\(\sum_{y\ge x}D_y\)</td><td>whole-life and temporary annuities</td></tr>
+<tr><td>\(A_x\)</td><td>\(M_x/D_x\)</td><td>whole-life assurance</td></tr>
+<tr><td>\(A^{1}_{x:\overline{n}|}\)</td><td>\((M_x-M_{x+n})/D_x\)</td><td>term assurance</td></tr>
+<tr><td>\({}_{n}E_x\)</td><td>\(D_{x+n}/D_x\)</td><td>pure endowment</td></tr>
+<tr><td>\(A_{x:\overline{n}|}\)</td><td>\((M_x-M_{x+n}+D_{x+n})/D_x\)</td><td>endowment assurance</td></tr>
+<tr><td>\(\ddot{a}_x\)</td><td>\(N_x/D_x\)</td><td>whole-life annuity-due</td></tr>
+<tr><td>\(\ddot{a}_{x:\overline{n}|}\)</td><td>\((N_x-N_{x+n})/D_x\)</td><td>temporary annuity-due</td></tr>
+<tr><td>Identity</td><td>\(A_x+d\,\ddot{a}_x=1\)</td><td>check on any consistent table</td></tr>
+</table></div>
+</section>
+
+<section id="builder">
+<h2>9 · Interactive life-table builder</h2>
+<div class="card calc">
+<p>Enter a radix, a comma-separated list of \(\ell_x\) values (the first entry is age 70), and an interest rate. The builder computes \(d_x,q_x,D_x,C_x,M_x,N_x\) and the basic factors.</p>
+<div class="row">
+<label>Interest rate \(i\) (%)<input id="ir" type="number" value="6" step="0.1"></label>
+<label>Radix / \(\ell_{70}\)<input id="l0" type="number" value="1000" step="100"></label>
+</div>
+<label>\(\ell_x\) values from age 70<input id="lv" value="1000,900,780,640,480,300,0"></label>
+<button class="b" onclick="build()">Build table</button><button class="b alt" onclick="reset()">Reset</button>
+<div id="out" class="grid" style="margin-top:12px"></div>
+<div id="tab" class="tw" style="margin-top:12px"></div>
+</div>
+</section>
+
+<footer>Companion pages: <a href="202_3_life_annuities.html">Life annuities</a> · <a href="202_4_life_assurance.html">Life assurance</a> · <a href="202_5_premiums.html">Premiums</a></footer>
+</main>
+<script>
+/* theme + scrollspy */
+document.getElementById('th').onclick=function(){var r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'':'dark'};
+var links=[].slice.call(document.querySelectorAll('nav a'));
+var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+function spy(){var y=scrollY+120,c=0;secs.forEach(function(s,k){if(s&&s.offsetTop<=y)c=k});links.forEach(function(a,k){a.classList.toggle('on',k===c)})}
+addEventListener('scroll',spy);spy();
+/* builder */
+function f4(x){return x.toFixed(4)}
+function build(){
+  var i=+document.getElementById('ir').value/100;
+  var raw=document.getElementById('lv').value.split(/[^0-9.]+/).filter(function(s){return s!==''}).map(Number);
+  var out=document.getElementById('out'),tab=document.getElementById('tab');
+  if(i<=-1||raw.length<2||raw.some(isNaN)){out.innerHTML='<p>Enter a valid rate and at least two \\(\\ell_x\\) values.</p>';tab.innerHTML='';return;}
+  var v=1/(1+i),n=raw.length;
+  var l0=+document.getElementById('l0').value;
+  if(l0>0&&raw[0]>0&&l0!==raw[0]){var sc=l0/raw[0];raw=raw.map(function(x){return x*sc});}
+  var D=raw.map(function(l,j){return Math.pow(v,70+j)*l});
+  var C=[];for(var j=0;j<n;j++){C[j]=j<n-1?Math.pow(v,71+j)*(raw[j]-raw[j+1]):0}
+  var N=[],s=0;for(j=n-1;j>=0;j--){s+=D[j];N[j]=s}
+  var M=[],s2=0;for(j=n-1;j>=0;j--){s2+=C[j];M[j]=s2}
+  var A=M[0]/D[0],a=N[0]/D[0],imm=(N[1]||0)/D[0];
+  out.innerHTML=[['\\(A_{70}\\)','assurance',f4(A)],['\\(\\ddot a_{70}\\)','annuity-due',f4(a)],['\\(a_{70}\\)','annuity-immediate',f4(imm)],['\\(d\\)','discount rate',f4(i/(1+i))]].map(function(q){return '<div class="kpi"><small>'+q[0]+' · '+q[1]+'</small><b>'+q[2]+'</b></div>'}).join('');
+  var rows='<table><tr><th>\\(x\\)</th><th>\\(\\ell_x\\)</th><th>\\(d_x\\)</th><th>\\(q_x\\)</th><th>\\(D_x\\)</th><th>\\(C_x\\)</th><th>\\(M_x\\)</th><th>\\(N_x\\)</th></tr>';
+  for(j=0;j<n;j++){
+    var d=j<n-1?raw[j]-raw[j+1]:0,q=j<n-1?(d/raw[j]).toFixed(4):'—';
+    rows+='<tr><td>'+(70+j)+'</td><td>'+raw[j]+'</td><td>'+d+'</td><td>'+q+'</td><td>'+D[j].toFixed(4)+'</td><td>'+C[j].toFixed(4)+'</td><td>'+M[j].toFixed(4)+'</td><td>'+N[j].toFixed(4)+'</td></tr>';
+  }
+  tab.innerHTML=rows+'</table>';
+  if(window.MathJax&&MathJax.typesetPromise)MathJax.typesetPromise([out,tab]);
+}
+function reset(){document.getElementById('ir').value=6;document.getElementById('l0').value=1000;document.getElementById('lv').value='1000,900,780,640,480,300,0';build()}
+build();
+</script>
+</body>
+</html>
