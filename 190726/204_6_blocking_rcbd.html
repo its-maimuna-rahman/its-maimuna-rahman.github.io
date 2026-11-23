@@ -44,11 +44,11 @@ main p,main li{line-height:2.1}.ft td,.ft th{padding:16px;line-height:2.4;vertic
 <script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],macros:{yb:'\\bar{y}',yi:'y_{i\\cdot}',yj:'y_{\\cdot j}',yy:'y_{\\cdot\\cdot}',ybi:'\\bar{y}_{i\\cdot}',ybj:'\\bar{y}_{\\cdot j}',ybb:'\\bar{y}_{\\cdot\\cdot}',SS:['SS_{\\mathrm{#1}}',1],MS:['MS_{\\mathrm{#1}}',1]}},svg:{fontCache:'local'}};</script>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script></head>
 <body>
-<nav><a href="#nui">Blocking</a><a href="#hard">Hardness Example</a><a href="#rcbd">The RCBD</a><a href="#lay">Layouts</a><a href="#model">Model</a><a href="#hyp">Hypotheses</a><a href="#not">Totals &amp; Means</a><a href="#ss">Splitting the SS</a><a href="#df">Degrees of Freedom</a><a href="#ms">Mean Squares</a><a href="#ft">F-tests</a><a href="#cf">Computing Formulas</a><a href="#an">ANOVA Table</a><a href="#test">Running the Test</a><a href="#calc">Calculator</a><a href="#deriv">Derivations</a><a href="#form">Formulas</a>
+<nav><a href="#nui">Blocking</a><a href="#hard">Hardness Example</a><a href="#rcbd">The RCBD</a><a href="#lay">Layouts</a><a href="#model">Model</a><a href="#hyp">Hypotheses</a><a href="#not">Totals &amp; Means</a><a href="#ss">Splitting the SS</a><a href="#df">Degrees of Freedom</a><a href="#ms">Mean Squares</a><a href="#ft">F-tests</a><a href="#cf">Computing Formulas</a><a href="#an">ANOVA Table</a><a href="#vg">Vascular Graft Example</a><a href="#ign">Ignoring Blocks</a><a href="#adq">Model Adequacy</a><a href="#test">Running the Test</a><a href="#calc">Calculator</a><a href="#deriv">Derivations</a><a href="#form">Formulas</a>
 <label class="sw" title="Light / dark mode"><span aria-hidden="true">&#9728;</span><input type="checkbox" id="th" role="switch" aria-label="Dark mode"><i></i><span aria-hidden="true">&#9790;</span></label></nav>
 <main>
 <header style="padding:48px 0 8px"><h1>Blocking Factors and the Analysis of the RCBD</h1>
-<p class="mut">AST204 Design and Analysis of Experiments I &middot; Lectures 17 and 19. <b>Part 1</b> (Lecture 17): nuisance factors, blocking, the randomized complete block design (RCBD), its model and hypotheses. <b>Part 2</b> (Lecture 19): totals and means, splitting the sum of squares, degrees of freedom, mean squares, F-tests for treatments and blocks, computing formulas and the ANOVA table. Part 2 explains with a separate fertilizer example (3 treatments, 4 plots); the hardness data is tested step by step in &ldquo;Running the Test&rdquo;.</p></header>
+<p class="mut">AST204 Design and Analysis of Experiments I &middot; Lectures 17, 18 and 19. <b>Part 1</b> (Lecture 17): nuisance factors, blocking, the randomized complete block design (RCBD), its model and hypotheses. <b>Part 2</b> (Lecture 18): totals and means, splitting the sum of squares, degrees of freedom, mean squares, F-tests for treatments and blocks, computing formulas and the ANOVA table. <b>Part 3</b> (Lecture 19): a full worked experiment (vascular grafts), what happens when the blocks are ignored, model adequacy checking with residuals, and the hardness practice problem. Part 2 explains with a separate fertilizer example (3 treatments, 4 plots); Part 3 works through the vascular graft data, and the hardness data is tested step by step in &ldquo;Running the Test&rdquo;.</p></header>
 
 <section id="nui"><h2>Nuisance Factors and Blocking</h2>
 <p>Some variation in the response comes from things you do not care about, such as which batch of material was used or which part of a field a plot sits in. A <b>nuisance factor</b> is a factor that probably affects the response but whose effect is not the goal of the study.</p>
@@ -110,7 +110,7 @@ T2 T3 T4 T1</textarea>
 Fitted value, tip 1 on coupon 1: \(9.625-0.050-0.225=9.350\); observed \(9.3\), residual \(-0.05\). Tip 4 on coupon 4: \(9.625+0.250+0.325=10.200\); observed \(10.2\), residual \(0\).</div>
 <p class="mut">The model is <b>additive</b>: the effect of a tip is assumed to be the same on every coupon (no tip&times;coupon interaction). With one observation per cell, the leftover \(y_{ij}-\hat y_{ij}\) is what we use as error.</p>
 <h3>Interactive: build an additive RCBD</h3>
-<p class="mut">3 treatments, 3 blocks, no random error. Move the sliders; the last effect in each set is forced so the effects add to zero. Every cell is \(\mu+\tau_i+\beta_j\).</p>
+<p class="mut">3 treatments, 3 blocks, no random error. Move the controls; the last effect in each set is forced so the effects add to zero. Every cell is \(\mu+\tau_i+\beta_j\).</p>
 <div class="row"><label>&mu; <input type="range" id="am" min="8" max="12" step="0.05" value="9.6"> <b id="amv"></b></label><label>&tau;<sub>1</sub> <input type="range" id="at1" min="-1" max="1" step="0.025" value="-0.1"> <b id="at1v"></b></label><label>&tau;<sub>2</sub> <input type="range" id="at2" min="-1" max="1" step="0.025" value="0"> <b id="at2v"></b></label><label>&beta;<sub>1</sub> <input type="range" id="ab1" min="-1" max="1" step="0.025" value="-0.2"> <b id="ab1v"></b></label><label>&beta;<sub>2</sub> <input type="range" id="ab2" min="-1" max="1" step="0.025" value="0"> <b id="ab2v"></b></label></div>
 <div class="tw" id="ao"></div><div class="out" id="at"></div>
 
@@ -178,7 +178,7 @@ The estimated block effects are \(-\tfrac43,\tfrac83,-\tfrac{10}3,2\), so \(\sum
 <div class="f">\[H_0:\beta_1=\beta_2=\cdots=\beta_b=0,\qquad F_0=\frac{\MS{Bl}}{\MS{E}},\qquad \text{reject if } F_0\gt F_{\alpha,\,b-1,\,(a-1)(b-1)}\]</div>
 <div class="box ex"><b>Example</b> (\(\alpha=0.05\)).<br>Treatments: \(F_0=36/0.667=54\) against \(F_{0.05,2,6}=5.14\). Reject \(H_0\); the fertilizers differ.<br>Blocks: \(F_0=24/0.667=36\) against \(F_{0.05,3,6}=4.76\). Reject \(H_0\); the plots differ, so blocking was useful.</div>
 <h3>F-test explorer</h3>
-<p class="mut">Choose the design size, the test and \(\alpha\), then slide \(F_0\). The shaded tail is the rejection region. The preloaded values match the example.</p>
+<p class="mut">Choose the design size, the test and \(\alpha\), then change \(F_0\). The shaded tail is the rejection region. The preloaded values match the example.</p>
 <div class="row"><label>a <input type="number" id="xa" value="3" min="2" max="12"></label><label>b <input type="number" id="xb" value="4" min="2" max="12"></label>
 <label>Test <select id="xt"><option value="a">Treatments</option><option value="b">Blocks</option></select></label>
 <label>&alpha; <select id="xal"><option>0.10</option><option selected>0.05</option><option>0.01</option></select></label></div>
@@ -205,7 +205,97 @@ The estimated block effects are \(-\tfrac43,\tfrac83,-\tfrac{10}3,2\), so \(\sum
 <tr><td>Fertilizers</td><td>72</td><td>2</td><td>36</td><td>54</td></tr><tr><td>Plots (blocks)</td><td>72</td><td>3</td><td>24</td><td>36</td></tr>
 <tr><td>Error</td><td>4</td><td>6</td><td>0.667</td><td></td></tr><tr><td>Total</td><td>148</td><td>11</td><td></td><td></td></tr></table></div></div></section>
 
+<section id="vg"><h2>Worked Example: Vascular Grafts</h2>
+<p>A manufacturer makes vascular grafts (artificial veins) by extruding billets of PTFE resin mixed with a lubricant into tubes. Some tubes get small, hard bumps on the outside surface called <b>flicks</b>, and a flick is a reason to reject the unit. The product developer suspects that the <b>extrusion pressure</b> changes how often flicks occur.</p>
+<p>The resin arrives from an outside supplier in <b>batches</b>, and the engineer suspects real batch-to-batch variation. Batch is a nuisance factor that can be controlled, so the developer runs an RCBD with <b>batches of resin as blocks</b>: every one of the \(a=4\) pressures is run on every one of the \(b=6\) batches, giving \(N=24\) runs. The response is the <b>yield</b>, the percentage of tubes in a production run with no flicks.</p>
+<div class="f">\[H_0:\mu_1=\mu_2=\mu_3=\mu_4\qquad H_1:\ \mu_i\ne\mu_j\ \text{for at least one pair}\]</div>
+<div class="tw"><table><tr><th>Pressure (psi)</th><th>Batch 1</th><th>Batch 2</th><th>Batch 3</th><th>Batch 4</th><th>Batch 5</th><th>Batch 6</th><th>\(\yi\)</th><th>\(\ybi\)</th></tr>
+<tr><td>8500</td><td>90.3</td><td>89.2</td><td>98.2</td><td>93.9</td><td>87.4</td><td>97.9</td><td>556.9</td><td>92.82</td></tr>
+<tr><td>8700</td><td>92.5</td><td>89.5</td><td>90.6</td><td>94.7</td><td>87.0</td><td>95.8</td><td>550.1</td><td>91.68</td></tr>
+<tr><td>8900</td><td>85.5</td><td>90.8</td><td>89.6</td><td>86.2</td><td>88.0</td><td>93.4</td><td>533.5</td><td>88.92</td></tr>
+<tr><td>9100</td><td>82.5</td><td>89.5</td><td>85.6</td><td>87.4</td><td>78.9</td><td>90.7</td><td>514.6</td><td>85.77</td></tr>
+<tr><td>\(\yj\)</td><td>350.8</td><td>359.0</td><td>364.0</td><td>362.2</td><td>341.3</td><td>377.8</td><td>\(\yy=2155.1\)</td><td></td></tr>
+<tr><td>\(\ybj\)</td><td>87.70</td><td>89.75</td><td>91.00</td><td>90.55</td><td>85.33</td><td>94.45</td><td></td><td>\(\ybb=89.80\)</td></tr></table></div>
+<div class="box ex"><b>Step 1: sums of squares</b> (computing formulas).<br>
+Correction term: \(2155.1^2/24=193{,}519.00\).<br>
+\(\sum y_{ij}^2=193{,}999.31\), so \(\SS{T}=193{,}999.31-193{,}519.00=480.31\).<br>
+\(\sum y_{i\cdot}^2=556.9^2+550.1^2+533.5^2+514.6^2=1{,}162{,}183.03\), so \(\SS{Tr}=1{,}162{,}183.03/6-193{,}519.00=178.17\).<br>
+\(\sum y_{\cdot j}^2=350.8^2+359.0^2+364.0^2+362.2^2+341.3^2+377.8^2=774{,}845.01\), so \(\SS{Bl}=774{,}845.01/4-193{,}519.00=192.25\).<br>
+\(\SS{E}=480.31-178.17-192.25=109.89\).
+<div class="stk"><div style="width:37.1%">Pressures 178.17</div><div class="g" style="width:40%">Batches 192.25</div><div class="r" style="width:22.9%">Error 109.89</div></div>
+<span class="mut">Batch-to-batch variation (40% of the total) is as large as the effect we want to study. In a CRD it would sit in the error.</span></div>
+<div class="box ex"><b>Step 2: degrees of freedom and mean squares.</b> Total \(24-1=23\); pressures \(4-1=3\); batches \(6-1=5\); error \((3)(5)=15\). Check: \(3+5+15=23\).<br>
+\(\MS{Tr}=178.17/3=59.39\), \(\MS{Bl}=192.25/5=38.45\), \(\MS{E}=109.89/15=7.33\).</div>
+<div class="tw"><table><tr><th>Source</th><th>SS</th><th>df</th><th>MS</th><th>\(F_0\)</th><th>P-value</th></tr>
+<tr><td>Treatments (extrusion pressure)</td><td>178.17</td><td>3</td><td>59.39</td><td>8.11</td><td>0.0019</td></tr>
+<tr><td>Blocks (batches)</td><td>192.25</td><td>5</td><td>38.45</td><td>5.25</td><td>0.0055</td></tr>
+<tr><td>Error</td><td>109.89</td><td>15</td><td>7.33</td><td></td><td></td></tr>
+<tr><td>Total</td><td>480.31</td><td>23</td><td></td><td></td><td></td></tr></table></div>
+<div class="box ex"><b>Step 3: decisions</b> (\(\alpha=0.05\)).<br>
+Pressures: \(F_0=59.39/7.33=8.11\) against \(F_{0.05,3,15}=3.29\). Since \(8.11\gt3.29\) (\(P=0.0019\)), reject \(H_0\): extrusion pressure has a significant effect on mean yield.<br>
+Batches: \(F_0=38.45/7.33=5.25\) against \(F_{0.05,5,15}=2.90\). Since \(5.25\gt2.90\) (\(P=0.0055\)), the batches differ too, so blocking was worthwhile.<br>
+<b>Estimated effects.</b> \(\hat\tau_i=\bar y_{i\cdot}-\bar y_{\cdot\cdot}\): \(+3.02,\ +1.89,\ -0.88,\ -4.03\) (sum \(0\)); yield falls as pressure rises, and 8500 psi gives the highest mean. \(\hat\beta_j\): \(-2.10,\ -0.05,\ +1.20,\ +0.75,\ -4.47,\ +4.65\) (sum \(0\) apart from rounding); batch 5 is the weakest and batch 6 the strongest.</div>
+<p class="mut">The F-test says the four pressure means are not all equal. It does not say which pairs differ; that needs a follow-up comparison of the means. To rerun these numbers, press &ldquo;Vascular graft data&rdquo; in the Calculator.</p></section>
+
+<section id="ign"><h2>What If the Blocks Had Been Ignored?</h2>
+<p>Suppose the same 24 observations had come from a completely randomized design, with the runs assigned to pressures at random and the batches never recorded, and were analysed as a single-factor ANOVA. The batch variation is then still in the data, so it is counted as error:</p>
+<div class="f">\[\SS{E,CRD}=\SS{Bl}+\SS{E},\qquad df=(b-1)+(a-1)(b-1)=a(b-1)\]</div>
+<div class="box nt"><b>Vascular graft data analysed as a CRD.</b> \(\SS{E,CRD}=192.25+109.89=302.14\) with \(4(5)=20\) df, so \(\MS{E,CRD}=302.14/20=15.11\).
+<div class="tw"><table><tr><th>Source</th><th>SS</th><th>df</th><th>MS</th><th>\(F_0\)</th><th>P-value</th></tr>
+<tr><td>Extrusion pressure</td><td>178.17</td><td>3</td><td>59.39</td><td>3.93</td><td>0.0234</td></tr>
+<tr><td>Error</td><td>302.14</td><td>20</td><td>15.11</td><td></td><td></td></tr>
+<tr><td>Total</td><td>480.31</td><td>23</td><td></td><td></td><td></td></tr></table></div>
+\(F_{0.05,3,20}=3.10\) and \(3.93\gt3.10\), so we still reject \(H_0\) (\(P=0.0234\)). But the error mean square more than doubled, from \(7.33\) to \(15.11\) (a factor of \(2.06\)), \(F_0\) fell from \(8.11\) to \(3.93\), and the P-value rose from \(0.0019\) to \(0.0234\). The conclusion survived here, but with much weaker evidence.</div>
+<p>If an experimenter fails to block when blocking is appropriate, the experimental error can grow so much that real differences between treatment means are no longer detected. The next question shows how close that is.</p>
+<div class="box ex"><b>Question.</b> Suppose the batch-to-batch differences in the vascular graft experiment had been 20% larger, so every batch effect \(\beta_j\) is multiplied by \(1.2\), while the pressure effects and the leftover error stay the same. What would the RCBD analysis and the CRD analysis conclude at \(\alpha=0.05\)?<br>
+<b>Answer.</b> Multiplying the batch effects by \(1.2\) multiplies \(\SS{Bl}\) by \(1.2^2=1.44\): \(\SS{Bl}=192.25\times1.44=276.84\). \(\SS{Tr}=178.17\) and \(\SS{E}=109.89\) do not change.<br>
+RCBD: the error is untouched, so \(F_0=59.39/7.33=8.11\gt3.29\). Reject \(H_0\); the effect of pressure is still found.<br>
+CRD: \(\SS{E,CRD}=276.84+109.89=386.73\), \(\MS{E,CRD}=386.73/20=19.34\), \(F_0=59.39/19.34=3.07\). Since \(3.07\lt3.10\), <b>fail to reject</b>; the pressure effect is missed.</div>
+<h3>Interactive: how much does blocking help?</h3>
+<p class="mut">Vascular graft data. The control scales the batch (block) effects by a factor \(k\): \(k=1\) is the real data, \(k=0\) means identical batches, \(k=2\) doubles the batch differences. Pressure effects and the leftover error stay fixed (\(SS_{Tr}=178.17\), \(SS_E=109.89\)). Try \(k=1.2\).</p>
+<div class="row"><label>k <input type="range" id="vk" min="0" max="2" step="0.05" value="1"></label><b id="vkv"></b></div>
+<div class="stk" id="vst"></div><div class="out" id="vo"></div>
+</section>
+
+<section id="adq"><h2>Model Adequacy Checking</h2>
+<p>The F-tests are only trustworthy if the model is adequate: the errors are independent and normal with the same variance \(\sigma^2\) for every treatment and block, and the effects add. We check this with the <b>residuals</b>, the part of each observation that the fitted model does not explain.</p>
+<div class="f">\[\hat y_{ij}=\hat\mu+\hat\tau_i+\hat\beta_j=\ybi+\ybj-\ybb,\qquad e_{ij}=y_{ij}-\hat y_{ij}\]</div>
+<div class="box ex"><b>Question.</b> For the vascular graft data, find the fitted value and the residual for 8500 psi in batch 1 (\(y_{11}=90.3\)) and for 8500 psi in batch 3 (\(y_{13}=98.2\)). Then list all 24 residuals and check that their squares add to \(\SS{E}\).<br>
+<b>Answer.</b> From the data table, \(\bar y_{1\cdot}=92.817\), \(\bar y_{\cdot1}=87.700\), \(\bar y_{\cdot3}=91.000\), \(\bar y_{\cdot\cdot}=89.796\).<br>
+\(\hat y_{11}=92.817+87.700-89.796=90.721\), so \(e_{11}=90.3-90.721=-0.421\).<br>
+\(\hat y_{13}=92.817+91.000-89.796=94.021\), so \(e_{13}=98.2-94.021=+4.179\), the largest residual.
+<div class="tw"><table><tr><th>Pressure (psi)</th><th>Batch 1</th><th>Batch 2</th><th>Batch 3</th><th>Batch 4</th><th>Batch 5</th><th>Batch 6</th></tr><tr><td>8500</td><td>&minus;0.421</td><td>&minus;3.571</td><td>4.179</td><td>0.329</td><td>&minus;0.946</td><td>0.429</td></tr><tr><td>8700</td><td>2.913</td><td>&minus;2.138</td><td>&minus;2.288</td><td>2.262</td><td>&minus;0.212</td><td>&minus;0.537</td></tr><tr><td>8900</td><td>&minus;1.321</td><td>1.929</td><td>&minus;0.521</td><td>&minus;3.471</td><td>3.554</td><td>&minus;0.171</td></tr><tr><td>9100</td><td>&minus;1.171</td><td>3.779</td><td>&minus;1.371</td><td>0.879</td><td>&minus;2.396</td><td>0.279</td></tr></table></div>
+Every row and every column adds to \(0\) (apart from rounding), and the 24 squared residuals add to \(109.886\), which is \(\SS{E}\). The residuals run from \(-3.571\) to \(+4.179\).</div>
+
+<h3>Normal probability plot</h3>
+<p>Sort the residuals, \(e_{(1)}\le\cdots\le e_{(N)}\), and pair each with a normal score \(z_{(k)}=\Phi^{-1}\!\big((k-0.5)/N\big)\), the value a standard normal variable would typically take at that rank. If the errors are normal, the points fall close to a straight line. An S-shape or heavy tails point to non-normality, and a point far from the line is a possible outlier. A <b>standardized residual</b> \(d_{ij}=e_{ij}/\sqrt{\MS{E}}\) makes outliers easy to spot: values beyond about \(\pm3\) deserve a look.</p>
+<div class="box ex"><b>Question.</b> For the 24 residuals of the vascular graft experiment, list the three smallest and the three largest, with their plotting positions \((k-0.5)/24\), normal scores and standardized residuals (\(\MS{E}=7.33\), so \(\sqrt{\MS{E}}=2.707\)). Do the points lie near a straight line? Is there an outlier?<br>
+<b>Answer.</b>
+<div class="tw"><table><tr><th>Rank \(k\)</th><th>Residual \(e_{(k)}\)</th><th>\((k-0.5)/24\)</th><th>Normal score \(z_{(k)}\)</th><th>\(d=e/\sqrt{\MS{E}}\)</th></tr><tr><td>1</td><td>&minus;3.571</td><td>0.0208</td><td>&minus;2.037</td><td>&minus;1.32</td></tr><tr><td>2</td><td>&minus;3.471</td><td>0.0625</td><td>&minus;1.534</td><td>&minus;1.28</td></tr><tr><td>3</td><td>&minus;2.396</td><td>0.1042</td><td>&minus;1.258</td><td>&minus;0.89</td></tr><tr><td>22</td><td>3.554</td><td>0.8958</td><td>1.258</td><td>1.31</td></tr><tr><td>23</td><td>3.779</td><td>0.9375</td><td>1.534</td><td>1.40</td></tr><tr><td>24</td><td>4.179</td><td>0.9792</td><td>2.037</td><td>1.54</td></tr></table></div>
+The correlation between the 24 sorted residuals and their normal scores is \(r=0.982\), very close to \(1\), so the points hug a straight line. The largest standardized residual is only \(1.54\), well inside \(\pm3\). There is no serious sign of non-normality and no outlier.</div>
+
+<h3>Residuals versus fitted values</h3>
+<p>Plot \(e_{ij}\) against \(\hat y_{ij}\). The points should form a shapeless band around zero. A funnel, where the spread grows or shrinks as the fitted value increases, means the variance depends on the mean, and a curve means the model is missing something.</p>
+<div class="box ex"><b>Question.</b> The 24 fitted values run from \(81.30\) to \(97.47\). Compare the spread of the residuals for the 12 smallest fitted values with that for the 12 largest. Is there a funnel?<br>
+<b>Answer.</b> The residual standard deviation is \(2.40\) for the lower half and \(2.04\) for the upper half, a variance ratio of \(1.38\). The two halves are almost equally spread, so there is no funnel and the constant variance assumption is reasonable.</div>
+
+<h3>Residuals versus treatments and blocks</h3>
+<p>Plot the residuals against the treatment and against the block. Larger scatter for one treatment suggests its responses are more variable. Larger scatter for one block suggests that block is not homogeneous.</p>
+<div class="box ex"><b>Question.</b> For the vascular graft data, find the standard deviation and range of the residuals for each pressure and for each batch. Which group, if any, stands out?<br>
+<b>Answer.</b>
+<div class="tw"><table><tr><th>Pressure (psi)</th><th>8500</th><th>8700</th><th>8900</th><th>9100</th></tr><tr><td>Residual SD</td><td>2.51</td><td>2.18</td><td>2.47</td><td>2.20</td></tr><tr><td>Residual range</td><td>7.75</td><td>5.20</td><td>7.03</td><td>6.17</td></tr></table></div>
+<div class="tw"><table><tr><th>Batch</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr><tr><td>Residual SD</td><td>1.98</td><td>3.43</td><td>2.88</td><td>2.45</td><td>2.54</td><td>0.44</td></tr><tr><td>Residual range</td><td>4.23</td><td>7.35</td><td>6.47</td><td>5.73</td><td>5.95</td><td>0.97</td></tr></table></div>
+The four pressures have residual SDs between \(2.18\) and \(2.51\) (largest to smallest variance ratio \(1.33\)), so there is no clear evidence of unequal variance across treatments. Batch 6 stands out as tighter than the others: its residual range is \(0.97\) against \(4.23\) to \(7.35\) for the other batches. With only four residuals in each batch, one tight batch is not by itself a worry. Overall, the diagnostics show no serious model inadequacy.</div>
+
+<h3>Interactive: draw the residual plots</h3>
+<p class="mut">Choose a data set and a plot. The vascular graft choice reproduces the four plots above. &ldquo;Calculator box data&rdquo; uses whatever is currently typed in the Calculator (one treatment per line).</p>
+<div class="row"><label>Data <select id="qd"><option value="v">Vascular graft</option><option value="h">Hardness</option><option value="f">Fertilizer example</option><option value="c">Calculator box data</option></select></label>
+<label>Plot <select id="qp"><option value="n">Normal probability plot</option><option value="f">Residuals vs fitted values</option><option value="t">Residuals by treatment</option><option value="b">Residuals by block</option></select></label></div>
+<svg id="qsv" viewBox="0 0 700 260" style="width:100%;height:auto;display:block"></svg><div class="out" id="qo"></div>
+</section>
+
 <section id="test"><h2>Running the Test on the Hardness Data</h2>
+<p><b>Question (practice problem).</b> A hardness tester presses a pointed tip into a metal coupon, and the depth of the dent gives the hardness. It is suspected that one tip gives different mean readings from the others. Four tips are each tested once on each of four coupons, and the coupons are known to differ slightly in hardness, so the design is an RCBD with coupons as blocks (data in &ldquo;What the numbers say&rdquo;). (1) Analyse the data as an RCBD and draw conclusions about the four tips at the 5% level. (2) If the data had been analysed as a CRD instead, what would the conclusion be? The answers follow.</p>
 <p>Now apply the formulas from the sections above (sums of squares, degrees of freedom, mean squares and the F-test) to the hardness data. Reject \(H_0\) if \(F_0\gt F_{\alpha,\,a-1,\,(a-1)(b-1)}\).</p>
 <div class="box ex"><b>Hardness data, step by step</b> (\(a=b=4\)).
 \[SS_{Tr}=4\big[(-0.05)^2+(-0.025)^2+(-0.175)^2+(0.25)^2\big]=4(0.09625)=0.385\]
@@ -218,7 +308,7 @@ The estimated block effects are \(-\tfrac43,\tfrac83,-\tfrac{10}3,2\), so \(\sum
 Blocking shrank the error mean square from 0.0754 to 0.00889, about 8.5 times smaller, and turned a missed effect into a clear one. (Red bar: variation that the RCBD removes from the error. Dark bar: the leftover error, 0.080.)</div>
 <p class="mut">Cost of blocking: it spends \(b-1\) df on blocks. Here error df fell from 12 to 9, which is a small price because the block variation was large. If blocks barely differ, the lost df can make the test slightly weaker.</p>
 <h3>Interactive: how much does blocking help?</h3>
-<p class="mut">Hardness data again. The slider scales the coupon (block) effects by a factor \(k\): \(k=1\) is the real data, \(k=0\) means the coupons are identical, \(k=2\) doubles the coupon differences. Tip effects and the leftover error stay fixed (\(SS_{Tr}=0.385\), \(SS_E=0.080\)).</p>
+<p class="mut">Hardness data again. The control k scales the coupon (block) effects by a factor \(k\): \(k=1\) is the real data, \(k=0\) means the coupons are identical, \(k=2\) doubles the coupon differences. Tip effects and the leftover error stay fixed (\(SS_{Tr}=0.385\), \(SS_E=0.080\)).</p>
 <div class="row"><label>k <input type="range" id="bk" min="0" max="2" step="0.05" value="1"></label><b id="bkv"></b></div>
 <div class="stk" id="bst"></div><div class="out" id="bo"></div>
 
@@ -229,12 +319,12 @@ Blocking shrank the error mean square from 0.0754 to 0.00889, about 8.5 times sm
 </section>
 
 <section id="calc"><h2>Calculator</h2>
-<p class="mut">RCBD analysis. One treatment per line; values are the observations in each block (separate by commas or spaces; same number of blocks on every line). The hardness data is preloaded; the buttons load the hardness data or the fertilizer example from Part 2.</p>
+<p class="mut">RCBD analysis. One treatment per line; values are the observations in each block (separate by commas or spaces; same number of blocks on every line). The hardness data is preloaded; the buttons load the hardness data, the fertilizer example from Part 2 or the vascular graft data from Part 3.</p>
 <textarea id="cd" rows="5" style="width:100%;box-sizing:border-box">9.3 9.4 9.6 10.0
 9.4 9.3 9.8 9.9
 9.2 9.4 9.5 9.7
 9.7 9.6 10.0 10.2</textarea>
-<div class="row"><label>&alpha; <input type="number" id="al" value="0.05" step="0.01" min="0.001" max="0.5"></label><button class="p" id="go">Analyse</button><button id="l1">Hardness data</button><button id="l2">Fertilizer example</button></div>
+<div class="row"><label>&alpha; <input type="number" id="al" value="0.05" step="0.01" min="0.001" max="0.5"></label><button class="p" id="go">Analyse</button><button id="l1">Hardness data</button><button id="l2">Fertilizer example</button><button id="l3">Vascular graft data</button></div>
 <div class="out" id="co"></div>
 <h3>Randomize a layout</h3>
 <div class="row"><label>Treatments <input type="number" id="ra" value="4" min="2" max="10"></label><label>Blocks <input type="number" id="rb" value="4" min="2" max="10"></label><button id="rg">Shuffle</button></div>
@@ -242,7 +332,7 @@ Blocking shrank the error mean square from 0.0754 to 0.00889, about 8.5 times sm
 
 <section id="deriv"><h2>Derivations &amp; Proofs</h2><p class="mut">Tap a bar to open.</p><div id="dl"></div></section>
 <section id="form"><h2>Formula Sheet</h2><p class="mut">Memorise in this order.</p><div id="fl"></div>
-<h3>Notation</h3><table class="ft"><tr><td>\(a,\ b\)</td><td>number of treatments, blocks</td><td>\(\tau_i,\ \beta_j\)</td><td>treatment, block effects</td></tr><tr><td>\(\bar y_{i\cdot},\ \bar y_{\cdot j}\)</td><td>treatment mean, block mean</td><td>\(\bar y_{\cdot\cdot}\)</td><td>grand mean</td></tr><tr><td>\(N=ab\)</td><td>total observations</td><td>\(\epsilon_{ij}\)</td><td>random error, \(NID(0,\sigma^2)\)</td></tr><tr><td>\(y_{i\cdot},\ y_{\cdot j},\ y_{\cdot\cdot}\)</td><td>treatment, block, grand totals</td><td>\(\sigma^2\)</td><td>error variance</td></tr></table></section>
+<h3>Notation</h3><table class="ft"><tr><td>\(a,\ b\)</td><td>number of treatments, blocks</td><td>\(\tau_i,\ \beta_j\)</td><td>treatment, block effects</td></tr><tr><td>\(\bar y_{i\cdot},\ \bar y_{\cdot j}\)</td><td>treatment mean, block mean</td><td>\(\bar y_{\cdot\cdot}\)</td><td>grand mean</td></tr><tr><td>\(N=ab\)</td><td>total observations</td><td>\(\epsilon_{ij}\)</td><td>random error, \(NID(0,\sigma^2)\)</td></tr><tr><td>\(y_{i\cdot},\ y_{\cdot j},\ y_{\cdot\cdot}\)</td><td>treatment, block, grand totals</td><td>\(\sigma^2\)</td><td>error variance</td></tr><tr><td>\(\hat y_{ij}\)</td><td>fitted value</td><td>\(e_{ij}\)</td><td>residual, observed minus fitted</td></tr></table></section>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jstat/1.9.6/jstat.min.js"></script>
 <script>
@@ -288,12 +378,19 @@ const D=[
 \[ab-1-(a-1)-(b-1)=ab-1-a+1-b+1=ab-a-b+1\]
 <p>Factor the result:</p>
 \[ab-a-b+1=(a-1)(b-1)\]
-<p>Hardness: \(16-1-3-3=9=(3)(3)\). Fertilizer example of Part 2 (\(a=3,b=4\)): \(12-1-2-3=6=(2)(3)\). Rice: also \(a=b=4\), so 9. A CRD on the same 16 runs has error df \(a(b-1)=12\).</p>`],
+<p>Hardness: \(16-1-3-3=9=(3)(3)\). Fertilizer example of Part 2 (\(a=3,b=4\)): \(12-1-2-3=6=(2)(3)\). Rice: also \(a=b=4\), so 9. A CRD on the same 16 runs has error df \(a(b-1)=12\). Vascular graft (Part 3): \(24-1-3-5=15=(3)(5)\), and a CRD would have \(a(b-1)=4\times5=20\).</p>`],
 ["D5","What the CRD error contains: why blocking helps",String.raw`<p>If the blocks are ignored, the CRD analysis has only treatments and an error, so it pools the block and RCBD error terms:</p>
 \[SS_{E,CRD}=SS_{Bl}+SS_{E,RCBD},\qquad df=(b-1)+(a-1)(b-1)=a(b-1)\]
 <p>Hardness: \(SS_{E,CRD}=0.825+0.080=0.905\), \(df=12\), so</p>
 \[MS_{E,CRD}=\frac{0.905}{12}=0.0754,\qquad MS_{E,RCBD}=\frac{0.080}{9}=0.00889\]
-<p>The ratio is \(0.0754/0.00889\approx8.5\). Because \(F_0=MS_{Tr}/MS_E\) and \(MS_{Tr}\) is the same in both analyses (0.1283), the RCBD gives an \(F_0\) about 8.5 times larger: \(14.44\) versus \(1.70\).</p>`]];
+<p>The ratio is \(0.0754/0.00889\approx8.5\). Because \(F_0=MS_{Tr}/MS_E\) and \(MS_{Tr}\) is the same in both analyses (0.1283), the RCBD gives an \(F_0\) about 8.5 times larger: \(14.44\) versus \(1.70\).</p><p>Vascular graft (Part 3): \(SS_{E,CRD}=192.25+109.89=302.14\) on 20 df, so \(MS_{E,CRD}=15.11\) against \(MS_{E,RCBD}=109.89/15=7.33\), a ratio of \(2.06\). \(MS_{Tr}=59.39\) in both, so \(F_0\) drops from \(8.11\) to \(3.93\).</p>`],
+["D6","Fitted values and residuals: why they sum to zero",String.raw`<p>The fitted value adds the estimated effects (D2) to the overall mean:</p>
+\[\hat y_{ij}=\hat\mu+\hat\tau_i+\hat\beta_j=\bar y_{\cdot\cdot}+(\bar y_{i\cdot}-\bar y_{\cdot\cdot})+(\bar y_{\cdot j}-\bar y_{\cdot\cdot})=\bar y_{i\cdot}+\bar y_{\cdot j}-\bar y_{\cdot\cdot}\]
+<p>so the residual is</p>
+\[e_{ij}=y_{ij}-\hat y_{ij}=y_{ij}-\bar y_{i\cdot}-\bar y_{\cdot j}+\bar y_{\cdot\cdot}\]
+<p>This is exactly the leftover term \(E_{ij}\) of D3, so \(\sum\sum e_{ij}^2=SS_E\). For a fixed treatment \(i\), sum over the blocks and use \(\sum_j\bar y_{\cdot j}=b\bar y_{\cdot\cdot}\):</p>
+\[\sum_{j=1}^{b}e_{ij}=y_{i\cdot}-b\bar y_{i\cdot}-b\bar y_{\cdot\cdot}+b\bar y_{\cdot\cdot}=0\]
+<p>Symmetrically \(\sum_{i}e_{ij}=0\) for every block. So once \((a-1)(b-1)\) residuals are known the rest are forced, which matches the error df. Check (vascular graft): \(\hat y_{11}=92.817+87.700-89.796=90.721\), \(e_{11}=90.3-90.721=-0.421\); the six residuals for 8500 psi add to \(0\) and all 24 squares add to \(109.89=SS_E\).</p>`]];
 const F=[["Design",[["\\(y_{ij}=\\mu+\\tau_i+\\beta_j+\\epsilon_{ij}\\)","model; \\(\\epsilon_{ij}\\sim NID(0,\\sigma^2)\\)"],["\\(\\sum\\tau_i=0,\\ \\sum\\beta_j=0\\)","effects are deviations from \\(\\mu\\)"],["\\((a!)^b\\)","number of possible randomized layouts"]]],
 ["Hypotheses",[["\\(H_0:\\mu_1=\\cdots=\\mu_a\\)","\\(\\iff H_0:\\tau_1=\\cdots=\\tau_a=0\\)"],["\\(H_1:\\) some \\(\\mu_i\\ne\\mu_j\\)","\\(\\iff\\) some \\(\\tau_i\\ne0\\)"]]],
 ["Estimates",[["\\(\\hat\\mu=\\bar y_{\\cdot\\cdot}\\)","grand mean"],["\\(\\hat\\tau_i=\\bar y_{i\\cdot}-\\bar y_{\\cdot\\cdot}\\)","treatment effect"],["\\(\\hat\\beta_j=\\bar y_{\\cdot j}-\\bar y_{\\cdot\\cdot}\\)","block effect"]]]].concat(String.raw`@Setup and totals
@@ -315,7 +412,15 @@ const F=[["Design",[["\\(y_{ij}=\\mu+\\tau_i+\\beta_j+\\epsilon_{ij}\\)","model;
 \(E(\MS{E})=\sigma^2\)|always
 @F-tests
 \(F_0=\MS{Tr}/\MS{E}\)|reject if \(F_0\gt F_{\alpha,a-1,(a-1)(b-1)}\)
-\(F_0=\MS{Bl}/\MS{E}\)|reject \(H_0:\beta_j=0\) if \(F_0\gt F_{\alpha,b-1,(a-1)(b-1)}\)`.split('@').slice(1).map(s=>{const l=s.trim().split('\n');return[l[0],l.slice(1).map(x=>x.split('|'))]}));
+\(F_0=\MS{Bl}/\MS{E}\)|reject \(H_0:\beta_j=0\) if \(F_0\gt F_{\alpha,b-1,(a-1)(b-1)}\)
+@Residuals and diagnostics
+\(\hat y_{ij}=\ybi+\ybj-\ybb\)|fitted value
+\(e_{ij}=y_{ij}-\hat y_{ij}\)|residual; \(\sum_i e_{ij}=0,\ \sum_j e_{ij}=0,\ \sum\sum e_{ij}^2=\SS{E}\)
+\(d_{ij}=e_{ij}/\sqrt{\MS{E}}\)|standardized residual; a value beyond about \(\pm3\) flags a possible outlier
+\(z_{(k)}=\Phi^{-1}\big((k-0.5)/N\big)\)|normal probability plot: sorted residuals \(e_{(k)}\) against \(z_{(k)}\) are roughly a straight line if errors are normal
+@Ignoring the blocks (CRD analysis of RCBD data)
+\(\SS{E,CRD}=\SS{Bl}+\SS{E}\)|error df \(=a(b-1)\)
+\(F_0=\MS{Tr}/\MS{E,CRD}\)|compare with \(F_{\alpha,a-1,a(b-1)}\)`.split('@').slice(1).map(s=>{const l=s.trim().split('\n');return[l[0],l.slice(1).map(x=>x.split('|'))]}));
 renderD(D);renderF(F);ts();
 function analyse(){
  const rows=$('cd').value.trim().split(/\n+/).map(l=>l.trim().split(/[\s,]+/).map(Number));
@@ -338,8 +443,8 @@ function analyse(){
  ${dec(F1,fT,dT,'Treatments')}<br>${dec(F2,fB,dB,'Blocks')}<br>
  Effects: &tau;&#770; = ${tm.map(m=>g(m-gm,3)).join(', ')}; &beta;&#770; = ${bm.map(m=>g(m-gm,3)).join(', ')}.<br>
  <span class="mut">If blocks were ignored (CRD): MS<sub>E</sub> = ${g(mC,5)} on ${dC} df${ok?`, F<sub>0</sub> = ${g(Fc,2)}, critical ${g(fcc,2)} &rarr; ${Fc>fcc?'still significant':'not significant'}`:''}.<br>Cross-product sums (should be 0): ${g(x1,6)}, ${g(x2,6)}, ${g(x3,6)}.</span>`}
-const HD='9.3 9.4 9.6 10.0\n9.4 9.3 9.8 9.9\n9.2 9.4 9.5 9.7\n9.7 9.6 10.0 10.2',FE='20 24 18 22\n23 27 20 26\n25 29 24 30';
-$('l1').onclick=()=>{$('cd').value=HD;analyse()};$('l2').onclick=()=>{$('cd').value=FE;analyse()};
+const HD='9.3 9.4 9.6 10.0\n9.4 9.3 9.8 9.9\n9.2 9.4 9.5 9.7\n9.7 9.6 10.0 10.2',FE='20 24 18 22\n23 27 20 26\n25 29 24 30',VGS='90.3 89.2 98.2 93.9 87.4 97.9\n92.5 89.5 90.6 94.7 87.0 95.8\n85.5 90.8 89.6 86.2 88.0 93.4\n82.5 89.5 85.6 87.4 78.9 90.7';
+$('l1').onclick=()=>{$('cd').value=HD;analyse()};$('l2').onclick=()=>{$('cd').value=FE;analyse()};$('l3').onclick=()=>{$('cd').value=VGS;analyse()};
 $('go').onclick=analyse;analyse();
 function shuf(n){const x=[...Array(n)].map((_,i)=>i+1);for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x}
 function rnd(){const a=Math.max(2,+$('ra').value||4),b=Math.max(2,+$('rb').value||4),cols=[...Array(b)].map(()=>shuf(a));
@@ -397,5 +502,43 @@ function fx(){
  <line x1="${px(Math.min(F0,xm))}" y1="15" x2="${px(Math.min(F0,xm))}" y2="180" stroke="var(--ok)" stroke-width="2"/><text x="${Math.min(px(F0)+4,610)}" y="48" font-size="13" fill="var(--ok)">F0 ${F0}</text>`;
  $('xo').innerHTML=`df: N&minus;1 = ${a*b-1} = ${a-1} + ${b-1} + ${d2} (treatments + blocks + error).<br>Testing ${tb?'blocks':'treatments'}: F<sub>${al},${d1},${d2}</sub> = ${g(fc)}, p = ${pf(p)} &rarr; ${F0>fc?'reject':'fail to reject'} H<sub>0</sub>.`}
 ['xa','xb','xt','xal','xf'].forEach(i=>$(i).addEventListener('input',fx));fx();
+
+const VG=[[90.3,89.2,98.2,93.9,87.4,97.9],[92.5,89.5,90.6,94.7,87.0,95.8],[85.5,90.8,89.6,86.2,88.0,93.4],[82.5,89.5,85.6,87.4,78.9,90.7]],FERT=[[20,24,18,22],[23,27,20,26],[25,29,24,30]];
+function wv(){const k=+$('vk').value,sT=178.1713,sB=192.2521*k*k,sE=109.8862,mT=sT/3,mR=sE/15,mC=(sB+sE)/20,FR=mT/mR,FC=mT/mC,tot=sT+sB+sE,fr=jStat.centralF.inv(.95,3,15),fc=jStat.centralF.inv(.95,3,20);
+ $('vkv').textContent=g(k,2);
+ $('vst').innerHTML=`<div class="g" style="flex:${sT/tot}">Pressures ${g(sT,2)}</div>`+(sB>0.001?`<div class="r" style="flex:${sB/tot}">Batches ${g(sB,2)}</div>`:'')+`<div style="flex:${sE/tot}">Error ${g(sE,2)}</div>`;
+ $('vo').innerHTML=`<table><tr><th>Analysis</th><th>MS<sub>E</sub></th><th>F<sub>0</sub></th><th>F<sub>0.05</sub></th><th>Decision</th></tr><tr><td>RCBD (error ${g(sE,2)}, 15 df)</td><td>${g(mR,3)}</td><td>${g(FR,2)}</td><td>${g(fr,2)}</td><td>${FR>fr?'<b>reject</b>':'n.s.'}</td></tr><tr><td>CRD (error ${g(sB+sE,2)}, 20 df)</td><td>${g(mC,3)}</td><td>${g(FC,2)}</td><td>${g(fc,2)}</td><td>${FC>fc?'<b>reject</b>':'n.s.'}</td></tr></table><span class="mut">Green: pressures. Red: batch variation (removed by the RCBD, left in the error by the CRD). Plain bar at the end: RCBD error. The RCBD result does not move because the batch effect is taken out.</span>`}
+$('vk').oninput=wv;wv();
+const tk=(lo,hi,n)=>{const r=(hi-lo)/n,p=Math.pow(10,Math.floor(Math.log10(r))),f=r/p,st=(f<1.5?1:f<3?2:f<7?5:10)*p,o=[];for(let v=Math.ceil(lo/st-1e-9)*st;v<=hi+1e-9;v+=st)o.push(+v.toFixed(10));return o},
+ lb=v=>String(+(+v).toFixed(3)),sdv=x=>{const m=sum(x)/x.length;return Math.sqrt(sum(x.map(v=>(v-m)*(v-m)))/(x.length-1))},
+ cor=(x,y)=>{const mx=sum(x)/x.length,my=sum(y)/y.length;let sxy=0,sxx=0,syy=0;x.forEach((v,i)=>{sxy+=(v-mx)*(y[i]-my);sxx+=(v-mx)*(v-mx);syy+=(y[i]-my)*(y[i]-my)});return sxy/Math.sqrt(sxx*syy)};
+function sp(P,o){const L=64,Rr=684,T=12,B=208,px=x=>L+(x-o.x0)/(o.x1-o.x0)*(Rr-L),py=y=>B-(y-o.y0)/(o.y1-o.y0)*(B-T);
+ let s=`<rect x="${L}" y="${T}" width="${Rr-L}" height="${B-T}" style="fill:none;stroke:var(--line)"/>`;
+ o.xt.forEach(t=>{s+=`<line x1="${px(t[0])}" y1="${B}" x2="${px(t[0])}" y2="${B+5}" style="stroke:var(--mut)"/><text x="${px(t[0])}" y="${B+19}" text-anchor="middle" style="fill:var(--mut);font-size:12px">${t[1]}</text>`});
+ o.yt.forEach(t=>{s+=`<line x1="${L-5}" y1="${py(t[0])}" x2="${L}" y2="${py(t[0])}" style="stroke:var(--mut)"/><text x="${L-8}" y="${py(t[0])+4}" text-anchor="end" style="fill:var(--mut);font-size:12px">${t[1]}</text>`});
+ if(o.zero)s+=`<line x1="${L}" y1="${py(0)}" x2="${Rr}" y2="${py(0)}" style="stroke:var(--mut);stroke-dasharray:4 3"/>`;
+ if(o.ln)s+=`<line x1="${px(o.ln[0])}" y1="${py(o.ln[1])}" x2="${px(o.ln[2])}" y2="${py(o.ln[3])}" style="stroke:var(--bad);stroke-width:1.5"/>`;
+ P.forEach(p=>{s+=`<circle cx="${px(p[0]).toFixed(1)}" cy="${py(p[1]).toFixed(1)}" r="4.5" style="fill:var(--ac);opacity:.8"/>`});
+ return s+`<text x="${(L+Rr)/2}" y="250" text-anchor="middle" style="fill:var(--ink);font-size:13px">${o.xl}</text><text transform="rotate(-90 16 ${(T+B)/2})" x="16" y="${(T+B)/2}" text-anchor="middle" style="fill:var(--ink);font-size:13px">${o.yl}</text>`}
+function wq(){const sc=$('qd').value,pt=$('qp').value;let rows;
+ if(sc=='v')rows=VG;else if(sc=='h')rows=DAT;else if(sc=='f')rows=FERT;else rows=$('cd').value.trim().split(/\n+/).map(l=>l.trim().split(/[\s,]+/).map(Number));
+ if(rows.length<2||rows[0].length<2||rows.some(r=>r.length!=rows[0].length||r.some(isNaN))){$('qsv').innerHTML='';$('qo').textContent='Check the Calculator box: every line needs the same number of numeric values (at least 2 lines, 2 columns).';return}
+ const a=rows.length,b=rows[0].length,N=a*b,gm=sum(rows.flat())/N,tm=rows.map(r=>sum(r)/b),bm=[...Array(b)].map((_,j)=>sum(rows.map(r=>r[j]))/a),
+ E=rows.map((r,i)=>r.map((v,j)=>v-tm[i]-bm[j]+gm)),Fv=rows.map((r,i)=>r.map((v,j)=>tm[i]+bm[j]-gm)),ev=E.flat(),fv=Fv.flat(),sse=sum(ev.map(v=>v*v)),mse=sse/((a-1)*(b-1)),sg=Math.sqrt(mse),mx=Math.max(...ev.map(Math.abs));
+ if(mx<1e-9){$('qsv').innerHTML='';$('qo').textContent='All residuals are about 0 (the data fit the additive model exactly), so there is nothing to plot.';return}
+ const xl=mx*1.15,pad=v=>v<1e-12?1:v,fm=v=>Math.abs(v)<0.1?g(v,4):g(v,3),head=`N = ${N}, &sigma;&#770; = &radic;MS<sub>E</sub> = ${fm(sg)}. `;let svg,txt;
+ const yt=(lim)=>tk(-lim,lim,5).map(v=>[v,lb(v)]);
+ if(pt=='n'){const es=ev.slice().sort((p,q)=>p-q),zs=es.map((_,i)=>jStat.normal.inv((i+.5)/N,0,1)),zl=Math.max(...zs.map(Math.abs))*1.2,se=sdv(es),t=Math.min(zl,xl/se);
+  svg=sp(es.map((e,i)=>[e,zs[i]]),{x0:-xl,x1:xl,y0:-zl,y1:zl,xt:tk(-xl,xl,6).map(v=>[v,lb(v)]),yt:yt(zl),ln:[-t*se,-t,t*se,t],xl:'Residual',yl:'Normal score'});
+  txt=head+`Residuals run from ${fm(es[0])} to ${fm(es[N-1])}. Correlation between sorted residuals and normal scores: r = <b>${g(cor(es,zs),3)}</b> (near 1 means a straight line). Largest standardized residual |d| = <b>${g(mx/sg,2)}</b> (a value above about 3 would flag an outlier).`}
+ else if(pt=='f'){const lo=Math.min(...fv),hi=Math.max(...fv),w=(hi-lo)||1,x0=lo-.05*w,x1=hi+.05*w,o=fv.map((_,i)=>i).sort((p,q)=>fv[p]-fv[q]),h=Math.floor(N/2),sl=sdv(o.slice(0,h).map(i=>ev[i])),su=sdv(o.slice(h).map(i=>ev[i]));
+  svg=sp(fv.map((f,i)=>[f,ev[i]]),{x0,x1,y0:-xl,y1:xl,zero:1,xt:tk(x0,x1,6).map(v=>[v,lb(v)]),yt:yt(xl),xl:'Fitted value',yl:'Residual'});
+  txt=head+`Fitted values run from ${fm(lo)} to ${fm(hi)}. Residual SD for the lower half of the fitted values: <b>${fm(sl)}</b>; upper half: <b>${fm(su)}</b>; variance ratio ${g(Math.max(sl,su)**2/pad(Math.min(sl,su))**2,2)}. A funnel would show up as a ratio far from 1.`}
+ else{const byT=pt=='t',n=byT?a:b,grp=[...Array(n)].map((_,q)=>byT?E[q]:E.map(r=>r[q])),sds=grp.map(sdv),pts=[];grp.forEach((c,q)=>c.forEach(v=>pts.push([q+1,v])));
+  svg=sp(pts,{x0:.5,x1:n+.5,y0:-xl,y1:xl,zero:1,xt:[...Array(n)].map((_,q)=>[q+1,(byT?'T':'B')+(q+1)]),yt:yt(xl),xl:byT?'Treatment':'Block',yl:'Residual'});
+  const mn=Math.min(...sds),mxs=Math.max(...sds);
+  txt=head+`Residual SD by ${byT?'treatment':'block'}: ${sds.map((v,q)=>(byT?'T':'B')+(q+1)+' '+fm(v)).join(', ')}. Largest to smallest variance ratio: ${mn>1e-12?g((mxs/mn)**2,2):'not defined'}. ${byT?'Larger scatter for one treatment means more variable responses under it.':'Larger scatter for one block means that block is less homogeneous.'}`}
+ $('qsv').innerHTML=svg;$('qo').innerHTML=txt}
+$('qd').onchange=wq;$('qp').onchange=wq;$('cd').addEventListener('input',()=>{if($('qd').value=='c')wq()});wq();
 </script>
 </body></html>
