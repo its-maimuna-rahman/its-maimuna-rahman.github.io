@@ -59,6 +59,7 @@ svg.pl{width:100%;height:auto;display:block;background:var(--card);border:1px so
 <div><h3>3. The idea</h3><p>Correct \(\bar y\) by the gap \(\Xb-\xb\), using a weight chosen to minimise variance. Requirement: \(\Xb\) must be known.</p></div></div>
 <div class="fc"><h3>Notation (SRSWOR, \(f=n/N\))</h3>
 <div class="f">\[S_{XY}=\frac{1}{N-1}\sum(X_i-\Xb)(Y_i-\Yb),\quad \rho=\frac{S_{XY}}{S_XS_Y},\quad \beta=\frac{S_{XY}}{S_X^2}=\rho\frac{S_Y}{S_X}\]</div>
+<p>Population variances: \(S_Y^2=\frac{1}{N-1}\sum(Y_i-\Yb)^2\) and \(S_X^2=\frac{1}{N-1}\sum(X_i-\Xb)^2\). The population mean \(\Xb\) of the auxiliary variable is known. Here \(f=n/N\), so the correction is written \(1-f\) (some notes use \(f=(N-n)/N\)).</p>
 <p>Sample versions: \(s_{xx}=\sum(x_i-\xb)^2\), \(s_{xy}=\sum(x_i-\xb)(y_i-\yb)\), \(s_{yy}=\sum(y_i-\yb)^2\). Four facts from simple random sampling are all we need:</p>
 <div class="f">\[E(\yb)=\Yb,\ \ E(\xb)=\Xb,\ \ \V(\yb)=\tfrac{1-f}{n}S_Y^2,\ \ \V(\xb)=\tfrac{1-f}{n}S_X^2,\ \ \Cv(\xb,\yb)=\tfrac{1-f}{n}S_{XY}\]</div>
 <p class="mut">Everything below is algebra on these five lines.</p></div></section>
@@ -113,15 +114,41 @@ svg.pl{width:100%;height:auto;display:block;background:var(--card);border:1px so
 <section id="prop"><h2>Properties: bias, wrong slopes, and ratio</h2>
 <div class="fc"><h3>Pre-assigned slope \(\beta_0\)</h3>
 <p>If \(\beta_0\) is fixed in advance (say from an earlier survey), the estimator is the difference estimator with \(\phi=\beta_0\), hence <b>exactly unbiased</b>. When \(b\) is estimated, a small bias of order \(1/n\) appears.</p>
+<div class="f">\[\Yr(\beta_0)=\yb+\beta_0(\Xb-\xb)\]</div>
+<p>This is the difference estimator with \(\phi=\beta_0\), so the unbiasedness argument applies directly:</p>
+<div class="f">\[E\big(\Yr(\beta_0)\big)=E(\yb)+\beta_0\big(\Xb-E(\xb)\big)=\Yb\]</div>
+<h3>Variance for a pre-assigned slope</h3>
+<p><b>Step 1.</b> Remove the constant. Since \(\beta_0\Xb\) is a fixed number, it does not affect the variance:</p>
+<div class="f">\[\V\big(\Yr(\beta_0)\big)=\V(\yb-\beta_0\xb)\]</div>
+<p><b>Step 2.</b> Variance of a linear combination, with weights \(1\) and \(-\beta_0\):</p>
+<div class="f">\[\V(\yb-\beta_0\xb)=\V(\yb)+\beta_0^2\V(\xb)-2\beta_0\Cv(\xb,\yb)\]</div>
+<p><b>Step 3.</b> Insert the SRSWOR results and take out the common factor:</p>
+<div class="f">\[\V\big(\Yr(\beta_0)\big)=\frac{1-f}{n}\big[S_Y^2+\beta_0^2S_X^2-2\beta_0\rho S_XS_Y\big]\]</div>
+<p>Reading the three terms:</p>
+<ul class="pts"><li>\(S_Y^2\): the variance of \(\yb\) alone (what we start from).</li><li>\(+\beta_0^2S_X^2\): noise added by subtracting \(\beta_0\xb\), the cost of the adjustment.</li><li>\(-2\beta_0\rho S_XS_Y\): noise removed because \(\yb\) and \(\xb\) move together, the benefit.</li></ul>
+<p>The estimator wins when the benefit exceeds the cost.</p>
 <h3>Cost of a wrong slope</h3>
 <p>From the variance formula with \(\phi=\beta_0\), expand \(\beta_0^2-2\beta_0\beta=(\beta_0-\beta)^2-\beta^2\):</p>
 <div class="f">\[S_Y^2+\beta_0^2S_X^2-2\beta_0\beta S_X^2=S_Y^2-\beta^2S_X^2+(\beta_0-\beta)^2S_X^2\]</div>
 <div class="f">\[\V\big(\Yr(\beta_0)\big)=\underbrace{\tfrac{1-f}{n}S_Y^2(1-\rho^2)}_{V_{\min}}+\tfrac{1-f}{n}S_X^2(\beta_0-\beta)^2\]</div>
 <p>Compared with \(\yb\), the difference is \(\tfrac{1-f}{n}S_X^2\,\beta_0(\beta_0-2\beta)\), negative exactly when \(0<\beta_0<2\beta\).</p>
+<h3>Comparison with \(\yb\), step by step</h3>
+<p><b>Step 4.</b> Subtract \(\V(\yb)=\frac{1-f}{n}S_Y^2\); the \(S_Y^2\) terms cancel:</p>
+<div class="f">\[\V\big(\Yr(\beta_0)\big)-\V(\yb)=\frac{1-f}{n}\big[\beta_0^2S_X^2-2\beta_0S_{XY}\big]\]</div>
+<p><b>Step 5.</b> Use \(S_{XY}=\beta S_X^2\):</p>
+<div class="f">\[\V\big(\Yr(\beta_0)\big)-\V(\yb)=\frac{1-f}{n}S_X^2\,\beta_0(\beta_0-2\beta)\]</div>
+<p><b>Step 6.</b> Since \(\frac{1-f}{n}S_X^2>0\), the sign is that of \(\beta_0(\beta_0-2\beta)\). It is negative exactly when \(\beta_0\) lies strictly between \(0\) and \(2\beta\) (for \(\beta>0\): \(0<\beta_0<2\beta\); for \(\beta<0\): \(2\beta<\beta_0<0\)).</p>
+<h3>Relative efficiency</h3>
+<p>Divide by \(\V(\yb)=\frac{1-f}{n}S_Y^2\), write \(t=\beta_0/\beta\), and use \(\beta^2S_X^2/S_Y^2=\rho^2\):</p>
+<div class="f">\[\frac{\V\big(\Yr(\beta_0)\big)}{\V(\yb)}=1+\rho^2t(t-2)=(1-\rho^2)+\rho^2(t-1)^2\]</div>
+<ul class="pts"><li>\(t=1\) (\(\beta_0=\beta\)): the ratio is \(1-\rho^2\), the minimum.</li><li>\(t=2\) (\(\beta_0=2\beta\)): the ratio is 1, no gain. For \(t>2\) or \(t<0\) it exceeds 1, worse than \(\yb\).</li><li>Equivalently \(\V=V_{\min}+\tfrac{1-f}{n}S_X^2(\beta_0-\beta)^2\): the penalty is the squared distance from \(\beta\).</li></ul>
+<table><tr><th>\(\rho=0.8;\ t=\beta_0/\beta\)</th><td>0</td><td>0.5</td><td>1</td><td>1.5</td><td>2</td></tr><tr><th>\(\V(\Yr(\beta_0))/\V(\yb)\)</th><td>1</td><td>0.52</td><td>0.36</td><td>0.52</td><td>1</td></tr></table>
+<p class="mut">Right sign and roughly the right size is enough to gain. Check (store data, \(\beta=1.2\), \(\beta_0=1.5\), so \(t=1.25\)): the ratio is \(1+0.64(1.25)(-0.75)=0.40\), and \(0.40\times5.472=2.189\), matching the variance found above.</p>
 <h3>Against the ratio estimator</h3>
 <p>To first order the ratio estimator is the difference estimator with \(\phi=R=\Yb/\Xb\). Putting \(\beta_0=R\):</p>
 <div class="f">\[\V(\hat{\bar Y}_R)\approx V_{\min}+\tfrac{1-f}{n}S_X^2(R-\beta)^2\ \ge V_{\min}\]</div>
 <p>They tie only when \(R=\beta\): the true line has zero intercept.</p>
+<p>The trade-off: the ratio estimator is simple and needs no slope. The regression estimator needs a slope \(b\), which means a bit more computation and a small bias.</p>
 <div class="qa"><div class="q"><b>Question.</b> Data as before (\(\beta=1.2\)). For which \(\beta_0\) does the fixed-slope estimator beat \(\yb\)? Find its variance at \(\beta_0=1.5\).</div><div class="s"><b>Solution.</b>
 <div class="f">\[0<\beta_0<2\beta=2.4\]</div>
 <div class="f">\[\V=1.970+0.038(64)(1.5-1.2)^2=1.970+0.038(64)(0.09)=1.970+0.219=2.189\]</div>
@@ -130,9 +157,12 @@ svg.pl{width:100%;height:auto;display:block;background:var(--card);border:1px so
 <section id="var"><h2>Estimating the variance and confidence intervals</h2>
 <div class="fc"><h3>Fixed slope</h3>
 <div class="f">\[\widehat{\V}(\Yr(\beta_0))=\frac{1-f}{n}\cdot\frac{1}{n-1}\sum\big[(y_i-\yb)-\beta_0(x_i-\xb)\big]^2\]</div>
+<p>This is an unbiased estimate, the sample version of the fixed-slope variance. Expanding the square gives the equivalent form:</p>
+<div class="f">\[\widehat{\V}(\Yr(\beta_0))=\frac{1-f}{n}\cdot\frac{1}{n-1}\big[s_{yy}+\beta_0^2s_{xx}-2\beta_0s_{xy}\big]\]</div>
 <h3>Estimated slope (large-sample)</h3>
 <p>The residual variance estimates \(S_Y^2(1-\rho^2)\):</p>
 <div class="f">\[s_{y\cdot x}^2=\frac{1}{n-2}\sum(y_i-b_0-bx_i)^2=\frac{s_{yy}-b^2s_{xx}}{n-2},\qquad \widehat{\V}(\Yr)\approx\frac{1-f}{n}s_{y\cdot x}^2\]</div>
+<p>Here \(s_{y\cdot x}^2\) is the residual variance from the usual regression output. The variance increases the further \(b\) (or \(\beta_0\)) is from \(\beta\), as in the wrong-slope formula.</p>
 <div class="f">\[\Yr\pm z_{\alpha/2}\sqrt{\widehat{\V}(\Yr)},\qquad \widehat{\V}(\hat Y_{\rm reg(tot)})=N^2\widehat{\V}(\Yr)\]</div>
 <p class="mut">For small \(n\), use a \(t\) quantile with \(n-2\) d.f. and treat the interval as approximate.</p></div></section>
 
@@ -150,18 +180,71 @@ svg.pl{width:100%;height:auto;display:block;background:var(--card);border:1px so
 <div class="f">\[95\%\ \text{CI}=47.51\pm1.96(0.294)=(46.94,\ 48.09)\]</div>
 <div class="f">\[\hat Y_{\rm reg(tot)}=200\times47.51=9503\ \text{thousand}\]</div>
 <table><tr><th>Estimator</th><th>Estimate</th><th>SE</th></tr><tr><td>Sample mean</td><td>45.80</td><td>3.39</td></tr><tr><td>Ratio (\(\hat R=1.862\))</td><td>48.41</td><td>1.78</td></tr><tr><td>Regression</td><td>47.51</td><td>0.29</td></tr></table>
-<p>The intercept (15.7) is far from zero, so the ratio line is a poor fit; regression is far tighter. With a pre-assigned \(\beta_0=1.5\): \(45.8+1.5(1.4)=47.90\), se \(=0.81\), unbiased but costlier than \(b=1.22\), exactly as the wrong-slope formula predicts.</p></div>
+<p>The intercept (15.7) is far from zero, so the ratio line is a poor fit; regression is far tighter. With a pre-assigned \(\beta_0=1.5\): \(45.8+1.5(1.4)=47.90\), se \(=0.81\), unbiased but costlier than \(b=1.22\), exactly as the wrong-slope formula predicts.</p>
+<h3>Step 4: a pre-assigned slope, in detail</h3>
+<p>Suppose last year's survey suggested \(\beta_0=1.5\). The fixed-slope estimator gives</p>
+<div class="f">\[\yb+1.5(\Xb-\xb)=45.8+1.5(1.4)=47.90\]</div>
+<p>and the fixed-slope variance estimate, with \(\sum[(y_i-\yb)-1.5(x_i-\xb)]^2=s_{yy}+1.5^2s_{xx}-2(1.5)s_{xy}=61.9\), gives</p>
+<div class="f">\[\widehat{\V}=\tfrac{0.95}{10}\cdot\tfrac{1}{9}(61.9)=0.653,\quad se=0.808\]</div>
+<ul class="pts"><li>Still unbiased, and much better than \(\yb\) (se 3.39).</li><li>But se is 0.81 against 0.29 for the estimated slope \(b=1.22\): as the wrong-slope formula predicts, a slope of 1.5 against 1.22 costs precision.</li></ul></div>
 <details class="ans"><summary>R code</summary><pre style="overflow-x:auto;font-size:.85rem">x&lt;-c(12,18,25,31,22,40,15,28,35,20); y&lt;-c(30,38,47,52,43,66,34,49,58,41)
 N&lt;-200; Xbar&lt;-26; n&lt;-10; f&lt;-n/N
 b&lt;-cov(x,y)/var(x); Yreg&lt;-mean(y)+b*(Xbar-mean(x))
 s2&lt;-sum(resid(lm(y~x))^2)/(n-2); se&lt;-sqrt((1-f)/n*s2)
-c(Yreg, Yreg+c(-1,1)*qnorm(.975)*se, N*Yreg)</pre></details></section>
+c(Yreg, Yreg+c(-1,1)*qnorm(.975)*se, N*Yreg)</pre></details>
+<details class="ans"><summary>R code: full version with ratio and sample-mean comparison</summary>
+<pre style="overflow-x:auto;font-size:.85rem">x &lt;- c(12, 18, 25, 31, 22, 40, 15, 28, 35, 20)   # last year's sales
+y &lt;- c(30, 38, 47, 52, 43, 66, 34, 49, 58, 41)   # this year's sales
+N &lt;- 200; Xbar &lt;- 26                              # population size, known mean of x
+n &lt;- length(x); f &lt;- n / N
+
+b &lt;- cov(x, y) / var(x)                           # slope b = sxy / sxx
+a &lt;- mean(y) - b * mean(x)                        # intercept
+Y_reg &lt;- mean(y) + b * (Xbar - mean(x))           # regression estimator
+                                                  # same as a + b * Xbar
+fit &lt;- lm(y ~ x)                                  # check: coef(fit) = c(b0, b)
+s2 &lt;- sum(resid(fit)^2) / (n - 2)                 # residual variance s^2_{y.x}
+se &lt;- sqrt((1 - f) / n * s2)                      # standard error
+ci &lt;- Y_reg + c(-1, 1) * qnorm(0.975) * se        # 95% CI
+total &lt;- N * Y_reg                                # estimate of the total
+
+# comparison with ratio estimator and sample mean
+R_hat &lt;- sum(y) / sum(x); Y_ratio &lt;- R_hat * Xbar
+se_srs &lt;- sqrt((1 - f) / n * var(y))
+c(Y_reg = Y_reg, se = se, ratio = Y_ratio, mean = mean(y), se_srs = se_srs)</pre>
+<p><b>Expected values</b> for the store-sales data: \(b=1.2246\), \(b_0=15.67\), \(\Yr=47.51\), se \(=0.294\), 95% CI \((46.94,\ 48.09)\), total \(9503\); ratio estimate \(48.41\); \(\yb=45.80\) (se \(=3.39\)).</p></details>
+<details class="ans"><summary>R code: simulation check (n = 20)</summary>
+<pre style="overflow-x:auto;font-size:.85rem">set.seed(2026)
+Np &lt;- 600
+X &lt;- rgamma(Np, shape = 5, scale = 6) + 5      # auxiliary variable
+Y &lt;- 20 + 1.2 * X + rnorm(Np, 0, 6)             # non-zero intercept
+Xb &lt;- mean(X); Yb &lt;- mean(Y); n &lt;- 20
+est &lt;- replicate(20000, {
+  i  &lt;- sample(Np, n)                           # SRSWOR sample
+  xs &lt;- X[i]; ys &lt;- Y[i]
+  b  &lt;- cov(xs, ys) / var(xs)
+  c(srs   = mean(ys),
+    ratio = mean(ys) / mean(xs) * Xb,
+    reg   = mean(ys) + b * (Xb - mean(xs)))
+})
+rowMeans(est) - Yb                               # bias of each estimator
+rowMeans((est - Yb)^2)                           # simulated MSE</pre>
+<p>The simulated MSEs should be close to those in the table under "Checking the theory by simulation" (about 13 for \(\yb\), 5 for ratio, 2 for regression); exact values depend on the seed.</p></details></section>
 
 <section id="eff"><h2>Efficiency against correlation</h2>
 <p>Variance relative to \(\V(\yb)\): regression gives \(1-\rho^2\); the ratio estimator (when \(C_X=C_Y\)) gives \(2-2\rho\). Slide \(\rho\).</p>
 <div class="box"><div class="row"><label>\(\rho\) <input type="range" id="rho" min="0" max="1" step="0.01" value="0.8"> <b id="rv">0.80</b></label></div><div id="eo"></div></div>
+<p class="mut">The regression curve \(1-\rho^2\) lies below both the sample mean (1) and the ratio curve \(2-2\rho\) for every \(\rho\in(0,1)\), since \((2-2\rho)-(1-\rho^2)=(1-\rho)^2>0\).</p>
 <p class="mut">Check: \(\rho=0.92\) gives \(1-\rho^2=0.154\), roughly an 85% variance reduction, matching the simulation of 20 000 samples (MSE 13.06 for \(\yb\) vs 2.02 for regression).</p>
-<div class="box nt"><b>Pitfalls.</b> Plot \(y\) vs \(x\) first; \(\Xb\) must come from the same frame; use reasonably large \(n\) (bias and normal CI are shaky for small \(n\)); several auxiliaries lead to multiple regression (GREG). The design, not the model, supplies unbiasedness to first order.</div></section>
+<h3>Checking the theory by simulation</h3>
+<p>Synthetic population: \(N=600\), \(Y_i=20+1.2X_i+e_i\) with \(\rho=0.92\). We draw 20 000 SRSWOR samples of \(n=20\); the true mean is \(\Yb=59.53\).</p>
+<table><tr><th>Estimator</th><th>Bias</th><th>Simulated MSE</th><th>Theory</th></tr>
+<tr><td>Sample mean</td><td>0.028</td><td>13.06</td><td>13.25</td></tr>
+<tr><td>Ratio</td><td>0.134</td><td>4.97</td><td>4.80</td></tr>
+<tr><td>Regression (\(b\) estimated)</td><td>&minus;0.027</td><td>2.02</td><td>1.91</td></tr></table>
+<ul class="pts"><li>Regression reduces MSE by about 85% relative to \(\yb\) (\(1-\rho^2\approx0.145\)).</li><li>The slight excess over theory reflects the cost of estimating \(b\) (\(n=20\) is modest).</li><li>The ratio estimator is clearly worse than regression because the intercept is far from zero.</li></ul>
+<div class="box nt"><b>Pitfalls.</b> Plot \(y\) vs \(x\) first; \(\Xb\) must come from the same frame; use reasonably large \(n\) (bias and normal CI are shaky for small \(n\)); several auxiliaries lead to multiple regression (GREG). The design, not the model, supplies unbiasedness to first order.</div>
+<div class="box"><b>Reading the line.</b> Extrapolating to a \(\Xb\) outside the sample range of \(x\) is risky. In data-science terms this is model-assisted estimation: the model buys precision, while the sampling design buys unbiasedness.</div></section>
 
 <section id="prac"><h2>Practice</h2>
 <p class="mut">Try each problem first, then open the dropdown for the complete solution.</p>
@@ -257,6 +340,13 @@ for (n in c(10, 25, 50)) {
 <tr><td>Ratio</td><td>\(\yb\Xb/\xb\)</td><td>\(\tfrac{1-f}{n}(S_Y^2+R^2S_X^2-2RS_{XY})\)</td></tr>
 <tr><td>Regression</td><td>\(\yb+b(\Xb-\xb)\)</td><td>\(\tfrac{1-f}{n}S_Y^2(1-\rho^2)\)</td></tr>
 <tr><td>Wrong slope \(\beta_0\)</td><td>\(\yb+\beta_0(\Xb-\xb)\)</td><td>\(V_{\min}+\tfrac{1-f}{n}S_X^2(\beta_0-\beta)^2\)</td></tr></table>
+
+<h3>Comparison of three estimators</h3>
+<table><tr><th></th><th>Sample mean</th><th>Ratio</th><th>Regression</th></tr>
+<tr><th>Estimator</th><td>\(\yb\)</td><td>\(\yb\Xb/\xb\)</td><td>\(\yb+b(\Xb-\xb)\), \(b=s_{xy}/s_{xx}\)</td></tr>
+<tr><th>Bias</th><td>0</td><td>\(O(1/n)\)</td><td>0 for fixed \(\beta_0\), \(O(1/n)\) for estimated \(b\)</td></tr>
+<tr><th>Variance (approx)</th><td>\(\tfrac{1-f}{n}S_Y^2\)</td><td>\(\tfrac{1-f}{n}(S_Y^2+R^2S_X^2-2RS_{XY})\)</td><td>minimum \(\tfrac{1-f}{n}S_Y^2(1-\rho^2)\)</td></tr>
+<tr><th>Works best when</th><td>&mdash;</td><td>line through origin</td><td>any straight line, strong correlation</td></tr></table>
 
 <h3>Key results</h3>
 <table><tr><th>Result</th><th>Formula</th></tr>
