@@ -34,7 +34,8 @@ ul,ol{padding-left:1.4rem}li{margin:.55em 0}
 .sw i:before{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--ac);transition:transform .2s}.sw input:checked+i:before{transform:translateX(24px)}
 mjx-container{color:inherit}.f mjx-container{margin:0!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-.ft td,.ft th{padding:16px;line-height:2.4;vertical-align:middle}.ft th{background:var(--card)}
+.ft td,.ft th{padding:14px 16px;line-height:2.4;vertical-align:middle}.ft th{background:var(--card)}.ft th.g{background:var(--ac);color:var(--bg);font-family:Radley,Georgia,serif;font-weight:400;font-size:1.1rem;line-height:1.6}.ft td:first-child{width:27%}
+.nb{border-left-color:var(--ac)}.nb h3{margin:.2rem 0 .4rem;color:var(--ac)}.nb table{margin:8px 0}.nb td:first-child{white-space:nowrap}.nb td,.nb th{padding:5px 10px;line-height:2.1}
 main p,main li{line-height:2.1}mjx-container:not([display]){margin:0 .15em}
 .dv .bd{overflow:hidden;box-sizing:border-box}.dv summary .tt{flex:1;min-width:0}.dv .ch{margin-left:auto;align-self:center;flex:none;color:var(--ac);transition:transform .3s ease}.dv.op .ch{transform:rotate(90deg)}
 .flow{display:flex;flex-direction:column;align-items:center;gap:8px;margin:22px 0}.flow .pop{background:var(--ac);color:var(--bg);padding:8px 28px;border-radius:4px}
@@ -64,10 +65,35 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
 <script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],macros:{yb:'\\bar{y}',xb:'\\bar{x}',Yb:'\\bar{Y}',Xb:'\\bar{X}',V:'\\operatorname{Var}',E:'\\operatorname{E}',YR:'\\hat{\\bar{Y}}_R'}},svg:{fontCache:'local'}};</script>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script></head>
 <body>
-<nav><a href="#viz">See it</a><a href="#idea">Idea</a><a href="#est">Estimator</a><a href="#when">When to use</a><a href="#bias">Bias</a><a href="#mse">MSE</a><a href="#eff">Efficiency</a><a href="#prod">Product</a><a href="#ex">Example</a><a href="#calc">Calculator</a><a href="#prac">Practice</a><a href="#deriv">Derivations</a><a href="#form">Formulas</a>
+<nav><a href="#basics">Basics</a><a href="#viz">See it</a><a href="#idea">Idea</a><a href="#intu">Intuition</a><a href="#est">Estimator</a><a href="#facts">Facts</a><a href="#when">When to use</a><a href="#bias">Bias</a><a href="#mse">MSE</a><a href="#eff">Efficiency</a><a href="#prod">Product</a><a href="#ex">Example</a><a href="#calc">Calculator</a><a href="#prac">Practice</a><a href="#tips">Tips</a><a href="#deriv">Derivations</a><a href="#form">Formulas</a>
 <label class="sw" title="Light / dark mode"><span aria-hidden="true">&#9728;</span><input type="checkbox" id="th" role="switch" aria-label="Dark mode"><i></i><span aria-hidden="true">&#9790;</span></label></nav>
 <main>
 <header style="padding:40px 0 20px"><h1>The Ratio Estimator</h1><h2>Using a known auxiliary variable to estimate a mean</h2><p class="mut">The sample mean ignores everything we already know about the population. This page shows how one known number, the population mean of a helper variable, can fix an unlucky sample and shrink the error. Each idea has a worked number and a widget.</p></header>
+
+<section id="basics"><h2>Start here: the basics</h2>
+<p>You need no prior knowledge. This page builds the idea from scratch, in plain words first and algebra second. Boxes marked <b>In plain words</b> say the same thing without symbols.</p>
+<div class="box ex"><b>The whole topic in five lines</b><ol>
+<li>We want the average of \(Y\) (say, yield per plot) over a whole population, but we can only measure a small sample.</li>
+<li>The sample average \(\yb\) is a fair guess, but one unlucky sample can be far off.</li>
+<li>Every unit also has a cheap number \(X\) (say, plot area), and we know the true average \(\Xb\) for the whole population.</li>
+<li>Compare the sample's average \(\xb\) with the true \(\Xb\). If \(\xb\) is too big, the sample has too many big plots, so \(\yb\) is probably too big as well. Scale \(\yb\) down by \(\Xb/\xb\). If \(\xb\) is too small, scale up.</li>
+<li>The corrected guess is the <b>ratio estimator</b>. It is very slightly biased, but when \(X\) and \(Y\) rise together it is far more precise than \(\yb\).</li></ol></div>
+<h3>Words you will meet</h3>
+<div style="overflow-x:auto"><table>
+<tr><th>Term</th><th>Plain meaning</th></tr>
+<tr><td>Population, \(N\)</td><td>Every unit we care about, e.g. all 80 plots in a district.</td></tr>
+<tr><td>Sample, \(n\)</td><td>The units we actually measure, e.g. 10 plots.</td></tr>
+<tr><td>SRSWOR</td><td>Simple random sampling without replacement: every group of \(n\) units is equally likely, and no unit is picked twice.</td></tr>
+<tr><td>Capital, lower case, bar, hat</td><td>Capital (\(X_i,\ \Xb\)) = whole population. Lower case (\(x_i,\ \xb\)) = sample. A bar means average. A hat (\(\hat R\)) means an estimate made from the sample.</td></tr>
+<tr><td>Estimator, estimate</td><td>An estimator is a rule that turns a sample into a guess. The estimate is the number it gives.</td></tr>
+<tr><td>Variance \(S^2\)</td><td>Average squared distance from the mean. Large means spread out. Divisor \(N-1\) by convention.</td></tr>
+<tr><td>Covariance \(S_{XY}\)</td><td>Do \(X\) and \(Y\) rise together? Positive if yes, negative if one rises as the other falls.</td></tr>
+<tr><td>Correlation \(\rho\)</td><td>Covariance rescaled to lie between \(-1\) and \(1\). \(+1\) is a perfect upward line, \(0\) no straight-line link, \(-1\) a perfect downward line.</td></tr>
+<tr><td>Coefficient of variation \(C\)</td><td>Spread relative to the mean, \(S/\text{mean}\). It lets us compare variables measured in different units.</td></tr>
+<tr><td>Unbiased, bias</td><td>Bias is the average miss over all possible samples. Unbiased means the average miss is zero.</td></tr>
+<tr><td>MSE</td><td>Mean squared error, the average squared miss. It equals variance plus bias squared, so it is one number for total error.</td></tr>
+<tr><td>Standard error (se)</td><td>The typical size of the error: the square root of the variance (or of the MSE).</td></tr>
+<tr><td>FPC, \(1-f\)</td><td>Finite population correction, with \(f=n/N\). Sampling a large share of a small population leaves less uncertainty. If \(f\) is tiny, \(1-f\approx1\). If we measure everyone, \(f=1\) and the error is 0.</td></tr></table></div></section>
 
 <section id="viz"><h2>See it first</h2>
 <p>Suppose we want the mean yield per plot. We know every plot's area, so we know the true mean area \(\Xb=3.2\) ha. Our sample gave \(\yb=9.37\) t. Drag the sample's mean area \(\xb\) and watch the corrected estimate move.</p>
@@ -79,8 +105,17 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
 <div class="three">
 <div><h3>Fruit per plot</h3><p>\(Y\) = fruit on a plot, \(X\) = plot area.</p></div>
 <div><h3>Firm sales</h3><p>\(Y\) = sales now, \(X\) = sales in the last census.</p></div>
-<div><h3>App sessions</h3><p>\(Y\) = sessions this month, \(X\) = sessions last month from logs.</p></div></div>
+<div><h3>App sessions</h3><p>\(Y\) = sessions this month, \(X\) = sessions last month from logs.</p></div>
+<div><h3>Household spending</h3><p>\(Y\) = spending from a survey, \(X\) = household size from administrative data.</p></div></div>
 <div class="box nt"><b>Requirement.</b> \(\Xb\) (or the total \(X_{tot}\)) must be known for the whole population. Without it there is nothing to correct against.</div></section>
+
+<section id="intu"><h2>Intuition: correcting an unlucky sample</h2>
+<p>Each dot is a sampled plot (area across, yield up). The line is \(y=\hat Rx\): the same yield per hectare for every plot. Dots that hug the line mean \(y_i/x_i\) is almost the same everywhere.</p>
+<div class="box"><svg id="sc" class="sg" viewBox="0 0 600 300" role="img" aria-label="Scatter of yield against area with the line y equals R-hat x"></svg></div>
+<ul class="pts"><li>If \(\xb>\Xb\), the sample over-represents big \(X\). Since \(Y\) moves with \(X\), \(\yb\) is probably too large. The factor \(\Xb/\xb<1\) scales it down. If \(\xb<\Xb\), the factor scales it up.</li>
+<li>The method really estimates the <b>relative change</b> \(y_i/x_i\) (yield per hectare), then multiplies by the known \(\Xb\).</li>
+<li>If \(y_i/x_i\) is nearly the same for every unit, \(\hat R\) barely changes from sample to sample, so the estimate is precise.</li></ul>
+<div class="box"><b>In plain words.</b> The ratio estimator trusts the yield <em>per hectare</em> from the sample, then applies it to the true average area. An unlucky sample of big plots no longer inflates the answer.</div></section>
 
 <section id="est"><h2>Setup and the estimator</h2>
 <p>Population of \(N\) units with pairs \((X_i,Y_i)\). We draw an SRSWOR of \(n\) pairs \((x_i,y_i)\). Write \(f=n/N\), so the finite population correction is \(1-f\).</p>
@@ -92,23 +127,31 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
 <div class="fc"><h3>Three estimators</h3>
 <p>Estimate the ratio from the sample, then multiply by the known \(\Xb\):</p>
 <div class="f">\[\hat R=\frac{\yb}{\xb},\qquad \YR=\hat R\,\Xb=\yb\cdot\frac{\Xb}{\xb},\qquad \hat Y_{R(tot)}=N\,\YR\]</div>
-<p>So \(\YR\) is just \(\yb\) times a correction factor \(\Xb/\xb\).</p>
+<p>So \(\YR\) is just \(\yb\) times a correction factor \(\Xb/\xb\). With sample sums \(y_{tot}=\sum y_i\) and \(x_{tot}=\sum x_i\), also \(\hat R=y_{tot}/x_{tot}\), and the population ratio is \(R=\Yb/\Xb=Y_{tot}/X_{tot}\), where \(X_{tot}=\sum X_i=N\Xb\).</p>
 <div class="qa"><div class="q"><b>Question.</b> \(N=80\) plots, \(\Xb=3.2\) ha. A sample of \(n=10\) plots has areas 2.1, 3.4, 1.8, 4.2, 2.9, 3.8, 2.5, 5.1, 3.0, 4.0 and yields 6.0, 9.5, 5.2, 12.1, 7.8, 11.0, 7.1, 14.6, 8.9, 11.5. Estimate the mean and total yield.</div>
 <div class="s"><b>Solution.</b><div class="f">\[\sum x=32.8,\quad \sum y=93.7,\quad \xb=3.28,\quad \yb=9.37\]</div>
 <div class="f">\[\hat R=\frac{93.7}{32.8}=2.857\ \text{t/ha}\]</div>
 <div class="f">\[\YR=2.857\times3.2=9.141,\qquad \hat Y_{R(tot)}=80\times9.141=731.3\ \text{t}\]</div>
 <p class="mut">\(\xb=3.28>3.2\), so the sample leaned toward large plots and the estimate (9.141) is below \(\yb=9.37\).</p></div></div></div></section>
 
+<section id="facts"><h2>Four facts about sample means</h2>
+<p>These are the only results from sampling theory that the algebra needs. They hold for SRSWOR with \(f=n/N\).</p>
+<div class="f">\[\E(\yb)=\Yb,\quad \E(\xb)=\Xb\]</div>
+<div class="f">\[\V(\yb)=\frac{1-f}{n}S_Y^2,\qquad \V(\xb)=\frac{1-f}{n}S_X^2,\qquad \text{Cov}(\xb,\yb)=\frac{1-f}{n}S_{XY}\]</div>
+<div class="box"><b>In plain words.</b> Over many samples, \(\yb\) and \(\xb\) are right on average. They scatter less when \(n\) is bigger (the \(1/n\)) or when we sample a large share of the population (the \(1-f\)). Because \(\xb\) and \(\yb\) come from the same units, they move together, and \(S_{XY}\) measures how much.</div>
+<div class="box nt"><b>Convention.</b> Some lecture notes write \(f=(N-n)/N\). Here \(f=n/N\), and the factor \(1-f\) is written out everywhere. Both give the same formulas.</div></section>
+
 <section id="when"><h2>When is it appropriate?</h2>
 <ul class="pts"><li>\(\Xb\) or \(X_{tot}\) is known for the same population.</li><li>\(X\) and \(Y\) are positively related and the relation is roughly a line through the origin, \(Y\approx RX\).</li><li>All \(x_i>0\), so the ratio exists.</li><li>\(n\) is not tiny, because the results are large-sample approximations.</li><li>The sample is SRSWOR.</li></ul>
 <div class="box nt"><b>Watch out.</b> If the fitted line has a big intercept, a regression estimator does better. Always draw the scatterplot first.</div></section>
 
 <section id="bias"><h2>Bias of the ratio estimator</h2>
-<p>\(\YR=\Xb\,\yb/\xb\) is a ratio of random variables, and in general \(\E(\yb/\xb)\ne\E(\yb)/\E(\xb)\). So the estimator is biased, and the exact bias is not tractable. The fix: write each error as a small relative deviation, expand in a series, and keep the first and second order terms (D1 to D3).</p>
+<p>\(\YR=\Xb\,\yb/\xb\) is a ratio of random variables, and in general \(\E(\yb/\xb)\ne\E(\yb)/\E(\xb)\). So the estimator is biased. An exact formula would need the average of \(\yb\Xb/\xb\) over all \(\binom Nn\) possible samples, \[\E(\YR)=\frac{1}{\binom Nn}\sum_{\text{samples}}\frac{\yb}{\xb}\,\Xb,\] which cannot be simplified. The fix: write each error as a small relative deviation, expand in a series, and keep the first and second order terms (D1 to D3).</p>
 <div class="fc"><h3>Result</h3>
 <p>To first order the bias is 0. To second order:</p>
 <div class="f">\[\text{Bias}(\YR)\approx\frac{1-f}{n}\,\Yb\big(C_X^2-\rho C_XC_Y\big)=\frac{1-f}{n}\cdot\frac{R\,S_X^2-S_{XY}}{\Xb}\]</div>
-<p>It shrinks like \(1/n\). It is zero when \(C_X=\rho C_Y\), equivalently \(R=S_{XY}/S_X^2\): the regression line of \(Y\) on \(X\) passes through the origin (D4).</p>
+<div class="box"><b>In plain words.</b> The estimator is slightly off on average because we divide by a random number \(\xb\). The error is of order \(1/n\): double the sample and it roughly halves.</div>
+<p>It shrinks like \(1/n\). It is zero when \(C_X=\rho C_Y\), equivalently \(R=S_{XY}/S_X^2\), or \(\text{Cov}(\xb,\yb)=R\,\V(\xb)\): the regression line of \(Y\) on \(X\) passes through the origin (D4).</p>
 <div class="qa"><div class="q"><b>Question.</b> \(N=100,\ n=25,\ \Yb=20,\ C_X=0.4,\ C_Y=0.5,\ \rho=0.6\). Find the bias.</div>
 <div class="s"><b>Solution.</b><div class="f">\[\frac{1-f}{n}=\frac{0.75}{25}=0.03\]</div>
 <div class="f">\[C_X^2-\rho C_XC_Y=0.16-0.6(0.4)(0.5)=0.16-0.12=0.04\]</div>
@@ -116,7 +159,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
 <div class="fc"><h3>Is the bias a problem?</h3>
 <p>Compare it with the standard error. With \(\hat R\) and Cauchy–Schwarz (D7):</p>
 <div class="f">\[\frac{|\text{Bias}(\hat R)|}{\sigma_{\hat R}}\le C_{\xb}=\sqrt{\tfrac{1-f}{n}}\,C_X\]</div>
-<p>If \(C_{\xb}<0.1\) the bias is under about 10% of the standard error and can be ignored. Here \(C_{\xb}=\sqrt{0.03}(0.4)=0.069\), so it is safe to ignore.</p></div></section>
+<p>If \(C_{\xb}<0.1\) the bias is under about 10% of the standard error and can be ignored. (Some lecture notes state the rule with \(C_X<0.1\). \(C_{\xb}\) is the sharper one, since \(\xb\) varies less than a single \(X\).) Here \(C_{\xb}=\sqrt{0.03}(0.4)=0.069\), so it is safe to ignore.</p></div></section>
 
 <section id="mse"><h2>Mean squared error</h2>
 <p>Because the bias is tiny, precision is judged by the MSE. Squaring the first-order error gives (D5):</p>
@@ -128,11 +171,28 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
 <p>The ratio estimator has about 32% less MSE. Also \(|\text{Bias}|/\sqrt{\text{MSE}}=0.024/1.428=0.017\).</p></div>
 <div class="fc"><h3>Estimating it from the sample</h3>
 <p>Replace \(R\) by \(\hat R\) and population sums by sample sums. For a total multiply by \(N^2\).</p>
-<div class="f">\[\widehat{\text{MSE}}(\YR)=\frac{1-f}{n}s_u^2,\quad s_u^2=\frac{1}{n-1}\sum(y_i-\hat Rx_i)^2,\qquad \YR\pm z_{\alpha/2}\sqrt{\widehat{\text{MSE}}}\]</div></div></section>
+<div class="f">\[\widehat{\text{MSE}}(\YR)=\frac{1-f}{n}s_u^2,\quad s_u^2=\frac{1}{n-1}\sum(y_i-\hat Rx_i)^2,\qquad \YR\pm z_{\alpha/2}\sqrt{\widehat{\text{MSE}}}\]</div></div>
+<div class="fc"><h3>Same thing from the sample's own numbers</h3>
+<div class="f">\[s_u^2=\frac{1}{n-1}\sum(y_i-\hat Rx_i)^2=s_y^2+\hat R^2s_x^2-2\hat R\,s_{xy}\]</div>
+<p>Here \(s_y^2,\ s_x^2,\ s_{xy}\) are the sample variances and covariance (divisor \(n-1\)). <b>In plain words:</b> measure how far each dot sits from the line \(y=\hat Rx\), square, and average. Use this, not \(s_y^2\), to judge precision.</p></div>
+<div class="fc"><h3>Confidence intervals</h3>
+<p>For large \(n\) the estimate is roughly normal, so an approximate \(100(1-\alpha)\%\) interval for the mean is \(\YR\pm z_{\alpha/2}\sqrt{\widehat{\text{MSE}}}\), with \(z_{\alpha/2}=1.96\) for 95%. For the ratio itself, since \(\hat R=\YR/\Xb\):</p>
+<div class="f">\[\hat R\pm z_{\alpha/2}\,\frac{\sqrt{\widehat{\text{MSE}}(\YR)}}{\Xb}\]</div>
+<p><b>Why it works.</b> If \(R\) were known, \(\yb-R\xb\) would have mean 0, so</p>
+<div class="f">\[\frac{\yb-R\xb}{\sqrt{\frac{1-f}{n}\,(s_y^2+R^2s_x^2-2Rs_{xy})}}\approx N(0,1),\]</div>
+<p>the same structure as \(s_u^2\). With small \(n\), the bias and the normal approximation can be poor (see Cochran, 1977, Ch. 6).</p></div>
+<div class="fc"><h3>Estimating a total</h3>
+<p>Since \(\hat Y_{R(tot)}=N\YR\), multiply the bias by \(N\) and the MSE by \(N^2\):</p>
+<div class="f">\[\text{Bias}(\hat Y_{R(tot)})=N\,\text{Bias}(\YR),\qquad \text{MSE}(\hat Y_{R(tot)})=N^2\,\text{MSE}(\YR)\approx N^2\frac{1-f}{n}S_U^2\]</div>
+<p>Its estimate is \(N^2\frac{1-f}{n}s_u^2\). For the plot data, se \(=80\times0.0648=5.18\) t, so the 95% interval for the total is \(731.3\pm1.96(5.18)=(721.1,\ 741.4)\) t.</p></div>
+</section>
 
 <section id="eff"><h2>When does it beat the sample mean?</h2>
 <p>Subtract \(\text{Var}(\yb)=\frac{1-f}{n}\Yb^2C_Y^2\) from the MSE (D6). The difference is \(\frac{1-f}{n}\Yb^2(C_X^2-2\rho C_XC_Y)\), negative exactly when</p>
 <div class="f">\[\rho>\frac12\,\frac{C_X}{C_Y}\]</div>
+<p>An equivalent form, from the \(S\) version of the MSE, is \(R\,S_X^2<2S_{XY}\). The ratio of the two MSEs is</p>
+<div class="f">\[\frac{\text{MSE}(\YR)}{\V(\yb)}\approx1+\frac{C_X^2}{C_Y^2}-2\rho\frac{C_X}{C_Y}\]</div>
+<div class="box"><b>In plain words.</b> The correction helps when \(X\) tracks \(Y\) closely enough. The more \(X\) varies compared with \(Y\) (large \(C_X/C_Y\)), the stronger the correlation must be.</div>
 <div class="box ex"><b>Example.</b> \(C_X=0.4,\ C_Y=0.5\): the ratio estimator wins when \(\rho>\tfrac12(0.8)=0.4\). If \(C_X\approx C_Y\), the rule is \(\rho>0.5\).</div>
 <p>Try it. The sliders show each estimator's MSE as a multiple of \(\text{Var}(\yb)\). Below 1 means better than the sample mean.</p>
 <div class="box"><div class="row"><label>\(\rho\) <input type="range" id="e1" min="-1" max="1" step="0.01" value="0.6"></label><b id="e1v"></b><label>\(C_X/C_Y\) <input type="range" id="e2" min="0.2" max="2" step="0.01" value="0.8"></label><b id="e2v"></b></div><div id="eo" class="out"></div></div></section>
@@ -141,7 +201,14 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
 <p>If \(\rho<0\) the ratio estimator can be worse than \(\yb\). Use the product estimator \(\hat{\bar Y}_P=\yb\,\xb/\Xb\). There is no division by \(\xb\), so no series is needed (D8):</p>
 <div class="f">\[\text{Bias}=\frac{1-f}{n}\frac{S_{XY}}{\Xb},\qquad \text{MSE}\approx\frac{1-f}{n}\Yb^2\big(C_Y^2+C_X^2+2\rho C_XC_Y\big)\]</div>
 <p>It beats \(\yb\) exactly when \(\rho<-\tfrac12 C_X/C_Y\).</p>
-<div class="box ex"><b>Example.</b> \(C_X=C_Y,\ \rho=-0.9\). MSE as a multiple of \(\text{Var}(\yb)\): ratio \(2-2\rho=3.8\); product \(2+2\rho=0.2\); regression \(1-\rho^2=0.19\). Rule of thumb: \(\rho\) clearly positive, ratio; clearly negative, product; unsure or near 0, regression.</div></section>
+<div class="box ex"><b>Example.</b> \(C_X=C_Y,\ \rho=-0.9\). MSE as a multiple of \(\text{Var}(\yb)\): ratio \(2-2\rho=3.8\); product \(2+2\rho=0.2\); regression \(1-\rho^2=0.19\). Rule of thumb: \(\rho\) clearly positive, ratio; clearly negative, product; unsure or near 0, regression.</div>
+<div class="box"><b>Murthy's product estimator.</b> It multiplies \(\yb\) by \(\xb/\Xb\) instead of dividing. When \(\xb\) is too high, \(Y\) tends to be too low, so multiplying pushes \(\yb\) the right way. Its MSE has \(+2\rho\), the opposite sign to the ratio MSE.</div>
+<h3>Which one to use?</h3>
+<ul class="pts"><li>\(\rho\) clearly positive (above \(\tfrac12C_X/C_Y\)): <b>ratio</b>.</li><li>\(\rho\) clearly negative (below \(-\tfrac12C_X/C_Y\)): <b>product</b>.</li><li>Sign unknown, or \(\rho\) near 0: <b>regression</b> estimator, which is never worse than \(\yb\).</li></ul>
+<h3>A simulation with strong negative correlation</h3>
+<p>\(N=500,\ n=25,\ \rho=-0.96,\ C_X=0.146,\ C_Y=0.090\). The product estimator beats \(\yb\) when \(\rho<-\tfrac12(0.146/0.090)=-0.81\), and here it does.</p>
+<table><tr><th>Estimator</th><th>Sample mean</th><th>Ratio</th><th>Product</th><th>Regression</th></tr><tr><td>MSE</td><td>1.70</td><td>11.52</td><td>0.88</td><td>0.14</td></tr></table>
+<p class="mut">The ratio estimator is about 7 times worse than \(\yb\) here. Always check the sign of \(\rho\).</p></section>
 
 <section id="ex"><h2>Worked example: precision</h2>
 <p>Back to the plot data. Residuals \(e_i=y_i-\hat Rx_i\) with \(\hat R=2.8567\):</p>
@@ -150,7 +217,9 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
 <div class="f">\[\widehat{\text{MSE}}=\frac{0.875}{10}(0.0479)=0.00419,\quad \text{se}=0.0648\]</div>
 <div class="f">\[\text{95\% CI}=9.141\pm1.96(0.0648)=(9.01,\ 9.27)\]</div>
 <p>The sample mean has \(s_y^2=8.733\), so \(\widehat{\text{Var}}(\yb)=\frac{0.875}{10}(8.733)=0.764\) and se \(=0.874\). The ratio standard error is about 13 times smaller because \(y\approx2.86x\) almost exactly (\(r=0.997\)). Real data are rarely this clean.</p>
-<div class="box nt"><b>Check by simulation (from the lecture).</b> \(N=500,\ n=25\), 20 000 samples: simulated bias \(-0.0017\) vs theory \(-0.0012\); simulated MSE 0.2336 vs theory 0.2371; \(\text{Var}(\yb)=1.611\). The approximations hold, and the ratio estimator cuts MSE about 7 times.</div></section>
+<div class="box nt"><b>Check by simulation (from the lecture).</b> A synthetic population with \(N=500\), \(Y_i\approx3X_i+\sqrt{X_i}\,e_i\), \(\rho=0.92\), true \(\Yb=13.385\). Draw 20 000 SRSWOR samples of \(n=25\).
+<table><tr><th></th><th>Simulated</th><th>Theory (2nd order)</th></tr><tr><td>Bias of \(\YR\)</td><td>\(-0.0017\)</td><td>\(-0.0012\)</td></tr><tr><td>MSE of \(\YR\)</td><td>0.2336</td><td>0.2371</td></tr><tr><td>\(\V(\yb)\)</td><td>1.611</td><td>1.616</td></tr></table>
+The approximations match the simulation. The ratio estimator cuts the MSE about 7 times, and the bias is tiny next to \(\sqrt{\text{MSE}}\approx0.48\).</div></section>
 
 <section id="calc"><h2>Calculator</h2>
 <div class="box"><div class="row"><label>\(x\) values <input type="text" id="cx" value="2.1,3.4,1.8,4.2,2.9,3.8,2.5,5.1,3.0,4.0" style="width:300px"></label><label>\(y\) values <input type="text" id="cy" value="6.0,9.5,5.2,12.1,7.8,11.0,7.1,14.6,8.9,11.5" style="width:300px"></label></div>
@@ -166,8 +235,48 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
 <details class="ans"><summary>Show answer</summary><p>Set the bias to zero: \(R S_X^2=S_{XY}\), so \(R=S_{XY}/S_X^2\), the regression slope. A line with slope \(R\) and \(\Yb=R\Xb\) has intercept \(\Yb-R\Xb=0\). Full steps in D4.</p></details></div>
 <div class="fc"><h3>Exercise 4 (R)</h3><p>Simulate a population, then compare \(\text{MSE}(\YR)\) with \(\text{Var}(\yb)\) for \(n=10,25,50\). Expect the bias to fade as \(n\) grows.</p></div></section>
 
+<section id="tips"><h2>Practical tips, extensions and recap</h2>
+<h3>Tips and pitfalls</h3>
+<ul class="pts"><li>Draw the scatterplot first. Is \(y\approx Rx\) through the origin? Does the spread grow with \(x\)?</li>
+<li>Make sure \(\Xb\) (or \(X_{tot}\)) is the true value for the <b>same</b> population frame.</li>
+<li>Use a reasonably large \(n\). With very small samples the bias and the normal interval can be poor.</li>
+<li>Estimate the MSE from the residuals \(y_i-\hat Rx_i\), not from \(s_y^2\).</li></ul>
+<h3>Other uses</h3>
+<ul class="pts"><li><b>Domain estimation</b>: the mean of a sub-group.</li><li><b>Proportions</b>: take \(x_i=1\) for every unit and count.</li><li><b>Index numbers</b>.</li>
+<li>In data science this is a simple model-assisted estimator: <b>calibration</b> of a sample to known benchmarks.</li></ul>
+<div class="box ex"><b>Recap.</b><ol><li>\(\YR=\yb\,\Xb/\xb\), with total \(N\YR\).</li><li>Bias \(\approx\frac{1-f}{n}\Yb(C_X^2-\rho C_XC_Y)\), small and of order \(1/n\).</li><li>MSE \(\approx\frac{1-f}{n}S_U^2\), driven by the distance of points from \(Y=RX\).</li><li>Estimate it with \(\frac{1-f}{n}s_u^2\), and use \(\YR\pm z\,\text{se}\).</li><li>It beats \(\yb\) when \(\rho>\frac12C_X/C_Y\). If \(\rho<0\), use the product estimator.</li></ol></div>
+<h3>References</h3>
+<ul><li>Cochran, W. G. (1977). <em>Sampling Techniques</em>, 3rd ed., Wiley, Chapter 6.</li><li>Lohr, S. L. <em>Sampling: Design and Analysis</em>, ratio estimation chapter.</li></ul></section>
+
 <section id="deriv"><h2>Derivations</h2><p class="mut">Tap a bar to open it. Every step is shown.</p><div id="dl"></div></section>
-<section id="form"><h2>Formula sheet</h2><div id="fl"></div></section>
+<section id="form"><h2>Formula sheet</h2>
+<div class="box nb"><h3>Notation</h3>
+<p class="mut" style="margin:.2em 0">Capitals are population quantities, lower case are sample quantities, hats are estimators.</p>
+<div style="overflow-x:auto"><table>
+<tr><th>Symbol</th><th>Meaning</th><th>Definition</th></tr>
+<tr><td>\(N,\ n\)</td><td>population size, sample size (SRSWOR)</td><td></td></tr>
+<tr><td>\(f,\ 1-f\)</td><td>sampling fraction, finite population correction</td><td>\(f=n/N\)</td></tr>
+<tr><td>\((X_i,Y_i)\)</td><td>auxiliary and study variable, population unit \(i\)</td><td></td></tr>
+<tr><td>\((x_i,y_i)\)</td><td>the same pair for a sampled unit</td><td></td></tr>
+<tr><td>\(\Xb,\ \Yb\)</td><td>population means (\(\Xb\) is known)</td><td>\(\Xb=\frac1N\sum X_i,\ \ \Yb=\frac1N\sum Y_i\)</td></tr>
+<tr><td>\(X_{tot},\ Y_{tot}\)</td><td>population totals</td><td>\(X_{tot}=N\Xb,\ \ Y_{tot}=N\Yb\)</td></tr>
+<tr><td>\(\xb,\ \yb\)</td><td>sample means</td><td>\(\xb=\frac1n\sum x_i,\ \ \yb=\frac1n\sum y_i\)</td></tr>
+<tr><td>\(S_X^2,\ S_Y^2\)</td><td>population variances (divisor \(N-1\))</td><td>\(S_X^2=\frac1{N-1}\sum(X_i-\Xb)^2\), same for \(Y\)</td></tr>
+<tr><td>\(S_{XY}\)</td><td>population covariance</td><td>\(\frac1{N-1}\sum(X_i-\Xb)(Y_i-\Yb)\)</td></tr>
+<tr><td>\(\rho\)</td><td>population correlation</td><td>\(S_{XY}/(S_XS_Y)\)</td></tr>
+<tr><td>\(C_X,\ C_Y\)</td><td>coefficients of variation</td><td>\(S_X/\Xb,\ \ S_Y/\Yb\)</td></tr>
+<tr><td>\(C_{\xb}\)</td><td>coefficient of variation of \(\xb\)</td><td>\(\sqrt{(1-f)/n}\;C_X\)</td></tr>
+<tr><td>\(R,\ \hat R\)</td><td>population ratio, sample ratio</td><td>\(R=\Yb/\Xb,\ \ \hat R=\yb/\xb\)</td></tr>
+<tr><td>\(\YR,\ \hat Y_{R(tot)}\)</td><td>ratio estimator of the mean and of the total</td><td>\(\hat R\Xb,\ \ N\YR\)</td></tr>
+<tr><td>\(\hat{\bar Y}_P\)</td><td>product estimator of the mean</td><td>\(\yb\,\xb/\Xb\)</td></tr>
+<tr><td>\(\varepsilon_0,\ \varepsilon_1\)</td><td>relative errors of \(\yb\) and \(\xb\)</td><td>\((\yb-\Yb)/\Yb,\ \ (\xb-\Xb)/\Xb\)</td></tr>
+<tr><td>\(U_i,\ S_U^2\)</td><td>population residual from \(Y=RX\), and its variance</td><td>\(U_i=Y_i-RX_i\), \(S_U^2=\frac1{N-1}\sum U_i^2\)</td></tr>
+<tr><td>\(e_i,\ s_u^2\)</td><td>sample residual and its variance</td><td>\(e_i=y_i-\hat Rx_i\), \(s_u^2=\frac1{n-1}\sum e_i^2\)</td></tr>
+<tr><td>\(\E,\ \V,\ \text{Cov}\)</td><td>expectation, variance, covariance over repeated samples</td><td></td></tr>
+<tr><td>\(\text{Bias},\ \text{MSE}\)</td><td>bias and mean squared error of an estimator</td><td>\(\E(\hat\theta)-\theta,\ \ \E(\hat\theta-\theta)^2\)</td></tr>
+<tr><td>\(\sigma_{\hat R},\ \sigma_{\xb}\)</td><td>standard deviations of \(\hat R\) and \(\xb\)</td><td></td></tr>
+<tr><td>\(z_{\alpha/2}\)</td><td>normal critical value for the confidence level</td><td></td></tr></table></div></div>
+<div id="fl"></div></section>
 </main>
 <script>
 const D=[
@@ -247,19 +356,82 @@ Too crude to see the bias.</li>
 \[\text{MSE}\approx\frac{1-f}{n}\Yb^2\big(C_Y^2+C_X^2+2\rho C_XC_Y\big).\]</li>
 <li><b>Beats \(\yb\)</b> when \(C_X^2+2\rho C_XC_Y<0\), i.e. \(\rho<-\frac{C_X}{2C_Y}\).</li></ol>`]];
 document.getElementById('dl').innerHTML=D.map(d=>`<details class="dv"><summary><span class="cd">${d[0]}</span><span class="tt">${d[1]}</span></summary><div class="bd">${d[2]}</div></details>`).join('');
-const FT=[["Quantity","Formula"],[
-["Ratio","\\hat R=\\dfrac{\\bar y}{\\bar x}"],["Mean","\\hat{\\bar Y}_R=\\hat R\\bar X"],["Total","\\hat Y_{R(tot)}=N\\hat{\\bar Y}_R"],
-["Bias (2nd order)","\\dfrac{1-f}{n}\\bar Y(C_X^2-\\rho C_XC_Y)=\\dfrac{1-f}{n}\\dfrac{RS_X^2-S_{XY}}{\\bar X}"],
-["MSE","\\dfrac{1-f}{n}\\bar Y^2(C_Y^2+C_X^2-2\\rho C_XC_Y)=\\dfrac{1-f}{n}S_U^2"],
-["Estimated MSE","\\dfrac{1-f}{n}\\dfrac{1}{n-1}\\sum(y_i-\\hat Rx_i)^2"],["CI","\\hat{\\bar Y}_R\\pm z_{\\alpha/2}\\sqrt{\\widehat{\\text{MSE}}}"],
-["Better than \\(\\bar y\\)","\\rho>\\dfrac{C_X}{2C_Y}"],["Bias small if","C_{\\bar x}=\\sqrt{\\tfrac{1-f}{n}}C_X<0.1"],
-["Total","\\text{Bias}\\to N\\,\\text{Bias},\\ \\text{MSE}\\to N^2\\text{MSE}"],
-["Product MSE","\\dfrac{1-f}{n}\\bar Y^2(C_Y^2+C_X^2+2\\rho C_XC_Y)"],["Product better if","\\rho<-\\dfrac{C_X}{2C_Y}"]]];
-document.getElementById('fl').innerHTML='<div style="overflow-x:auto"><table class="ft"><tr>'+FT[0].map(h=>`<th>${h}</th>`).join('')+'</tr>'+FT[1].map(r=>`<tr><td>${r[0]}</td><td>\\(\\displaystyle ${r[1]}\\)</td></tr>`).join('')+'</table></div>';
+const FT=[
+["1. Setup",[
+[String.raw`Sampling fraction`,String.raw`f=\dfrac nN,\qquad \text{FPC}=1-f`],
+[String.raw`Correlation`,String.raw`\rho=\dfrac{S_{XY}}{S_XS_Y}`],
+[String.raw`Coefficients of variation`,String.raw`C_X=\dfrac{S_X}{\Xb},\qquad C_Y=\dfrac{S_Y}{\Yb}`],
+[String.raw`Population ratio`,String.raw`R=\dfrac{\Yb}{\Xb}`],
+[String.raw`Sample means are unbiased`,String.raw`\E(\yb)=\Yb,\qquad \E(\xb)=\Xb`],
+[String.raw`Variances of sample means`,String.raw`\V(\yb)=\dfrac{1-f}{n}S_Y^2=\dfrac{1-f}{n}\Yb^2C_Y^2,\qquad \V(\xb)=\dfrac{1-f}{n}S_X^2=\dfrac{1-f}{n}\Xb^2C_X^2`],
+[String.raw`Covariance of sample means`,String.raw`\text{Cov}(\xb,\yb)=\dfrac{1-f}{n}S_{XY}`],
+[String.raw`Why the estimator is biased`,String.raw`\E\!\left(\dfrac{\yb}{\xb}\right)\ne\dfrac{\E(\yb)}{\E(\xb)}`]]],
+["2. Ratio estimators",[
+[String.raw`Ratio`,String.raw`\hat R=\dfrac{\yb}{\xb}`],
+[String.raw`Mean`,String.raw`\YR=\hat R\,\Xb=\yb\cdot\dfrac{\Xb}{\xb}`],
+[String.raw`Correction factor`,String.raw`\dfrac{\Xb}{\xb}`],
+[String.raw`Total`,String.raw`\hat Y_{R(tot)}=N\,\YR`],
+[String.raw`Sample residual`,String.raw`e_i=y_i-\hat Rx_i`]]],
+["3. Relative errors and series expansion",[
+[String.raw`Relative errors`,String.raw`\varepsilon_0=\dfrac{\yb-\Yb}{\Yb},\qquad \varepsilon_1=\dfrac{\xb-\Xb}{\Xb}`],
+[String.raw`Means in terms of errors`,String.raw`\yb=\Yb(1+\varepsilon_0),\qquad \xb=\Xb(1+\varepsilon_1)`],
+[String.raw`Errors have mean zero`,String.raw`\E(\varepsilon_0)=\E(\varepsilon_1)=0`],
+[String.raw`Second moments`,String.raw`\E(\varepsilon_0^2)=\dfrac{1-f}{n}C_Y^2,\qquad \E(\varepsilon_1^2)=\dfrac{1-f}{n}C_X^2`],
+[String.raw`Cross moment`,String.raw`\E(\varepsilon_0\varepsilon_1)=\dfrac{\text{Cov}(\xb,\yb)}{\Xb\Yb}=\dfrac{1-f}{n}\dfrac{S_{XY}}{\Xb\Yb}=\dfrac{1-f}{n}\rho C_XC_Y`],
+[String.raw`Estimator in terms of errors`,String.raw`\YR=\Xb\dfrac{\yb}{\xb}=\Yb\dfrac{1+\varepsilon_0}{1+\varepsilon_1}=\Yb(1+\varepsilon_0)(1+\varepsilon_1)^{-1}`],
+[String.raw`Geometric series (\(|\varepsilon_1|<1\), i.e. \(0<\xb<2\Xb\))`,String.raw`(1+\varepsilon_1)^{-1}=1-\varepsilon_1+\varepsilon_1^2-\cdots`],
+[String.raw`Product expanded`,String.raw`(1+\varepsilon_0)(1-\varepsilon_1+\varepsilon_1^2-\cdots)=1+\varepsilon_0-\varepsilon_1+\varepsilon_1^2-\varepsilon_0\varepsilon_1+\cdots`],
+[String.raw`Error of the estimator`,String.raw`\YR-\Yb=\Yb\big(\varepsilon_0-\varepsilon_1+\varepsilon_1^2-\varepsilon_0\varepsilon_1+\cdots\big)`]]],
+["4. Bias of the ratio estimator",[
+[String.raw`First order`,String.raw`\E(\YR)-\Yb\approx\Yb\big[\E(\varepsilon_0)-\E(\varepsilon_1)\big]=0`],
+[String.raw`Second order (before moments)`,String.raw`\text{Bias}\approx\Yb\big[\E\varepsilon_0-\E\varepsilon_1+\E\varepsilon_1^2-\E(\varepsilon_0\varepsilon_1)\big]=\Yb\big[\E(\varepsilon_1^2)-\E(\varepsilon_0\varepsilon_1)\big]`],
+[String.raw`Bias (2nd order)`,String.raw`\dfrac{1-f}{n}\Yb(C_X^2-\rho C_XC_Y)=\dfrac{1-f}{n}\dfrac{RS_X^2-S_{XY}}{\Xb}`],
+[String.raw`Conversions used`,String.raw`\Yb C_X^2=\dfrac{RS_X^2}{\Xb},\qquad \Yb\rho C_XC_Y=\dfrac{S_{XY}}{\Xb}`],
+[String.raw`Bias is zero when`,String.raw`C_X^2=\rho C_XC_Y\iff C_X=\rho C_Y\iff R=\dfrac{S_{XY}}{S_X^2}`],
+[String.raw`Zero-bias reading`,String.raw`\dfrac{\Yb}{\Xb}=\rho\dfrac{S_Y}{S_X}=\dfrac{S_{XY}}{S_X^2}\ \Rightarrow\ \text{intercept }\Yb-R\Xb=0`],
+[String.raw`Bias vs standard error (D7)`,String.raw`\text{Cov}(\hat R,\xb)=\E(\hat R\xb)-\E(\hat R)\E(\xb)=\Yb-\E(\hat R)\Xb=-\Xb\,\text{Bias}(\hat R)`],
+[String.raw`Cauchy–Schwarz`,String.raw`|\text{Cov}(\hat R,\xb)|\le\sigma_{\hat R}\,\sigma_{\xb}`],
+[String.raw`Bias bound`,String.raw`\dfrac{|\text{Bias}(\hat R)|}{\sigma_{\hat R}}\le\dfrac{\sigma_{\xb}}{\Xb}=C_{\xb}=\sqrt{\tfrac{1-f}{n}}\,C_X`],
+[String.raw`Bias small if`,String.raw`C_{\xb}=\sqrt{\tfrac{1-f}{n}}\,C_X<0.1`]]],
+["5. MSE and inference",[
+[String.raw`MSE, first-order error squared`,String.raw`\text{MSE}\approx\Yb^2\E(\varepsilon_0-\varepsilon_1)^2=\Yb^2\big[\E\varepsilon_0^2+\E\varepsilon_1^2-2\E(\varepsilon_0\varepsilon_1)\big]`],
+[String.raw`MSE`,String.raw`\dfrac{1-f}{n}\Yb^2(C_Y^2+C_X^2-2\rho C_XC_Y)=\dfrac{1-f}{n}S_U^2`],
+[String.raw`MSE in terms of \(S\)`,String.raw`\dfrac{1-f}{n}\big(S_Y^2+R^2S_X^2-2RS_{XY}\big)`],
+[String.raw`Conversions used`,String.raw`\Yb^2C_Y^2=S_Y^2,\quad \Yb^2C_X^2=R^2S_X^2,\quad \Yb^2\rho C_XC_Y=RS_{XY}`],
+[String.raw`Population residual`,String.raw`U_i=Y_i-RX_i=(Y_i-\Yb)-R(X_i-\Xb),\qquad \bar U=0`],
+[String.raw`Residual variance`,String.raw`S_U^2=S_Y^2+R^2S_X^2-2RS_{XY}=\dfrac{1}{N-1}\sum(Y_i-RX_i)^2`],
+[String.raw`Estimated MSE`,String.raw`\widehat{\text{MSE}}(\YR)=\dfrac{1-f}{n}s_u^2,\qquad s_u^2=\dfrac{1}{n-1}\sum(y_i-\hat Rx_i)^2`],
+[String.raw`Standard error`,String.raw`\text{se}=\sqrt{\widehat{\text{MSE}}(\YR)}`],
+[String.raw`CI`,String.raw`\YR\pm z_{\alpha/2}\sqrt{\widehat{\text{MSE}}}`],
+[String.raw`Estimated variance of \(\yb\)`,String.raw`\widehat{\V}(\yb)=\dfrac{1-f}{n}s_y^2,\qquad s_y^2=\dfrac{1}{n-1}\sum(y_i-\yb)^2`],
+[String.raw`Total`,String.raw`\text{Bias}\to N\,\text{Bias},\qquad \text{MSE}\to N^2\,\text{MSE}`]]],
+["6. Ratio estimator vs sample mean",[
+[String.raw`Difference`,String.raw`\text{MSE}-\V(\yb)\approx\dfrac{1-f}{n}\Yb^2\big(C_X^2-2\rho C_XC_Y\big)`],
+[String.raw`Ratio wins when`,String.raw`C_X^2<2\rho C_XC_Y`],
+[String.raw`Better than \(\yb\)`,String.raw`\rho>\dfrac{C_X}{2C_Y}\qquad(\text{if }C_X\approx C_Y:\ \rho>0.5)`],
+[String.raw`MSE relative to \(\V(\yb)\)`,String.raw`\dfrac{\text{MSE}}{\V(\yb)}\approx1+\dfrac{C_X^2}{C_Y^2}-2\rho\dfrac{C_X}{C_Y}`]]],
+["7. Product and regression estimators",[
+[String.raw`Product estimator`,String.raw`\hat{\bar Y}_P=\yb\dfrac{\xb}{\Xb}=\Yb(1+\varepsilon_0)(1+\varepsilon_1)`],
+[String.raw`Exact error`,String.raw`\hat{\bar Y}_P-\Yb=\Yb(\varepsilon_0+\varepsilon_1+\varepsilon_0\varepsilon_1)`],
+[String.raw`Product bias`,String.raw`\text{Bias}=\Yb\,\E(\varepsilon_0\varepsilon_1)=\dfrac{1-f}{n}\dfrac{S_{XY}}{\Xb}`],
+[String.raw`Product MSE`,String.raw`\dfrac{1-f}{n}\Yb^2(C_Y^2+C_X^2+2\rho C_XC_Y)`],
+[String.raw`Product better if`,String.raw`C_X^2+2\rho C_XC_Y<0\iff\rho<-\dfrac{C_X}{2C_Y}`],
+[String.raw`MSE relative to \(\V(\yb)\), \(C_X=C_Y\)`,String.raw`\text{ratio: }2-2\rho,\qquad \text{product: }2+2\rho,\qquad \text{regression: }1-\rho^2`]]]];
+document.getElementById('fl').innerHTML='<div style="overflow-x:auto"><table class="ft">'+FT.map(g=>`<tr><th class="g" colspan="2">${g[0]}</th></tr>`+g[1].map(r=>`<tr><td>${r[0]}</td><td>\\(\\displaystyle ${r[1]}\\)</td></tr>`).join('')).join('')+'</table></div>';
 const th=document.getElementById('th'),R0=document.documentElement;
 if(matchMedia('(prefers-color-scheme: dark)').matches){th.checked=true;R0.dataset.theme='dark'}
 th.addEventListener('change',()=>{const y=scrollY;R0.dataset.theme=th.checked?'dark':'light';scrollTo(0,y)});
 const $=id=>document.getElementById(id),g=x=>isFinite(x)?String(+x.toFixed(4)):'—',L=s=>String(s).split(/[\s,;]+/).filter(Boolean).map(Number),sum=a=>a.reduce((p,q)=>p+q,0);
+
+// scatter
+(function(){const sx=[2.1,3.4,1.8,4.2,2.9,3.8,2.5,5.1,3.0,4.0],sy=[6.0,9.5,5.2,12.1,7.8,11.0,7.1,14.6,8.9,11.5],R=93.7/32.8,X=3.2,xb=3.28,
+px=v=>50+v*90,py=v=>260-v*16.5,st='stroke:var(--mut);stroke-width:1',tx=(x,y,t,a)=>`<text x="${x}" y="${y}" font-size="13" text-anchor="${a||'middle'}" style="fill:var(--mut)">${t}</text>`;
+let h=`<line x1="50" y1="260" x2="590" y2="260" style="${st}"/><line x1="50" y1="260" x2="50" y2="15" style="${st}"/>`;
+for(let v=0;v<=6;v+=2)h+=tx(px(v),278,v);for(let v=0;v<=15;v+=5)h+=tx(42,py(v)+4,v,'end');
+h+=tx(320,296,'x (area, ha)')+tx(18,140,'y (t)')+`<line x1="${px(0)}" y1="${py(0)}" x2="${px(6)}" y2="${py(6*R)}" style="stroke:var(--ac);stroke-width:2"/>`+tx(px(5.4),py(5.4*R)-10,'y = R̂x');
+h+=`<line x1="${px(X)}" y1="260" x2="${px(X)}" y2="25" style="stroke:var(--ok);stroke-width:1.5;stroke-dasharray:5 4"/>`+tx(px(X)-6,30,'X̄ = 3.2','end');
+h+=`<line x1="${px(xb)}" y1="260" x2="${px(xb)}" y2="25" style="stroke:var(--bad);stroke-width:1.5;stroke-dasharray:5 4"/>`+tx(px(xb)+6,30,'x̄ = 3.28','start');
+sx.forEach((x,i)=>h+=`<circle cx="${px(x)}" cy="${py(sy[i])}" r="5" style="fill:var(--ac)"/>`);$('sc').innerHTML=h})();
 // widget 1
 function w1(){const x=+$('v1').value,yb=9.37,X=3.2,f=X/x;$('v1v').textContent=x.toFixed(2)+' ha';
 $('v1o').innerHTML=`Correction factor X̄/x̄ = ${g(f)}<br>Ratio estimate = ${g(yb)} × ${g(f)} = <b>${g(yb*f)}</b> t<br>${x>X?'Sample leaned to big plots, scaled down.':x<X?'Sample leaned to small plots, scaled up.':'Sample is balanced, no change.'}`;
