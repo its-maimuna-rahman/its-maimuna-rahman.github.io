@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simple Random Sampling – Part 3: Estimation, CI, Bias &amp; MSE</title>
+<link href="https://fonts.googleapis.com/css2?family=Radley:ital@0;1&family=Carlito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F8EBDB;--card:#FCF3E9;--ink:#25050B;--mut:#7D5A55;--ac:#8A3026;--ac2:#E0C4B6;--line:#E0C4B6;--ok:#4F7A4A;--bad:#A4452F;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme="dark"]{--bg:#231A13;--card:#2E231A;--ink:#F8EBDB;--mut:#A18D76;--ac:#D9A56F;--ac2:#5A4632;--line:#4A3A2B;--ok:#8FBF88;--bad:#E08A70}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 56px);overflow-anchor:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 Carlito,Calibri,sans-serif}
+h1,h2,h3{font-family:Radley,Georgia,serif;font-weight:400;line-height:1.25}
+h1{font-size:clamp(2.2rem,7vw,3.4rem);margin:0 0 .5rem}h2{font-size:1.9rem;margin:0 0 1rem;color:var(--ac)}h3{font-size:1.3rem;margin:2.2rem 0 .6rem}
+main{max-width:880px;margin:0 auto;padding:0 18px 80px}section{padding:48px 0;border-top:1px solid var(--line)}
+p{margin:.9em 0}
+nav{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;padding:8px 12px;z-index:5;align-items:center}
+nav a,button{color:var(--ink);text-decoration:none;white-space:nowrap;padding:6px 12px;border:1px solid var(--line);background:var(--card);font:inherit;font-size:.95rem;cursor:pointer;border-radius:3px}
+nav a:hover,button:hover{border-color:var(--ac)}button.p{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.box{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ac);padding:14px 20px;margin:22px 0}
+.ex{border-left-color:var(--ok)}.nt{border-left-color:var(--bad)}
+.f{font-family:Radley,Georgia,serif;font-size:1.2rem;text-align:center;padding:16px 8px;margin:20px 0;background:var(--card);border:1px dashed var(--ac2);overflow-x:auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:700px){.two{grid-template-columns:1fr}}
+.two>div{background:var(--card);border:1px solid var(--line);padding:6px 16px}.two h3{margin-top:.8rem}
+.row{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin:14px 0}label{font-size:.95rem;color:var(--mut)}
+input,select{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:4px 8px;border-radius:3px;max-width:100%}input[type=number]{width:110px}
+.out{font-family:Radley,Georgia,serif;font-size:1.1rem;margin-top:14px;line-height:1.9}.mut{color:var(--mut);font-size:.95rem}
+table{border-collapse:collapse;font-size:.95rem;margin:14px 0;width:100%}td,th{border:1px solid var(--line);padding:6px 10px;text-align:left}
+ul,ol{padding-left:1.4rem}li{margin:.55em 0}
+.dv{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:12px 0}.dv summary{list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:16px 20px;cursor:pointer;color:var(--ink)}.dv summary::-webkit-details-marker{display:none}
+.dv .cd{color:var(--ac);font-weight:700}.dv .tt{font-family:Radley,Georgia,serif;font-size:1.2rem}.dv .bd{padding:6px 22px 20px;line-height:1.85}.dv .bd li{margin:1.1em 0}.dv .bd mjx-container[display=true]{margin:1em 0!important;overflow-x:auto;max-width:100%}
+.dv[open]{border-color:var(--ac)}
+.sw{display:inline-flex;align-items:center;gap:6px;cursor:pointer;flex:none;padding:0 6px;position:relative;margin-left:auto}.sw input{position:absolute;opacity:0;width:0;height:0}
+.sw i{position:relative;width:50px;height:26px;border:1px solid var(--line);border-radius:13px;background:var(--card);display:block}
+.sw i:before{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--ac);transition:transform .2s}.sw input:checked+i:before{transform:translateX(24px)}
+mjx-container{color:inherit}.f mjx-container{margin:0!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.ft td,.ft th{padding:16px;line-height:2.4;vertical-align:middle}.ft th{background:var(--card)}
+main p,main li{line-height:2.1}mjx-container:not([display]){margin:0 .15em}
+.dv .bd{overflow:hidden;box-sizing:border-box}.dv summary .tt{flex:1;min-width:0}.dv .ch{margin-left:auto;align-self:center;flex:none;color:var(--ac);transition:transform .3s ease}.dv.op .ch{transform:rotate(90deg)}
+.flow{display:flex;flex-direction:column;align-items:center;gap:8px;margin:22px 0}.flow .pop{background:var(--ac);color:var(--bg);padding:8px 28px;border-radius:4px}
+.flow .st{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.flow .st div{background:var(--card);border:1px solid var(--ac);padding:6px 16px;text-align:center;border-radius:4px}
+.stk{display:flex;height:36px;margin:6px 0 16px;border:1px solid var(--line)}.stk div{display:flex;align-items:center;justify-content:center;background:var(--ac);color:var(--bg);font-size:.85rem;border-right:2px solid var(--bg);overflow:hidden;min-width:0}
+.lad div.b{height:22px;background:var(--ac);margin:4px 0 14px;transition:width .2s}
+.dots{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}.dots i{width:13px;height:13px;border-radius:50%;display:block;box-sizing:border-box;border:2px solid var(--c);opacity:.3}.dots i.s{opacity:1;background:var(--c)}
+.c0{--c:var(--ac)}.c1{--c:var(--ok)}.c2{--c:var(--bad)}.grp{margin:12px 0}
+.hist{display:flex;align-items:flex-end;gap:2px;height:90px;border-bottom:1px solid var(--line);margin:6px 0 20px}.hist div{flex:1;background:var(--ac);min-width:2px}.hist.b2 div{background:var(--ok)}
+.sg{width:100%;height:auto;display:block}
+.fc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 26px 16px;margin:30px 0}.fc h3{margin:.9rem 0 .3rem;color:var(--ac)}
+.lbl{color:var(--mut);font-size:.9rem;margin:1.2rem 0 0}.fc .f{background:var(--bg)}
+.pts{list-style:none;padding:0}.pts li{padding-left:1.4rem;position:relative}.pts li:before{content:"";position:absolute;left:2px;top:1.15em;width:8px;height:8px;border-radius:50%;background:var(--ac)}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin:24px 0}.three>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 20px 14px}.three h3{margin-top:.9rem;color:var(--ac)}
+details.ans{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 22px;margin:14px 0}details.ans summary{cursor:pointer;color:var(--ac);font-weight:700}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;border:0;padding:0;height:18px;accent-color:var(--ac)}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--ac2)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;border:0;background:var(--ac)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--ac2)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--ac)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--ac)}
+.qa{margin:22px 0;border:1px solid var(--line);border-radius:6px;overflow:hidden}.qa .q{background:var(--card);border-left:4px solid var(--ac);padding:14px 20px}.qa .s{background:var(--card);border-left:4px solid var(--ok);border-top:1px dashed var(--line);padding:14px 20px}.qa .f{margin:14px 0}.box .f{margin:14px 0}section{padding:56px 0}main p,main li{line-height:2.1}
+.fc .qa .f{background:var(--card)}
+
+.bar{height:20px;background:var(--ac);margin:3px 0 10px;transition:width .2s;max-width:100%}.bar.g{background:var(--ok)}.bar.r{background:var(--bad)}
+</style>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],macros:{yb:'\\bar{y}',Yb:'\\bar{Y}',E:'\\operatorname{E}',V:'\\operatorname{Var}',SE:'\\operatorname{SE}',Bias:'\\operatorname{Bias}',MSE:'\\operatorname{MSE}',Pr:'\\operatorname{Pr}',tht:'\\hat{\\theta}',muh:'\\hat{\\mu}'}},svg:{fontCache:'local'}};</script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script></head>
+<body>
+<nav><a href="#viz">See it</a><a href="#intro">Statistics</a><a href="#point">Point est.</a><a href="#ci-idea">Intervals</a><a href="#ci-z">Known &sigma;</a><a href="#ci-t">Unknown &sigma;</a><a href="#bias">Bias</a><a href="#mse">MSE</a><a href="#sum">Recap</a><a href="#prac">Practice</a><a href="#calc">Calculator</a><a href="#deriv">Derivations</a><a href="#form">Formulas</a>
+<label class="sw" title="Light / dark mode"><span aria-hidden="true">&#9728;</span><input type="checkbox" id="th" role="switch" aria-label="Dark mode"><i></i><span aria-hidden="true">&#9790;</span></label></nav>
+<main>
+<header style="padding:40px 0 20px"><h1>Simple Random Sampling – Part 3: Estimation, CI, Bias &amp; MSE</h1><h2>Point and interval estimation, confidence intervals, bias, and Mean Squared Error</h2><p class="mut">One random sample gives one best guess, not the exact truth. This guide builds confidence intervals for a normal population mean (with \(\sigma\) known or unknown) and shows how bias and variance combine into Mean Squared Error.</p></header>
+
+<section id="viz"><h2>See it first</h2>
+<p>Before diving into formulas, watch the two central ideas of this lecture happen live: first, what a confidence interval really promises across repeated samples; second, how random scatter and systematic bias combine into total estimation error.</p>
+<div class="box"><h3>1. Repeated Confidence Intervals Simulator (40 Samples)</h3>
+<p class="mut">Each row draws a fresh random sample of size \(n\) from a normal population with true mean \(\mu = 75\) and \(\sigma = 20\), then builds a confidence interval. <b>Green</b> intervals capture \(\mu\); <b>red</b> intervals miss it. Try adding a bias \(B\) to watch coverage drop even when the interval looks normal.</p>
+<div class="row">
+<label>Confidence <select id="vC"><option value="80">80%</option><option value="90">90%</option><option value="95" selected>95%</option><option value="98">98%</option><option value="99">99%</option></select></label>
+<label>Sample size \(n\) <input type="range" id="vn" min="5" max="100" value="25"> <b id="vnv">25</b></label>
+<label>Method <select id="vK"><option value="z">Known &sigma; (Z)</option><option value="t">Unknown &sigma;, use s (t)</option></select></label>
+<label>Bias \(B\) <input type="range" id="vB" min="-15" max="15" step="1" value="0"> <b id="vBv">0</b></label>
+<button class="p" id="vd">Draw 40 new samples</button>
+</div>
+<svg id="vsvg" class="sg" viewBox="0 0 720 350" aria-label="40 simulated confidence intervals"></svg>
+<div id="vo" class="out"></div>
+</div>
+
+<div class="box"><h3>2. Bias² + Variance = MSE Trade-off</h3>
+<p class="mut">Compare an <b>unbiased benchmark estimator A</b> (\(\text{Bias}=0\), \(\text{SD}=4.0\), \(\text{MSE}=16.0\)) against your adjustable <b>estimator B</b>. Notice how a tighter spread can beat zero bias — until the bias grows too large.</p>
+<div class="row">
+<label>Bias \(B\) of Estimator B <input type="range" id="mb" min="-5" max="5" step="0.1" value="1.5"> <b id="mbv">1.5</b></label>
+<label>Spread \(\sigma\) of Estimator B <input type="range" id="ms" min="0.5" max="8" step="0.1" value="2.0"> <b id="msv">2.0</b></label>
+</div>
+<div id="mbo" class="out"></div>
+</div></section>
+
+<section id="intro"><h2>Two approaches in statistics</h2>
+<p>Statistics splits into two complementary jobs: summarizing the numbers you already hold in your hand, and using a sample to reason reliably about a larger group you did not measure completely.</p>
+<div class="two">
+<div><h3>1. Descriptive Statistics</h3><p>Methods for organizing, displaying, and summarizing observed data — tables, charts, averages, and spreads. No generalization beyond the data in front of you is claimed yet.</p></div>
+<div><h3>2. Inferential Statistics</h3><p>Methods for drawing conclusions about an unknown characteristic (a <b>parameter</b>) of a population from a random sample, <em>and measuring how reliable those conclusions are</em>.</p></div>
+</div>
+<div class="three">
+<div><h3>Population</h3><p>The entire collection of all individuals or items under study (for instance, every customer at a mall this month).</p></div>
+<div><h3>Sample</h3><p>A representative subset of the population from which measurements are actually collected.</p></div>
+<div><h3>Sampling</h3><p>The random selection process used to draw the sample so it fairly reflects the population.</p></div>
+</div>
+<div class="flow"><div class="pop">Population (all units, unknown parameter \(\mu\))</div><div>&#8595; sampling (random selection)</div><div class="st"><div>Sample of \(n\) units<br>\(y_1, y_2, \dots, y_n\)</div></div><div>&#8595; inferential statistics</div><div class="st"><div>Estimate \(\mu\)<br>(point or interval)</div><div>Measure reliability<br>(SE, confidence level, MSE)</div></div></div>
+<div class="box ex"><b>Descriptive vs. inferential in one setting.</b> Suppose you record checkout times for 64 shoppers. Computing their sample average (75 minutes) and plotting a histogram is <b>descriptive statistics</b>. Using those 64 shoppers to state a 95% confidence interval for the mean time of <em>all</em> mall shoppers is <b>inferential statistics</b>.</div></section>
+
+<section id="point"><h2>Point estimation and estimator properties</h2>
+<p>Before writing formulas, keep three closely related words separate: the random rule, the single number it produces on your dataset, and the act of computing it.</p>
+<div class="three">
+<div><h3>Estimator</h3><p>A <b>random variable</b> (formula/rule) computed from sample data to approximate an unknown population parameter. Because the sample is random, the estimator varies from sample to sample.</p></div>
+<div><h3>Estimate</h3><p>One <b>specific numeric value</b> that the estimator takes once you plug in your actual observed sample data.</p></div>
+<div><h3>Estimation</h3><p>The <b>process</b> of collecting sample data and calculating the value of an estimator.</p></div>
+</div>
+
+<div class="fc"><h3>Point estimation of the population mean \(\mu\)</h3>
+<p>A population characteristic is summarized by an unknown parameter such as the population mean \(\mu\). A rule that delivers one single number as our best guess for \(\mu\) is called a <b>point estimator</b>. The standard point estimator for \(\mu\) is the sample mean:</p>
+<div class="f">\[\bar{Y}=\frac{1}{n}\sum_{i=1}^{n}Y_i=\sum_{i=1}^{n}\frac{Y_i}{n}\]</div>
+<p>Once we observe numbers \(y_1,y_2,\dots,y_n\), the resulting numeric value \(\yb\) is the <b>point estimate</b>:</p>
+<ul class="pts">
+<li>\(\yb\) is a single numeric outcome for one particular dataset.</li>
+<li>Different random samples yield different observations and therefore different point estimates \(\yb\).</li>
+<li>Viewed before sampling, the estimator \(\bar{Y}\) is a random variable whose probability distribution across all possible samples is its <b>sampling distribution</b>.</li>
+</ul>
+<div class="qa"><div class="q"><b>Example.</b> Five households in a random sample report daily water usage (liters): \(120, 145, 110, 135, 140\). Distinguish the estimator, the estimation step, and the point estimate.</div>
+<div class="s"><b>Solution.</b> The <b>estimator</b> is the random rule \(\bar{Y}=\frac{1}{5}\sum_{i=1}^{5}Y_i\). Carrying out the arithmetic (<b>estimation</b>) gives the <b>point estimate</b>:
+<div class="f">\[\yb=\frac{120+145+110+135+140}{5}=\frac{650}{5}=130\text{ liters}\]</div>
+<p class="mut">A second random sample of five households would likely give a different \(\yb\), say \(126\) or \(134\); those numbers all come from the sampling distribution of \(\bar{Y}\).</p></div></div></div>
+
+<div class="fc"><h3>Two core properties of a good point estimator</h3>
+<p>Because infinitely many formulas could guess \(\mu\) from a sample, we judge estimators by two classical standards: whether they hit the target on average, and how tightly their guesses cluster.</p>
+<p class="lbl">1. Unbiasedness</p>
+<p>A point estimator \(\bar{Y}\) is <b>unbiased</b> if its long-run average value across repeated samples equals the true parameter \(\mu\):</p>
+<div class="f">\[\E(\bar{Y})=\mu,\qquad \Bias(\bar{Y})=\E(\bar{Y})-\mu\]</div>
+<p>When \(\E(\bar{Y})=\mu\), the bias is zero (proof for \(\bar{Y}\) in <b>D1</b>). An unbiased estimator has no systematic pull too high or too low.</p>
+<p class="lbl">2. Minimum variance and efficiency (MVUE)</p>
+<p>If \(\bar{Y}_1\) and \(\bar{Y}_2\) are both unbiased estimators of \(\mu\), we prefer the one that fluctuates less from sample to sample. \(\bar{Y}_1\) is <b>more efficient</b> than \(\bar{Y}_2\) if:</p>
+<div class="f">\[\V(\bar{Y}_1)&lt;\V(\bar{Y}_2)\]</div>
+<p>If \(\bar{Y}\) is unbiased for \(\mu\) and no other unbiased estimator has a smaller variance, then \(\bar{Y}\) is called the <b>most efficient estimator</b> or the <b>Minimum Variance Unbiased Estimator (MVUE)</b> of \(\mu\).</p>
+<div class="qa"><div class="q"><b>Example (comparing two unbiased estimators).</b> For three independent draws \(Y_1,Y_2,Y_3\) from a population with mean \(\mu\) and variance \(\sigma^2\), compare the ordinary sample mean \(\bar{Y}_1=\frac{Y_1+Y_2+Y_3}{3}\) with the weighted average \(\bar{Y}_2=0.2Y_1+0.5Y_2+0.3Y_3\).</div>
+<div class="s"><b>Solution.</b> First check unbiasedness:
+<div class="f">\[\E(\bar{Y}_1)=\frac{\mu+\mu+\mu}{3}=\mu,\qquad \E(\bar{Y}_2)=0.2\mu+0.5\mu+0.3\mu=\mu\]</div>
+Both are unbiased. Now compare their variances (since draws are independent):
+<div class="f">\[\V(\bar{Y}_1)=\left(\frac{1}{3}\right)^2\!\sigma^2+\left(\frac{1}{3}\right)^2\!\sigma^2+\left(\frac{1}{3}\right)^2\!\sigma^2=\frac{1}{3}\sigma^2\approx 0.3333\sigma^2\]</div>
+<div class="f">\[\V(\bar{Y}_2)=(0.2^2+0.5^2+0.3^2)\sigma^2=(0.04+0.25+0.09)\sigma^2=0.3800\sigma^2\]</div>
+<p>Because \(\V(\bar{Y}_1)=0.3333\sigma^2 &lt; \V(\bar{Y}_2)=0.3800\sigma^2\), the equal-weighted sample mean \(\bar{Y}_1\) is <b>more efficient</b>.</p></div></div></div></section>
+
+<section id="ci-idea"><h2>Interval estimation and confidence level</h2>
+<p>A point estimate like \(\yb=75\) tells you your best single guess, but never tells you whether your guess could easily be off by 1 unit or by 20 units. An <b>interval estimator</b> replaces a single dot with a plausible range.</p>
+<div class="fc"><h3>Confidence interval estimator and confidence level</h3>
+<p>A <b>confidence interval estimator</b> for \(\mu\) is a sample-based rule that builds two random bounds \(A\) and \(B\) such that the true parameter \(\mu\) lies between them with a chosen probability \(1-\alpha\) (where \(0&lt;\alpha&lt;1\)):</p>
+<div class="f">\[\Pr[A &lt; \mu &lt; B] = 1 - \alpha\]</div>
+<p>Once a specific sample produces numbers \(a\) and \(b\), the realized range \(a &lt; \mu &lt; b\) is called a <b>\(100(1-\alpha)\%\) confidence interval estimate</b> of \(\mu\), and \(100(1-\alpha)\%\) is its <b>confidence level</b>.</p>
+<ul class="pts">
+<li><b>Before sampling:</b> \(A\) and \(B\) are random variables, so \(\Pr[A&lt;\mu&lt;B]=1-\alpha\) is an exact probability statement about the random interval.</li>
+<li><b>In the long run:</b> If the population is repeatedly sampled many times and a \(100(1-\alpha)\%\) interval is calculated from each sample, then \(100(1-\alpha)\%\) of those intervals will contain the true unknown \(\mu\) (for example, 95% when \(\alpha=0.05\)).</li>
+<li><b>Reporting format:</b> Write \(a &lt; \mu &lt; b\) with \(100(1-\alpha)\%\) confidence (or \((a,b)\)).</li>
+</ul>
+<div class="box nt"><b>Do not misread a single interval.</b> Once numbers \(a\) and \(b\) are calculated from one sample, \(\mu\) does not jump around — it is a fixed constant that is either inside \((a,b)\) or outside it. The \(95\%\) belongs to the <em>procedure</em> across repeated samples, which is why we say &ldquo;95% confident&rdquo; rather than &ldquo;95% probability for this fixed interval.&rdquo;</div></div></section>
+
+<section id="ci-z"><h2>Confidence interval when population variance is known</h2>
+<p>Start with the clean benchmark case: we take a random sample \(y_1, y_2, \dots, y_n\) from a normally distributed population with unknown mean \(\mu\) and <b>known</b> population variance \(\sigma^2\).</p>
+
+<div class="fc"><h3>Standardizing the sample mean with \(Z\)</h3>
+<p>Because the population is normal, the sample mean \(\yb\) is normally distributed with mean \(\mu\) and standard error \(\SE(\yb)=\sigma/\sqrt{n}\). Subtracting \(\mu\) and dividing by \(\SE(\yb)\) converts \(\yb\) into a standard normal variable:</p>
+<div class="f">\[Z = \frac{\yb - \mu}{\SE(\yb)} = \frac{\yb - \mu}{\sigma/\sqrt{n}} \sim N(0, 1)\]</div>
+<p>Write \(z_{\alpha/2}\) (or \(Z_{\alpha/2}\)) for the upper critical value of the standard normal distribution leaving probability \(\alpha/2\) in the right tail and \(1-\alpha\) in the middle between \(-z_{\alpha/2}\) and \(+z_{\alpha/2}\).</p>
+<div style="overflow-x:auto"><table><tr><th>Confidence level \(100(1-\alpha)\%\)</th><th>\(\alpha\)</th><th>Upper tail \(\alpha/2\)</th><th>Critical value \(z_{\alpha/2}\)</th></tr>
+<tr><td>80%</td><td>0.20</td><td>0.100</td><td>1.2816 (1.28)</td></tr>
+<tr><td>90%</td><td>0.10</td><td>0.050</td><td>1.6449 (1.645)</td></tr>
+<tr><td>95%</td><td>0.05</td><td>0.025</td><td>1.9600 (1.96)</td></tr>
+<tr><td>98%</td><td>0.02</td><td>0.010</td><td>2.3263 (2.33)</td></tr>
+<tr><td>99%</td><td>0.01</td><td>0.005</td><td>2.5758 (2.576)</td></tr></table></div>
+</div>
+
+<div class="fc"><h3>Building the \(Z\)-confidence interval</h3>
+<p>Starting from \(\Pr[-z_{\alpha/2} &lt; Z &lt; z_{\alpha/2}] = 1 - \alpha\) and solving for \(\mu\) in the middle (every algebraic step shown in <b>D2</b>) flips the random bounds around \(\yb\):</p>
+<div class="f">\[\Pr\left[\yb - z_{\alpha/2}\frac{\sigma}{\sqrt{n}} &lt; \mu &lt; \yb + z_{\alpha/2}\frac{\sigma}{\sqrt{n}}\right] = 1 - \alpha\]</div>
+<p>For the most common \(95\%\) level (\(\alpha = 0.05\), \(z_{0.025} = 1.96\)):</p>
+<div class="f">\[\Pr\left[\yb - 1.96\frac{\sigma}{\sqrt{n}} &lt; \mu &lt; \yb + 1.96\frac{\sigma}{\sqrt{n}}\right] = 0.95\]</div>
+<p>Therefore, given an observed sample mean \(\yb\), a \(100(1-\alpha)\%\) confidence interval for \(\mu\) with known \(\sigma^2\) is:</p>
+<div class="f">\[\yb \pm z_{\alpha/2}\frac{\sigma}{\sqrt{n}}\]</div>
+<div class="f">\[\text{LCL} = \yb - z_{\alpha/2}\frac{\sigma}{\sqrt{n}},\qquad \text{UCL} = \yb + z_{\alpha/2}\frac{\sigma}{\sqrt{n}}\]</div>
+<p class="mut">The half-width \(z_{\alpha/2}\frac{\sigma}{\sqrt{n}}\) is the <b>margin of error (ME)</b>, and the total span \(\text{UCL}-\text{LCL} = 2\,z_{\alpha/2}\frac{\sigma}{\sqrt{n}}\) is the <b>interval width</b>.</p>
+
+<div class="qa"><div class="q"><b>Example (Mall Shopping Times — Slide 12).</b> Shopping times for customers at a local mall are normally distributed with known population standard deviation \(\sigma = 20\) minutes. A random sample of \(n = 64\) shoppers in the local grocery store had a mean time of \(\yb = 75\) minutes. Find the lower and upper confidence limits of a 95% confidence interval for \(\mu\).</div>
+<div class="s"><b>Solution.</b> At 95% confidence, \(\alpha = 0.05\), \(\alpha/2 = 0.025\), and \(z_{0.025} = 1.96\). First compute the standard error and margin of error:
+<div class="f">\[\SE(\yb) = \frac{\sigma}{\sqrt{n}} = \frac{20}{\sqrt{64}} = \frac{20}{8} = 2.5\text{ minutes}\]</div>
+<div class="f">\[\text{ME} = z_{\alpha/2}\frac{\sigma}{\sqrt{n}} = 1.96 \times 2.5 = 4.9\text{ minutes}\]</div>
+Now subtract and add the margin of error from \(\yb = 75\):
+<div class="f">\[\text{LCL} = \yb - z_{\alpha/2}\frac{\sigma}{\sqrt{n}} = 75 - 4.9 = 70.1\text{ minutes}\]</div>
+<div class="f">\[\text{UCL} = \yb + z_{\alpha/2}\frac{\sigma}{\sqrt{n}} = 75 + 4.9 = 79.9\text{ minutes}\]</div>
+<p>With 95% confidence, the true mean shopping time lies between <b>70.1</b> and <b>79.9 minutes</b> (\(70.1 &lt; \mu &lt; 79.9\)).</p></div></div></div></section>
+
+<section id="ci-t"><h2>Confidence interval when population variance is unknown</h2>
+<p>In real studies, you almost never know the true population standard deviation \(\sigma\) — if you do not know \(\mu\), you usually do not know \(\sigma\) either. The natural move is to estimate \(\sigma\) from the same sample.</p>
+
+<div class="fc"><h3>Replacing \(\sigma\) with \(s\) leads to the \(t\)-distribution</h3>
+<p>Substitute the unknown \(\sigma\) with the sample standard deviation \(s\):</p>
+<div class="f">\[s = \sqrt{\frac{\sum_{i=1}^{n}(y_i - \yb)^2}{n - 1}}\]</div>
+<p>Replacing the constant \(\sigma\) with the random quantity \(s\) adds extra sample-to-sample wobble, especially when \(n\) is small. Because of that extra variability, the standardized statistic no longer follows \(N(0,1)\); instead it follows Student&rsquo;s \(t\)-distribution with \(n - 1\) <b>degrees of freedom</b> (explained in <b>D3</b>):</p>
+<div class="f">\[t = \frac{\yb - \mu}{s/\sqrt{n}} \sim t_{n-1}\]</div>
+<p>As \(n\) grows large, \(s\) gets closer to \(\sigma\) and the \(t_{n-1}\) curve converges to the standard normal curve \(N(0,1)\).</p></div>
+
+<div class="fc"><h3>The \(100(1-\alpha)\%\) \(t\)-confidence interval</h3>
+<p>Using the upper \(\alpha/2\) critical value \(t_{\alpha/2, n-1}\) from the \(t_{n-1}\) distribution, the \(100(1-\alpha)\%\) confidence interval for \(\mu\) with unknown \(\sigma^2\) is:</p>
+<div class="f">\[\yb \pm t_{\alpha/2,\,n-1}\frac{s}{\sqrt{n}}\]</div>
+<div class="f">\[\text{LCL} = \yb - t_{\alpha/2,\,n-1}\frac{s}{\sqrt{n}},\qquad \text{UCL} = \yb + t_{\alpha/2,\,n-1}\frac{s}{\sqrt{n}}\]</div>
+
+<div class="qa"><div class="q"><b>Example (Gasoline Consumption — Slides 15–16).</b> A study using truck drivers with equivalent experience test-ran \(n = 24\) trucks of one model over the same highway. Estimate the population mean fuel consumption (mpg) with 90% confidence from these 24 readings:
+<div style="overflow-x:auto"><table><tr><td>15.5</td><td>21.0</td><td>18.5</td><td>19.3</td><td>19.7</td><td>16.9</td><td>20.2</td><td>14.5</td><td>16.5</td><td>19.2</td><td>18.7</td><td>18.2</td></tr>
+<tr><td>18.0</td><td>17.5</td><td>18.5</td><td>20.5</td><td>18.6</td><td>19.1</td><td>19.8</td><td>18.0</td><td>19.8</td><td>18.2</td><td>20.3</td><td>21.8</td></tr></table></div></div>
+<div class="s"><b>Solution.</b> Because \(\sigma\) is unknown, use the \(t\)-interval with \(\text{df} = n - 1 = 23\). From the 24 numbers (\(\sum y_i = 448.3\)):
+<div class="f">\[\yb = \frac{\sum y_i}{n} = \frac{448.3}{24} \approx 18.68\text{ mpg},\qquad s = \sqrt{\frac{\sum(y_i-\yb)^2}{n-1}} = 1.69526\text{ mpg}\]</div>
+<div class="f">\[\SE(\yb) = \frac{s}{\sqrt{24}} = \frac{1.69526}{4.8990} \approx 0.3460\text{ mpg}\]</div>
+For 90% confidence, \(\alpha = 0.10\) and \(\alpha/2 = 0.05\), so the \(t\)-table value with 23 degrees of freedom is \(t_{0.05,\,23} = 1.714\):
+<div class="f">\[\text{ME} = 1.714 \times 0.3460 \approx 0.593\text{ mpg}\]</div>
+<div class="f">\[\text{LCL} = \yb - t_{\alpha/2,\,n-1}\frac{s}{\sqrt{n}} = 18.679 - 0.593 \approx 18.1\text{ mpg}\]</div>
+<div class="f">\[\text{UCL} = \yb + t_{\alpha/2,\,n-1}\frac{s}{\sqrt{n}} = 18.679 + 0.593 \approx 19.3\text{ mpg}\]</div>
+<p><b>Interpretation:</b> If independent random samples of 24 trucks are repeatedly selected from the population and 90% confidence intervals are calculated for each sample, then over a very large number of repeated trials, 90% of these intervals will contain the true mean fuel consumption for this truck model.</p></div></div></div>
+
+<div class="fc"><h3>What controls the width of a confidence interval?</h3>
+<ul class="pts">
+<li><b>Wide confidence intervals reflect uncertainty</b> about the unknown parameter \(\mu\) — either the population itself is noisy (large \(\sigma\) or \(s\)), or our sample is too small.</li>
+<li><b>A larger sample size \(n\) narrows the interval</b> because \(\SE = \sigma/\sqrt{n}\) shrinks like \(1/\sqrt{n}\) (and \(t_{\alpha/2,n-1}\) also shrinks slightly as \(n\) grows). Multiplying \(n\) by 4 cuts the margin of error in half (<b>D4</b>).</li>
+<li><b>Higher confidence widens the interval</b> because capturing the true \(\mu\) more often (say 98% instead of 80%) requires a larger critical value \(z_{\alpha/2}\) or \(t_{\alpha/2,n-1}\).</li>
+</ul>
+<div class="box"><b>Interval Width Explorer.</b> Adjust confidence level, sample size \(n\), and standard deviation \(\sigma\) to see the standard error, margin of error, and interval width change live (assuming \(\yb = 75\)).
+<div class="row">
+<label>Confidence <select id="wC"><option value="80">80%</option><option value="90">90%</option><option value="95" selected>95%</option><option value="98">98%</option><option value="99">99%</option></select></label>
+<label>Sample size \(n\) <input type="range" id="wn" min="4" max="256" value="64"> <b id="wnv">64</b></label>
+<label>SD \(\sigma\) <input type="range" id="ws" min="4" max="40" value="20"> <b id="wsv">20</b></label>
+</div>
+<div id="wo" class="out"></div></div></div></section>
+
+<section id="bias"><h2>Bias: what, why, and how it breaks coverage</h2>
+<p>So far we relied on \(\yb\) being centered directly on the true mean \(\mu\). What happens when an estimator systematically misses \(\mu\)?</p>
+
+<div class="fc"><h3>Bias: what and why?</h3>
+<p>An estimator is <b>unbiased</b> if its expected value equals the true population parameter; if its expected value differs from the true value, the estimator is <b>biased</b>.</p>
+<p>Bias enters statistical practice in two main ways:</p>
+<ol>
+<li><b>Estimator structure:</b> Some widely used estimators (such as <b>ratio estimators</b>) are mathematically biased even though they are convenient and often have small variance.</li>
+<li><b>Data collection errors:</b> Measurement mistakes, faulty instruments, or nonresponse bias the average data values themselves — causing biased estimates even when the estimator formula \(\bar{Y}\) is algebraically unbiased.</li>
+</ol></div>
+
+<div class="fc"><h3>Understanding the effect of bias</h3>
+<p>Suppose our estimator \(\muh\) has expected value \(m = \E(\muh)\) that is not equal to the true mean \(\mu\). Its bias is:</p>
+<div class="f">\[B = m - \mu\]</div>
+<p>Now \(\muh\) is centered around \(m\) instead of \(\mu\). The usual standard deviation \(\sigma\) measures scatter <em>around \(m\)</em> — whereas what we actually care about is distance from the true parameter \(\mu\).</p></div>
+
+<div class="fc"><h3>Visualizing bias (Figure 1.1: Effect of bias on estimation errors)</h3>
+<p>When bias is present, even an estimator with very small variance can systematically miss the true value. Worse, a confidence interval built as \(\muh \pm 1.96\sigma\) is centered around \(m = \mu + B\) instead of \(\mu\), so it captures \(\mu\) only when \(\muh\) lands inside the shifted interval \([P, Q] = [\mu - 1.96\sigma,\ \mu + 1.96\sigma]\).</p>
+<p>Because the bell curve is centered at \(m\) rather than \(\mu\), one miss tail shrinks slightly while the opposite miss tail swells much faster — raising total error above 5% and lowering real coverage below 95% (proven in <b>D5</b>).</p>
+<div class="box"><b>Interactive Figure 1.1 Explorer.</b> Drag the bias ratio \(B/\sigma\) away from \(0\) (the default \(+0.40\) matches the textbook figure in the slide) to watch \(\mu\), the boundaries \(P\) and \(Q\), and the two shaded miss tails shift.
+<div class="row"><label>Bias ratio \(B/\sigma = (m - \mu)/\sigma\) <input type="range" id="bRatio" min="-2.0" max="2.0" step="0.05" value="0.40"> <b id="bRv">+0.40</b></label></div>
+<svg id="bsvg" class="sg" viewBox="0 0 720 290" aria-label="Sampling distribution shifted by bias"></svg>
+<div id="bOut" class="out"></div></div>
+<div class="box ex"><b>Numbers for \(B = 0.4\sigma\) vs. \(B = 1.0\sigma\).</b>
+<ul class="pts">
+<li>When \(B = 0\): left miss tail \(= 2.50\%\), right miss tail \(= 2.50\%\), total miss \(= 5.00\%\), coverage \(= \mathbf{95.00\%}\).</li>
+<li>When \(B = +0.4\sigma\): left miss tail \(= \Phi(-2.36) = 0.91\%\), right miss tail \(= 1 - \Phi(1.56) = 5.94\%\), total miss \(= 6.85\%\), coverage drops to \(\mathbf{93.15\%}\).</li>
+<li>When \(B = +1.0\sigma\): left miss tail \(= \Phi(-2.96) = 0.15\%\), right miss tail \(= 1 - \Phi(0.96) = 16.85\%\), total miss \(= 17.00\%\), coverage collapses to \(\mathbf{83.00\%}\)!</li>
+</ul></div></div></section>
+
+<section id="mse"><h2>Mean Squared Error (MSE)</h2>
+<p>Variance only measures spread around an estimator&rsquo;s own mean \(m\). Bias only measures how far \(m\) sits from the truth \(\mu\). To judge an estimator&rsquo;s <em>overall</em> accuracy around \(\mu\), we combine both into one number.</p>
+
+<div class="fc"><h3>MSE = Variance + Squared Bias</h3>
+<p>The <b>Mean Squared Error (MSE)</b> of an estimator \(\tht\) for a target mean \(\mu\) is the expected squared distance between the estimator and the true value:</p>
+<div class="f">\[\MSE(\tht) = \E\big[(\tht - \mu)^2\big]\]</div>
+<p>Adding and subtracting \(\E(\tht)\) inside the square splits MSE cleanly into two non-negative pieces (full algebra in <b>D6</b>):</p>
+<div class="f">\[\MSE(\tht) = \underbrace{\E\Big[\big\{\tht - \E(\tht)\big\}^2\Big]}_{\text{Variance: Random Error}} + \underbrace{\big[\E(\tht) - \mu\big]^2}_{\text{Squared Bias: Systematic Error}}\]</div>
+<div class="f">\[\MSE(\tht) = \underbrace{\V(\tht)}_{\text{Random Error}} + \underbrace{\big[\Bias(\tht)\big]^2}_{\text{Systematic Error}}\]</div>
+<p>Taking the square root gives the <b>Root Mean Squared Error</b>, \(\text{RMSE}(\tht)=\sqrt{\MSE(\tht)}\), which has the same measurement units as \(\mu\).</p></div>
+
+<div class="fc"><h3>Why MSE matters: the bias–variance trade-off</h3>
+<ul class="pts">
+<li><b>Low variance is not enough if bias is huge:</b> an estimator that barely varies from sample to sample can still perform badly if it is tightly clustered around the wrong value.</li>
+<li><b>Small bias can win if it slashes variance:</b> an estimator with a tiny bias but much smaller variance can achieve a lower MSE than an unbiased estimator.</li>
+<li><b>One balanced yardstick:</b> MSE combines random scatter and systematic shift into a single criterion. In practice, two estimators with the same MSE are often treated as equally good overall, even if one carries a little bias.</li>
+</ul>
+<div class="qa"><div class="q"><b>Example (choosing between three estimators).</b> Suppose the true population mean is \(\mu = 50\), and three candidate estimators have the following long-run expectations and standard deviations:
+<ul class="pts">
+<li><b>Estimator A (unbiased):</b> \(\E(\tht_A) = 50\), \(\text{SD}(\tht_A) = 5\).</li>
+<li><b>Estimator B (small bias, tight):</b> \(\E(\tht_B) = 52\), \(\text{SD}(\tht_B) = 3\).</li>
+<li><b>Estimator C (large bias, tightest):</b> \(\E(\tht_C) = 56\), \(\text{SD}(\tht_C) = 2\).</li>
+</ul>
+Compute \(\Bias\), \(\V\), \(\MSE\), and \(\text{RMSE}\) for each and decide which is best.</div>
+<div class="s"><b>Solution.</b> Remember \(\V = \text{SD}^2\) and \(\MSE = \V + \Bias^2\):
+<div class="f">\[\text{A: }\Bias = 0,\quad \V = 25,\quad \MSE = 25 + 0^2 = 25,\quad \text{RMSE} = 5.00\]</div>
+<div class="f">\[\text{B: }\Bias = 2,\quad \V = 9,\quad \MSE = 9 + 2^2 = 13,\quad \text{RMSE} = \sqrt{13} \approx 3.61\]</div>
+<div class="f">\[\text{C: }\Bias = 6,\quad \V = 4,\quad \MSE = 4 + 6^2 = 40,\quad \text{RMSE} = \sqrt{40} \approx 6.32\]</div>
+<p><b>Estimator B wins</b> (\(\MSE = 13\)): giving up 2 units of bias cut the variance from 25 to 9, slashing total MSE nearly in half compared with unbiased A. Estimator C cuts variance even further to 4, but its huge squared bias (\(36\)) ruins its overall accuracy.</p></div></div></div></section>
+
+<section id="sum"><h2>Quick recap</h2>
+<div style="overflow-x:auto"><table class="ft"><tr><th>What</th><th>Formula</th><th>In one line</th></tr>
+<tr><td>Point estimator of \(\mu\)</td><td>\(\bar{Y}=\dfrac{1}{n}\sum_{i=1}^{n}Y_i\)</td><td>rule applied to a sample; realized value is \(\yb\)</td></tr>
+<tr><td>Unbiasedness &amp; bias</td><td>\(\E(\tht)=\mu,\quad \Bias(\tht)=\E(\tht)-\mu\)</td><td>zero bias means right on average</td></tr>
+<tr><td>Efficiency (unbiased)</td><td>\(\V(\bar{Y}_1)&lt;\V(\bar{Y}_2)\)</td><td>smaller variance among unbiased estimators wins</td></tr>
+<tr><td>Confidence interval</td><td>\(\Pr[A&lt;\mu&lt;B]=1-\alpha\)</td><td>\(100(1-\alpha)\%\) of repeated intervals capture \(\mu\)</td></tr>
+<tr><td>Known-\(\sigma\) CI</td><td>\(\yb \pm z_{\alpha/2}\dfrac{\sigma}{\sqrt{n}}\)</td><td>uses standard normal \(z_{\alpha/2}\); \(1.96\) for 95%</td></tr>
+<tr><td>Sample SD</td><td>\(s = \sqrt{\dfrac{\sum(y_i-\yb)^2}{n-1}}\)</td><td>estimates unknown \(\sigma\) with \(n-1\) df</td></tr>
+<tr><td>Unknown-\(\sigma\) CI</td><td>\(\yb \pm t_{\alpha/2,\,n-1}\dfrac{s}{\sqrt{n}}\)</td><td>replaces \(z\) with heavier-tailed \(t_{n-1}\)</td></tr>
+<tr><td>Effect of bias</td><td>\(B = m - \mu\)</td><td>shifts intervals around \(m\), lowering coverage</td></tr>
+<tr><td>MSE decomposition</td><td>\(\MSE(\tht)=\V(\tht)+[\Bias(\tht)]^2\)</td><td>random scatter plus systematic squared shift</td></tr>
+</table></div></section>
+
+<section id="prac"><h2>Practice</h2>
+<div class="fc"><h3>Exercise 1: Bottled spring water (Slide 17)</h3>
+<p>It is known that the standard deviation in the volumes of 20-ounce (591-milliliter) bottles of natural spring water bottled by a particular company is \(\sigma = 5\) milliliters. One hundred bottles (\(n = 100\)) are randomly sampled and measured.</p>
+<ol>
+<li>Calculate the standard error of the mean.</li>
+<li>Find the margin of error of a 90% confidence interval estimate for the population mean volume.</li>
+<li>Calculate the width for a 98% confidence interval for the population mean volume.</li>
+</ol>
+<details class="ans"><summary>Show answer</summary>
+<p><b>1. Standard error:</b></p>
+<div class="f">\[\SE(\yb) = \frac{\sigma}{\sqrt{n}} = \frac{5}{\sqrt{100}} = \frac{5}{10} = 0.5\text{ mL}\]</div>
+<p><b>2. Margin of error for a 90% CI:</b> \(\alpha = 0.10\), \(\alpha/2 = 0.05\), \(z_{0.05} \approx 1.645\) (exact \(1.6449\)):</p>
+<div class="f">\[\text{ME}_{90\%} = z_{0.05}\cdot\SE(\yb) = 1.645 \times 0.5 = 0.8225\text{ mL}\]</div>
+<p><b>3. Width for a 98% CI:</b> \(\alpha = 0.02\), \(\alpha/2 = 0.01\), \(z_{0.01} \approx 2.3263\) (or \(2.33\) rounded to 2 d.p.):</p>
+<div class="f">\[\text{Width}_{98\%} = 2\cdot z_{0.01}\cdot\SE(\yb) = 2 \times 2.3263 \times 0.5 = 2.3263\text{ mL}\ (\approx 2.33\text{ mL})\]</div>
+</details></div>
+
+<div class="fc"><h3>Exercise 2: Highway automobile speeds (Slide 18)</h3>
+<p>There is concern about the speed of automobiles traveling over a particular stretch of highway. For a random sample of \(n = 28\) automobiles, radar indicated the following speeds (in miles per hour):</p>
+<div style="overflow-x:auto"><table><tr><td>59</td><td>63</td><td>68</td><td>57</td><td>56</td><td>71</td><td>59</td><td>69</td><td>53</td><td>58</td><td>60</td><td>66</td><td>51</td><td>59</td></tr>
+<tr><td>54</td><td>64</td><td>58</td><td>57</td><td>66</td><td>61</td><td>65</td><td>70</td><td>63</td><td>65</td><td>57</td><td>56</td><td>61</td><td>59</td></tr></table></div>
+<ol>
+<li>Calculate the width for a 95% confidence interval for the population mean speed of all automobiles traveling over this stretch of highway.</li>
+<li>Without doing the calculations, state whether an 80% confidence interval for the population mean would be wider than, narrower than, or the same as the answer to part 1.</li>
+</ol>
+<details class="ans"><summary>Show answer</summary>
+<p><b>1. Width for a 95% CI:</b> Because \(\sigma\) is unknown, use the \(t\)-distribution with \(\text{df} = 28 - 1 = 27\). From the 28 observations (\(\sum y_i = 1705\)):</p>
+<div class="f">\[\yb = \frac{1705}{28} \approx 60.893\text{ mph},\qquad \sum_{i=1}^{28}(y_i - \yb)^2 \approx 738.679\]</div>
+<div class="f">\[s = \sqrt{\frac{738.679}{27}} \approx 5.2305\text{ mph},\qquad \SE(\yb) = \frac{5.2305}{\sqrt{28}} \approx 0.9885\text{ mph}\]</div>
+For 95% confidence with \(\text{df} = 27\), \(t_{0.025,\,27} \approx 2.0518\) (table value \(2.052\)):
+<div class="f">\[\text{Width}_{95\%} = 2\cdot t_{0.025,\,27}\cdot\SE(\yb) = 2 \times 2.0518 \times 0.9885 \approx 4.056\text{ mph}\]</div>
+<p class="mut">(For completeness, the 95% CI itself is \(60.893 \pm 2.028\), or \(58.86 &lt; \mu &lt; 62.92\text{ mph}\).)</p>
+<p><b>2. Comparison with an 80% CI:</b> An 80% confidence interval will be <b>narrower</b> than the 95% interval. The sample data and \(\SE(\yb)\) stay identical, while a lower confidence level uses a smaller critical value (\(t_{0.10,\,27} &lt; t_{0.025,\,27}\)), shrinking the width.</p>
+</details></div>
+
+<div class="fc"><h3>Exercise 3: Efficiency of unbiased estimators</h3>
+<p>Let \(Y_1, Y_2, Y_3\) be independent observations from a population with unknown mean \(\mu\) and variance \(\sigma^2\). Consider two estimators:</p>
+<div class="f">\[\bar{Y} = \frac{Y_1 + Y_2 + Y_3}{3},\qquad W = \frac{Y_1 + 2Y_2 + Y_3}{4}\]</div>
+<p>Show that both estimators are unbiased for \(\mu\), and determine which one is more efficient.</p>
+<details class="ans"><summary>Show answer</summary>
+<div class="f">\[\E(\bar{Y}) = \frac{\mu + \mu + \mu}{3} = \mu,\qquad \E(W) = \frac{\mu + 2\mu + \mu}{4} = \mu\]</div>
+<p>Both are unbiased. Now compute their variances:</p>
+<div class="f">\[\V(\bar{Y}) = \frac{1^2 + 1^2 + 1^2}{3^2}\sigma^2 = \frac{3}{9}\sigma^2 = \frac{1}{3}\sigma^2 \approx 0.3333\sigma^2\]</div>
+<div class="f">\[\V(W) = \frac{1^2 + 2^2 + 1^2}{4^2}\sigma^2 = \frac{6}{16}\sigma^2 = \frac{3}{8}\sigma^2 = 0.3750\sigma^2\]</div>
+<p>Since \(\V(\bar{Y}) &lt; \V(W)\), \(\bar{Y}\) is <b>more efficient</b> (the relative efficiency of \(\bar{Y}\) over \(W\) is \(0.375 / 0.3333 = 1.125\)).</p>
+</details></div>
+
+<div class="fc"><h3>Exercise 4: Bias, variance, and MSE comparison</h3>
+<p>For estimating a population mean \(\mu = 100\), Estimator 1 has \(\E(\tht_1) = 100\) and \(\text{SD}(\tht_1) = 6\), while Estimator 2 has \(\E(\tht_2) = 103\) and \(\text{SD}(\tht_2) = 4\). Calculate \(\Bias\), \(\V\), \(\MSE\), and \(\text{RMSE}\) for both estimators. Which estimator performs better by MSE?</p>
+<details class="ans"><summary>Show answer</summary>
+<div class="f">\[\Bias(\tht_1) = 100 - 100 = 0,\qquad \V(\tht_1) = 6^2 = 36,\qquad \MSE(\tht_1) = 36 + 0^2 = 36,\quad \text{RMSE}_1 = 6.00\]</div>
+<div class="f">\[\Bias(\tht_2) = 103 - 100 = 3,\qquad \V(\tht_2) = 4^2 = 16,\qquad \MSE(\tht_2) = 16 + 3^2 = 25,\quad \text{RMSE}_2 = 5.00\]</div>
+<p><b>Estimator 2 wins on MSE</b> (\(25 &lt; 36\)): even though it has a bias of \(+3\), its much smaller variance reduces total average squared error around \(\mu\).</p>
+</details></div></section>
+
+<section id="calc"><h2>Calculator</h2>
+<div class="box"><div class="row"><label>Mode <select id="cm"></select></label></div><div class="row" id="cf"></div><div class="out" id="co"></div><p class="mut">Pre-filled with lecture examples. Edit any number or list and results update immediately.</p></div></section>
+
+<section id="deriv"><h2>Derivations</h2><p class="mut">Tap a bar to open it. Every step is shown.</p><div id="dl"></div></section>
+
+<section id="form"><h2>Formula sheet</h2><div id="fl"></div><h3>Meaning of symbols</h3><div id="sy"></div></section>
+</main>
+<script>
+const D=[
+["D1",String.raw`Unbiasedness and variance of the sample mean \(\bar{Y}\)`,String.raw`<ol>
+<li><b>Write out the estimator:</b> \[\bar{Y} = \frac{1}{n}\sum_{i=1}^{n}Y_i.\]</li>
+<li><b>Linearity of expectation.</b> Because every sampled unit has \(\E(Y_i) = \mu\): \[\E(\bar{Y}) = \frac{1}{n}\sum_{i=1}^{n}\E(Y_i) = \frac{1}{n}\sum_{i=1}^{n}\mu = \frac{n\mu}{n} = \mu.\] So \(\Bias(\bar{Y}) = \E(\bar{Y}) - \mu = 0\): \(\bar{Y}\) is unbiased.</li>
+<li><b>Variance for i.i.d. sampling</b> (large or infinite normal population with \(\V(Y_i) = \sigma^2\) and \(\mathrm{Cov}(Y_i, Y_j) = 0\) for \(i\ne j\)): \[\V(\bar{Y}) = \frac{1}{n^2}\sum_{i=1}^{n}\V(Y_i) = \frac{n\sigma^2}{n^2} = \frac{\sigma^2}{n}.\]</li>
+<li><b>Standard error:</b> taking the square root gives \(\SE(\bar{Y}) = \sigma/\sqrt{n}\).</li>
+<li><b>Finite-population note:</b> when sampling without replacement from a finite population of size \(N\), adjacent draws have slight negative covariance, multiplying the variance by the finite population correction \(1 - n/N\): \(\V(\bar{Y}) = (1 - n/N)S^2/n\).</li></ol>`],
+["D2",String.raw`Algebraic derivation of the known-\(\sigma\) confidence interval`,String.raw`<ol>
+<li><b>Start from the pivotal \(Z\) distribution.</b> Since \(\yb\) comes from a normal population \(N(\mu,\sigma^2)\): \[Z = \frac{\yb - \mu}{\sigma/\sqrt{n}} \sim N(0,1).\]</li>
+<li><b>Place the middle \(1-\alpha\) probability between symmetric cutoffs:</b> \[\Pr\!\left[-z_{\alpha/2} &lt; \frac{\yb - \mu}{\sigma/\sqrt{n}} &lt; z_{\alpha/2}\right] = 1 - \alpha.\]</li>
+<li><b>Multiply every side by the positive constant \(\sigma/\sqrt{n}\):</b> \[\Pr\!\left[-z_{\alpha/2}\frac{\sigma}{\sqrt{n}} &lt; \yb - \mu &lt; z_{\alpha/2}\frac{\sigma}{\sqrt{n}}\right] = 1 - \alpha.\]</li>
+<li><b>Subtract \(\yb\) across all three sides:</b> \[\Pr\!\left[-\yb - z_{\alpha/2}\frac{\sigma}{\sqrt{n}} &lt; -\mu &lt; -\yb + z_{\alpha/2}\frac{\sigma}{\sqrt{n}}\right] = 1 - \alpha.\]</li>
+<li><b>Multiply by \(-1\) (which reverses inequalities):</b> \[\Pr\!\left[\yb - z_{\alpha/2}\frac{\sigma}{\sqrt{n}} &lt; \mu &lt; \yb + z_{\alpha/2}\frac{\sigma}{\sqrt{n}}\right] = 1 - \alpha.\]</li>
+<li><b>Special case \(95\%\) (\(\alpha = 0.05\)):</b> \(z_{0.025} = 1.96\), giving \(\yb \pm 1.96\,\sigma/\sqrt{n}\).</li></ol>`],
+["D3",String.raw`Why replacing \(\sigma\) by \(s\) produces the \(t_{n-1}\) distribution`,String.raw`<ol>
+<li><b>Write the unknown-\(\sigma\) test statistic:</b> \[t = \frac{\yb - \mu}{s/\sqrt{n}}.\]</li>
+<li><b>Divide numerator and denominator by \(\sigma/\sqrt{n}\):</b> \[t = \frac{(\yb - \mu)/(\sigma/\sqrt{n})}{s/\sigma} = \frac{Z}{\sqrt{s^2/\sigma^2}}.\]</li>
+<li><b>Known normal-sample theorem:</b> when \(y_1,\dots,y_n \stackrel{\text{iid}}{\sim} N(\mu,\sigma^2)\), the sample mean \(\yb\) and sample variance \(s^2 = \frac{1}{n-1}\sum (y_i - \yb)^2\) are independent, and \[\frac{(n-1)s^2}{\sigma^2} \sim \chi^2_{n-1}.\]</li>
+<li><b>Substitute \(U = (n-1)s^2/\sigma^2\):</b> \[t = \frac{Z}{\sqrt{U/(n-1)}}.\] By definition, a standard normal divided by the square root of an independent \(\chi^2_{\nu}/\nu\) variable follows Student&rsquo;s \(t\)-distribution with \(\nu = n-1\) degrees of freedom.</li>
+<li><b>Why \(n-1\) degrees of freedom?</b> Because the deviations \(y_i - \yb\) must always sum to zero (\(\sum(y_i-\yb)=0\)), once \(n-1\) deviations are known, the last one is fixed.</li></ol>`],
+["D4",String.raw`Interval width, sample size \(n\), and the \(4\times\) rule`,String.raw`<ol>
+<li><b>Define width \(W\):</b> the distance from \(\text{LCL}\) to \(\text{UCL}\) is twice the margin of error: \[W = \text{UCL} - \text{LCL} = 2 \cdot \text{ME} = 2\,z_{\alpha/2}\frac{\sigma}{\sqrt{n}}\quad\Big(\text{or }2\,t_{\alpha/2,\,n-1}\frac{s}{\sqrt{n}}\Big).\]</li>
+<li><b>How \(n\) affects width:</b> holding confidence and \(\sigma\) fixed, \(W \propto 1/\sqrt{n}\). Thus larger \(n\) always gives a narrower interval.</li>
+<li><b>To cut the width in half (\(W_{\text{new}} = W/2\)):</b> we need \(1/\sqrt{n_{\text{new}}} = \frac{1}{2}\cdot 1/\sqrt{n}\), so \[\sqrt{n_{\text{new}}} = 2\sqrt{n}\ \Longrightarrow\ n_{\text{new}} = 4n.\] Halving a confidence interval&rsquo;s width requires <b>four times</b> as many observations.</li>
+<li><b>How confidence affects width:</b> raising \(1-\alpha\) shrinks \(\alpha/2\), which increases \(z_{\alpha/2}\) (or \(t_{\alpha/2,n-1}\)), so \(W\) strictly increases.</li></ol>`],
+["D5",String.raw`How bias shifts CI coverage (Figure 1.1 derivation)`,String.raw`<ol>
+<li><b>Model a biased estimator:</b> let \(\muh \sim N(m,\sigma^2)\) where \(m = \E(\muh)\) and \(B = m - \mu\).</li>
+<li><b>When does \(\muh \pm z_{\alpha/2}\sigma\) cover \(\mu\)?</b> \[\muh - z_{\alpha/2}\sigma &lt; \mu &lt; \muh + z_{\alpha/2}\sigma \iff \underbrace{\mu - z_{\alpha/2}\sigma}_{P} &lt; \muh &lt; \underbrace{\mu + z_{\alpha/2}\sigma}_{Q}.\]</li>
+<li><b>Standardize around the true center \(m = \mu + B\):</b> let \(Z = (\muh - m)/\sigma \sim N(0,1)\). Then \(\mu - m = -B\), so \[z_P = \frac{P - m}{\sigma} = -z_{\alpha/2} - \frac{B}{\sigma},\qquad z_Q = \frac{Q - m}{\sigma} = z_{\alpha/2} - \frac{B}{\sigma}.\]</li>
+<li><b>Exact coverage probability:</b> \[\Pr(P &lt; \muh &lt; Q) = \Phi\!\left(z_{\alpha/2} - \frac{B}{\sigma}\right) - \Phi\!\left(-z_{\alpha/2} - \frac{B}{\sigma}\right).\]</li>
+<li><b>Miss probability (sum of the two shaded tails in Figure 1.1):</b> \[\text{Total error} = \underbrace{\Phi\!\left(-z_{\alpha/2} - \frac{B}{\sigma}\right)}_{\text{left tail }(&lt;P)} + \underbrace{\left[1 - \Phi\!\left(z_{\alpha/2} - \frac{B}{\sigma}\right)\right]}_{\text{right tail }(&gt;Q)}.\] Differentiating with respect to \(B/\sigma\) shows coverage is strictly maximized at \(B = 0\) and drops whenever \(B \ne 0\).</li></ol>`],
+["D6",String.raw`Mean Squared Error decomposition: \(\MSE(\tht) = \V(\tht) + [\Bias(\tht)]^2\)`,String.raw`<ol>
+<li><b>Start from the definition:</b> \[\MSE(\tht) = \E\big[(\tht - \mu)^2\big].\]</li>
+<li><b>Add and subtract \(\E(\tht)\) inside the parentheses:</b> \[\tht - \mu = \big\{\tht - \E(\tht)\big\} + \big\{\E(\tht) - \mu\big\}.\]</li>
+<li><b>Square the binomial:</b> let \(A = \tht - \E(\tht)\) and \(C = \E(\tht) - \mu = \Bias(\tht)\) (notice \(C\) is a non-random constant): \[(\tht - \mu)^2 = A^2 + 2AC + C^2.\]</li>
+<li><b>Take expectations term by term:</b> \[\MSE(\tht) = \E(A^2) + 2C\,\E(A) + C^2.\]</li>
+<li><b>The cross term vanishes:</b> \[\E(A) = \E\big[\tht - \E(\tht)\big] = \E(\tht) - \E(\tht) = 0.\]</li>
+<li><b>Identify the remaining two terms:</b> \[\MSE(\tht) = \E\big[\{\tht - \E(\tht)\}^2\big] + \big[\E(\tht) - \mu\big]^2 = \V(\tht) + \big[\Bias(\tht)\big]^2.\] Random error and systematic squared bias add cleanly with no interaction term.</li></ol>`]];
+
+const dl=document.getElementById('dl');
+dl.innerHTML=D.map(d=>`<details class="dv"><summary><span class="cd">${d[0]}</span><span class="tt">${d[1]}</span><svg class="ch" width="16" height="16" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary><div class="bd">${d[2]}</div></details>`).join('');
+dl.querySelectorAll('.dv').forEach(d=>{const sm=d.querySelector('summary'),b=d.querySelector('.bd'),T=matchMedia('(prefers-reduced-motion:reduce)').matches?0:320;
+sm.addEventListener('click',e=>{e.preventDefault();if(d._a)d._a.cancel();
+if(!d.classList.contains('op')){d.open=true;d.classList.add('op');const h=b.scrollHeight;d._a=b.animate({height:['0px',h+'px'],opacity:[0,1]},{duration:T,easing:'ease'});d._a.onfinish=()=>{d._a=null}}
+else{d.classList.remove('op');const h=b.offsetHeight;d._a=b.animate({height:[h+'px','0px'],opacity:[1,0]},{duration:T,easing:'ease'});d._a.onfinish=()=>{d.open=false;d._a=null}}})});
+
+const FT=[
+["Point Estimation & Properties",["Quantity","Formula"],[
+["Sample mean estimator",String.raw`\bar{Y}=\dfrac{1}{n}\sum_{i=1}^{n}Y_i`],
+["Unbiasedness",String.raw`\E(\bar{Y})=\mu`],
+["Amount of bias",String.raw`\Bias(\bar{Y})=\E(\bar{Y})-\mu`],
+["Bias (shifted mean m)",String.raw`B=m-\mu,\quad m=\E(\muh)`],
+["More efficient (unbiased)",String.raw`\V(\bar{Y}_1)&lt;\V(\bar{Y}_2)`]
+]],
+["Confidence Intervals for Mean μ",["Quantity","Formula"],[
+["Confidence interval rule",String.raw`\Pr[A&lt;\mu&lt;B]=1-\alpha`],
+["Standard error (known σ)",String.raw`\SE(\yb)=\dfrac{\sigma}{\sqrt{n}}`],
+["Pivotal Z statistic",String.raw`Z=\dfrac{\yb-\mu}{\sigma/\sqrt{n}}\sim N(0,1)`],
+["Known-σ CI",String.raw`\yb\pm z_{\alpha/2}\dfrac{\sigma}{\sqrt{n}}`],
+["95% CI (known σ)",String.raw`\yb\pm 1.96\dfrac{\sigma}{\sqrt{n}}`],
+["Sample standard deviation",String.raw`s=\sqrt{\dfrac{\sum_{i=1}^{n}(y_i-\yb)^2}{n-1}}`],
+["Pivotal t statistic",String.raw`t=\dfrac{\yb-\mu}{s/\sqrt{n}}\sim t_{n-1}`],
+["Unknown-σ CI",String.raw`\yb\pm t_{\alpha/2,\,n-1}\dfrac{s}{\sqrt{n}}`],
+["Limits & width",String.raw`\text{LCL}=\yb-\text{ME},\quad \text{UCL}=\yb+\text{ME},\quad W=2\,\text{ME}`]
+]],
+["Bias & Mean Squared Error",["Quantity","Formula"],[
+["Mean Squared Error",String.raw`\MSE(\tht)=\E\big[(\tht-\mu)^2\big]`],
+["MSE decomposition",String.raw`\MSE(\tht)=\V(\tht)+\big[\Bias(\tht)\big]^2`],
+["Root MSE",String.raw`\text{RMSE}(\tht)=\sqrt{\MSE(\tht)}`],
+["Biased CI coverage",String.raw`\Phi\!\left(z_{\alpha/2}-\dfrac{B}{\sigma}\right)-\Phi\!\left(-z_{\alpha/2}-\dfrac{B}{\sigma}\right)`]
+]]
+];
+document.getElementById('fl').innerHTML=FT.map(g=>`<h3>${g[0]}</h3><div style="overflow-x:auto"><table class="ft"><tr>${g[1].map(h=>`<th>${h}</th>`).join('')}</tr>`+g[2].map(r=>`<tr><td>${r[0]}</td><td>\\(\\displaystyle ${r[1]}\\)</td></tr>`).join('')+'</table></div>').join('');
+
+const SY=[
+[String.raw`\mu`, "unknown population mean (target parameter)"],
+[String.raw`\sigma^2,\ \sigma`, "population variance and population standard deviation"],
+[String.raw`Y_i,\ y_i`, "random observation and realized sample value for unit i"],
+[String.raw`\bar{Y},\ \yb`, "sample mean estimator (random variable) and point estimate (number)"],
+[String.raw`s^2,\ s`, "sample variance and sample standard deviation (divisor n − 1)"],
+[String.raw`n,\ N`, "sample size, and population size (when estimating a total N·ȳ or using FPC)"],
+[String.raw`\alpha,\ 1-\alpha`, "miscoverage probability (significance level) and confidence coefficient"],
+[String.raw`z_{\alpha/2}`, "standard normal value with upper tail probability α/2"],
+[String.raw`t_{\alpha/2,\,n-1}`, "Student's t value with n − 1 degrees of freedom and upper tail α/2"],
+[String.raw`\text{LCL},\ \text{UCL}`, "lower confidence limit and upper confidence limit"],
+[String.raw`\SE,\ \text{ME},\ W`, "standard error, margin of error (half-width), and full interval width (2·ME)"],
+[String.raw`\tht,\ \muh`, "general point estimator of μ"],
+[String.raw`m,\ B`, "expected value E(μ̂) of a possibly biased estimator and its bias B = m − μ"],
+[String.raw`\V,\ \Bias,\ \MSE`, "variance, bias, and Mean Squared Error of an estimator"],
+[String.raw`\Phi(\cdot)`, "standard normal cumulative distribution function (CDF)"]
+];
+document.getElementById('sy').innerHTML='<div style="overflow-x:auto"><table class="ft"><tr><th>Symbol</th><th>Meaning</th></tr>'+SY.map(r=>`<tr><td>\\(${r[0]}\\)</td><td>${r[1]}</td></tr>`).join('')+'</table></div>';
+
+// theme (scroll position preserved)
+const th=document.getElementById('th'),R=document.documentElement;
+if(matchMedia('(prefers-color-scheme: dark)').matches){th.checked=true;R.dataset.theme='dark'}
+th.addEventListener('change',()=>{const y=scrollY;R.dataset.theme=th.checked?'dark':'light';scrollTo(0,y);requestAnimationFrame(()=>scrollTo(0,y))});
+
+// math & formatting helpers
+const $=id=>document.getElementById(id),g=(x,d=4)=>isFinite(x)?String(+x.toFixed(d)):'—';
+const L=s=>String(s).split(/[\s,;]+/).filter(Boolean).map(Number),sum=a=>a.reduce((p,q)=>p+q,0);
+const tab=(h,r)=>'<div style="overflow-x:auto"><table><tr>'+h.map(x=>`<th>${x}</th>`).join('')+'</tr>'+r.map(a=>'<tr>'+a.map(x=>`<td>${x}</td>`).join('')+'</tr>').join('')+'</table></div>';
+
+function normCdf(x){
+  const s=x<0?-1:1,z=Math.abs(x)/Math.SQRT2,t=1/(1+0.3275911*z);
+  const erf=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-z*z);
+  return 0.5*(1+s*erf);
+}
+function ninv(p){
+  if(p<=0||p>=1)return NaN;
+  const a=[-3.969683028665376e+01,2.209460984245205e+02,-2.759285104469687e+02,1.383577518672690e+02,-3.066479806614716e+01,2.506628277459239e+00];
+  const b=[-5.447609879822406e+01,1.615858368580409e+02,-1.556989798598866e+02,6.680131188771972e+01,-1.328068155288572e+01];
+  const c=[-7.784894002430293e-03,-3.223964580411365e-01,-2.400758277161838e+00,-2.549732539343734e+00,4.374664141464968e+00,2.938163982698783e+00];
+  const d=[7.784695709041462e-03,3.224671290700398e-01,2.445134137142996e+00,3.754408661907416e+00];
+  const pl=0.02425,ph=1-pl;let q,r;
+  if(p<pl){q=Math.sqrt(-2*Math.log(p));return(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}
+  if(p<=ph){q=p-0.5;r=q*q;return(((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1)}
+  q=Math.sqrt(-2*Math.log(1-p));return-(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
+}
+function logGamma(z){
+  const p=[676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+  if(z<0.5)return Math.log(Math.PI/Math.sin(Math.PI*z))-logGamma(1-z);
+  z-=1;let x=0.99999999999980993;for(let i=0;i<p.length;i++)x+=p[i]/(z+i+1);
+  const t=z+p.length-0.5;return 0.5*Math.log(2*Math.PI)+(z+0.5)*Math.log(t)-t+Math.log(x);
+}
+function betaCF(x,a,b){
+  const qab=a+b,qap=a+1,qam=a-1,FP=1e-30;let c=1,d=1-qab*x/qap;
+  if(Math.abs(d)<FP)d=FP;d=1/d;let h=d;
+  for(let m=1;m<=200;m++){
+    const m2=2*m;
+    let aa=m*(b-m)*x/((qam+m2)*(a+m2));
+    d=1+aa*d;if(Math.abs(d)<FP)d=FP;c=1+aa/c;if(Math.abs(c)<FP)c=FP;d=1/d;h*=d*c;
+    aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));
+    d=1+aa*d;if(Math.abs(d)<FP)d=FP;c=1+aa/c;if(Math.abs(c)<FP)c=FP;d=1/d;
+    const del=d*c;h*=del;if(Math.abs(del-1)<3e-12)break;
+  }
+  return h;
+}
+function betaInc(x,a,b){
+  if(x<=0)return 0;if(x>=1)return 1;
+  const bt=Math.exp(logGamma(a+b)-logGamma(a)-logGamma(b)+a*Math.log(x)+b*Math.log(1-x));
+  return x<(a+1)/(a+b+2)?bt*betaCF(x,a,b)/a:1-bt*betaCF(1-x,b,a)/b;
+}
+function tCdf(t,df){const p=0.5*betaInc(df/(df+t*t),df/2,0.5);return t>=0?1-p:p}
+function tinv(p,df){
+  if(p<=0||p>=1||!(df>=1))return NaN;if(p===0.5)return 0;if(p<0.5)return-tinv(1-p,df);
+  let lo=0,hi=1;while(tCdf(hi,df)<p)hi*=2;
+  for(let i=0;i<60;i++){const mid=0.5*(lo+hi);if(tCdf(mid,df)<p)lo=mid;else hi=mid}
+  return 0.5*(lo+hi);
+}
+
+// Lab 1A: 40 Repeated Confidence Intervals Simulator
+(function(){
+  const MU=75,SIG=20,K=40;
+  let samp=[];
+  function drawSamples(){
+    const n=+$('vn').value,B=+$('vB').value;
+    samp=[];
+    for(let i=0;i<K;i++){
+      let arr=[];
+      for(let j=0;j<n;j++){
+        const u1=Math.max(1e-12,Math.random()),u2=Math.random();
+        const z=Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2);
+        arr.push(MU+B+SIG*z);
+      }
+      const m=sum(arr)/n;
+      const s=n>1?Math.sqrt(sum(arr.map(v=>(v-m)**2))/(n-1)):SIG;
+      samp.push({m,s});
+    }
+    render();
+  }
+  function render(){
+    const cf=+$('vC').value,n=+$('vn').value,kd=$('vK').value,B=+$('vB').value;
+    $('vnv').textContent=n;$('vBv').textContent=(B>0?'+':'')+B;
+    const p=1-(1-cf/100)/2,crit=kd==='z'?ninv(p):tinv(p,n-1);
+    const intervals=samp.map(o=>{
+      const sd=kd==='z'?SIG:o.s,me=crit*sd/Math.sqrt(n);
+      return{m:o.m,l:o.m-me,u:o.m+me,w:2*me,hit:(o.m-me<=MU&&MU<=o.m+me)};
+    });
+    const hits=intervals.filter(x=>x.hit).length;
+    const avgW=sum(intervals.map(x=>x.w))/K;
+    const minX=15,maxX=135,W=720,H=350,L0=50,R0=700,T0=18,B0=312;
+    const sx=v=>L0+(Math.max(minX,Math.min(maxX,v))-minX)/(maxX-minX)*(R0-L0);
+    let svg=`<line x1="${L0}" y1="${B0}" x2="${R0}" y2="${B0}" stroke="var(--line)" stroke-width="1"/>`;
+    [25,50,75,100,125].forEach(tk=>{
+      const x=sx(tk);
+      svg+=`<line x1="${x}" y1="${B0}" x2="${x}" y2="${B0+5}" stroke="var(--line)"/>`;
+      svg+=`<text x="${x}" y="${B0+20}" text-anchor="middle" font-size="13" fill="var(--mut)">${tk}${tk===MU?' (μ)':''}</text>`;
+    });
+    const xMu=sx(MU);
+    svg+=`<line x1="${xMu}" y1="${T0}" x2="${xMu}" y2="${B0}" stroke="var(--ac)" stroke-width="2" stroke-dasharray="5,4"/>`;
+    if(B!==0){
+      const xM=sx(MU+B);
+      svg+=`<line x1="${xM}" y1="${T0}" x2="${xM}" y2="${B0}" stroke="var(--mut)" stroke-width="1.5" stroke-dasharray="2,4"/>`;
+      svg+=`<text x="${xM}" y="${T0-4}" text-anchor="middle" font-size="12" fill="var(--mut)">m = ${MU+B}</text>`;
+    }
+    svg+=`<text x="${xMu}" y="${T0-4}" text-anchor="middle" font-size="13" font-weight="bold" fill="var(--ac)">μ = ${MU}</text>`;
+    const dy=(B0-T0-10)/K;
+    intervals.forEach((iv,i)=>{
+      const y=T0+8+i*dy,col=iv.hit?'var(--ok)':'var(--bad)';
+      const x1=sx(iv.l),x2=sx(iv.u),xm=sx(iv.m);
+      svg+=`<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${col}" stroke-width="2.4" opacity="0.9"/>`;
+      svg+=`<circle cx="${xm}" cy="${y}" r="2.6" fill="${col}"/>`;
+    });
+    $('vsvg').innerHTML=svg;
+    const seTrue=SIG/Math.sqrt(n);
+    const theoreticalCov=(normCdf(crit-B/seTrue)-normCdf(-crit-B/seTrue))*100;
+    $('vo').innerHTML=`Captured μ: <b>${hits} / ${K} (${g(hits/K*100,1)}%)</b> · Nominal target: ${cf}%`+(B!==0?` (shifted by bias B = ${B}, ${kd==='z'?'expected long-run coverage ≈ '+g(theoreticalCov,1)+'%':'coverage drops below '+cf+'%'})`:'')+`<br>Critical value (${kd==='z'?'z':'t(df='+(n-1)+')'}): ${g(crit)} · Average interval width: ${g(avgW,2)}`;
+  }
+  $('vn').oninput=drawSamples;$('vB').oninput=drawSamples;$('vd').onclick=drawSamples;
+  $('vC').onchange=render;$('vK').onchange=render;
+  drawSamples();
+})();
+
+// Lab 1B: Bias^2 + Variance = MSE Trade-off
+(function(){
+  function run(){
+    const B=+$('mb').value,S=+$('ms').value;
+    $('mbv').textContent=(B>0?'+':'')+g(B,1);$('msv').textContent=g(S,1);
+    const vA=16,b2A=0,mA=16,vB=S*S,b2B=B*B,mB=vB+b2B,mx=Math.max(mA,mB,25);
+    const row=(lbl,cls,val)=>`<div>${lbl}: <b>${g(val,2)}</b></div><div class="bar ${cls}" style="width:${Math.min(100,val/mx*100)}%"></div>`;
+    $('mbo').innerHTML=
+      `<b>Estimator A (Unbiased Benchmark, Bias = 0, SD = 4.0)</b>`+
+      row('Variance (= MSE)','g',vA)+
+      `<b>Estimator B (Bias = ${g(B,1)}, SD = ${g(S,1)})</b>`+
+      row('Variance (Random Error = σ²)','g',vB)+
+      row('Squared Bias (Systematic Error = B²)','r',b2B)+
+      row('Total MSE = Var + Bias²','',mB)+
+      `<span class="mut">RMSE(A) = 4.00 vs RMSE(B) = ${g(Math.sqrt(mB),2)}. ${mB<mA?'Estimator B beats the unbiased benchmark despite carrying bias!':mB>mA?'Estimator A wins on MSE — Estimator B’s bias or variance is too large.':'Both estimators tie on MSE.'}</span>`;
+  }
+  $('mb').oninput=run;$('ms').oninput=run;run();
+})();
+
+// CI Width Explorer
+(function(){
+  function run(){
+    const cf=+$('wC').value,n=+$('wn').value,sig=+$('ws').value;
+    $('wnv').textContent=n;$('wsv').textContent=sig;
+    const z=ninv(1-(1-cf/100)/2),se=sig/Math.sqrt(n),me=z*se,w=2*me;
+    const lcl=75-me,ucl=75+me,pct=Math.min(100,w/60*100);
+    $('wo').innerHTML=`SE(ȳ) = ${sig}/√${n} = <b>${g(se,3)}</b> · z = ${g(z,3)} · Margin of error = <b>${g(me,3)}</b><br>`+
+      `${cf}% CI around ȳ = 75: <b>(${g(lcl,2)}, ${g(ucl,2)})</b> · Full width = <b>${g(w,2)}</b>`+
+      `<div class="bar" style="width:${pct}%"></div>`+
+      `<span class="mut">Wait: at n = ${4*n} (4× sample size), the width shrinks in half to ${g(w/2,2)}.</span>`;
+  }
+  $('wC').onchange=run;$('wn').oninput=run;$('ws').oninput=run;run();
+})();
+
+// Interactive Figure 1.1: Visualizing Bias
+(function(){
+  function run(){
+    const r=+$('bRatio').value;$('bRv').textContent=(r>0?'+':'')+r.toFixed(2);
+    const zP=-r-1.96,zQ=-r+1.96,zMu=-r;
+    const pLeft=normCdf(zP),pRight=1-normCdf(zQ),pErr=pLeft+pRight,cov=1-pErr;
+    const W=720,H=290,L0=45,R0=675,B0=238,T0=32;
+    const minZ=-3.4,maxZ=3.4;
+    const sx=z=>L0+(z-minZ)/(maxZ-minZ)*(R0-L0);
+    const sy=z=>B0-Math.exp(-0.5*z*z)*(B0-T0);
+    let curve=`M ${sx(minZ)} ${sy(minZ)}`;
+    for(let i=1;i<=180;i++){const z=minZ+(maxZ-minZ)*i/180;curve+=` L ${sx(z).toFixed(1)} ${sy(z).toFixed(1)}`}
+    function shade(za,zb){
+      const a=Math.max(minZ,za),b=Math.min(maxZ,zb);if(b<=a)return'';
+      let d=`M ${sx(a).toFixed(1)} ${B0}`;
+      for(let i=0;i<=60;i++){const z=a+(b-a)*i/60;d+=` L ${sx(z).toFixed(1)} ${sy(z).toFixed(1)}`}
+      return d+` L ${sx(b).toFixed(1)} ${B0} Z`;
+    }
+    let svg='';
+    const leftSh=shade(minZ,zP),rightSh=shade(zQ,maxZ);
+    if(leftSh)svg+=`<path d="${leftSh}" fill="var(--bad)" opacity="0.35"/>`;
+    if(rightSh)svg+=`<path d="${rightSh}" fill="var(--bad)" opacity="0.35"/>`;
+    svg+=`<line x1="${L0}" y1="${B0}" x2="${R0}" y2="${B0}" stroke="var(--ink)" stroke-width="1.2"/>`;
+    [-3,-2,-1,0,1,2,3].forEach(k=>{
+      const x=sx(k);
+      svg+=`<line x1="${x}" y1="${B0}" x2="${x}" y2="${B0+5}" stroke="var(--ink)"/>`;
+      svg+=`<text x="${x}" y="${B0+20}" text-anchor="middle" font-size="13" fill="var(--ink)">${k===0?'0 (m)':(k>0?'+':'')+k+'σ'}</text>`;
+    });
+    svg+=`<line x1="${sx(0)}" y1="${T0-8}" x2="${sx(0)}" y2="${B0}" stroke="var(--mut)" stroke-width="1.2"/>`;
+    if(zMu>=minZ&&zMu<=maxZ){
+      svg+=`<line x1="${sx(zMu)}" y1="${T0-8}" x2="${sx(zMu)}" y2="${B0}" stroke="var(--ac)" stroke-width="2" stroke-dasharray="5,4"/>`;
+      svg+=`<text x="${sx(zMu)}" y="${T0-13}" text-anchor="middle" font-size="14" font-weight="bold" fill="var(--ac)">μ</text>`;
+    }
+    if(zP>=minZ&&zP<=maxZ){
+      svg+=`<line x1="${sx(zP)}" y1="${sy(zP)}" x2="${sx(zP)}" y2="${B0}" stroke="var(--bad)" stroke-width="1.5"/>`;
+      svg+=`<text x="${sx(zP)}" y="${B0+38}" text-anchor="middle" font-size="13" font-weight="bold" fill="var(--bad)">P</text>`;
+    }
+    if(zQ>=minZ&&zQ<=maxZ){
+      svg+=`<line x1="${sx(zQ)}" y1="${sy(zQ)}" x2="${sx(zQ)}" y2="${B0}" stroke="var(--bad)" stroke-width="1.5"/>`;
+      svg+=`<text x="${sx(zQ)}" y="${B0+38}" text-anchor="middle" font-size="13" font-weight="bold" fill="var(--bad)">Q</text>`;
+    }
+    const yArr=B0-42;
+    if(zP>=minZ&&zMu<=maxZ){
+      const x1=sx(Math.max(minZ,zP)),x2=sx(Math.min(maxZ,zMu));
+      if(x2-x1>30){
+        svg+=`<line x1="${x1+3}" y1="${yArr}" x2="${x2-3}" y2="${yArr}" stroke="var(--ink)" stroke-width="1.2"/>`;
+        svg+=`<text x="${(x1+x2)/2}" y="${yArr-6}" text-anchor="middle" font-size="12" fill="var(--ink)">1.96σ</text>`;
+      }
+    }
+    if(zMu>=minZ&&zQ<=maxZ){
+      const x1=sx(Math.max(minZ,zMu)),x2=sx(Math.min(maxZ,zQ));
+      if(x2-x1>30){
+        svg+=`<line x1="${x1+3}" y1="${yArr}" x2="${x2-3}" y2="${yArr}" stroke="var(--ink)" stroke-width="1.2"/>`;
+        svg+=`<text x="${(x1+x2)/2}" y="${yArr-6}" text-anchor="middle" font-size="12" fill="var(--ink)">1.96σ</text>`;
+      }
+    }
+    svg+=`<path d="${curve}" fill="none" stroke="var(--ink)" stroke-width="2.2"/>`;
+    $('bsvg').innerHTML=svg;
+    $('bOut').innerHTML=`Left miss tail (&lt; P): <b>${g(pLeft*100,2)}%</b> · Right miss tail (&gt; Q): <b>${g(pRight*100,2)}%</b> · Total miss probability: <b>${g(pErr*100,2)}%</b><br>Actual 95% CI coverage: <b>${g(cov*100,2)}%</b> (nominal target = 95.00%)`;
+  }
+  $('bRatio').oninput=run;run();
+})();
+
+// Multi-case Calculator (#cm, #cf, #co)
+(function(){
+  const bad='<span class="mut">Check that sample size n ≥ 2, SD &gt; 0, and confidence is between 0 and 100.</span>';
+  const CS={
+    ci:{
+      t:'1. Point estimate, SE, Margin of Error & CI for mean and total (Z vs t)',
+      f:[
+        ['Method',['z','Known σ (Z-interval)','t','Unknown σ, sample s (t-interval)'],'z'],
+        ['Sample mean ȳ',75],
+        ['SD (σ or s)',20],
+        ['Sample size n',64],
+        ['Confidence %',95],
+        ['Population N (optional, for total)',''],
+        ['Use FPC (1 − n/N)?',['no','No (infinite / normal pop.)','yes','Yes (SRSWOR from N)'],'no']
+      ],
+      r:a=>{
+        const m=a[0],yb=+a[1],sd=+a[2],n=+a[3],cf=+a[4],Nraw=a[5].trim(),N=Nraw?+Nraw:0,fpc=a[6]==='yes';
+        if(!isFinite(yb)||!(sd>0)||!(n>=2)||!(cf>0&&cf<100)||(m==='t'&&!(n>=2)))return bad;
+        if(Nraw&&(!(N>=n)||!isFinite(N)))return'<span class="mut">Population N must be ≥ n (or leave blank).</span>';
+        if(fpc&&!Nraw)return'<span class="mut">Enter population size N to apply the finite population correction (1 − n/N).</span>';
+        const fpcFactor=fpc?Math.sqrt(1-n/N):1;
+        const se=(sd/Math.sqrt(n))*fpcFactor;
+        const p=1-(1-cf/100)/2;
+        const crit=m==='z'?ninv(p):tinv(p,n-1);
+        const me=crit*se,lcl=yb-me,ucl=yb+me,w=2*me;
+        let out=`<b>Mean μ</b> (${m==='z'?'Known σ, Z-interval':'Unknown σ, t-interval with df = '+(n-1)})<br>`+
+          tab(['Quantity','Formula','Value'],[
+            ['Point estimate','ȳ',g(yb)],
+            ['Standard error',(fpc?'√(1−n/N) · ':'')+(m==='z'?'σ':'s')+'/√n',g(se)],
+            ['Critical value',m==='z'?'z_(α/2)':'t_(α/2, '+(n-1)+')',g(crit)],
+            ['Margin of error (ME)','critical × SE',g(me)],
+            [`${cf}% LCL`,'ȳ − ME',g(lcl)],
+            [`${cf}% UCL`,'ȳ + ME',g(ucl)],
+            ['Interval width','2 × ME',g(w)]
+          ]);
+        if(N>0){
+          out+=`<b>Population Total Y = N·μ</b> (N = ${N}${fpc?', FPC applied':', no FPC'})<br>`+
+            tab(['Total quantity','Formula','Value'],[
+              ['Total point estimate','N · ȳ',g(N*yb)],
+              ['SE of total','N · SE(ȳ)',g(N*se)],
+              ['Margin of error','N · ME',g(N*me)],
+              [`${cf}% CI for Total`,'(N·LCL, N·UCL)',`(${g(N*lcl)}, ${g(N*ucl)})`]
+            ]);
+        }
+        return out;
+      }
+    },
+    mse:{
+      t:'2. Estimator Bias, Variance & MSE = Var + Bias² comparison',
+      f:[
+        ['True parameter μ',50],
+        ['Est. A: expected value E(θ̂₁)',50],
+        ['Est. A: SD(θ̂₁)',4],
+        ['Est. B: expected value E(θ̂₂)',51.5],
+        ['Est. B: SD(θ̂₂)',2]
+      ],
+      r:a=>{
+        const mu=+a[0],m1=+a[1],s1=+a[2],m2=+a[3],s2=+a[4];
+        if([mu,m1,s1,m2,s2].some(x=>!isFinite(x))||s1<0||s2<0)return'<span class="mut">Enter finite numbers with SD ≥ 0.</span>';
+        const calc=(m,s)=>{const b=m-mu,v=s*s,b2=b*b,mse=v+b2,cov=s>0?(normCdf(1.96-b/s)-normCdf(-1.96-b/s))*100:(b===0?100:0);return{b,v,b2,mse,rmse:Math.sqrt(mse),cov}};
+        const A=calc(m1,s1),B=calc(m2,s2),mx=Math.max(A.mse,B.mse,1);
+        const winner=A.mse<B.mse?'Estimator A has smaller MSE':B.mse<A.mse?'Estimator B has smaller MSE':'Both estimators have identical MSE';
+        return tab(['Metric','Estimator A','Estimator B'],[
+          ['Expected value E(θ̂)',g(m1),g(m2)],
+          ['Bias = E(θ̂) − μ',g(A.b),g(B.b)],
+          ['Variance = SD² (Random error)',g(A.v),g(B.v)],
+          ['Squared Bias = Bias² (Systematic)',g(A.b2),g(B.b2)],
+          ['MSE = Var + Bias²',`<b>${g(A.mse)}</b>`,`<b>${g(B.mse)}</b>`],
+          ['RMSE = √MSE',g(A.rmse),g(B.rmse)],
+          ['Actual 95% CI coverage (normal)',g(A.cov,2)+'%',g(B.cov,2)+'%']
+        ])+
+        `<div>Est. A MSE = ${g(A.mse)} (Var ${g(A.v)} + Bias² ${g(A.b2)})</div><div class="bar g" style="width:${A.mse/mx*100}%"></div>`+
+        `<div>Est. B MSE = ${g(B.mse)} (Var ${g(B.v)} + Bias² ${g(B.b2)})</div><div class="bar" style="width:${B.mse/mx*100}%"></div>`+
+        `<b>${winner}</b>`+(A.mse>0&&B.mse>0?` (MSE ratio A/B = ${g(A.mse/B.mse)}).`:'.');
+      }
+    },
+    raw:{
+      t:'3. Raw sample data → full CI report',
+      f:[
+        ['Sample values y (comma/space separated)','15.5, 21.0, 18.5, 19.3, 19.7, 16.9, 20.2, 14.5, 16.5, 19.2, 18.7, 18.2, 18.0, 17.5, 18.5, 20.5, 18.6, 19.1, 19.8, 18.0, 19.8, 18.2, 20.3, 21.8'],
+        ['Confidence %',90],
+        ['Known σ (leave blank to use sample s)',''],
+        ['Population N (optional, for total)','']
+      ],
+      r:a=>{
+        const y=L(a[0]),cf=+a[1],sraw=a[2].trim(),sig=sraw?+sraw:0,Nraw=a[3].trim(),N=Nraw?+Nraw:0,n=y.length;
+        if(n<2||y.some(x=>!isFinite(x))||!(cf>0&&cf<100))return'<span class="mut">Enter at least 2 valid numbers and confidence between 0 and 100.</span>';
+        if(sraw&&!(sig>0))return'<span class="mut">Known σ must be positive (or leave blank).</span>';
+        if(Nraw&&(!(N>=n)||!isFinite(N)))return'<span class="mut">Population N must be ≥ n (or leave blank).</span>';
+        const sy=sum(y),yb=sy/n,ss=sum(y.map(v=>(v-yb)**2)),s2=ss/(n-1),s=Math.sqrt(s2);
+        const useZ=sig>0,sd=useZ?sig:s,se=sd/Math.sqrt(n),p=1-(1-cf/100)/2;
+        const crit=useZ?ninv(p):tinv(p,n-1),me=crit*se,lcl=yb-me,ucl=yb+me;
+        let out=tab(['Statistic','Value'],[
+          ['Sample size n',n],
+          ['Sum Σyᵢ',g(sy)],
+          ['Sample mean ȳ',`<b>${g(yb)}</b>`],
+          ['Sum of squares Σ(yᵢ − ȳ)²',g(ss)],
+          ['Sample variance s² (divisor n−1)',g(s2)],
+          ['Sample SD s',g(s,5)],
+          ['Standard error SE(ȳ) = '+(useZ?'σ':'s')+'/√n',g(se,5)],
+          ['Critical value ('+(useZ?'Z':'t_'+(n-1))+')',g(crit,4)],
+          ['Margin of error (ME)',g(me,4)],
+          [`${cf}% LCL`,g(lcl,4)],
+          [`${cf}% UCL`,g(ucl,4)],
+          ['Interval width (2 × ME)',g(2*me,4)]
+        ])+`<b>${cf}% Confidence Interval for μ:</b> (${g(lcl,3)}, ${g(ucl,3)})`;
+        if(N>0)out+=`<br><b>Population Total (N = ${N}):</b> point estimate = ${g(N*yb)}, ${cf}% CI = (${g(N*lcl,2)}, ${g(N*ucl,2)})`;
+        out+=`<br><span class="mut">Interpretation: across repeated random samples of size ${n}, ${cf}% of intervals built this way cover the true population mean μ.</span>`;
+        return out;
+      }
+    }
+  };
+  const cm=$('cm'),cf=$('cf'),co=$('co');
+  cm.innerHTML=Object.keys(CS).map(k=>`<option value="${k}">${CS[k].t}</option>`).join('');
+  function cb(){
+    const c=CS[cm.value];
+    cf.innerHTML=c.f.map(x=>{
+      if(Array.isArray(x[1])){
+        let opts='';for(let i=0;i<x[1].length;i+=2)opts+=`<option value="${x[1][i]}"${x[1][i]===x[2]?' selected':''}>${x[1][i+1]}</option>`;
+        return `<label>${x[0]} <select>${opts}</select></label>`;
+      }
+      if(typeof x[1]==='string')return`<label>${x[0]} <input type="text" value="${x[1]}" style="width:min(380px,100%)"></label>`;
+      return`<label>${x[0]} <input type="number" step="any" value="${x[1]}"></label>`;
+    }).join('');
+    cr();
+  }
+  function cr(){co.innerHTML=CS[cm.value].r([...cf.querySelectorAll('input,select')].map(e=>e.value))}
+  cm.onchange=cb;cf.oninput=cr;cf.onchange=cr;cb();
+})();
+</script></body></html>

@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Introduction to Sampling Techniques</title>
+<link href="https://fonts.googleapis.com/css2?family=Radley:ital@0;1&family=Carlito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F8EBDB;--card:#FCF3E9;--ink:#25050B;--mut:#7D5A55;--ac:#8A3026;--ac2:#E0C4B6;--line:#E0C4B6;--ok:#4F7A4A;--bad:#A4452F;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme="dark"]{--bg:#231A13;--card:#2E231A;--ink:#F8EBDB;--mut:#A18D76;--ac:#D9A56F;--ac2:#5A4632;--line:#4A3A2B;--ok:#8FBF88;--bad:#E08A70}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 56px);overflow-anchor:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 Carlito,Calibri,sans-serif}
+h1,h2,h3{font-family:Radley,Georgia,serif;font-weight:400;line-height:1.25}
+h1{font-size:clamp(2.2rem,7vw,3.4rem);margin:0 0 .5rem}h2{font-size:1.9rem;margin:0 0 1rem;color:var(--ac)}h3{font-size:1.3rem;margin:2.2rem 0 .6rem}
+main{max-width:880px;margin:0 auto;padding:0 18px 80px}section{padding:48px 0;border-top:1px solid var(--line)}
+p{margin:.9em 0}
+nav{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;padding:8px 12px;z-index:5;align-items:center}
+nav a,button{color:var(--ink);text-decoration:none;white-space:nowrap;padding:6px 12px;border:1px solid var(--line);background:var(--card);font:inherit;font-size:.95rem;cursor:pointer;border-radius:3px}
+nav a:hover,button:hover{border-color:var(--ac)}button.p{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.box{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ac);padding:14px 20px;margin:22px 0}
+.ex{border-left-color:var(--ok)}.nt{border-left-color:var(--bad)}
+.f{font-family:Radley,Georgia,serif;font-size:1.2rem;text-align:center;padding:16px 8px;margin:20px 0;background:var(--card);border:1px dashed var(--ac2);overflow-x:auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:700px){.two{grid-template-columns:1fr}}
+.two>div{background:var(--card);border:1px solid var(--line);padding:6px 16px}.two h3{margin-top:.8rem}
+.row{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin:14px 0}label{font-size:.95rem;color:var(--mut)}
+input,select{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:4px 8px;border-radius:3px;max-width:100%}input[type=number]{width:110px}
+.out{font-family:Radley,Georgia,serif;font-size:1.1rem;margin-top:14px;line-height:1.9}.mut{color:var(--mut);font-size:.95rem}
+table{border-collapse:collapse;font-size:.95rem;margin:14px 0;width:100%}td,th{border:1px solid var(--line);padding:6px 10px;text-align:left}
+ul,ol{padding-left:1.4rem}li{margin:.55em 0}
+.dv{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:12px 0}.dv summary{list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:16px 20px;cursor:pointer;color:var(--ink)}.dv summary::-webkit-details-marker{display:none}
+.dv .cd{color:var(--ac);font-weight:700}.dv .tt{font-family:Radley,Georgia,serif;font-size:1.2rem}.dv .bd{padding:6px 22px 20px;line-height:1.85}.dv .bd li{margin:1.1em 0}.dv .bd mjx-container[display=true]{margin:1em 0!important;overflow-x:auto;max-width:100%}
+.dv[open]{border-color:var(--ac)}
+.sw{display:inline-flex;align-items:center;gap:6px;cursor:pointer;flex:none;padding:0 6px;position:relative;margin-left:auto}.sw input{position:absolute;opacity:0;width:0;height:0}
+.sw i{position:relative;width:50px;height:26px;border:1px solid var(--line);border-radius:13px;background:var(--card);display:block}
+.sw i:before{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--ac);transition:transform .2s}.sw input:checked+i:before{transform:translateX(24px)}
+mjx-container{color:inherit}.f mjx-container{margin:0!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.ft td,.ft th{padding:16px;line-height:2.4;vertical-align:middle}.ft th{background:var(--card)}
+main p,main li{line-height:2.1}mjx-container:not([display]){margin:0 .15em}
+.dv .bd{overflow:hidden;box-sizing:border-box}.dv summary .tt{flex:1;min-width:0}.dv .ch{margin-left:auto;align-self:center;flex:none;color:var(--ac);transition:transform .3s ease}.dv.op .ch{transform:rotate(90deg)}
+.flow{display:flex;flex-direction:column;align-items:center;gap:8px;margin:22px 0}.flow .pop{background:var(--ac);color:var(--bg);padding:8px 28px;border-radius:4px}
+.flow .st{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.flow .st div{background:var(--card);border:1px solid var(--ac);padding:6px 16px;text-align:center;border-radius:4px}
+.stk{display:flex;height:36px;margin:6px 0 16px;border:1px solid var(--line)}.stk div{display:flex;align-items:center;justify-content:center;background:var(--ac);color:var(--bg);font-size:.85rem;border-right:2px solid var(--bg);overflow:hidden;min-width:0}
+.lad div.b{height:22px;background:var(--ac);margin:4px 0 14px;transition:width .2s}
+.dots{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}.dots i{width:13px;height:13px;border-radius:50%;display:block;box-sizing:border-box;border:2px solid var(--c);opacity:.3}.dots i.s{opacity:1;background:var(--c)}
+.c0{--c:var(--ac)}.c1{--c:var(--ok)}.c2{--c:var(--bad)}.grp{margin:12px 0}
+.hist{display:flex;align-items:flex-end;gap:2px;height:90px;border-bottom:1px solid var(--line);margin:6px 0 20px}.hist div{flex:1;background:var(--ac);min-width:2px}.hist.b2 div{background:var(--ok)}
+.sg{width:100%;height:auto;display:block}
+.fc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 26px 16px;margin:30px 0}.fc h3{margin:.9rem 0 .3rem;color:var(--ac)}
+.lbl{color:var(--mut);font-size:.9rem;margin:1.2rem 0 0}.fc .f{background:var(--bg)}
+.pts{list-style:none;padding:0}.pts li{padding-left:1.4rem;position:relative}.pts li:before{content:"";position:absolute;left:2px;top:1.15em;width:8px;height:8px;border-radius:50%;background:var(--ac)}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin:24px 0}.three>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 20px 14px}.three h3{margin-top:.9rem;color:var(--ac)}
+details.ans{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 22px;margin:14px 0}details.ans summary{cursor:pointer;color:var(--ac);font-weight:700}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;border:0;padding:0;height:18px;accent-color:var(--ac)}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--ac2)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;border:0;background:var(--ac)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--ac2)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--ac)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--ac)}
+.qa{margin:22px 0;border:1px solid var(--line);border-radius:6px;overflow:hidden}.qa .q{background:var(--card);border-left:4px solid var(--ac);padding:14px 20px}.qa .s{background:var(--card);border-left:4px solid var(--ok);border-top:1px dashed var(--line);padding:14px 20px}.qa .f{margin:14px 0}.box .f{margin:14px 0}section{padding:56px 0}main p,main li{line-height:2.1}
+.fc .qa .f{background:var(--card)}
+
+.bar{height:20px;background:var(--ac);margin:3px 0 10px;transition:width .2s;max-width:100%}.bar.g{background:var(--ok)}.bar.r{background:var(--bad)}
+</style>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],macros:{yb:'\\bar{y}',Yb:'\\bar{Y}',xb:'\\bar{x}',Xb:'\\bar{X}',V:'\\operatorname{Var}',E:'\\operatorname{E}',vh:'\\widehat{\\operatorname{Var}}',SE:'\\operatorname{SE}',MSE:'\\operatorname{MSE}',Bias:'\\operatorname{Bias}'}},svg:{fontCache:'local'}};</script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script></head>
+<body>
+<nav><a href="#viz">See it</a><a href="#idea">Basics</a><a href="#pop">Populations</a><a href="#cen">Census</a><a href="#typ">Types &amp; steps</a><a href="#err">Errors</a><a href="#bias">Selection bias</a><a href="#meth">Methods</a><a href="#sum">Recap</a><a href="#prac">Practice</a><a href="#calc">Calculator</a><a href="#deriv">Derivations</a><a href="#form">Formulas</a>
+<label class="sw" title="Light / dark mode"><span aria-hidden="true">&#9728;</span><input type="checkbox" id="th" role="switch" aria-label="Dark mode"><i></i><span aria-hidden="true">&#9790;</span></label></nav>
+<main>
+<header style="padding:40px 0 20px"><h1>Introduction to Sampling Techniques</h1><h2>Foundations of survey sampling</h2><p class="mut">How we learn about a whole population from a well-chosen subset: core definitions, target versus study populations, census versus sample survey, sampling and non-sampling errors, selection bias, and probability versus non-probability designs.</p></header>
+
+<section id="viz"><h2>See it first</h2>
+<p>These 100 dots are one <b>target population</b> of households whose incomes we want to average. Some households are missing from the sampling list (<b>frame undercoverage</b>) and others will not answer (<b>nonresponse</b>) &#8212; and both omitted groups tend to earn less. <b>Filled dots</b> are the households selected into your sample.</p>
+<p>Switch between a <b>probability sample from a complete frame</b> and a <b>biased sample from an incomplete frame</b>, change the sample size \(n\), then run 1000 repeated surveys. Under the biased design, only green dots can be selected (orange and red dots have zero chance); when you raise \(n\), the spread shrinks yet the bars stay centered on the wrong number.</p>
+<div class="box">
+<div class="row">
+<label>Sampling design <select id="vM"><option value="prob">Probability sample (complete frame, follow-up)</option><option value="bias">Biased sample (incomplete frame + nonresponse)</option></select></label>
+<label>Sample size \(n\) <input type="range" id="vn" min="8" max="40" value="20"> <b id="vnv">20</b></label>
+</div>
+<div class="row">
+<label>Frame undercoverage <input type="range" id="vu" min="0" max="30" step="5" value="20"> <b id="vuv">20%</b></label>
+<label>Nonresponse in frame <input type="range" id="vr" min="0" max="30" step="5" value="15"> <b id="vrv">15%</b></label>
+<button class="p" id="vd">Draw a new sample</button>
+<button id="vs">Re-run 1000 samples</button>
+</div>
+<div id="vdots"></div>
+<div class="out" id="vo" style="font-size:1rem"></div>
+<h3 style="margin-top:1.4rem">1000 repeated samples</h3>
+<div id="vh"></div>
+</div>
+</section>
+
+<section id="idea"><h2>What is sampling?</h2>
+<p><b>Sampling</b> is the process of selecting a subset of units (a <b>sample</b>) from a population so that information from the sample can be used to draw conclusions about the entire population.</p>
+<div class="three">
+<div><h3>1. Estimate parameters</h3><p>Learn unknown population characteristics such as a mean, total, proportion, or rate without measuring everyone.</p></div>
+<div><h3>2. Valid inference</h3><p>Attach an honest measure of uncertainty (such as a standard error or confidence interval) to conclusions about the whole population.</p></div>
+<div><h3>3. Save cost and time</h3><p>Collect reliable data with far less money, staff, and delay than a complete census requires.</p></div>
+</div>
+<div class="box"><b>Cochran (1977) principle.</b> A well-designed sample should provide estimates with acceptable precision while minimizing sampling errors and survey costs.</div>
+
+<h3>Core building blocks</h3>
+<p>Before drawing a single unit, a survey specifies four distinct pieces. Confusing the unit you select with the unit you measure is a common early mistake.</p>
+<div class="flow">
+<div class="pop">Population (every unit of interest)</div>
+<div>&#8595; list all sampling units</div>
+<div class="st"><div>Sampling Frame<br>(complete operational list)</div><div>Sampling Units<br>(what we pick from the list)</div></div>
+<div>&#8595; select a subset</div>
+<div class="st"><div>Sample<br>(chosen sampling units)</div><div>Observation Units / Elements<br>(basic units we measure)</div></div>
+</div>
+
+<div class="fc"><h3>Four key definitions</h3>
+<ul class="pts">
+<li><b>Element (Observation Unit):</b> The basic unit about which information is collected &#8212; a person, household, farm, school, business, or any other unit of interest.</li>
+<li><b>Sampling Unit:</b> The unit selected during the sampling process. It may be a single element or a group of elements. For example, in a household survey, <em>households</em> are the sampling units while <em>individuals inside them</em> are the observation units.</li>
+<li><b>Sampling Frame:</b> A complete list or other operational representation of all sampling units in the population from which the sample is drawn. Frame quality largely determines survey coverage.</li>
+<li><b>Sample:</b> A subset of sampling units selected from the sampling frame to represent the population.</li>
+</ul>
+</div>
+
+<div class="two">
+<div><h3>Example 1: Household Survey</h3>
+<div style="overflow-x:auto"><table>
+<tr><th>Concept</th><th>Household Survey</th></tr>
+<tr><td>Population</td><td>All households in Bangladesh</td></tr>
+<tr><td>Observation Unit</td><td>Individual household member</td></tr>
+<tr><td>Sampling Unit</td><td>Household</td></tr>
+<tr><td>Sampling Frame</td><td>List of households from the Population Census</td></tr>
+<tr><td>Sample</td><td>5,000 selected households</td></tr>
+</table></div></div>
+<div><h3>Example 2: School Survey</h3>
+<ul class="pts">
+<li><b>Population:</b> All secondary school students in Dhaka.</li>
+<li><b>Sampling Unit:</b> Schools (each contains many students).</li>
+<li><b>Observation Unit:</b> Individual students.</li>
+<li><b>Sampling Frame:</b> List of registered secondary schools.</li>
+</ul>
+<p class="mut">Notice that here we pick <em>schools</em> from the list, then collect data on <em>students</em> inside those schools.</p></div>
+</div>
+
+<h3>Parameters, statistics, and branches of statistics</h3>
+<div class="two">
+<div><h3>Parameter vs. Statistic</h3>
+<ul class="pts">
+<li><b>Parameter:</b> A descriptive measure for a population &#8212; an unknown characteristic such as the true mean \(\Yb\), total \(Y\), proportion \(P\), or variance \(S^2\).</li>
+<li><b>Statistic:</b> A descriptive measure computed from a sample &#8212; such as \(\yb\), estimated total \(\hat{Y}\), proportion \(p\), or variance \(s^2\).</li>
+</ul></div>
+<div><h3>Two branches of statistics</h3>
+<ol>
+<li><b>Descriptive statistics:</b> Methods for organizing and summarizing data already in hand (tables, charts, means, spreads).</li>
+<li><b>Inferential statistics:</b> Methods for drawing conclusions about a population from a sample and measuring how reliable those conclusions are.</li>
+</ol></div>
+</div>
+
+<div class="fc"><h3>Sampling fraction, design weight, and expansion</h3>
+<p>In a finite population of \(N\) units, picking \(n\) units with equal chance means every chosen unit stands in for a fixed block of population units. The <b>sampling fraction</b> is the share picked, and its reciprocal is the <b>design weight</b> (how many population units each sampled unit represents).</p>
+<div class="f">\[f=\frac{n}{N},\qquad w=\frac{1}{\pi}=\frac{N}{n},\qquad \hat{Y}=N\yb=\sum_{i\in s}w\,y_i\]</div>
+<p>Multiply the sample total by \(w\) (or multiply the sample mean \(\yb\) by \(N\)) to scale the sample up to the whole population. When \(f\) is close to \(0\), each unit represents a huge number of peers; when \(f=1\), \(w=1\) and you have a complete census.</p>
+<div class="qa"><div class="q"><b>Example.</b> Suppose a district sampling frame lists \(N=40{,}000\) households and we select \(n=5{,}000\) households with equal probability. The sample average monthly expenditure is \(\yb=24{,}500\) units. Find the sampling fraction \(f\), the design weight \(w\), and the estimated total district expenditure \(\hat{Y}\).</div>
+<div class="s"><b>Solution.</b>
+<div class="f">\[f=\frac{5{,}000}{40{,}000}=0.125\ (12.5\%)\]</div>
+<div class="f">\[w=\frac{40{,}000}{5{,}000}=8\]</div>
+<div class="f">\[\hat{Y}=40{,}000\times 24{,}500=980{,}000{,}000\text{ units}\]</div>
+<p class="mut">Each of the 5,000 sampled households represents 8 households in the district, and summing \(8\times y_i\) over the 5,000 sampled households gives the same \(980{,}000{,}000\) total.</p></div></div>
+</div>
+</section>
+
+<section id="pop"><h2>Target, study, finite, and infinite populations</h2>
+<p>A <b>population</b> is the complete collection of units or observations about which information is desired. In real fieldwork, the group we <em>want</em> to study and the group we can <em>actually reach</em> rarely match perfectly.</p>
+<div class="flow">
+<div class="pop">Target Population (who we want conclusions about)</div>
+<div>&#8595; restricted by frame &amp; access</div>
+<div class="st"><div>Study (Sampled) Population<br>accessible units in the frame</div><div>Excluded from Frame<br>undercoverage (\(\pi_i=0\))</div></div>
+<div>&#8595; select sample &amp; collect responses</div>
+<div class="st"><div>Final Respondents<br>observed data</div><div>Nonrespondents<br>refusals &amp; noncontacts</div></div>
+</div>
+
+<div class="fc"><h3>Three nested groups</h3>
+<ul class="pts">
+<li><b>Target Population:</b> The complete set of individuals or units about which the researcher wishes to draw conclusions. Defining it clearly is a critical first step in any study.</li>
+<li><b>Study Population (Sampled Population):</b> The subset of the target population that is accessible for sampling and from which the sample is actually selected.</li>
+<li><b>Sample:</b> A subset of units selected from the study population for data collection. A well-designed sample is <b>representative</b>, meaning each sampled unit represents a known number of units in the population through the sampling design.</li>
+</ul>
+</div>
+
+<div class="box ex"><b>Example: Telephone Survey of Likely Voters.</b>
+<ul class="pts">
+<li><b>Target Population:</b> All eligible voters whose opinions the researcher wishes to estimate.</li>
+<li><b>Study Population:</b> Eligible voters who can be reached through the telephone sampling frame.</li>
+<li><b>Why the frame mismatches the target:</b>
+  <ul>
+  <li>Some eligible voters do not have access to a telephone (<b>undercoverage</b>).</li>
+  <li>Some households with telephones contain individuals who are not eligible to vote (<b>ineligible units / overcoverage</b> in the frame).</li>
+  <li>Among eligible voters in the frame, some cannot be contacted, some refuse to participate, and others are unable to respond (<b>nonresponse</b>).</li>
+  </ul>
+</li>
+</ul>
+<p><b>Key Point:</b> The study population can differ from the target population because of incomplete coverage and nonresponse, introducing bias unless properly addressed.</p>
+</div>
+
+<div class="fc"><h3>Quantifying the gap: coverage and nonresponse bias</h3>
+<p>Split the target population of size \(N\) into the covered study population (share \(W_c=N_c/N\), true mean \(\Yb_c\)) and the uncovered group left off the frame (share \(W_{nc}=1-W_c\), true mean \(\Yb_{nc}\)). The bias of a frame-only estimate equals the share omitted multiplied by how much the two groups differ.</p>
+<div class="f">\[\Yb=W_c\Yb_c+(1-W_c)\Yb_{nc},\qquad \Bias_{\text{cov}}=\Yb_c-\Yb=(1-W_c)(\Yb_c-\Yb_{nc})\]</div>
+<p>Inside the frame, if fraction \(R\) respond (mean \(\Yb_r\)) and fraction \(1-R\) do not respond (mean \(\Yb_{nr}\)), nonresponse adds a second term of the exact same shape: \(\Bias_{\text{nr}}=(1-R)(\Yb_r-\Yb_{nr})\). Proof: D3. Notice that bias disappears only when nobody is left out (\(W_c=1,R=1\)) or when the missing units behave identically to the observed ones.</p>
+<div class="qa"><div class="q"><b>Example.</b> A target population of \(N=10{,}000\) eligible voters has \(8{,}000\) voters in a telephone frame (\(W_c=0.80\)) whose mean approval score is \(\Yb_c=65\), and \(2{,}000\) voters without telephone access (\(W_{nc}=0.20\)) whose mean score is \(\Yb_{nc}=40\). (a) Find the true target mean \(\Yb\) and the coverage bias. (b) If inside the frame \(75\%\) respond with \(\Yb_r=68\) and \(25\%\) do not respond with \(\Yb_{nr}=56\), find the nonresponse bias and total bias.</div>
+<div class="s"><b>Solution.</b>
+<div class="f">\[\Yb=0.80(65)+0.20(40)=52+8=60\]</div>
+<div class="f">\[\Bias_{\text{cov}}=(1-0.80)(65-40)=0.20\times 25=+5.0\]</div>
+<div class="f">\[\Bias_{\text{nr}}=(1-0.75)(68-56)=0.25\times 12=+3.0\]</div>
+<div class="f">\[\text{Total bias}=\Yb_r-\Yb=68-60=+8.0\ (=5.0+3.0)\]</div>
+<p class="mut">Even an infinitely large sample from the telephone respondents would center around 68 instead of the true 60.</p></div></div>
+</div>
+
+<h3>Finite and infinite populations</h3>
+<div class="two">
+<div><h3>Finite population</h3>
+<p>Consists of a fixed and countable number of sampling units. Each unit can, in principle, be identified and listed in a sampling frame. Population size is denoted by \(N\), where \(N\) is finite.</p>
+<p class="mut"><b>Cochran (1977):</b> Most household, agricultural, business, and demographic surveys involve finite populations.</p></div>
+<div><h3>Infinite population</h3>
+<p>Contains an unlimited (or conceptually infinite) number of units. It is impossible to enumerate all members of the population.</p>
+<p class="mut"><b>Cochran (1977):</b> Common in manufacturing quality control and theoretical probability models viewed as an endless sequence of outcomes.</p></div>
+</div>
+
+<div class="fc"><h3>Finite population correction (FPC) and variance of the mean</h3>
+<p>When we draw \(n\) units without replacement from a finite population of \(N\) units, each picked unit shrinks the remaining pool, reducing uncertainty by the <b>finite population correction (FPC)</b> factor \(1-f=1-n/N\). For an infinite population (or whenever \(f&lt;0.05\) is tiny), \(1-f\approx 1\) and the factor disappears. Proof: D4.</p>
+<div class="f">\[\text{Finite: }\V(\yb)=\Big(1-\frac{n}{N}\Big)\frac{S^2}{n},\qquad \text{Infinite: }\V(\yb)=\frac{\sigma^2}{n}\]</div>
+<p>When \(n=N\) in a finite population, \(1-n/N=0\) and sampling variance vanishes (that is a census). When \(N\) is huge relative to \(n\), both formulas give almost the same answer.</p>
+<div class="qa"><div class="q"><b>Example.</b> Compare the standard error of \(\yb\) for \(n=100\) and population standard deviation \(S=20\) (\(S^2=400\)) in two populations: (a) a small finite population of \(N=500\), and (b) an infinite (or very large national) population.</div>
+<div class="s"><b>Solution.</b>
+<div class="f">\[\text{(a) }f=\frac{100}{500}=0.20,\quad \V(\yb)=(1-0.20)\frac{400}{100}=3.20,\quad \SE(\yb)=\sqrt{3.20}\approx 1.789\]</div>
+<div class="f">\[\text{(b) }1-f\to 1,\quad \V(\yb)=\frac{400}{100}=4.00,\quad \SE(\yb)=\sqrt{4.00}=2.000\]</div>
+<p class="mut">Because 20% of the finite population was observed, the FPC lowered the variance by 20%.</p></div></div>
+</div>
+</section>
+
+<section id="cen"><h2>Census vs. sample survey</h2>
+<div class="two">
+<div><h3>Census</h3>
+<ul class="pts">
+<li>Collects information from <em>every</em> unit in the target population.</li>
+<li>Provides complete population information without sampling error.</li>
+<li>Generally expensive, time-consuming, and logistically demanding.</li>
+<li>In Bangladesh, the Population and Housing Census is conducted roughly every 10 years (most recent: <b>2022</b>).</li>
+</ul></div>
+<div><h3>Sample Survey</h3>
+<ul class="pts">
+<li>Collects information from a scientifically selected subset (sample) of the population.</li>
+<li>Uses sample data to estimate population parameters.</li>
+<li>Faster, less expensive, and more flexible than a census.</li>
+<li>Widely used in socioeconomic, demographic, agricultural, and health studies.</li>
+</ul></div>
+</div>
+
+<div class="box ex"><b>Examples of National Sample Surveys in Bangladesh.</b>
+<ul class="pts">
+<li>Bangladesh Demographic and Health Survey (<b>BDHS</b>)</li>
+<li>Household Income and Expenditure Survey (<b>HIES</b>)</li>
+<li>Bangladesh Sample Vital Statistics (<b>SVRS</b>)</li>
+<li>Bangladesh Agriculture Survey (<b>BAS</b>)</li>
+<li>Labour Force Survey (<b>LFS</b>)</li>
+<li>Multiple Indicator Cluster Survey (<b>MICS</b>)</li>
+</ul></div>
+
+<h3>Advantages of sample surveys</h3>
+<div class="two">
+<div><h3>1. Lower Cost</h3><p>Only a fraction of the population is observed, cutting the costs of data collection, processing, and analysis.</p></div>
+<div><h3>2. Greater Speed</h3><p>With fewer units surveyed, data can be gathered, processed, and released quickly when timely numbers are needed for decisions.</p></div>
+<div><h3>3. Wider Scope &amp; Flexibility</h3><p>Time and budget savings make room for specialized equipment, highly trained interviewers, and detailed questionnaires impossible in a census.</p></div>
+<div><h3>4. Higher Data Quality</h3><p>A smaller workload allows closer supervision, better training, stronger quality control, and cleaner processing &#8212; often beating a resource-stretched census in total accuracy.</p></div>
+</div>
+
+<h3>Side-by-side comparison</h3>
+<div style="overflow-x:auto"><table>
+<tr><th>Aspect</th><th>Census</th><th>Sample Survey</th></tr>
+<tr><td>Coverage</td><td>All units in the population are observed.</td><td>Only a scientifically selected subset of the population is observed.</td></tr>
+<tr><td>Cost</td><td>High</td><td>Low</td></tr>
+<tr><td>Time Required</td><td>Long</td><td>Short</td></tr>
+<tr><td>Human Resources</td><td>Large number of enumerators and supervisors</td><td>Fewer personnel required</td></tr>
+<tr><td>Data Quality</td><td>May suffer from operational errors due to the large scale</td><td>Often higher because of better training, supervision, and quality control</td></tr>
+<tr><td>Sampling Error</td><td>None</td><td>Present (can be estimated and controlled)</td></tr>
+<tr><td>Non-sampling Error</td><td>May be substantial</td><td>Usually lower because of better monitoring</td></tr>
+<tr><td>Level of Detail</td><td>Limited by cost and time</td><td>Can collect more detailed information per unit</td></tr>
+<tr><td>Suitable For</td><td>Population counts, administrative planning, electoral rolls</td><td>Research, monitoring, evaluation, and estimation of population characteristics</td></tr>
+<tr><td>Examples</td><td>Population and Housing Census</td><td>BDHS, HIES, LFS, MICS, BAS</td></tr>
+</table></div>
+<p class="mut"><b>Conclusion:</b> A census provides complete population information, whereas a well-designed sample survey can produce reliable estimates more quickly and at a much lower cost.</p>
+
+<div class="two">
+<div><h3>When a Census is Preferred</h3>
+<ul class="pts">
+<li>Information is required for every unit in the population.</li>
+<li>The population size is relatively small.</li>
+<li>High geographical detail is needed (every village or ward).</li>
+<li>Results are used for administrative or legal purposes (e.g., electoral rolls, parliamentary seats).</li>
+</ul></div>
+<div><h3>When a Sample Survey is Preferred</h3>
+<ul class="pts">
+<li>The population is large.</li>
+<li>Cost and time are limited.</li>
+<li>Timely estimates are required.</li>
+<li>Detailed information per unit is needed.</li>
+<li>Acceptable sampling error is permissible.</li>
+</ul></div>
+</div>
+
+<div class="box"><b>Key Message.</b> Most national statistical agencies use a <b>census</b> to establish benchmark population counts and conduct <b>sample surveys</b> between censuses to produce timely socioeconomic, demographic, health, and agricultural statistics.</div>
+
+<div class="box"><b>Cost, time, and precision trade-off explorer.</b> Compare running a full census versus a sample survey as population size \(N\) grows (assuming population SD \(S=20\), cost 10 per census unit vs. 15 per better-trained survey unit).
+<div class="row">
+<label>Population size \(N\) <select id="sN"><option value="1000">1,000 (small town / institution)</option><option value="10000" selected>10,000 (subdistrict)</option><option value="100000">100,000 (city)</option><option value="40000000">40,000,000 (national households)</option></select></label>
+<label>Sample size \(n\) <input type="range" id="sn" min="100" max="1000" step="50" value="400"> <b id="snv">400</b></label>
+</div>
+<div class="out" id="so"></div>
+</div>
+</section>
+
+<section id="typ"><h2>Types and steps of a sample survey</h2>
+<p>Sample surveys are broadly grouped into two categories according to their objectives: <b>Descriptive</b> and <b>Analytical</b>.</p>
+<div class="two">
+<div><h3>Descriptive Survey</h3>
+<p>Primary objective is to <b>describe population characteristics</b> by estimating parameters such as totals, means, proportions, or rates.</p>
+<p class="lbl">Examples</p>
+<ul class="pts">
+<li>Estimating the unemployment rate in Bangladesh.</li>
+<li>Estimating the prevalence of diabetes among adults.</li>
+<li>Estimating average household income.</li>
+</ul></div>
+<div><h3>Analytical Survey</h3>
+<p>Primary objective is to <b>compare groups or investigate relationships</b> among variables to test hypotheses or identify factors associated with an outcome.</p>
+<p class="lbl">Examples</p>
+<ul class="pts">
+<li>Comparing income between rural and urban households.</li>
+<li>Studying the effect of education on employment.</li>
+<li>Identifying risk factors associated with child malnutrition.</li>
+</ul></div>
+</div>
+
+<div class="fc"><h3>Ten steps of a sample survey</h3>
+<ol>
+<li><b>Define objectives of the survey:</b> State clearly what questions must be answered and whether the aim is descriptive or analytical.</li>
+<li><b>Define Target and Study population:</b> Specify who conclusions apply to and which units can actually be reached.</li>
+<li><b>Data to be collected:</b> List exact variables and measurements needed so nothing vital is missed and nothing useless is asked.</li>
+<li><b>Degree of precision desired:</b> Decide the acceptable margin of error and confidence level, which fixes the sample size needed.</li>
+<li><b>Methods of measurements:</b> Choose questionnaires, interviews, physical tests, or instruments that record data accurately.</li>
+<li><b>Sampling frame:</b> Build or verify the complete operational list of sampling units.</li>
+<li><b>Selection of the sample:</b> Choose the sampling design (e.g., SRS, stratified, cluster) and draw the sample.</li>
+<li><b>Pre-test / Pilot survey:</b> Try the questionnaire and procedures on a small scale to catch confusing items or field bottlenecks early.</li>
+<li><b>Organization of the field work:</b> Recruit, train, and supervise interviewers, manage logistics, and monitor data quality.</li>
+<li><b>Analyse data and report writing:</b> Clean data, compute estimates and sampling errors using design weights, and publish clear results.</li>
+</ol>
+</div>
+
+<div class="fc"><h3>Turning Step 4 ("degree of precision desired") into sample size</h3>
+<p>Say we want the sample mean \(\yb\) to stay within a margin of error \(d\) of the true mean \(\Yb\) with confidence level \(1-\alpha\) (critical value \(z_{\alpha/2}\), such as \(1.96\) for \(95\%\) confidence). First find the infinite-population size \(n_0\), then adjust for a finite population of size \(N\).</p>
+<div class="f">\[n_0=\frac{z_{\alpha/2}^2\,S^2}{d^2},\qquad n=\frac{n_0}{1+n_0/N}\]</div>
+<p>Halving the allowed error \(d\) multiplies the required sample size by \(4\). Higher natural spread \(S^2\) also demands a larger sample.</p>
+<div class="qa"><div class="q"><b>Example.</b> In a community of \(N=1{,}000\) households with pilot standard deviation \(S=25\) (\(S^2=625\)), how many households should we sample to estimate mean expenditure within \(d=4\) units at 95% confidence (\(z=1.96\))?</div>
+<div class="s"><b>Solution.</b>
+<div class="f">\[n_0=\frac{1.96^2\times 625}{4^2}=\frac{2401}{16}=150.06\]</div>
+<div class="f">\[n=\frac{150.06}{1+150.06/1000}=\frac{150.06}{1.15006}\approx 130.48\ \Rightarrow\ 131\text{ households}\]</div>
+<p class="mut">Always round up to the next whole unit so the precision target \(d\le 4\) is met.</p></div></div>
+</div>
+</section>
+
+<section id="err"><h2>Sampling error vs. non-sampling error</h2>
+<p><b>Total Survey Error</b> has two major components: <b>Sampling error</b> and <b>Non-sampling error</b>.</p>
+<div class="two">
+<div><h3>Sampling Error</h3>
+<ul class="pts">
+<li>Arises because information is collected from a <b>sample</b> rather than the whole population.</li>
+<li>Difference between a sample estimate and the true population value caused by chance selection.</li>
+<li>Occurs <b>only in sample surveys</b> (never in a true census).</li>
+<li>Can be estimated (via standard error or confidence interval) and reduced by increasing sample size or improving the sampling design.</li>
+</ul></div>
+<div><h3>Non-sampling Error</h3>
+<ul class="pts">
+<li>Errors arising from any source <b>other than sampling</b>.</li>
+<li>Occur in <b>both sample surveys and censuses</b>.</li>
+<li>May be random or systematic (bias) and are often far more serious than sampling errors.</li>
+<li><b>Increasing sample size does not eliminate non-sampling errors</b> (and can even worsen them if supervision thins out).</li>
+</ul></div>
+</div>
+
+<div class="fc"><h3>Measuring total error: Variance, Bias, and Mean Squared Error (MSE)</h3>
+<p>The overall distance between an estimate \(\hat{\theta}\) and the true parameter \(\theta\) combines two distinct pieces: how widely the estimate jumps from sample to sample (<b>sampling variance</b>, measured in the same units by the <b>standard error</b>), and how far off-center it aims on average (<b>bias</b>). Squaring both and adding gives the <b>Mean Squared Error (MSE)</b>. Proof: D2.</p>
+<div class="f">\[\SE(\yb)=\sqrt{\Big(1-\frac{n}{N}\Big)\frac{s^2}{n}},\qquad \MSE(\hat{\theta})=\E\big[(\hat{\theta}-\theta)^2\big]=\V(\hat{\theta})+\big[\Bias(\hat{\theta})\big]^2\]</div>
+<p>When a survey uses an unbiased probability design, \(\Bias=0\), so \(\MSE=\V\) and enlarging \(n\) drives total error down. When systematic bias \(B\ne 0\) is present, raising \(n\) drives \(\V(\hat{\theta})\) toward \(0\) while \(\MSE\) stays stuck at \(B^2\).</p>
+<div class="qa"><div class="q"><b>Example.</b> In a population of \(N=5{,}000\) units with \(S=20\) (\(S^2=400\)), compare two surveys: Survey A is an unbiased probability sample of \(n=100\); Survey B is a huge biased sample of \(n=2{,}500\) with selection bias \(B=+5\). Compute \(\SE\), Variance, \(\MSE\), and \(\sqrt{\MSE}\) for both.</div>
+<div class="s"><b>Solution.</b>
+<div class="f">\[\text{Survey A: }\V_A=\Big(1-\frac{100}{5000}\Big)\frac{400}{100}=0.98(4)=3.92,\quad \SE_A=\sqrt{3.92}\approx 1.980\]</div>
+<div class="f">\[\MSE_A=3.92+0^2=3.92,\quad \sqrt{\MSE_A}\approx 1.980\]</div>
+<div class="f">\[\text{Survey B: }\V_B=\Big(1-\frac{2500}{5000}\Big)\frac{400}{2500}=0.50(0.16)=0.08,\quad \SE_B=\sqrt{0.08}\approx 0.283\]</div>
+<div class="f">\[\MSE_B=0.08+5^2=25.08,\quad \sqrt{\MSE_B}=\sqrt{25.08}\approx 5.008\]</div>
+<p class="mut">Survey B looks 7 times tighter by its standard error, yet its true MSE is over 6 times worse than Survey A because of its \(+5\) bias.</p></div></div>
+</div>
+
+<h3>Comparison of the two error types</h3>
+<div style="overflow-x:auto"><table>
+<tr><th>Aspect</th><th>Sampling Error</th><th>Non-sampling Error</th></tr>
+<tr><td>Source</td><td>Random selection of a sample</td><td>Errors during planning, data collection, processing, or analysis</td></tr>
+<tr><td>Occurs In</td><td>Sample surveys only</td><td>Both sample surveys and censuses</td></tr>
+<tr><td>Cause</td><td>Sample does not perfectly represent the population</td><td>Coverage error, nonresponse, interviewer error, respondent error, measurement error, coding and processing errors</td></tr>
+<tr><td>Can it be Measured?</td><td>Yes (standard error, variance, confidence interval)</td><td>Usually difficult to measure directly</td></tr>
+<tr><td>Effect of Larger Sample</td><td>Generally decreases</td><td>May remain unchanged or even increase</td></tr>
+<tr><td>Can it Cause Bias?</td><td>Usually no (under probability sampling)</td><td>Yes, often introduces systematic bias</td></tr>
+</table></div>
+
+<div class="box nt"><b>Five common non-sampling errors (and Cochran's warning).</b>
+<ul class="pts">
+<li>Coverage error (incomplete sampling frame)</li>
+<li>Nonresponse error</li>
+<li>Interviewer or enumerator error</li>
+<li>Respondent misunderstanding or recall error</li>
+<li>Data entry, coding, editing, or processing error</li>
+</ul>
+<p><b>Key Message (Cochran):</b> In well-designed surveys, non-sampling errors are often more difficult to detect and may have a greater impact on survey results than sampling errors.</p></div>
+</section>
+
+<section id="bias"><h2>Selection bias</h2>
+<p><b>Selection bias</b> occurs when the selected sample is <b>not representative</b> of the target population because some population units have a lower &#8212; or zero &#8212; chance of being included in the sample.</p>
+<div class="two">
+<div><h3>Common sources of selection bias</h3>
+<ul class="pts">
+<li><b>Coverage Error:</b> The sampling frame omits members of the target population.</li>
+<li><b>Convenience Sampling:</b> Units are chosen because they are easy to reach rather than via probability sampling.</li>
+<li><b>Nonresponse:</b> Selected individuals refuse to take part or cannot be contacted.</li>
+<li><b>Self-selection:</b> Participation is voluntary, and volunteers differ systematically from non-volunteers.</li>
+</ul></div>
+<div><h3>How selection bias can be reduced</h3>
+<ul class="pts">
+<li>Build and maintain an <b>accurate, complete sampling frame</b>.</li>
+<li>Select units using a <b>probability sampling design</b> (e.g., simple random sampling or stratified sampling).</li>
+<li>Minimize nonresponse through <b>repeated follow-up visits</b> and <b>appropriate weighting adjustments</b>.</li>
+</ul></div>
+</div>
+
+<div class="fc"><h3>Worked example: omitting homeless and transient households</h3>
+<p>A household income survey that excludes homeless or transient persons is likely to <b>overestimate</b> average household income because an important low-income segment of the population is left out.</p>
+<div class="qa"><div class="q"><b>Numbers behind the example.</b> Suppose a city has \(N=10{,}000\) households: \(9{,}500\) housed households with average monthly income \(25{,}000\), and \(500\) transient or homeless households with average monthly income \(5{,}000\) that are missing from the address list. Find the true city mean \(\Yb\) and the bias caused by omitting the transient group.</div>
+<div class="s"><b>Solution.</b>
+<div class="f">\[W_c=\frac{9{,}500}{10{,}000}=0.95,\qquad W_{nc}=\frac{500}{10{,}000}=0.05\]</div>
+<div class="f">\[\Yb=0.95(25{,}000)+0.05(5{,}000)=23{,}750+250=24{,}000\]</div>
+<div class="f">\[\Bias_{\text{cov}}=\Yb_c-\Yb=25{,}000-24{,}000=+1{,}000\quad\big(\text{or }0.05\times(25{,}000-5{,}000)=+1{,}000\big)\]</div>
+<p class="mut">Even if all 9,500 housed households are surveyed, the estimate remains 1,000 too high until the frame includes the omitted group.</p></div></div>
+</div>
+</section>
+
+<section id="meth"><h2>Probability vs. non-probability sampling</h2>
+<div class="two">
+<div><h3>Probability Sampling</h3>
+<p>Every unit in the population has a <b>known, non-zero probability</b> of being selected, chosen via a random mechanism.</p>
+<ul class="pts">
+<li>Based on the principle of randomization.</li>
+<li>Sampling probabilities \(\pi_i&gt;0\) are known.</li>
+<li>Sampling error can be estimated.</li>
+<li>Results can be generalized to the target population.</li>
+</ul></div>
+<div><h3>Non-probability Sampling</h3>
+<p>The selection probability for each unit is <b>unknown</b>, or some units have no chance of being selected.</p>
+<ul class="pts">
+<li>Based on researcher judgment or participant availability.</li>
+<li>Not every population member has a known chance of selection.</li>
+<li>Sampling error cannot be estimated.</li>
+<li>Results cannot be generalized to the whole population with known statistical confidence.</li>
+</ul></div>
+</div>
+
+<div class="fc"><h3>Why known probabilities \(\pi_i &gt; 0\) make valid inference possible</h3>
+<p>When unit \(i\) has known inclusion probability \(\pi_i&gt;0\), we give each sampled unit the design weight \(w_i=1/\pi_i\) (how many population units it speaks for). The weighted sample estimator is then guaranteed to equal the population total or mean on average &#8212; even when different units had unequal selection chances. Proof: D1.</p>
+<div class="f">\[\pi_i&gt;0\ \text{for all }i\in\{1,\dots,N\},\qquad w_i=\frac{1}{\pi_i},\qquad \hat{\Yb}=\frac{1}{N}\sum_{i\in s}w_i y_i,\qquad \E(\hat{\Yb})=\Yb\]</div>
+<p>Without known \(\pi_i&gt;0\), we do not know which \(w_i\) to use or which units had \(\pi_i=0\), so neither unbiased point estimates nor valid standard errors exist.</p>
+<div class="qa"><div class="q"><b>Example.</b> A small population of \(N=5\) clinics has \(2\) large clinics (included with \(\pi_i=0.50\)) and \(3\) small clinics (included with \(\pi_i=0.25\)). One large clinic (\(y=120\)) and one small clinic (\(y=40\)) are selected. Find their design weights \(w_i\) and the design-weighted estimate of total patients \(\hat{Y}\).</div>
+<div class="s"><b>Solution.</b>
+<div class="f">\[w_{\text{large}}=\frac{1}{0.50}=2,\qquad w_{\text{small}}=\frac{1}{0.25}=4\]</div>
+<div class="f">\[\hat{Y}=2(120)+4(40)=240+160=400\text{ patients},\qquad \hat{\Yb}=\frac{400}{5}=80\]</div>
+<p class="mut">Using unweighted sample mean \((120+40)/2=80\) only matched here by coincidence of values; in general, weighting by \(1/\pi_i\) prevents over-represented groups from skewing the estimate.</p></div></div>
+</div>
+
+<h3>Examples of both families</h3>
+<div style="overflow-x:auto"><table>
+<tr><th>Probability Sampling</th><th>Non-probability Sampling</th></tr>
+<tr><td>Simple Random Sampling (SRS)</td><td>Convenience Sampling</td></tr>
+<tr><td>Systematic Sampling</td><td>Purposive (Judgment) Sampling</td></tr>
+<tr><td>Stratified Sampling</td><td>Quota Sampling</td></tr>
+<tr><td>Cluster Sampling</td><td>Snowball Sampling</td></tr>
+<tr><td>Multistage Sampling</td><td>Voluntary Response Sampling</td></tr>
+<tr><td>PPS Sampling (Probability Proportional to Size)</td><td>Consecutive Sampling</td></tr>
+</table></div>
+<ul class="pts">
+<li><b>Probability sampling</b> is preferred for official statistics and scientific research because valid statistical inference is possible.</li>
+<li><b>Non-probability sampling</b> is useful for exploratory studies, pilot surveys, qualitative research, and hard-to-reach populations.</li>
+</ul>
+
+<div class="qa">
+<div class="q"><b>Check question (from lecture):</b> <em>"Can we estimate the prevalence of diabetes in Bangladesh using a convenience sample of patients from one hospital?"</em></div>
+<div class="s"><b>Answer: No.</b> A sample of patients from a single hospital cannot validly estimate national diabetes prevalence in Bangladesh, for three reasons:
+<ul class="pts">
+<li><b>Zero selection probability (\(\pi_i=0\)) for most of Bangladesh:</b> Healthy community members, undiagnosed adults, and patients visiting other clinics or hospitals outside that single hospital have zero chance of entering the sample.</li>
+<li><b>Severe selection bias:</b> People already seeking hospital care are much more likely to have diabetes or other illnesses than the general population, inflating prevalence upward.</li>
+<li><b>No valid inference or SE:</b> Selection probabilities are unknown, so sampling error cannot be calculated and findings cannot be generalized to Bangladesh.</li>
+</ul>
+<p class="mut">To estimate national prevalence properly, use a probability household sample (such as multistage stratified cluster sampling across Bangladesh, similar to BDHS).</p></div>
+</div>
+
+<h3>Four main non-probability methods and their applications</h3>
+<div style="overflow-x:auto"><table>
+<tr><th>Method</th><th>Example</th></tr>
+<tr><td>Convenience Sampling</td><td>Interviewing the first 100 shoppers leaving a supermarket because they are easy to reach.</td></tr>
+<tr><td>Quota Sampling</td><td>Selecting 100 respondents with predetermined quotas (e.g., 50 males and 50 females), regardless of random selection.</td></tr>
+<tr><td>Judgment (Purposive) Sampling</td><td>Selecting experienced physicians to assess a new clinical guideline because they are considered subject-matter experts.</td></tr>
+<tr><td>Snowball Sampling</td><td>Studying people who inject drugs by asking each participant to refer other eligible participants.</td></tr>
+</table></div>
+<div class="box"><b>Other non-probability variants &amp; appropriate uses.</b>
+<p><b>Voluntary response sampling</b> relies on people opting in themselves (such as open web polls, prone to self-selection bias), while <b>consecutive sampling</b> takes every eligible subject arriving in sequence over a fixed window (common in clinic screening). Non-probability designs are well suited to:</p>
+<ul class="pts">
+<li>Exploratory research</li>
+<li>Qualitative studies</li>
+<li>Pilot surveys (pre-testing questionnaires before a full probability survey)</li>
+<li>Research involving rare or hard-to-reach populations</li>
+</ul></div>
+
+<div class="box"><b>Design chooser: match the scenario to the sampling method.</b>
+<div class="row"><label>Scenario <select id="mS"></select></label></div>
+<div class="out" id="mo"></div></div>
+</section>
+
+<section id="sum"><h2>Quick recap</h2>
+<div style="overflow-x:auto"><table class="ft"><tr><th>What</th><th>Formula / Rule</th><th>In one line</th></tr>
+<tr><td>Sampling fraction</td><td>\(f=\dfrac{n}{N}\)</td><td>share of a finite population included in the sample</td></tr>
+<tr><td>Design weight</td><td>\(w_i=\dfrac{1}{\pi_i}\) (\(=N/n\) under equal chance)</td><td>number of population units each sampled unit represents</td></tr>
+<tr><td>Finite variance</td><td>\(\V(\yb)=\Big(1-\dfrac{n}{N}\Big)\dfrac{S^2}{n}\)</td><td>SRSWOR variance shrinks via the FPC \(1-n/N\)</td></tr>
+<tr><td>Infinite variance</td><td>\(\V(\yb)=\dfrac{\sigma^2}{n}\)</td><td>when \(N=\infty\) or \(f&lt;0.05\), FPC is essentially \(1\)</td></tr>
+<tr><td>Standard error</td><td>\(\SE(\yb)=\sqrt{\Big(1-\dfrac{n}{N}\Big)\dfrac{s^2}{n}}\)</td><td>measurable sampling error under probability sampling</td></tr>
+<tr><td>Mean Squared Error</td><td>\(\MSE(\hat{\theta})=\V(\hat{\theta})+\big[\Bias(\hat{\theta})\big]^2\)</td><td>total squared error combines random variance and systematic bias</td></tr>
+<tr><td>Coverage bias</td><td>\(\Bias_{\text{cov}}=(1-W_c)(\Yb_c-\Yb_{nc})\)</td><td>omitted fraction times difference from covered units</td></tr>
+<tr><td>Nonresponse bias</td><td>\(\Bias_{\text{nr}}=(1-R)(\Yb_r-\Yb_{nr})\)</td><td>nonresponse rate times difference between respondents and nonrespondents</td></tr>
+<tr><td>Precision sizing</td><td>\(n_0=\dfrac{z_{\alpha/2}^2 S^2}{d^2},\ n=\dfrac{n_0}{1+n_0/N}\)</td><td>sample size needed to stay within margin of error \(d\)</td></tr>
+</table></div>
+</section>
+
+<section id="prac"><h2>Practice</h2>
+<div class="fc"><h3>Exercise 1: Evaluating a hospital convenience sample</h3>
+<p>A researcher wants to estimate the prevalence of diabetes among all adults in Bangladesh by testing 500 consecutive patients visiting one urban hospital outpatient clinic. (a) Is this a descriptive or analytical objective? (b) Is it probability or non-probability sampling? (c) Explain why increasing the sample from 500 to 5,000 patients at the same clinic will not give an unbiased national prevalence.</p>
+<details class="ans"><summary>Show answer</summary>
+<p><b>(a)</b> Descriptive survey (estimating a population prevalence parameter).</p>
+<p><b>(b)</b> Non-probability sampling (consecutive / convenience sample from one clinic; adults outside that clinic have zero probability of selection).</p>
+<p><b>(c)</b> Omitting the general population introduces severe coverage and selection bias (hospital visitors are sicker on average). Increasing \(n\) shrinks sampling variance \(\V(p)\), but \(\MSE=\V+B^2\) remains dominated by the bias \(B\); only a probability household sample across Bangladesh can remove the bias.</p>
+</details></div>
+
+<div class="fc"><h3>Exercise 2: Sampling fraction, design weight, and standard error</h3>
+<p>From a verified frame of \(N=40{,}000\) households, a simple random sample (without replacement) of \(n=500\) households yields sample mean monthly income \(\yb=32{,}000\) and sample standard deviation \(s=8{,}000\). Compute: (a) the sampling fraction \(f\), (b) the design weight \(w\), (c) the estimated total income \(\hat{Y}\), and (d) the standard error \(\SE(\yb)\) and 95% confidence interval.</p>
+<details class="ans"><summary>Show answer</summary>
+<div class="f">\[f=\frac{500}{40{,}000}=0.0125,\qquad w=\frac{40{,}000}{500}=80\]</div>
+<div class="f">\[\hat{Y}=40{,}000\times 32{,}000=1{,}280{,}000{,}000\]</div>
+<div class="f">\[\vh(\yb)=\Big(1-0.0125\Big)\frac{8{,}000^2}{500}=0.9875\times 128{,}000=126{,}400\]</div>
+<div class="f">\[\SE(\yb)=\sqrt{126{,}400}\approx 355.53,\qquad 95\%\text{ CI}=32{,}000\pm 1.96(355.53)=(31{,}303.2,\ 32{,}696.8)\]</div>
+</details></div>
+
+<div class="fc"><h3>Exercise 3: Coverage bias in a telephone voter poll</h3>
+<p>In a target population of \(N=10{,}000\) eligible voters, 80% appear in the telephone frame with true approval score \(\Yb_c=65\), while the 20% without telephone access have true approval score \(\Yb_{nc}=40\). Calculate the true target population mean \(\Yb\) and the coverage bias of a complete-response telephone survey.</p>
+<details class="ans"><summary>Show answer</summary>
+<div class="f">\[\Yb=0.80(65)+0.20(40)=52+8=60\]</div>
+<div class="f">\[\Bias_{\text{cov}}=\Yb_c-\Yb=65-60=+5\]</div>
+<div class="f">\[\text{Check: }(1-W_c)(\Yb_c-\Yb_{nc})=0.20(65-40)=+5\]</div>
+</details></div>
+
+<div class="fc"><h3>Exercise 4: Sampling error vs. MSE when sample size increases</h3>
+<p>Suppose \(N=5{,}000\) and \(S=20\). Survey A takes an unbiased probability sample of \(n=100\) (\(B=0\)). Survey B takes a biased sample of \(n=2{,}500\) with bias \(B=5\). Find the standard error and \(\sqrt{\MSE}\) of both surveys, and explain why larger \(n\) did not save Survey B.</p>
+<details class="ans"><summary>Show answer</summary>
+<div class="f">\[\SE_A=\sqrt{\Big(1-\frac{100}{5000}\Big)\frac{400}{100}}=\sqrt{3.92}\approx 1.980,\qquad \MSE_A=3.92+0=3.92\ (\sqrt{\MSE_A}\approx 1.980)\]</div>
+<div class="f">\[\SE_B=\sqrt{\Big(1-\frac{2500}{5000}\Big)\frac{400}{2500}}=\sqrt{0.08}\approx 0.283,\qquad \MSE_B=0.08+25=25.08\ (\sqrt{\MSE_B}\approx 5.008)\]</div>
+<p>Increasing \(n\) shrinks sampling variance (making \(\SE_B\) tiny), but leaves systematic non-sampling bias untouched, so Survey B has much worse total error (\(\MSE_B=25.08 &gt; \MSE_A=3.92\)).</p>
+</details></div>
+</section>
+
+<section id="calc"><h2>Calculator</h2>
+<div class="box"><div class="row"><label>Mode <select id="cm"></select></label></div><div class="row" id="cf"></div><div class="out" id="co"></div><p class="mut">Pre-filled with numbers from the worked examples. Edit any number and results update immediately.</p></div>
+</section>
+
+<section id="deriv"><h2>Derivations</h2><p class="mut">Tap a bar to open it. Every step is shown.</p><div id="dl"></div></section>
+
+<section id="form"><h2>Formula sheet</h2><div id="fl"></div><h3>Meaning of symbols</h3><div id="sy"></div></section>
+</main>
+<script>
+const D=[
+["D1",String.raw`Known probabilities \(\pi_i&gt;0\) give unbiased design-weighted estimates`,String.raw`<ol>
+<li><b>Define an inclusion indicator</b> \(I_i\) for every population unit \(i=1,\dots,N\): set \(I_i=1\) if unit \(i\) enters the sample \(s\), and \(I_i=0\) otherwise.</li>
+<li><b>Expectation of \(I_i\):</b> Because \(I_i\) is a Bernoulli random variable with selection probability \(\pi_i\), \[\E(I_i)=1\cdot\pi_i+0\cdot(1-\pi_i)=\pi_i.\]</li>
+<li><b>Design-weighted total (Horvitz&#8211;Thompson estimator):</b> assuming \(\pi_i&gt;0\) for every \(i\), write \[\hat{Y}=\sum_{i\in s}\frac{y_i}{\pi_i}=\sum_{i=1}^{N}I_i\frac{Y_i}{\pi_i}.\]</li>
+<li><b>Take expectations</b> (only \(I_i\) is random; \(Y_i\) and \(\pi_i\) are fixed): \[\E(\hat{Y})=\sum_{i=1}^{N}\frac{Y_i}{\pi_i}\E(I_i)=\sum_{i=1}^{N}\frac{Y_i}{\pi_i}\pi_i=\sum_{i=1}^{N}Y_i=Y.\]</li>
+<li><b>Equal-probability special case (\(\pi_i=n/N\)):</b> \(w_i=N/n\), so \[\hat{\Yb}=\frac{\hat{Y}}{N}=\frac{1}{N}\sum_{i\in s}\frac{N}{n}y_i=\frac{1}{n}\sum_{i\in s}y_i=\yb,\qquad \sum_{i\in s}w_i=n\cdot\frac{N}{n}=N.\]</li>
+<li>If any unit has \(\pi_i=0\) or unknown \(\pi_i\), this cancellation fails and unbiasedness cannot be guaranteed.</li></ol>`],
+["D2",String.raw`\(\MSE(\hat{\theta})=\V(\hat{\theta})+[\Bias(\hat{\theta})]^2\) (why larger \(n\) cannot fix bias)`,String.raw`<ol>
+<li><b>Split the total error</b> around the estimator's expectation \(\mu=\E(\hat{\theta})\): \[\hat{\theta}-\theta=(\hat{\theta}-\mu)+(\mu-\theta).\]</li>
+<li><b>Square both sides:</b> \[(\hat{\theta}-\theta)^2=(\hat{\theta}-\mu)^2+(\mu-\theta)^2+2(\hat{\theta}-\mu)(\mu-\theta).\]</li>
+<li><b>Take expectations:</b> since \(\mu-\theta=\Bias(\hat{\theta})\) is a constant and \(\E(\hat{\theta}-\mu)=\mu-\mu=0\), the cross term vanishes: \[\E\big[2(\hat{\theta}-\mu)(\mu-\theta)\big]=2(\mu-\theta)\,\E(\hat{\theta}-\mu)=0.\]</li>
+<li><b>Identify the remaining two terms:</b> \[\MSE(\hat{\theta})=\E\big[(\hat{\theta}-\mu)^2\big]+(\mu-\theta)^2=\V(\hat{\theta})+\big[\Bias(\hat{\theta})\big]^2.\]</li>
+<li><b>Sample size implication:</b> Under SRSWOR, \(\V(\yb)=\big(1-\frac{n}{N}\big)\frac{S^2}{n}\to 0\) as \(n\) increases, whereas systematic non-sampling bias \(B\) does not shrink with \(n\), so \(\MSE\to B^2\).</li></ol>`],
+["D3",String.raw`Coverage bias \(\Bias_{\text{cov}}=(1-W_c)(\Yb_c-\Yb_{nc})\) and nonresponse bias`,String.raw`<ol>
+<li><b>Partition the target population</b> of size \(N\) into \(N_c\) units covered by the sampling frame (weight \(W_c=N_c/N\), mean \(\Yb_c\)) and \(N_{nc}=N-N_c\) uncovered units (weight \(W_{nc}=1-W_c\), mean \(\Yb_{nc}\)).</li>
+<li><b>Express the true target mean:</b> \[\Yb=\frac{1}{N}\Big(\sum_{i\in\text{cov}}Y_i+\sum_{i\in\text{uncov}}Y_i\Big)=W_c\Yb_c+(1-W_c)\Yb_{nc}.\]</li>
+<li><b>Subtract \(\Yb\) from \(\Yb_c\):</b> an unbiased sample from the frame estimates \(\Yb_c\), so its bias relative to \(\Yb\) is \[\Bias_{\text{cov}}=\Yb_c-\Yb=\Yb_c-\big[W_c\Yb_c+(1-W_c)\Yb_{nc}\big]=(1-W_c)(\Yb_c-\Yb_{nc}).\]</li>
+<li><b>Nonresponse bias inside the frame:</b> replacing \((W_c,\Yb_c,\Yb_{nc})\) by response rate \(R=N_r/N_c\), respondent mean \(\Yb_r\), and nonrespondent mean \(\Yb_{nr}\) gives identically \[\Bias_{\text{nr}}=\Yb_r-\Yb_c=(1-R)(\Yb_r-\Yb_{nr}).\]</li>
+<li><b>Total selection bias:</b> adding both gives \(\Yb_r-\Yb=\Bias_{\text{cov}}+\Bias_{\text{nr}}\).</li></ol>`],
+["D4",String.raw`Finite vs. infinite population variance and the FPC \(1-n/N\)`,String.raw`<ol>
+<li><b>Write the sample mean using inclusion indicators</b> \(I_i\in\{0,1\}\) under SRSWOR of size \(n\) from \(N\): \[\yb-\Yb=\frac{1}{n}\sum_{i=1}^{N}I_i(Y_i-\Yb)=\frac{1}{n}\sum_{i=1}^{N}I_i d_i,\quad\text{where }d_i=Y_i-\Yb,\ \sum_{i=1}^{N}d_i=0.\]</li>
+<li><b>Second-order inclusion probabilities:</b> \(\pi_i=\frac{n}{N}\), so \(\V(I_i)=\frac{n}{N}\big(1-\frac{n}{N}\big)\). For distinct \(i\ne j\), \(\pi_{ij}=\frac{n(n-1)}{N(N-1)}\), giving \[\operatorname{Cov}(I_i,I_j)=\pi_{ij}-\pi_i\pi_j=-\frac{n(N-n)}{N^2(N-1)}.\]</li>
+<li><b>Variance of the sum:</b> \[\V(\yb)=\frac{1}{n^2}\left[\sum_{i=1}^{N}d_i^2\V(I_i)+\sum_{i\ne j}d_i d_j\operatorname{Cov}(I_i,I_j)\right].\]</li>
+<li><b>Use \(\sum_{i\ne j}d_i d_j=(\sum d_i)^2-\sum d_i^2=-\sum d_i^2\):</b> \[\V(\yb)=\frac{1}{n^2}\left[\frac{n(N-n)}{N^2}+\frac{n(N-n)}{N^2(N-1)}\right]\sum_{i=1}^{N}d_i^2=\frac{N-n}{Nn}\cdot\frac{\sum_{i=1}^{N}(Y_i-\Yb)^2}{N-1}=\Big(1-\frac{n}{N}\Big)\frac{S^2}{n}.\]</li>
+<li><b>Infinite population limit:</b> holding \(n\) fixed as \(N\to\infty\), \(n/N\to 0\) and \(S^2\to\sigma^2\), leaving \(\V(\yb)=\sigma^2/n\).</li></ol>`],
+["D5",String.raw`Why \(\vh(\yb)=\big(1-\frac{n}{N}\big)\frac{s^2}{n}\) unbiasedly estimates sampling error`,String.raw`<ol>
+<li><b>Split the sample sum of squares</b> around \(\Yb\): \[\sum_{i=1}^{n}(y_i-\yb)^2=\sum_{i=1}^{n}(y_i-\Yb)^2-n(\yb-\Yb)^2.\]</li>
+<li><b>Expectation of the first term:</b> each \(y_i\) picks a population unit uniformly, so \(\E(y_i-\Yb)^2=\frac{1}{N}\sum_{j=1}^{N}(Y_j-\Yb)^2=\frac{N-1}{N}S^2\). Summing \(n\) terms gives \[\E\sum_{i=1}^{n}(y_i-\Yb)^2=\frac{n(N-1)}{N}S^2.\]</li>
+<li><b>Expectation of the second term</b> using D4: \[\E\big[n(\yb-\Yb)^2\big]=n\V(\yb)=\frac{N-n}{N}S^2.\]</li>
+<li><b>Subtract and divide by \(n-1\):</b> \[\E\big[(n-1)s^2\big]=\frac{n(N-1)-(N-n)}{N}S^2=(n-1)S^2\ \Rightarrow\ \E(s^2)=S^2.\]</li>
+<li><b>Insert into \(\vh(\yb)\):</b> since \(1-n/N\) and \(n\) are constants, \[\E\big[\vh(\yb)\big]=\Big(1-\frac{n}{N}\Big)\frac{\E(s^2)}{n}=\Big(1-\frac{n}{N}\Big)\frac{S^2}{n}=\V(\yb).\]</li></ol>`]
+];
+const dl=document.getElementById('dl');dl.innerHTML=D.map(d=>`<details class="dv"><summary><span class="cd">${d[0]}</span><span class="tt">${d[1]}</span><svg class="ch" width="16" height="16" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary><div class="bd">${d[2]}</div></details>`).join('');
+dl.querySelectorAll('.dv').forEach(d=>{const sm=d.querySelector('summary'),b=d.querySelector('.bd'),T=matchMedia('(prefers-reduced-motion:reduce)').matches?0:320;
+sm.addEventListener('click',e=>{e.preventDefault();if(d._a)d._a.cancel();
+if(!d.classList.contains('op')){d.open=true;d.classList.add('op');const h=b.scrollHeight;d._a=b.animate({height:['0px',h+'px'],opacity:[0,1]},{duration:T,easing:'ease'});d._a.onfinish=()=>{d._a=null}}
+else{d.classList.remove('op');const h=b.offsetHeight;d._a=b.animate({height:[h+'px','0px'],opacity:[1,0]},{duration:T,easing:'ease'});d._a.onfinish=()=>{d.open=false;d._a=null}}})});
+
+const FT=[
+["Population, Frame, and Weights",["Quantity","Formula"],[
+["Sampling fraction",String.raw`f=\dfrac{n}{N}`],
+["Design (expansion) weight",String.raw`w_i=\dfrac{1}{\pi_i}\quad\Big(=\dfrac{N}{n}\text{ when }\pi_i=\dfrac{n}{N}\Big)`],
+["Population mean & total",String.raw`\Yb=\dfrac{1}{N}\sum_{i=1}^{N}Y_i,\qquad Y=N\Yb`],
+["Sample mean & design-weighted total",String.raw`\yb=\dfrac{1}{n}\sum_{i=1}^{n}y_i,\qquad \hat{Y}=\sum_{i\in s}w_i y_i`],
+["Population & sample variance",String.raw`S^2=\dfrac{1}{N-1}\sum_{i=1}^{N}(Y_i-\Yb)^2,\qquad s^2=\dfrac{1}{n-1}\sum_{i=1}^{n}(y_i-\yb)^2`]
+]],
+["Sampling Error and Population Type",["Quantity","Formula"],[
+["Finite population variance (SRSWOR)",String.raw`\V(\yb)=\Big(1-\dfrac{n}{N}\Big)\dfrac{S^2}{n}`],
+["Infinite population variance",String.raw`\V(\yb)=\dfrac{\sigma^2}{n}`],
+["Estimated variance & standard error",String.raw`\vh(\yb)=\Big(1-\dfrac{n}{N}\Big)\dfrac{s^2}{n},\qquad \SE(\yb)=\sqrt{\vh(\yb)}`],
+["Sample size for precision d",String.raw`n_0=\dfrac{z_{\alpha/2}^2 S^2}{d^2},\qquad n=\dfrac{n_0}{1+n_0/N}`]
+]],
+["Total Survey Error and Selection Bias",["Quantity","Formula"],[
+["Bias of an estimator",String.raw`\Bias(\hat{\theta})=\E(\hat{\theta})-\theta`],
+["Mean Squared Error (MSE)",String.raw`\MSE(\hat{\theta})=\V(\hat{\theta})+\big[\Bias(\hat{\theta})\big]^2,\qquad \operatorname{RMSE}=\sqrt{\MSE}`],
+["Coverage bias",String.raw`\Bias_{\text{cov}}=\Yb_c-\Yb=(1-W_c)(\Yb_c-\Yb_{nc})`],
+["Nonresponse bias",String.raw`\Bias_{\text{nr}}=\Yb_r-\Yb_c=(1-R)(\Yb_r-\Yb_{nr})`]
+]]
+];
+document.getElementById('fl').innerHTML=FT.map(g=>`<h3>${g[0]}</h3><div style="overflow-x:auto"><table class="ft"><tr>${g[1].map(h=>`<th>${h}</th>`).join('')}</tr>`+g[2].map(r=>`<tr><td>${r[0]}</td><td>\\(\\displaystyle ${r[1]}\\)</td></tr>`).join('')+'</table></div>').join('');
+
+const SY=[
+[String.raw`N,\ n`,"finite population size, sample size"],
+[String.raw`f=n/N`,"sampling fraction (share of finite population selected)"],
+[String.raw`1-f=1-n/N`,"finite population correction (FPC)"],
+[String.raw`\pi_i,\ w_i=1/\pi_i`,"inclusion probability of unit i, design (expansion) weight"],
+[String.raw`Y_i,\ y_i`,"population value and sample value of unit i"],
+[String.raw`\Yb,\ \yb`,"population mean (parameter), sample mean (statistic)"],
+[String.raw`S^2,\ s^2`,"population variance, sample variance (divisors N-1 and n-1)"],
+[String.raw`\V,\ \vh,\ \SE`,"true sampling variance, estimated variance, standard error"],
+[String.raw`W_c,\ R`,"frame coverage proportion N_c/N, response rate N_r/N_c"],
+[String.raw`\Yb_c,\ \Yb_{nc}`,"mean of covered (study) population vs. uncovered units"],
+[String.raw`\Yb_r,\ \Yb_{nr}`,"mean of respondents vs. nonrespondents inside the frame"],
+[String.raw`\Bias,\ \MSE`,"systematic bias E(theta-hat) - theta, mean squared error Var + Bias^2"],
+[String.raw`d,\ z_{\alpha/2}`,"desired margin of error, normal critical value (e.g. 1.96 for 95%)"]
+];
+document.getElementById('sy').innerHTML='<div style="overflow-x:auto"><table class="ft"><tr><th>Symbol</th><th>Meaning</th></tr>'+SY.map(r=>`<tr><td>\\(${r[0]}\\)</td><td>${r[1]}</td></tr>`).join('')+'</table></div>';
+if(window.MathJax&&MathJax.typesetPromise)MathJax.typesetPromise([dl,document.getElementById('fl'),document.getElementById('sy')]);
+
+// theme (scroll position preserved)
+const th=document.getElementById('th'),R=document.documentElement;
+if(matchMedia('(prefers-color-scheme: dark)').matches){th.checked=true;R.dataset.theme='dark'}
+th.addEventListener('change',()=>{const y=scrollY;R.dataset.theme=th.checked?'dark':'light';scrollTo(0,y);requestAnimationFrame(()=>scrollTo(0,y))});
+
+// helpers
+const $=id=>document.getElementById(id),sum=a=>a.reduce((p,q)=>p+q,0),g=x=>isFinite(x)?String(+x.toFixed(4)):'—';
+const nz=p=>{const q=p<.5?p:1-p,t=Math.sqrt(-2*Math.log(q)),z=t-(2.515517+.802853*t+.010328*t*t)/(1+1.432788*t+.189269*t*t+.001308*t*t*t);return p<.5?-z:z};
+const tab=(h,r)=>'<div style="overflow-x:auto"><table><tr>'+h.map(x=>`<th>${x}</th>`).join('')+'</tr>'+r.map(a=>'<tr>'+a.map(x=>`<td>${x}</td>`).join('')+'</tr>').join('')+'</table></div>';
+
+// widget 1: Target vs Study Population & Bias Simulator
+(function(){
+const rnd=(q=>()=>{q|=0;q=q+0x6D2B79F5|0;let t=Math.imul(q^q>>>15,1|q);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(19);
+const base=Array.from({length:100},()=>{let u=0;for(let k=0;k<6;k++)u+=rnd();return (u-3)*Math.SQRT2});
+const mean=a=>sum(a)/a.length,sdv=a=>{const m=mean(a);return Math.sqrt(sum(a.map(x=>(x-m)**2))/(a.length-1))};
+const pick=(a,m)=>{const b=a.slice();for(let i=0;i<m;i++){const j=i+Math.floor(Math.random()*(b.length-i));[b[i],b[j]]=[b[j],b[i]]}return b.slice(0,m)};
+let groups,selSet,curMode;
+function buildPop(){
+const u=+($('vu').value),r=+($('vr').value),n=+($('vn').value);
+$('vuv').textContent=u+'%';$('vrv').textContent=r+'%';$('vnv').textContent=n;
+const nUnc=u,nCov=100-nUnc,nNon=Math.round(nCov*r/100),nResp=nCov-nNon;
+const vals=base.map((z,i)=>{
+if(i<nResp)return +(48+8*z).toFixed(1);
+if(i<nResp+nNon)return +(36+7*z).toFixed(1);
+return +(22+6*z).toFixed(1);
+});
+groups=[
+{name:'Covered & responding (in frame, answers)',cls:'c1',idx:Array.from({length:nResp},(_,k)=>k),vals:vals.slice(0,nResp)},
+{name:'Covered nonrespondents (in frame, no reply)',cls:'c0',idx:Array.from({length:nNon},(_,k)=>nResp+k),vals:vals.slice(nResp,nResp+nNon)},
+{name:'Omitted from frame (undercoverage, π_i = 0 in biased mode)',cls:'c2',idx:Array.from({length:nUnc},(_,k)=>nResp+nNon+k),vals:vals.slice(nResp+nNon)}
+];
+return{vals,nResp,nNon,nUnc,n};
+}
+function draw(){
+const P=buildPop();
+curMode=$('vM').value;
+const pool=curMode==='prob'?Array.from({length:100},(_,i)=>i):groups[0].idx;
+const m=Math.min(P.n,pool.length);
+selSet=new Set(pick(pool,m));
+show(P,m);
+}
+function show(P,m){
+const vals=P.vals,Yb=mean(vals),poolR=groups[0].vals,Yr=mean(poolR);
+const samp=[...selSet].map(i=>vals[i]),yb=mean(samp),s=sdv(samp),f=m/(curMode==='prob'?100:poolR.length),se=Math.sqrt((1-f)*s*s/m);
+$('vdots').innerHTML=groups.map(gr=>{
+if(!gr.idx.length)return '';
+return `<div class="grp"><b>${gr.name}</b> <span class="mut">N = ${gr.idx.length}, group mean = ${g(mean(gr.vals))}</span><div class="dots">${gr.idx.map(idx=>`<i class="${gr.cls}${selSet.has(idx)?' s':''}" title="Unit #${idx+1}: ${vals[idx]}"></i>`).join('')}</div></div>`;
+}).join('');
+const biasTheory=curMode==='prob'?0:Yr-Yb;
+$('vo').innerHTML=tab(['Group','Units','Share of Target','True Group Mean','Selected in Sample'],groups.map(gr=>[gr.name.split(' (')[0],gr.idx.length,g(gr.idx.length/100),gr.idx.length?g(mean(gr.vals)):'—',gr.idx.filter(i=>selSet.has(i)).length]))+
+`True target mean Ȳ = <b>${g(Yb)}</b> &nbsp;|&nbsp; Covered-respondent mean = <b>${g(Yr)}</b><br>`+
+`This sample mean ȳ = <b>${g(yb)}</b> (total error ȳ − Ȳ = ${g(yb-Yb)})<br>`+
+`Design bias = <b>${g(biasTheory)}</b> &nbsp;|&nbsp; Nominal SE = ${g(se)}`+
+(curMode==='bias'&&biasTheory!==0?' <span class="mut">(Under non-probability/incomplete frame, SE measures spread around the wrong mean!)</span>':'');
+sim(P);
+}
+function sim(P){
+if(!P)P=buildPop();
+const vals=P.vals,Yb=mean(vals),mP=Math.min(P.n,100),mB=Math.min(P.n,groups[0].idx.length);
+const allIdx=Array.from({length:100},(_,i)=>i),respIdx=groups[0].idx;
+const A=[],B=[];
+for(let r=0;r<1000;r++){
+A.push(mean(pick(allIdx,mP).map(i=>vals[i])));
+B.push(mean(pick(respIdx,mB).map(i=>vals[i])));
+}
+const lo=Math.min(...A,...B),hi=Math.max(...A,...B),K=28,bin=v=>Math.min(K-1,Math.floor((v-lo)/(hi-lo||1)*K));
+const cA=Array(K).fill(0),cB=Array(K).fill(0);A.forEach(v=>cA[bin(v)]++);B.forEach(v=>cB[bin(v)]++);
+const mx=Math.max(...cA,...cB),mA=mean(A),sdA=sdv(A),bA=mA-Yb,rmseA=Math.sqrt(sdA*sdA+bA*bA);
+const mB2=mean(B),sdB=sdv(B),bB=mB2-Yb,rmseB=Math.sqrt(sdB*sdB+bB*bB);
+const h=(c,k)=>`<div class="hist${k}">${c.map(x=>`<div style="height:${x/mx*100}%"></div>`).join('')}</div>`;
+$('vh').innerHTML=`<div><b>Probability sample (complete frame):</b> avg = ${g(mA)}, bias = ${g(bA)}, SD = ${g(sdA)}, RMSE = ${g(rmseA)}</div>${h(cA,' b2')}`+
+`<div><b>Incomplete frame + nonresponse:</b> avg = ${g(mB2)}, bias = ${g(bB)}, SD = ${g(sdB)}, RMSE = ${g(rmseB)}</div>${h(cB,'')}`+
+`<p class="mut">Both histograms share the same axis from ${g(lo)} to ${g(hi)}; true target mean Ȳ = ${g(Yb)}. Drag sample size n from 8 to 40: both bell shapes tighten, yet only the complete-frame probability design stays centered on Ȳ.</p>`;
+}
+['vM','vu','vr','vn'].forEach(id=>$(id).addEventListener(id==='vM'?'change':'input',draw));
+$('vd').addEventListener('click',draw);
+$('vs').addEventListener('click',()=>sim());
+draw();
+})();
+
+// widget 2: Census vs Sample Survey Trade-off Explorer
+(function(){
+function run(){
+const N=+$('sN').value,n=Math.min(N,+$('sn').value);
+$('snv').textContent=n;
+const S=20,f=n/N,fpc=1-f,se=Math.sqrt(fpc*S*S/n);
+const cCen=N*10,cSam=n*15,tCen=Math.max(1,Math.round(N/500)),tSam=Math.max(1,Math.round(n/100));
+const ratioCost=cCen/cSam;
+$('so').innerHTML=tab(['Metric','Complete Census','Sample Survey (n = '+n+')'],[
+['Units observed',N.toLocaleString(),n.toLocaleString()+' ('+g(f*100)+'% of N)'],
+['Estimated field cost',cCen.toLocaleString()+' units',cSam.toLocaleString()+' units ('+g(ratioCost)+'× cheaper)'],
+['Estimated field days',tCen.toLocaleString()+' days',tSam.toLocaleString()+' days'],
+['Sampling error (SE)',0,'±'+g(se)+' (95% ME ≈ ±'+g(1.96*se)+')'],
+['Non-sampling risk','Higher at huge scale','Lower with closer training & supervision']
+])+`<div>Cost comparison (Survey vs Census):</div><div class="bar g" style="width:${Math.max(2,cSam/cCen*100)}%"></div><div class="bar r" style="width:100%"></div><p class="mut">Notice how at N = 40,000,000, f = ${g(f)} and FPC = ${g(fpc)} ≈ 1, so precision depends almost entirely on sample size n rather than N.</p>`;
+}
+$('sN').addEventListener('change',run);$('sn').addEventListener('input',run);run();
+})();
+
+// widget 3: Survey Design Chooser
+(function(){
+const SC=[
+['Estimate the national unemployment rate in Bangladesh (LFS)',{t:'All working-age individuals in households across Bangladesh',su:'Enumeration areas / households',ou:'Individual household members',cat:'Probability Sampling (Descriptive Survey)',des:'Stratified multistage cluster probability sample',why:'Official national statistics require known selection probabilities so unemployment rates and standard errors generalize validly to Bangladesh.'}],
+['Estimate diabetes prevalence from 300 patients in one hospital clinic',{t:'All adults in Bangladesh',su:'Patients visiting one clinic',ou:'Individual clinic patients',cat:'Non-probability Sampling (Convenience / Consecutive)',des:'Fails for national inference — invalid for national prevalence',why:'Adults outside that hospital have zero chance of selection, and clinic patients have much higher illness rates than the general population.'}],
+['Study people who inject drugs (hard-to-reach, no public frame exists)',{t:'People who inject drugs in a city',su:'Referred network peers',ou:'Individual participants',cat:'Non-probability Sampling (Hard-to-Reach)',des:'Snowball sampling (chain-referral)',why:'No complete sampling frame exists; asking each eligible participant to refer peers reaches hidden networks for exploratory or behavioral study.'}],
+['Review a new clinical guideline using experienced physicians',{t:'Specialist clinicians',su:'Selected subject-matter experts',ou:'Individual physicians',cat:'Non-probability Sampling (Qualitative / Expert)',des:'Purposive (Judgment) sampling',why:'The goal is expert qualitative evaluation rather than estimating a population parameter across all doctors.'}],
+['Pre-test a newly translated household questionnaire before fieldwork',{t:'Future survey respondents',su:'Small local test group (20–30 households)',ou:'Household respondents',cat:'Non-probability / Pilot Survey (Step 8)',des:'Pilot survey using convenience or quota tryout',why:'Pre-testing finds confusing wording, timing issues, and interview bottlenecks cheaply before spending the main survey budget.'}],
+['Assign fixed seats per ward for an administrative electoral roll',{t:'All eligible voters in every ward',su:'Every eligible resident',ou:'Individual resident',cat:'Complete Census',des:'Population Census / Complete Enumeration',why:'Legal and administrative counts require complete coverage and exact geographical detail down to every unit, with zero sampling error.'}]
+];
+$('mS').innerHTML=SC.map((x,i)=>`<option value="${i}">${x[0]}</option>`).join('');
+function upd(){const d=SC[+$('mS').value][1];
+$('mo').innerHTML=tab(['Survey element','Details'],[
+['Target Population',d.t],
+['Sampling Unit',d.su],
+['Observation Unit',d.ou],
+['Category',d.cat],
+['Method / Verdict',`<b>${d.des}</b>`],
+['Why',d.why]
+]);}
+$('mS').addEventListener('change',upd);upd();
+})();
+
+// Calculator (#calc)
+const CS={
+fpc:{t:'Sampling fraction, finite vs. infinite population, and SE',f:[['Population size N',1000],['Sample size n',100],['Population or sample SD (S or s)',20],['Sample mean ȳ',50],['Confidence %',95]],r:a=>{
+const N=a[0],n=a[1],S=a[2],yb=a[3],cf=a[4];
+if(!(N>=1&&n>=1&&n<=N&&S>=0&&cf>0&&cf<100))return 'Check that N ≥ n ≥ 1, SD ≥ 0, and 0 < confidence < 100.';
+const f=n/N,w=N/n,fpc=1-f,vf=fpc*S*S/n,vi=S*S/n,sef=Math.sqrt(vf),sei=Math.sqrt(vi),z=nz(1-(1-cf/100)/2),me=z*sef;
+const ns0=[25,50,100,250,500].filter(x=>x<=N),ns=ns0.length?ns0:[...new Set([Math.max(1,Math.floor(N/4)),Math.max(1,Math.floor(N/2)),N])];
+return tab(['Quantity','Finite population (N = '+N+')','Infinite population (N → ∞)'],[
+['Sampling fraction f = n/N',g(f)+' ('+g(f*100)+'%)','→ 0'],
+['Design weight w = N/n',g(w)+' units per sampled unit','—'],
+['FPC (1 − n/N)',g(fpc),'1'],
+['Variance of ȳ',g(vf),g(vi)],
+['Standard error SE(ȳ)',g(sef),g(sei)],
+[cf+'% Margin of error (z·SE)',g(me),g(z*sei)],
+[cf+'% Confidence interval','('+g(yb-me)+', '+g(yb+me)+')','('+g(yb-z*sei)+', '+g(yb+z*sei)+')']
+])+`<div class="mut">Estimated population total Ŷ = N · ȳ = ${g(N*yb)}. ${f<0.05?'Because f < 5%, the finite and infinite SEs differ by less than 2.6%.':'Because f ≥ 5%, the FPC lowers the variance by '+g(f*100)+'%. '}</div>`+
+`<div style="margin-top:10px">SE decay as n grows (same N, S):</div><div class="lad">${ns.map(k=>{const ek=Math.sqrt((1-k/N)*S*S/k),e0=Math.sqrt((1-ns[0]/N)*S*S/ns[0]);return `<div>n = ${k}: SE = ${g(ek)}</div><div class="b" style="width:${Math.max(4,ek/(e0||1)*100)}%"></div>`}).join('')}</div>`;
+}},
+mse:{t:'Mean Squared Error (MSE = Variance + Bias²)',f:[['Population size N',5000],['Sample size n',100],['Spread S',20],['Non-sampling / selection bias B',5]],r:a=>{
+const N=a[0],n=a[1],S=a[2],B=a[3];
+if(!(N>=1&&n>=1&&n<=N&&S>=0))return 'Check that N ≥ n ≥ 1 and S ≥ 0.';
+const f=n/N,V=(1-f)*S*S/n,B2=B*B,M=V+B2,R=Math.sqrt(M),se=Math.sqrt(V),vs=M>0?V/M*100:0,bs=M>0?B2/M*100:0;
+const nBig=Math.min(N,2500),Vbig=(1-nBig/N)*S*S/nBig,Mbig=Vbig+B2;
+return tab(['Component','Value','Share of MSE'],[
+['Sampling Variance (1 − n/N)·S²/n',g(V),g(vs)+'%'],
+['Squared Bias B²',g(B2),g(bs)+'%'],
+['Mean Squared Error (MSE = Var + B²)',g(M),'100%'],
+['Standard Error SE = √Var',g(se),'—'],
+['Root MSE = √MSE',g(R),'—']
+])+`<div class="stk"><div style="width:${vs}%">${vs>12?'Var '+g(vs)+'%':''}</div><div style="width:${bs}%;opacity:.65">${bs>12?'Bias² '+g(bs)+'%':''}</div></div>`+
+`Even if n jumps to ${nBig}: SE drops from ${g(se)} to ${g(Math.sqrt(Vbig))}, yet √MSE only changes from ${g(R)} to <b>${g(Math.sqrt(Mbig))}</b> because bias B = ${g(B)} stays unchanged.`;
+}},
+cov:{t:'Target → Frame → Sample → Respondents breakdown & Bias',f:[['Target population N',10000],['Frame coverage % (W_c × 100)',80],['Sample drawn from frame n',500],['Response rate % (R × 100)',75],['Covered mean Ȳ_c',65],['Uncovered mean Ȳ_nc',40],['Respondent mean Ȳ_r',68]],r:a=>{
+const N=a[0],wc=a[1]/100,n=a[2],rr=a[3]/100,Yc=a[4],Ync=a[5],Yr=a[6];
+const Nc=Math.round(N*wc);
+if(!(N>=1&&wc>0&&wc<=1&&n>=1&&n<=Nc&&rr>0&&rr<=1))return 'Check that 0 < coverage ≤ 100%, 0 < response ≤ 100%, and 1 ≤ n ≤ frame size.';
+const Nnc=N-Nc,nr=Math.round(n*rr),Yt=wc*Yc+(1-wc)*Ync,bc=Yc-Yt;
+const Ynr=rr<1?(Yc-rr*Yr)/(1-rr):Yr,bnr=Yr-Yc,btot=Yr-Yt;
+return tab(['Stage','Units','Share of Target','Notes'],[
+['1. Target Population',N,'100%','True mean Ȳ = '+g(Yt)],
+['2. Sampling Frame (Study Pop.)',Nc,g(wc*100)+'%','Omitted N_nc = '+Nnc+' (coverage bias = '+g(bc)+')'],
+['3. Selected Sample',n,g(n/N*100)+'%','Frame fraction f = '+g(n/Nc)],
+['4. Achieved Respondents',nr,g(nr/N*100)+'%','Effective yield = '+g(nr/n*100)+'% of sample (nonresp bias = '+g(bnr)+')']
+])+`True target mean Ȳ = ${g(Yt)}<br>Implied nonrespondent mean Ȳ_nr = ${rr<1?g(Ynr):'— (100% response)'}<br>`+
+`Coverage bias (Ȳ_c − Ȳ) = ${g(bc)} &nbsp;|&nbsp; Nonresponse bias (Ȳ_r − Ȳ_c) = ${g(bnr)}<br>`+
+`<b>Total selection bias (Ȳ_r − Ȳ) = ${g(btot)}</b>`;
+}}
+};
+const cm=$('cm'),cf=$('cf'),co=$('co');
+cm.innerHTML=Object.keys(CS).map(k=>`<option value="${k}">${CS[k].t}</option>`).join('');
+function cb(){const c=CS[cm.value];cf.innerHTML=c.f.map(x=>`<label>${x[0]} <input type="number" step="any" value="${x[1]}"></label>`).join('');cr()}
+function cr(){const c=CS[cm.value];co.innerHTML=c.r([...cf.querySelectorAll('input')].map(e=>+e.value))}
+cm.onchange=cb;cf.oninput=cr;cf.onchange=cr;cb();
+</script>
+</body></html>

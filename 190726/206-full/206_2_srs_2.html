@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simple Random Sampling – Part 2</title>
+<link href="https://fonts.googleapis.com/css2?family=Radley:ital@0;1&family=Carlito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F8EBDB;--card:#FCF3E9;--ink:#25050B;--mut:#7D5A55;--ac:#8A3026;--ac2:#E0C4B6;--line:#E0C4B6;--ok:#4F7A4A;--bad:#A4452F;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme="dark"]{--bg:#231A13;--card:#2E231A;--ink:#F8EBDB;--mut:#A18D76;--ac:#D9A56F;--ac2:#5A4632;--line:#4A3A2B;--ok:#8FBF88;--bad:#E08A70}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 56px);overflow-anchor:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 Carlito,Calibri,sans-serif}
+h1,h2,h3{font-family:Radley,Georgia,serif;font-weight:400;line-height:1.25}
+h1{font-size:clamp(2.2rem,7vw,3.4rem);margin:0 0 .5rem}h2{font-size:1.9rem;margin:0 0 1rem;color:var(--ac)}h3{font-size:1.3rem;margin:2.2rem 0 .6rem}
+main{max-width:880px;margin:0 auto;padding:0 18px 80px}section{padding:48px 0;border-top:1px solid var(--line)}
+p{margin:.9em 0}
+nav{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;padding:8px 12px;z-index:5;align-items:center}
+nav a,button{color:var(--ink);text-decoration:none;white-space:nowrap;padding:6px 12px;border:1px solid var(--line);background:var(--card);font:inherit;font-size:.95rem;cursor:pointer;border-radius:3px}
+nav a:hover,button:hover{border-color:var(--ac)}button.p{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.box{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ac);padding:14px 20px;margin:22px 0}
+.ex{border-left-color:var(--ok)}.nt{border-left-color:var(--bad)}
+.f{font-family:Radley,Georgia,serif;font-size:1.2rem;text-align:center;padding:16px 8px;margin:20px 0;background:var(--card);border:1px dashed var(--ac2);overflow-x:auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:700px){.two{grid-template-columns:1fr}}
+.two>div{background:var(--card);border:1px solid var(--line);padding:6px 16px}.two h3{margin-top:.8rem}
+.row{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin:14px 0}label{font-size:.95rem;color:var(--mut)}
+input,select{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:4px 8px;border-radius:3px;max-width:100%}input[type=number]{width:110px}
+.out{font-family:Radley,Georgia,serif;font-size:1.1rem;margin-top:14px;line-height:1.9}.mut{color:var(--mut);font-size:.95rem}
+table{border-collapse:collapse;font-size:.95rem;margin:14px 0;width:100%}td,th{border:1px solid var(--line);padding:6px 10px;text-align:left}
+ul,ol{padding-left:1.4rem}li{margin:.55em 0}
+.dv{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:12px 0}.dv summary{list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:16px 20px;cursor:pointer;color:var(--ink)}.dv summary::-webkit-details-marker{display:none}
+.dv .cd{color:var(--ac);font-weight:700}.dv .tt{font-family:Radley,Georgia,serif;font-size:1.2rem}.dv .bd{padding:6px 22px 20px;line-height:1.85}.dv .bd li{margin:1.1em 0}.dv .bd mjx-container[display=true]{margin:1em 0!important;overflow-x:auto;max-width:100%}
+.dv[open]{border-color:var(--ac)}
+.sw{display:inline-flex;align-items:center;gap:6px;cursor:pointer;flex:none;padding:0 6px;position:relative;margin-left:auto}.sw input{position:absolute;opacity:0;width:0;height:0}
+.sw i{position:relative;width:50px;height:26px;border:1px solid var(--line);border-radius:13px;background:var(--card);display:block}
+.sw i:before{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--ac);transition:transform .2s}.sw input:checked+i:before{transform:translateX(24px)}
+mjx-container{color:inherit}.f mjx-container{margin:0!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.ft td,.ft th{padding:16px;line-height:2.4;vertical-align:middle}.ft th{background:var(--card)}
+main p,main li{line-height:2.1}mjx-container:not([display]){margin:0 .15em}
+.dv .bd{overflow:hidden;box-sizing:border-box}.dv summary .tt{flex:1;min-width:0}.dv .ch{margin-left:auto;align-self:center;flex:none;color:var(--ac);transition:transform .3s ease}.dv.op .ch{transform:rotate(90deg)}
+.flow{display:flex;flex-direction:column;align-items:center;gap:8px;margin:22px 0}.flow .pop{background:var(--ac);color:var(--bg);padding:8px 28px;border-radius:4px}
+.flow .st{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.flow .st div{background:var(--card);border:1px solid var(--ac);padding:6px 16px;text-align:center;border-radius:4px}
+.stk{display:flex;height:36px;margin:6px 0 16px;border:1px solid var(--line)}.stk div{display:flex;align-items:center;justify-content:center;background:var(--ac);color:var(--bg);font-size:.85rem;border-right:2px solid var(--bg);overflow:hidden;min-width:0}
+.lad div.b{height:22px;background:var(--ac);margin:4px 0 14px;transition:width .2s}
+.dots{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}.dots i{width:13px;height:13px;border-radius:50%;display:block;box-sizing:border-box;border:2px solid var(--c);opacity:.3}.dots i.s{opacity:1;background:var(--c)}
+.c0{--c:var(--ac)}.c1{--c:var(--ok)}.c2{--c:var(--bad)}.grp{margin:12px 0}
+.hist{display:flex;align-items:flex-end;gap:2px;height:90px;border-bottom:1px solid var(--line);margin:6px 0 20px}.hist div{flex:1;background:var(--ac);min-width:2px}.hist.b2 div{background:var(--ok)}
+.sg{width:100%;height:auto;display:block}
+.fc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 26px 16px;margin:30px 0}.fc h3{margin:.9rem 0 .3rem;color:var(--ac)}
+.lbl{color:var(--mut);font-size:.9rem;margin:1.2rem 0 0}.fc .f{background:var(--bg)}
+.pts{list-style:none;padding:0}.pts li{padding-left:1.4rem;position:relative}.pts li:before{content:"";position:absolute;left:2px;top:1.15em;width:8px;height:8px;border-radius:50%;background:var(--ac)}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin:24px 0}.three>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 20px 14px}.three h3{margin-top:.9rem;color:var(--ac)}
+details.ans{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 22px;margin:14px 0}details.ans summary{cursor:pointer;color:var(--ac);font-weight:700}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;border:0;padding:0;height:18px;accent-color:var(--ac)}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--ac2)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;border:0;background:var(--ac)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--ac2)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--ac)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--ac)}
+.qa{margin:22px 0;border:1px solid var(--line);border-radius:6px;overflow:hidden}.qa .q{background:var(--card);border-left:4px solid var(--ac);padding:14px 20px}.qa .s{background:var(--card);border-left:4px solid var(--ok);border-top:1px dashed var(--line);padding:14px 20px}.qa .f{margin:14px 0}.box .f{margin:14px 0}section{padding:56px 0}main p,main li{line-height:2.1}
+.fc .qa .f{background:var(--card)}
+
+.bar{height:20px;background:var(--ac);margin:3px 0 10px;transition:width .2s;max-width:100%}.bar.g{background:var(--ok)}.bar.r{background:var(--bad)}
+</style>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],macros:{yb:'\\bar{y}',Yb:'\\bar{Y}',V:'\\operatorname{Var}',E:'\\operatorname{E}',vh:'\\widehat{\\operatorname{Var}}',th:'\\hat{\\tau}',SE:'\\operatorname{SE}',SEh:'\\widehat{\\operatorname{SE}}'}},svg:{fontCache:'local'}};</script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script></head>
+<body>
+<nav><a href="#viz">See it</a><a href="#est">Mean &amp; variance</a><a href="#unb">Unbiasedness</a><a href="#var">Var(&#x0233;)</a><a href="#fpc">FPC &amp; efficiency</a><a href="#estv">Sample s&#178; &amp; SE</a><a href="#tot">Total &#964;</a><a href="#sum">Recap</a><a href="#prac">Practice</a><a href="#calc">Calculator</a><a href="#deriv">Derivations</a><a href="#form">Formulas</a>
+<label class="sw" title="Light / dark mode"><span aria-hidden="true">&#9728;</span><input type="checkbox" id="th" role="switch" aria-label="Dark mode"><i></i><span aria-hidden="true">&#9790;</span></label></nav>
+<main>
+<header style="padding:40px 0 20px"><h1>Simple Random Sampling – Part 2</h1><h2>Selection probability, estimation of population mean &amp; variance, indicator variable proofs</h2><p class="mut">Every simple random sample gives a different average, yet on average it hits the true population mean. This guide walks through how selection probabilities work, why sampling without replacement shrinks error, how to estimate variance and population totals from one sample, and every proof behind them.</p></header>
+
+<section id="viz"><h2>See it first</h2>
+<p>Below is a finite population of 40 units (each dot holds one number; hover any dot to inspect its value). Pick a sample size \(n\) and draw a sample either <b>without replacement (SRSWOR)</b> or <b>with replacement (SRSWR)</b>. Then look at the 1,000-sample histograms underneath to see why SRSWOR hugs the true mean more tightly.</p>
+<div class="box"><div class="row"><label>Scheme <select id="vm"><option value="wor">SRSWOR (without replacement)</option><option value="wr">SRSWR (with replacement)</option></select></label><label>Sample size \(n\) <input type="range" id="vn" min="2" max="36" value="10"> <b id="vnv">10</b></label><button class="p" id="vd">Draw a new sample</button><button id="vs">Re-run 1000 samples</button></div>
+<div id="vdots"></div><div class="out" id="vo" style="font-size:1rem"></div>
+<h3 style="margin-top:1.4rem">1,000 repeated samples: SRSWOR vs SRSWR</h3><div id="vh"></div></div>
+
+<div class="box"><b>All-samples exact checker (confirm by hand).</b> Type any small population (numbers separated by commas) and a sample size \(n\). The checker lists all \(\binom{N}{n}\) possible SRSWOR samples, shows each sample's probability, mean, median and variance \(s^2\), and checks \(\E(\yb)=\mu\) and \(\E(s^2)=S^2\). It starts pre-loaded with Exercise 1 from the lecture.
+<div class="row"><label>Population values <input type="text" id="xP" value="8,3,1,11,4,7" style="width:min(320px,100%)"></label><label>Sample size \(n\) <input type="number" id="xn" min="2" max="12" value="2"></label></div><div class="out" id="xo" style="font-size:1rem"></div></div></section>
+
+<section id="est"><h2>Population parameters and sample estimators</h2>
+<p>Before measuring how good a sample is, we need clear names for two worlds: the <b>whole population</b> of \(N\) units (usually hidden from us) and the <b>sample</b> of \(n\) units (the numbers we actually collect).</p>
+<div class="box ex"><b>Running population we will reuse:</b> \(N=5\) households with values \(2,\ 4,\ 6,\ 8,\ 10\). Suppose we draw an SRSWOR sample of \(n=2\) units: \(\{4,\ 10\}\).</div>
+
+<div class="fc"><h3>Population mean \(\mu\) and sample mean \(\yb\)</h3>
+<p>The <b>population mean \(\mu\)</b> (sometimes written \(\Yb\)) is the plain average of all \(N\) values in the population. Since we only observe \(n\) units, we compute the <b>sample mean \(\yb\)</b>—the plain average of the sampled values—and use it to estimate \(\mu\).</p>
+<div class="f">\[\mu=\frac{1}{N}\sum_{i=1}^{N}y_i,\qquad \yb=\frac{1}{n}\sum_{i=1}^{n}y_i\]</div>
+<p>Under both SRSWOR and SRSWR, the sample mean hits the population mean on average: \(\E(\yb)=\mu\). In other words, \(\yb\) is an <b>unbiased estimator</b> of \(\mu\).</p>
+<div class="qa"><div class="q"><b>Question.</b> For the running population \(\{2,4,6,8,10\}\) and sample \(\{4,10\}\), find \(\mu\) and \(\yb\).</div>
+<div class="s"><b>Solution.</b><div class="f">\[\mu=\frac{2+4+6+8+10}{5}=\frac{30}{5}=6\]</div>
+<div class="f">\[\yb=\frac{4+10}{2}=7\]</div>
+<p class="mut">This one sample landed 1 unit above \(\mu=6\). Another sample like \(\{2,4\}\) would land below 6.</p></div></div></div>
+
+<div class="fc"><h3>Two population variances (\(S^2\) and \(\sigma^2\)) and sample variance \(s^2\)</h3>
+<p>To measure how spread out the population values are around \(\mu\), survey sampling uses two closely related quantities: the <b>finite-population variance \(S^2\)</b> (which divides by \(N-1\)) and the <b>population variance \(\sigma^2\)</b> (which divides by \(N\)). To estimate spread from the sample alone, we compute the <b>sample variance \(s^2\)</b> using divisor \(n-1\).</p>
+<div class="f">\[S^2=\frac{1}{N-1}\sum_{i=1}^{N}(y_i-\mu)^2,\qquad \sigma^2=\frac{1}{N}\sum_{i=1}^{N}(y_i-\mu)^2,\qquad s^2=\frac{1}{n-1}\sum_{i=1}^{n}(y_i-\yb)^2\]</div>
+<p>Comparing the two population variances gives the exact link between them:</p>
+<div class="f">\[S^2=\frac{N}{N-1}\,\sigma^2\qquad\Longleftrightarrow\qquad \sigma^2=\frac{N-1}{N}\,S^2\]</div>
+<p>Why keep both? Because \(s^2\) estimates \(S^2\) without bias under SRSWOR, whereas it estimates \(\sigma^2\) without bias under SRSWR.</p>
+<div class="qa"><div class="q"><b>Question.</b> Compute \(S^2\), \(\sigma^2\), and the sample variance \(s^2\) for our running population \(\{2,4,6,8,10\}\) and sample \(\{4,10\}\).</div>
+<div class="s"><b>Solution.</b> Deviations from \(\mu=6\) are \(-4,-2,0,2,4\), whose squares sum to \(16+4+0+4+16=40\):
+<div class="f">\[S^2=\frac{40}{5-1}=10,\qquad \sigma^2=\frac{40}{5}=8=\frac{4}{5}(10)\]</div>
+For the sample \(\{4,10\}\) with \(\yb=7\):
+<div class="f">\[s^2=\frac{(4-7)^2+(10-7)^2}{2-1}=\frac{9+9}{1}=18\]</div></div></div>
+<div class="box nt"><b>Watch the textbook notation!</b> Most of the lecture uses \(S^2\) for the \(N-1\) divisor and \(\sigma^2\) for the \(N\) divisor. However, a few slides (adapted from Thompson's textbook, notably Slide 6 on totals and Exercise 1 on Slide 38) write \(\sigma^2\) to mean the \(N-1\) finite-population variance \(S^2\). Whenever you see \(\sigma^2\) in a formula, check whether its divisor is \(N\) or \(N-1\)—this guide states both forms explicitly so nothing can trip you up.</div></div></section>
+
+<section id="unb"><h2>Selection probabilities and unbiasedness of \(\yb\)</h2>
+<p>Saying \(\yb\) is unbiased means \(\E(\yb)=\mu\): if you drew every possible sample with its true selection probability and averaged all the \(\yb\) values, you would recover \(\mu\) exactly. How we prove this depends on whether sampled units can repeat.</p>
+
+<div class="flow"><div class="pop">Population of \(N\) units</div><div>&#8595; two ways to pick \(n\) units</div>
+<div class="st"><div><b>SRSWOR (without replacement)</b><br>\(\binom{N}{n}\) distinct subsets, each with \(P(s)=1/\binom{N}{n}\)<br>Each unit's inclusion chance: \(\pi_i=n/N\)</div>
+<div><b>SRSWR (with replacement)</b><br>\(N^n\) ordered sequences, repeats allowed<br>At every draw \(i\): \(P(\text{pick unit }k)=1/N\)</div></div></div>
+
+<div class="fc"><h3>Proof 1 (SRSWOR): Counting every possible sample</h3>
+<p>Under SRSWOR, every subset \(s\) of \(n\) distinct units has the exact same chance of being chosen: \(P(s)=1/\binom{N}{n}\). If \(y_{s_1},\dots,y_{s_n}\) are the values in sample \(s\), its sample mean is \(\yb_s=\frac{1}{n}\sum_{i=1}^n y_{s_i}\), and the expectation sums over all \(\binom{N}{n}\) samples:</p>
+<div class="f">\[\E(\yb)=\sum_{s}\yb_s\,P(s)\]</div>
+<p>How many of those \(\binom{N}{n}\) samples contain a specific unit \(i\)? Once unit \(i\) is placed in the sample, the remaining \(n-1\) spots must be filled from the other \(N-1\) units, giving \(\binom{N-1}{n-1}\) samples. Dividing by the total number of samples gives unit \(i\)'s <b>selection (inclusion) probability</b>:</p>
+<div class="f">\[P(\text{unit }i\text{ is selected})=\frac{\binom{N-1}{n-1}}{\binom{N}{n}}=\frac{n}{N}\]</div>
+<p>Because every unit \(i\) appears in the fraction \(n/N\) of all equally likely samples, summing over samples collapses into a sum over the whole population (full steps in <b>D1</b>):</p>
+<div class="f">\[\E(\yb_s)=\sum_{s}\yb_s\,P(s)=\frac{1}{n}\sum_{i=1}^{N}y_i\left(\frac{n}{N}\right)=\frac{1}{N}\sum_{i=1}^{N}y_i=\mu\]</div>
+<div class="qa"><div class="q"><b>Question.</b> In a population of \(N=5\) units with SRSWOR size \(n=2\), how many samples exist, how many include unit #1, and what is unit #1's selection probability?</div>
+<div class="s"><b>Solution.</b><div class="f">\[\binom{5}{2}=10\text{ samples},\qquad \binom{5-1}{2-1}=\binom{4}{1}=4\text{ include unit 1}\]</div>
+<div class="f">\[P(\text{unit 1 selected})=\frac{4}{10}=\frac{2}{5}=\frac{n}{N}\]</div></div></div></div>
+
+<div class="fc"><h3>Proof 2 (SRSWOR): The indicator variable trick \(z_i\)</h3>
+<p>Listing all \(\binom{N}{n}\) samples gets clunky fast. A much cleaner trick flips the sum: instead of summing over the \(n\) random slots in the sample, sum over all \(N\) fixed units in the population using a switch \(z_i\) that turns "on" when unit \(i\) lands in the sample:</p>
+<div class="f">\[z_i=\begin{cases}1 &amp; \text{if unit }i\text{ is included in the sample}\\ 0 &amp; \text{otherwise}\end{cases}\qquad\Longrightarrow\qquad \yb=\frac{1}{n}\sum_{i=1}^{N}y_i z_i\]</div>
+<p>Notice what is random here: the population values \(y_i\) are fixed constants, while only \(z_i\) is random! Each \(z_i\) is a <b>Bernoulli random variable</b> equal to 1 with probability \(n/N\), so \(\E(z_i)=n/N\). Taking expectation walks straight past the constants \(y_i\) (see <b>D2</b>):</p>
+<div class="f">\[\E(\yb)=\frac{1}{n}\sum_{i=1}^{N}y_i\,\E(z_i)=\frac{1}{n}\sum_{i=1}^{N}y_i\left(\frac{n}{N}\right)=\frac{1}{N}\sum_{i=1}^{N}y_i=\mu\]</div></div>
+
+<div class="fc"><h3>Proof 3 (SRSWR): Independent draws with replacement</h3>
+<p>When we sample <b>with replacement</b>, the same population unit can be drawn more than once, so a 0–1 indicator \(z_i\) does not record how many times unit \(i\) appeared. Instead, write \(\yb=\frac{1}{n}\sum_{i=1}^n y_i\), where \(y_i\) is the value picked on draw \(i\).</p>
+<p>At every draw \(i=1,\dots,n\), each of the \(N\) population units has equal chance \(1/N\) of being picked, so every draw has expected value \(\mu\):</p>
+<div class="f">\[\E(y_i)=\sum_{k=1}^{N}y_k\cdot\frac{1}{N}=\mu\qquad\Longrightarrow\qquad \E(\yb)=\frac{1}{n}\sum_{i=1}^{n}\E(y_i)=\frac{1}{n}\sum_{i=1}^{n}\mu=\mu\]</div>
+<p>Full proof in <b>D3</b>. Both SRSWOR and SRSWR give an unbiased sample mean \(\yb\)—their difference shows up in how tightly \(\yb\) clusters around \(\mu\).</p></div></section>
+
+<section id="var"><h2>Variance of the sample mean: SRSWOR vs SRSWR</h2>
+<p>Unbiasedness says \(\yb\) has the right center, \(\mu\). <b>Variance</b> \(\V(\yb)=\E[(\yb-\mu)^2]\) measures how far \(\yb\) typically bounces around \(\mu\) from sample to sample. Why is SRSWOR tighter than SRSWR? Think of drawing numbers from a hat: with replacement, draws are independent and you might pick the same number twice, learning nothing new; without replacement, picking a big number leaves slightly smaller numbers behind, creating a mild <b>negative correlation</b> between draws that pulls extreme averages back toward \(\mu\).</p>
+
+<div class="two">
+<div><h3>SRSWR (with replacement)</h3>
+<p>Draws are <b>independent and identically distributed (i.i.d.)</b>, so the covariance between distinct draws is 0 and no finite-population correction is needed:</p>
+<div class="f">\[\V_{WR}(\yb)=\frac{\sigma^2}{n}=\frac{N-1}{N}\cdot\frac{S^2}{n}\]</div>
+<p class="mut">Both expressions are identical because \(\sigma^2=\frac{N-1}{N}S^2\).</p></div>
+<div><h3>SRSWOR (without replacement)</h3>
+<p>Draws are <b>dependent</b> (negative covariance \(-S^2/N\)), so a finite-population correction multiplies the variance and shrinks it:</p>
+<div class="f">\[\V_{WOR}(\yb)=\frac{N-n}{N}\cdot\frac{S^2}{n}=\frac{N-n}{N-1}\cdot\frac{\sigma^2}{n}\]</div>
+<p class="mut">Note that \(\frac{N-n}{N}\) pairs with \(S^2\), whereas \(\frac{N-n}{N-1}\) pairs with \(\sigma^2\).</p></div></div>
+
+<div class="fc"><h3>Inside the proof: the covariance term \(K\)</h3>
+<p>Both variance formulas start from the exact same expansion of \(\V(\yb)=\E[(\yb-\mu)^2]\) (Slides 20–21):</p>
+<div class="f">\[\V(\yb)=\frac{1}{n^2}\left[\sum_{i=1}^{n}\E(y_i-\mu)^2+\sum_{i\neq j}\E[(y_i-\mu)(y_j-\mu)]\right]=\frac{\sigma^2}{n}+\frac{1}{n^2}K\]</div>
+<p>Here \(\sigma^2/n\) is the variance if every draw behaved independently, and \(K=\sum_{i\neq j}\E[(y_i-\mu)(y_j-\mu)]\) sums the \(n(n-1)\) cross-covariances between distinct draw positions \(i\neq j\).</p>
+<ul class="pts"><li><b>In SRSWR (D4):</b> Independence makes \(\E[(y_i-\mu)(y_j-\mu)]=\E(y_i-\mu)\E(y_j-\mu)=0\cdot 0=0\), so \(K=0\) and \(\V_{WR}(\yb)=\sigma^2/n\).</li>
+<li><b>In SRSWOR (D5):</b> Every ordered pair of distinct units \((k,\ell)\) has probability \(\frac{1}{N(N-1)}\). Because \(\big[\sum_{k=1}^N(Y_k-\mu)\big]^2=0\), the cross-products across all distinct population pairs sum to \(-(N-1)S^2\), giving \(\E[(y_i-\mu)(y_j-\mu)]=-S^2/N\). Across \(n(n-1)\) pairs, \(K=-\frac{n(n-1)}{N}S^2\), which simplifies \(\frac{\sigma^2}{n}+\frac{1}{n^2}K\) right down to \(\frac{N-n}{N}\frac{S^2}{n}\).</li></ul>
+<div class="qa"><div class="q"><b>Question.</b> For our running population \(\{2,4,6,8,10\}\) (\(N=5,\ \mu=6,\ S^2=10,\ \sigma^2=8\)) and sample size \(n=2\), compute \(\V_{WR}(\yb)\), \(\V_{WOR}(\yb)\), and verify the cross-covariance \(\mathrm{Cov}(y_1,y_2)=-S^2/N\).</div>
+<div class="s"><b>Solution.</b>
+<div class="f">\[\V_{WR}(\yb)=\frac{\sigma^2}{n}=\frac{8}{2}=4\qquad\Big(\text{check: }\frac{5-1}{5}\cdot\frac{10}{2}=4\Big)\]</div>
+<div class="f">\[\V_{WOR}(\yb)=\frac{5-2}{5}\cdot\frac{10}{2}=3\qquad\Big(\text{check: }\frac{5-2}{5-1}\cdot\frac{8}{2}=\frac{3}{4}\cdot 4=3\Big)\]</div>
+Since \(\sum_{k=1}^5 (Y_k-6)^2=40\), all \(5\times 4=20\) ordered pairs \((Y_k,Y_\ell)\) with \(k\neq\ell\) sum to \(-40\), so:
+<div class="f">\[\E[(y_1-6)(y_2-6)]=\frac{-40}{20}=-2=-\frac{S^2}{N},\qquad K=2(1)(-2)=-4\]</div>
+<div class="f">\[\V_{WOR}(\yb)=\frac{\sigma^2}{n}+\frac{1}{n^2}K=4+\frac{-4}{4}=3\]</div></div></div></div></section>
+
+<section id="fpc"><h2>Finite population correction and efficiency</h2>
+<div class="fc"><h3>The finite population correction (FPC)</h3>
+<p>In SRSWOR with \(S^2\), the multiplier \(\frac{N-n}{N}=1-\frac{n}{N}\) (or \(\frac{N-n}{N-1}\) when written with \(\sigma^2\)) is called the <b>finite population correction (FPC)</b>. Write \(f=n/N\) for the <b>sampling fraction</b> (the share of the population included in the sample).</p>
+<div class="f">\[\text{FPC}=\frac{N-n}{N}=1-\frac{n}{N}=1-f\]</div>
+<ul class="pts"><li><b>Large populations (\(n/N &lt; 5\%\)):</b> When \(N\) is very large relative to \(n\), \(n/N\approx 0\) and \(\text{FPC}\approx 1\), so \(\V(\yb)\approx S^2/n\) (or \(\sigma^2/n\)) in both SRSWOR and SRSWR. In practice, the FPC is often ignored whenever \(n/N &lt; 5\%\) (for many purposes even up to \(10\%\)).</li>
+<li><b>Omitting the FPC:</b> Leaving out \((N-n)/N\) makes the variance look slightly larger than it really is—it <b>overestimates</b> \(\V(\yb)\).</li>
+<li><b>Small populations:</b> When \(n/N\) is noticeable, the FPC noticeably cuts the variance and should be included.</li>
+<li><b>Census limit (\(n\to N\)):</b> As \(n\) approaches \(N\), \(\text{FPC}\to 0\) and \(\V(\yb)\to 0\)—once you measure every unit in the population, zero sampling uncertainty remains.</li></ul></div>
+
+<div class="box"><b>FPC &amp; efficiency explorer.</b> Drag \(N\) and \(n\) to watch the sampling fraction, the FPC, how much variance is overstated if you drop the FPC, and how much SRSWOR beats SRSWR.
+<div class="row"><label>Population \(N\) <input type="range" id="fN" min="10" max="400" value="100"> <b id="fNv">100</b></label><label>Sample \(n\) <input type="range" id="fn" min="1" max="100" value="10"> <b id="fnv">10</b></label></div>
+<div class="out" id="fo" style="font-size:1rem"></div></div>
+
+<div class="fc"><h3>Comparing efficiency: SRSWOR always beats SRSWR</h3>
+<p>Compare the two variances directly for the same sample size \(n\) (full algebra in <b>D6</b>):</p>
+<div class="f">\[\V_{WR}(\yb)-\V_{WOR}(\yb)=\frac{N-1}{N}\frac{S^2}{n}-\frac{N-n}{N}\frac{S^2}{n}=\frac{n-1}{N}\frac{S^2}{n}&gt;0\quad\text{whenever }n&gt;1\text{ and }S^2&gt;0\]</div>
+<div style="overflow-x:auto"><table><tr><th>Method</th><th>Variance (\(S^2\) form)</th><th>Variance (\(\sigma^2\) form)</th><th>Comparison</th></tr>
+<tr><td>SRSWR</td><td>\(\dfrac{N-1}{N}\cdot\dfrac{S^2}{n}\)</td><td>\(\dfrac{\sigma^2}{n}\)</td><td>Baseline (i.i.d. draws)</td></tr>
+<tr><td>SRSWOR</td><td>\(\dfrac{N-n}{N}\cdot\dfrac{S^2}{n}\)</td><td>\(\dfrac{N-n}{N-1}\cdot\dfrac{\sigma^2}{n}\)</td><td>Strictly smaller for \(n&gt;1\); equals \(0\) when \(n=N\)</td></tr></table></div>
+<p>Because \(\V_{WR}(\yb)=\V_{WOR}(\yb)+\text{positive quantity}\), <b>SRSWOR is always more efficient than SRSWR</b> for \(n&gt;1\), and its relative efficiency gain grows as \(n\) increases toward \(N\).</p>
+<div class="qa"><div class="q"><b>Question.</b> A population has \(N=25\) and \(S^2=50\). For a sample of \(n=5\), find \(\V_{WR}(\yb)\), \(\V_{WOR}(\yb)\), and check their difference using \(\frac{n-1}{N}\frac{S^2}{n}\).</div>
+<div class="s"><b>Solution.</b><div class="f">\[\V_{WR}(\yb)=\frac{24}{25}\cdot\frac{50}{5}=9.6,\qquad \V_{WOR}(\yb)=\frac{25-5}{25}\cdot\frac{50}{5}=8.0\]</div>
+<div class="f">\[\V_{WR}-\V_{WOR}=\frac{5-1}{25}\cdot\frac{50}{5}=1.6=9.6-8.0\]</div></div></div></div></section>
+
+<section id="estv"><h2>Estimating variance from a sample and standard error</h2>
+<p>In real surveys, \(S^2\) and \(\sigma^2\) are unknown—if we knew every \(y_i\) in the population, we would already know \(\mu\)! So we replace the population variance with the <b>sample variance</b> \(s^2=\frac{1}{n-1}\sum_{i=1}^n (y_i-\yb)^2\). Surprisingly, what \(s^2\) hits on average depends on whether we sampled without or with replacement.</p>
+
+<div class="fc"><h3>What does \(s^2\) estimate on average?</h3>
+<p>Expanding \(\sum_{i=1}^n (y_i-\yb)^2 = \sum_{i=1}^n (y_i-\mu)^2 - n(\yb-\mu)^2\) and taking expectations connects \(\E(s^2)\) directly to \(\V(\yb)\) (Slides 33–35):</p>
+<div class="f">\[\E(s^2)=\frac{n}{n-1}\big[\sigma^2-\V(\yb)\big]\]</div>
+<p>Plugging in the two formulas for \(\V(\yb)\) gives two different targets (proved step-by-step in <b>D7</b> and <b>D8</b>):</p>
+<div class="f">\[\E(s^2)=\begin{cases}S^2 &amp; \text{in SRSWOR}\\[6pt] \sigma^2=\dfrac{N-1}{N}S^2 &amp; \text{in SRSWR}\end{cases}\]</div>
+<p>Why is \(\E(s^2)\) slightly smaller under SRSWR? Because SRSWR can draw the same unit twice, creating a zero difference with itself that shrinks the average sample spread from \(S^2\) down to \(\sigma^2\).</p></div>
+
+<div class="fc"><h3>Unbiased estimators of \(\V(\yb)\)</h3>
+<p>Because \(\E(s^2)\) matches \(S^2\) in SRSWOR and \(\sigma^2\) in SRSWR, the two schemes need <b>different</b> variance estimator formulas so that each remains unbiased:</p>
+<div class="f">\[\vh_{WOR}(\yb)=\frac{N-n}{N}\cdot\frac{s^2}{n},\qquad \vh_{WR}(\yb)=\frac{s^2}{n}\]</div>
+<p>Notice why there is no \((N-1)/N\) in \(\vh_{WR}(\yb)\): since \(\E(s^2)=\sigma^2\) under SRSWR, \(\E(s^2/n)=\sigma^2/n=\V_{WR}(\yb)\) already!</p>
+<div class="qa"><div class="q"><b>Question.</b> From \(N=50\) farms, an SRSWOR of \(n=10\) yields \(\yb=24\) and \(s^2=36\). Estimate \(\V_{WOR}(\yb)\). What would the estimate be if the sample had been drawn by SRSWR instead?</div>
+<div class="s"><b>Solution.</b>
+<div class="f">\[\vh_{WOR}(\yb)=\frac{50-10}{50}\cdot\frac{36}{10}=0.8\times 3.6=2.88\]</div>
+<div class="f">\[\vh_{WR}(\yb)=\frac{s^2}{n}=\frac{36}{10}=3.60\]</div></div></div></div>
+
+<div class="fc"><h3>Standard error \(\SE(\yb)\) and the square-root warning</h3>
+<p>Variance is measured in <em>squared units</em> (such as \(\text{dollars}^2\) or \(\text{kg}^2\)). Taking its square root brings us back to the original units of \(y\) and defines the <b>standard error</b>—our yardstick for how far \(\yb\) typically lands from \(\mu\):</p>
+<div class="f">\[\SE(\yb)=\sqrt{\V(\yb)},\qquad \SEh(\yb)=\sqrt{\vh(\yb)}\]</div>
+<div class="box nt"><b>Important warning (Slide 4):</b> Although \(\vh(\yb)\) is an unbiased estimator of \(\V(\yb)\), its square root \(\SEh(\yb)=\sqrt{\vh(\yb)}\) is <b>NOT</b> an unbiased estimator of the true standard error \(\SE(\yb)\). Because the square root is a nonlinear (concave) function, taking the square root of an unbiased variance estimator does not produce an unbiased estimator of the standard deviation or standard error (in fact, on average \(\E[\sqrt{\vh(\yb)}]\le\sqrt{\V(\yb)}\)).</div></div></section>
+
+<section id="tot"><h2>Estimating the population total</h2>
+<p>Often we care about the <b>sum</b> across the entire population—total grain harvested, total people living in a village, or total revenue—rather than the per-unit average. Write \(\tau=\sum_{i=1}^N y_i=N\mu\) for the <b>population total</b>. When the population size \(N\) is known, we simply scale up the sample mean by \(N\).</p>
+
+<div class="fc"><h3>Estimator, variance, and unbiased variance estimator for \(\tau\)</h3>
+<p>Multiply the sample mean by \(N\) to get \(\th\), and multiply \(\V(\yb)\) and \(\vh(\yb)\) by \(N^2\) (proved in <b>D9</b>):</p>
+<div class="f">\[\th=N\yb=\frac{N}{n}\sum_{i=1}^{n}y_i,\qquad \E(\th)=N\E(\yb)=N\mu=\tau\]</div>
+<div class="f">\[\V(\th)=N^2\V(\yb)=N(N-n)\frac{S^2}{n}=N^2\frac{N-n}{N-1}\frac{\sigma^2}{n}\]</div>
+<div class="f">\[\vh(\th)=N^2\vh(\yb)=N(N-n)\frac{s^2}{n},\qquad \SEh(\th)=\sqrt{\vh(\th)}=N\,\SEh(\yb)\]</div>
+<p class="mut">Note: Slide 6 writes \(\V(\th)=N(N-n)\frac{\sigma^2}{n}\), using \(\sigma^2\) in the \(N-1\) finite-population sense (\(S^2\)). Written with our explicit notation, the coefficient \(N(N-n)/n\) multiplies \(S^2\) (and \(N^2\frac{N-n}{N-1}\frac{1}{n}\) multiplies the \(N\)-divisor \(\sigma^2\)).</p>
+<div class="qa"><div class="q"><b>Question.</b> A cooperative has \(N=50\) orchards. An SRSWOR of \(n=5\) orchards yields \(12,\ 15,\ 11,\ 14,\ 18\) tons. Estimate the total yield \(\tau\), its variance \(\vh(\th)\), and its standard error \(\SEh(\th)\).</div>
+<div class="s"><b>Solution.</b> First compute \(\yb\) and \(s^2\):
+<div class="f">\[\yb=\frac{12+15+11+14+18}{5}=\frac{70}{5}=14\text{ tons}\]</div>
+<div class="f">\[s^2=\frac{(12-14)^2+(15-14)^2+(11-14)^2+(14-14)^2+(18-14)^2}{5-1}=\frac{4+1+9+0+16}{4}=\frac{30}{4}=7.5\]</div>
+Now scale to the population total of \(N=50\) orchards:
+<div class="f">\[\th=50\times 14=700\text{ tons}\]</div>
+<div class="f">\[\vh(\th)=50(50-5)\frac{7.5}{5}=50\times 45\times 1.5=3375,\qquad \SEh(\th)=\sqrt{3375}\approx 58.09\text{ tons}\]</div></div></div></div></section>
+
+<section id="sum"><h2>Quick recap</h2>
+<div style="overflow-x:auto"><table class="ft"><tr><th>What</th><th>Formula</th><th>In one line</th></tr>
+<tr><td>Population &amp; sample mean</td><td>\(\mu=\dfrac{1}{N}\sum_{i=1}^N y_i,\quad \yb=\dfrac{1}{n}\sum_{i=1}^n y_i\)</td><td>true average and sample average; \(\E(\yb)=\mu\)</td></tr>
+<tr><td>Population variances</td><td>\(S^2=\dfrac{1}{N-1}\sum (y_i-\mu)^2=\dfrac{N}{N-1}\sigma^2\)</td><td>divisor \(N-1\) (\(S^2\)) vs divisor \(N\) (\(\sigma^2\))</td></tr>
+<tr><td>Sample variance</td><td>\(s^2=\dfrac{1}{n-1}\sum_{i=1}^n (y_i-\yb)^2\)</td><td>unbiased for \(S^2\) in SRSWOR, for \(\sigma^2\) in SRSWR</td></tr>
+<tr><td>Selection probability</td><td>\(\pi_i=\E(z_i)=\dfrac{\binom{N-1}{n-1}}{\binom{N}{n}}=\dfrac{n}{N}\)</td><td>every unit's chance of entering an SRSWOR</td></tr>
+<tr><td>Variance (SRSWOR)</td><td>\(\V_{WOR}(\yb)=\dfrac{N-n}{N}\dfrac{S^2}{n}=\dfrac{N-n}{N-1}\dfrac{\sigma^2}{n}\)</td><td>negative pair covariance shrinks error</td></tr>
+<tr><td>Variance (SRSWR)</td><td>\(\V_{WR}(\yb)=\dfrac{N-1}{N}\dfrac{S^2}{n}=\dfrac{\sigma^2}{n}\)</td><td>independent draws; always \(\ge\V_{WOR}(\yb)\)</td></tr>
+<tr><td>FPC</td><td>\(\dfrac{N-n}{N}=1-\dfrac{n}{N}\)</td><td>finite population correction; often ignored if \(n/N&lt;5\%\)</td></tr>
+<tr><td>Estimated variance</td><td>\(\vh_{WOR}(\yb)=\dfrac{N-n}{N}\dfrac{s^2}{n},\quad \vh_{WR}(\yb)=\dfrac{s^2}{n}\)</td><td>unbiased variance estimators for each scheme</td></tr>
+<tr><td>Standard error</td><td>\(\SEh(\yb)=\sqrt{\vh(\yb)}\)</td><td>typical error size (not unbiased because \(\sqrt{\cdot}\) is nonlinear)</td></tr>
+<tr><td>Population total</td><td>\(\th=N\yb,\quad \vh(\th)=N(N-n)\dfrac{s^2}{n}\)</td><td>scale mean by \(N\) and variance by \(N^2\)</td></tr></table></div></section>
+
+<section id="prac"><h2>Practice</h2>
+<div class="fc"><h3>Exercise 1 (Slide 38): Sampling distribution and properties</h3>
+<p>A population of \(N=6\) units has values \(8,\ 3,\ 1,\ 11,\ 4,\ 7\). Select all possible SRSWOR samples of size \(n=2\). (a) Give the probability of each sample and present the sampling distribution in a table. (b) Compute \(\yb\) and sample median \(m\) for each sample, verify \(\E(\yb)=\mu\), and check whether \(\E(m)=\text{population median}\). (c) Compute \(s^2\) for each sample and verify what \(\E(s^2)\) equals (\(S^2\) vs \(\sigma^2\)). (d) Find \(\V(\yb)\) directly and verify \(\V(\yb)=\frac{N-n}{N}\frac{S^2}{n}=\frac{N-n}{N-1}\frac{\sigma^2}{n}\).</p>
+<details class="ans"><summary>Show answer</summary>
+<p><b>Population summary:</b> Sorted values are \(1,3,4,7,8,11\). Sum \(=34\).</p>
+<div class="f">\[\mu=\frac{34}{6}=\frac{17}{3}\approx 5.6667,\qquad \text{Population median}=\frac{4+7}{2}=5.5\]</div>
+<p>Sum of squared deviations \(\sum (y_i-\mu)^2=\frac{606}{9}=\frac{202}{3}\approx 67.3333\), so:</p>
+<div class="f">\[S^2=\frac{202/3}{5}=\frac{202}{15}\approx 13.4667,\qquad \sigma^2=\frac{202/3}{6}=\frac{101}{9}\approx 11.2222\]</div>
+<p><b>(a) Sampling distribution:</b> There are \(\binom{6}{2}=15\) samples, each with selection probability \(P(s)=\frac{1}{15}\). For \(n=2\), the sample median equals the average of the two numbers, so \(m=\yb\) in every sample:</p>
+<div style="overflow-x:auto"><table><tr><th>#</th><th>Sample</th><th>\(P(s)\)</th><th>\(\yb\)</th><th>\(m\)</th><th>\(s^2\)</th></tr>
+<tr><td>1</td><td>\((8,3)\)</td><td>\(1/15\)</td><td>\(5.5\)</td><td>\(5.5\)</td><td>\(12.5\)</td></tr>
+<tr><td>2</td><td>\((8,1)\)</td><td>\(1/15\)</td><td>\(4.5\)</td><td>\(4.5\)</td><td>\(24.5\)</td></tr>
+<tr><td>3</td><td>\((8,11)\)</td><td>\(1/15\)</td><td>\(9.5\)</td><td>\(9.5\)</td><td>\(4.5\)</td></tr>
+<tr><td>4</td><td>\((8,4)\)</td><td>\(1/15\)</td><td>\(6.0\)</td><td>\(6.0\)</td><td>\(8.0\)</td></tr>
+<tr><td>5</td><td>\((8,7)\)</td><td>\(1/15\)</td><td>\(7.5\)</td><td>\(7.5\)</td><td>\(0.5\)</td></tr>
+<tr><td>6</td><td>\((3,1)\)</td><td>\(1/15\)</td><td>\(2.0\)</td><td>\(2.0\)</td><td>\(2.0\)</td></tr>
+<tr><td>7</td><td>\((3,11)\)</td><td>\(1/15\)</td><td>\(7.0\)</td><td>\(7.0\)</td><td>\(32.0\)</td></tr>
+<tr><td>8</td><td>\((3,4)\)</td><td>\(1/15\)</td><td>\(3.5\)</td><td>\(3.5\)</td><td>\(0.5\)</td></tr>
+<tr><td>9</td><td>\((3,7)\)</td><td>\(1/15\)</td><td>\(5.0\)</td><td>\(5.0\)</td><td>\(8.0\)</td></tr>
+<tr><td>10</td><td>\((1,11)\)</td><td>\(1/15\)</td><td>\(6.0\)</td><td>\(6.0\)</td><td>\(50.0\)</td></tr>
+<tr><td>11</td><td>\((1,4)\)</td><td>\(1/15\)</td><td>\(2.5\)</td><td>\(2.5\)</td><td>\(4.5\)</td></tr>
+<tr><td>12</td><td>\((1,7)\)</td><td>\(1/15\)</td><td>\(4.0\)</td><td>\(4.0\)</td><td>\(18.0\)</td></tr>
+<tr><td>13</td><td>\((11,4)\)</td><td>\(1/15\)</td><td>\(7.5\)</td><td>\(7.5\)</td><td>\(24.5\)</td></tr>
+<tr><td>14</td><td>\((11,7)\)</td><td>\(1/15\)</td><td>\(9.0\)</td><td>\(9.0\)</td><td>\(8.0\)</td></tr>
+<tr><td>15</td><td>\((4,7)\)</td><td>\(1/15\)</td><td>\(5.5\)</td><td>\(5.5\)</td><td>\(4.5\)</td></tr></table></div>
+<p><b>(b) Mean and median:</b> The 15 sample means add to \(85\), so:</p>
+<div class="f">\[\E(\yb)=\frac{85}{15}=\frac{17}{3}\approx 5.6667=\mu\quad\text{(unbiased)}\]</div>
+<div class="f">\[\E(m)=\frac{85}{15}\approx 5.6667\neq 5.5\quad\text{(sample median is biased by }+0.1667\text{)}\]</div>
+<p><b>(c) Sample variance:</b> The 15 sample variances add to \(202\), so:</p>
+<div class="f">\[\E(s^2)=\frac{202}{15}\approx 13.4667=S^2\]</div>
+<p class="mut">Note: Slide 38 writes \(\sigma^2\) in the Thompson sense (divisor \(N-1\), which equals \(S^2=202/15\approx 13.4667\)), whereas the divisor-\(N\) variance is \(\sigma^2=101/9\approx 11.2222\).</p>
+<p><b>(d) Variance of \(\yb\):</b> Directly from the 15 sample means, \(\frac{1}{15}\sum_{s=1}^{15}(\yb_s-\frac{17}{3})^2=\frac{202}{45}\approx 4.4889\). Checking the formula:</p>
+<div class="f">\[\V(\yb)=\frac{6-2}{6}\cdot\frac{202/15}{2}=\frac{202}{45}\approx 4.4889=\frac{6-2}{6-1}\cdot\frac{101/9}{2}\]</div></details></div>
+
+<div class="fc"><h3>Exercise 2 (Slide 39): Estimation from household sample data</h3>
+<p>An SRSWOR of \(n=10\) households from \(N=100\) households gives household sizes \(2,\ 5,\ 1,\ 4,\ 4,\ 3,\ 2,\ 5,\ 2,\ 3\). Estimate (a) the total number of people in the population, (b) the variance of your total estimator, (c) the mean number of people per household, and (d) the variance of your mean estimator.</p>
+<details class="ans"><summary>Show answer</summary>
+<p><b>Summary from the sample:</b> \(\sum_{i=1}^{10} y_i=31\), and \(\sum_{i=1}^{10} y_i^2=113\).</p>
+<div class="f">\[\yb=\frac{31}{10}=3.1,\qquad s^2=\frac{\sum y_i^2-n\yb^2}{n-1}=\frac{113-10(3.1)^2}{9}=\frac{16.9}{9}\approx 1.8778\]</div>
+<div class="f">\[\text{(a) }\th=N\yb=100(3.1)=310\text{ people}\]</div>
+<div class="f">\[\text{(b) }\vh(\th)=N(N-n)\frac{s^2}{n}=100(90)\frac{16.9/9}{10}=1690\quad\big(\SEh(\th)=\sqrt{1690}\approx 41.11\big)\]</div>
+<div class="f">\[\text{(c) }\yb=3.1\text{ people per household}\]</div>
+<div class="f">\[\text{(d) }\vh(\yb)=\frac{N-n}{N}\frac{s^2}{n}=\frac{90}{100}\cdot\frac{16.9/9}{10}=0.169\quad\big(\SEh(\yb)=\sqrt{0.169}\approx 0.4111\big)\]</div></details></div>
+
+<div class="fc"><h3>Exercise 3: SRSWOR vs SRSWR and the FPC effect</h3>
+<p>A sample of \(n=25\) units from \(N=200\) has sample variance \(s^2=36\). Compute (a) \(\vh_{WOR}(\yb)\), (b) \(\vh_{WR}(\yb)\), and (c) how much larger the variance estimate would be if the FPC were mistakenly omitted under SRSWOR.</p>
+<details class="ans"><summary>Show answer</summary>
+<div class="f">\[\text{(a) }\vh_{WOR}(\yb)=\frac{200-25}{200}\cdot\frac{36}{25}=0.875\times 1.44=1.26\]</div>
+<div class="f">\[\text{(b) }\vh_{WR}(\yb)=\frac{36}{25}=1.44\]</div>
+<p><b>(c)</b> Omitting the FPC gives \(s^2/n=1.44\) instead of \(1.26\)—an overestimate of \(0.18\), or \(\frac{0.18}{1.26}=14.29\%\) (since \(n/N=12.5\% &gt; 5\%\), the FPC matters here).</p></details></div>
+
+<div class="fc"><h3>Exercise 4: Selection probability and large-population FPC</h3>
+<p>An SRSWOR of \(n=100\) accounts is drawn from \(N=5000\) accounts, giving \(\yb=42\) and \(s^2=100\). Find (a) the selection probability \(\pi_i\) of each account, (b) \(\vh(\yb)\) with and without the FPC, and (c) explain why \(\SEh(\yb)=\sqrt{\vh(\yb)}\) is not strictly unbiased for \(\SE(\yb)\).</p>
+<details class="ans"><summary>Show answer</summary>
+<div class="f">\[\text{(a) }\pi_i=\frac{n}{N}=\frac{100}{5000}=0.02\ (2\%)\]</div>
+<div class="f">\[\text{(b) }\text{With FPC: }\vh(\yb)=\frac{4900}{5000}\cdot\frac{100}{100}=0.98;\qquad \text{Without FPC: }\frac{s^2}{n}=1.00\]</div>
+<p>Since \(n/N=2\%&lt;5\%\), omitting the FPC overstates the variance by only \(2\%\). <b>(c)</b> Because \(\sqrt{\cdot}\) is nonlinear, taking the square root of an unbiased variance estimator does not produce an unbiased estimator of the standard error (\(\E[\sqrt{\vh(\yb)}]\neq\sqrt{\V(\yb)}\) in general).</p></details></div></section>
+
+<section id="calc"><h2>Calculator</h2>
+<div class="box"><div class="row"><label>Case <select id="cm"></select></label></div><div class="row" id="cf"></div><div class="out" id="co"></div><p class="mut">Pre-filled with lecture exercises. Enter numbers separated by commas; outputs update as you type.</p></div></section>
+
+<section id="deriv"><h2>Derivations</h2><p class="mut">Tap a bar to open it. Every step from the lecture is shown.</p><div id="dl"></div></section>
+
+<section id="form"><h2>Formula sheet</h2><div id="fl"></div><h3>Meaning of symbols</h3><div id="sy"></div></section>
+</main>
+<script>
+const D=[
+["D1",String.raw`\(\E(\yb)=\mu\) under SRSWOR (all-samples enumeration, Slides 7–8)`,String.raw`<ol>
+<li><b>Write the definition of expectation.</b> Let \(s\) index the \(\binom{N}{n}\) possible SRSWOR samples of size \(n\). Each sample \(s\) has mean \(\yb_s=\frac{1}{n}\sum_{i=1}^n y_{s_i}\) and probability \(P(s)=\frac{1}{\binom{N}{n}}\):
+\[\E(\yb_s)=\sum_{s}\yb_s\,P(s)=\frac{1}{\binom{N}{n}}\sum_{s}\frac{1}{n}\sum_{i\in s}y_i.\]</li>
+<li><b>Count how many samples contain unit \(i\).</b> Fix one population unit \(i\). The remaining \(n-1\) sample units can be chosen from the other \(N-1\) population units in \(\binom{N-1}{n-1}\) ways.</li>
+<li><b>Compute unit \(i\)'s selection probability.</b>
+\[\frac{\binom{N-1}{n-1}}{\binom{N}{n}}=\frac{\frac{(N-1)!}{(n-1)!(N-n)!}}{\frac{N!}{n!(N-n)!}}=\frac{n}{N}.\]</li>
+<li><b>Reverse the order of summation.</b> Every \(y_i\) appears in \(\binom{N-1}{n-1}\) terms of \(\sum_s\sum_{i\in s}y_i\), so:
+\[\E(\yb_s)=\frac{1}{n}\sum_{i=1}^{N}y_i\,\frac{\binom{N-1}{n-1}}{\binom{N}{n}}=\frac{1}{n}\sum_{i=1}^{N}y_i\left(\frac{n}{N}\right)=\frac{1}{N}\sum_{i=1}^{N}y_i=\mu.\]</li></ol>`],
+["D2",String.raw`\(\E(\yb)=\mu\) under SRSWOR via indicator variables \(z_i\) (Slide 9)`,String.raw`<ol>
+<li><b>Define indicator variables</b> for every population unit \(i=1,\dots,N\):
+\[z_i=\begin{cases}1 &amp; \text{if unit }i\text{ is in the sample}\\ 0 &amp; \text{otherwise.}\end{cases}\]</li>
+<li><b>Rewrite the sample mean</b> as a sum over all \(N\) fixed population units:
+\[\yb=\frac{1}{n}\sum_{i=1}^{N}y_i z_i.\]</li>
+<li><b>Expectation of \(z_i\).</b> Each \(z_i\) is a Bernoulli random variable with \(P(z_i=1)=\frac{\binom{N-1}{n-1}}{\binom{N}{n}}=\frac{n}{N}\), so:
+\[\E(z_i)=1\cdot\frac{n}{N}+0\cdot\left(1-\frac{n}{N}\right)=\frac{n}{N}.\]</li>
+<li><b>Take expectations</b> (using linearity; \(y_i\) are constants):
+\[\E(\yb)=\frac{1}{n}\sum_{i=1}^{N}y_i\,\E(z_i)=\frac{1}{n}\sum_{i=1}^{N}y_i\left(\frac{n}{N}\right)=\frac{1}{N}\sum_{i=1}^{N}y_i=\mu.\]</li></ol>`],
+["D3",String.raw`\(\E(\yb)=\mu\) under SRSWR (independent draws, Slides 10–13)`,String.raw`<ol>
+<li><b>Setup.</b> Let \(y_1,y_2,\dots,y_n\) be the \(n\) random draws with replacement, so \(\yb=\frac{1}{n}\sum_{i=1}^{n}y_i\).</li>
+<li><b>Use linearity of expectation:</b>
+\[\E(\yb)=\E\left(\frac{1}{n}\sum_{i=1}^{n}y_i\right)=\frac{1}{n}\sum_{i=1}^{n}\E(y_i).\]</li>
+<li><b>Expectation of a single draw \(y_i\).</b> At draw \(i\), every population unit \(k\in\{1,\dots,N\}\) (with value \(Y_k\)) has probability \(\frac{1}{N}\) of being selected:
+\[\E(y_i)=\sum_{k=1}^{N}Y_k\cdot\frac{1}{N}=\frac{1}{N}\sum_{k=1}^{N}Y_k=\mu.\]</li>
+<li><b>Combine across all \(n\) draws:</b>
+\[\E(\yb)=\frac{1}{n}\sum_{i=1}^{n}\mu=\frac{1}{n}\cdot n\cdot\mu=\mu.\]</li></ol>`],
+["D4",String.raw`\(\V(\yb)=\frac{\sigma^2}{n}=\frac{N-1}{N}\frac{S^2}{n}\) under SRSWR (Slides 20–23)`,String.raw`<ol>
+<li><b>Expand \(\V(\yb)=\E[(\yb-\mu)^2]\):</b>
+\[\V(\yb)=\E\left[\left(\frac{1}{n}\sum_{i=1}^{n}(y_i-\mu)\right)^2\right]=\frac{1}{n^2}\left[\sum_{i=1}^{n}\E(y_i-\mu)^2+\sum_{i\neq j}\E[(y_i-\mu)(y_j-\mu)]\right].\]</li>
+<li><b>Diagonal terms.</b> Each draw \(y_i\) has variance \(\E(y_i-\mu)^2=\sigma^2=\frac{N-1}{N}S^2\), so \(\sum_{i=1}^n \E(y_i-\mu)^2=n\sigma^2\):
+\[\V(\yb)=\frac{\sigma^2}{n}+\frac{1}{n^2}K,\qquad K=\sum_{i\neq j}\E[(y_i-\mu)(y_j-\mu)].\]</li>
+<li><b>Cross-terms under SRSWR.</b> Draws are independent, so for every \(i\neq j\):
+\[\E[(y_i-\mu)(y_j-\mu)]=\E(y_i-\mu)\cdot\E(y_j-\mu)=0\cdot 0=0\ \Longrightarrow\ K=0.\]</li>
+<li><b>Result:</b>
+\[\V_{WR}(\yb)=\frac{\sigma^2}{n}+0=\frac{\sigma^2}{n}=\frac{N-1}{N}\cdot\frac{S^2}{n}.\]</li></ol>`],
+["D5",String.raw`\(\V(\yb)=\frac{N-n}{N}\frac{S^2}{n}=\frac{N-n}{N-1}\frac{\sigma^2}{n}\) under SRSWOR (Slides 20–21, 24–28)`,String.raw`<ol>
+<li><b>Start from D4's general expansion:</b>
+\[\V(\yb)=\frac{\sigma^2}{n}+\frac{1}{n^2}K,\qquad K=\sum_{i\neq j}\E[(y_i-\mu)(y_j-\mu)].\]</li>
+<li><b>Joint distribution of two distinct draw positions \(i\neq j\).</b> Under SRSWOR, every ordered pair of distinct population units \((k,\ell)\) with \(k\neq\ell\) has the same probability \(P(y_i=Y_k,\,y_j=Y_\ell)=\frac{1}{N(N-1)}\). Hence:
+\[\E[(y_i-\mu)(y_j-\mu)]=\frac{1}{N(N-1)}\sum_{k\neq\ell}(Y_k-\mu)(Y_\ell-\mu).\]</li>
+<li><b>Zero-sum trick for the population cross-product.</b> Since \(\sum_{k=1}^{N}(Y_k-\mu)=0\), squaring gives:
+\[0=\left[\sum_{k=1}^{N}(Y_k-\mu)\right]^2=\sum_{k=1}^{N}(Y_k-\mu)^2+\sum_{k\neq\ell}(Y_k-\mu)(Y_\ell-\mu).\]</li>
+<li><b>Solve for the cross-product.</b> Using \(\sum_{k=1}^N (Y_k-\mu)^2=(N-1)S^2\):
+\[\sum_{k\neq\ell}(Y_k-\mu)(Y_\ell-\mu)=-(N-1)S^2.\]</li>
+<li><b>Find one pair expectation and \(K\).</b> For any \(i\neq j\),
+\[\E[(y_i-\mu)(y_j-\mu)]=\frac{-(N-1)S^2}{N(N-1)}=-\frac{S^2}{N}.\]
+Because there are \(n(n-1)\) ordered pairs \((i,j)\) with \(i\neq j\):
+\[K=-n(n-1)\frac{S^2}{N}.\]</li>
+<li><b>Substitute \(K\) and \(\sigma^2=\frac{N-1}{N}S^2\):</b>
+\[\V_{WOR}(\yb)=\frac{N-1}{N}\cdot\frac{S^2}{n}-\frac{1}{n^2}\cdot\frac{n(n-1)S^2}{N}=\frac{(N-1)-(n-1)}{N}\cdot\frac{S^2}{n}=\frac{N-n}{N}\cdot\frac{S^2}{n}.\]
+Replacing \(S^2=\frac{N}{N-1}\sigma^2\) gives the equivalent form \(\frac{N-n}{N-1}\cdot\frac{\sigma^2}{n}\).</li></ol>`],
+["D6",String.raw`Efficiency comparison: \(\V_{WR}(\yb)-\V_{WOR}(\yb)=\frac{n-1}{N}\frac{S^2}{n}&gt;0\) (Slides 30–31)`,String.raw`<ol>
+<li><b>Write both variances using \(S^2\):</b>
+\[\V_{WR}(\yb)=\frac{N-1}{N}\cdot\frac{S^2}{n},\qquad \V_{WOR}(\yb)=\frac{N-n}{N}\cdot\frac{S^2}{n}.\]</li>
+<li><b>Subtract:</b>
+\[\V_{WR}(\yb)-\V_{WOR}(\yb)=\frac{(N-1)-(N-n)}{N}\cdot\frac{S^2}{n}=\frac{n-1}{N}\cdot\frac{S^2}{n}.\]</li>
+<li><b>Sign check.</b> Whenever \(n&gt;1\) and \(S^2&gt;0\), the difference \(\frac{n-1}{N}\frac{S^2}{n}\) is strictly positive, so \(\V_{WR}(\yb)&gt;\V_{WOR}(\yb)\): SRSWOR is strictly more efficient than SRSWR (for \(n=1\), they are equal).</li></ol>`],
+["D7",String.raw`\(\E(s^2)=S^2\) and unbiasedness of \(\vh_{WOR}(\yb)\) under SRSWOR (Slides 32–34, 36)`,String.raw`<ol>
+<li><b>Rewrite the numerator of \(s^2\) around \(\mu\).</b> Add and subtract \(\mu\) inside \((y_i-\yb)=(y_i-\mu)-(\yb-\mu)\):
+\[\sum_{i=1}^{n}(y_i-\yb)^2=\sum_{i=1}^{n}(y_i-\mu)^2-n(\yb-\mu)^2.\]</li>
+<li><b>Take expectations</b> (Slide 33). Since \(\E(y_i-\mu)^2=\sigma^2\) for each \(i\) and \(\E(\yb-\mu)^2=\V(\yb)\):
+\[\E(s^2)=\frac{1}{n-1}\big[n\sigma^2-n\V(\yb)\big]=\frac{n}{n-1}\big[\sigma^2-\V(\yb)\big].\]</li>
+<li><b>Insert \(\V_{WOR}(\yb)=\frac{N-n}{N}\frac{S^2}{n}\) and \(\sigma^2=\frac{N-1}{N}S^2\):</b>
+\[\E(s^2)=\frac{n}{n-1}\left[\frac{N-1}{N}S^2-\frac{N-n}{N}\cdot\frac{S^2}{n}\right]=\frac{n}{n-1}\cdot\frac{S^2}{N}\left[(N-1)-\frac{N-n}{n}\right].\]</li>
+<li><b>Simplify the bracket:</b>
+\[(N-1)-\frac{N-n}{n}=\frac{nN-n-N+n}{n}=\frac{N(n-1)}{n}.\]
+Hence \(n\), \(n-1\), and \(N\) all cancel:
+\[\E(s^2)=\frac{n}{n-1}\cdot\frac{S^2}{N}\cdot\frac{N(n-1)}{n}=S^2.\]</li>
+<li><b>Unbiasedness of \(\vh_{WOR}(\yb)\):</b> Because \(\frac{N-n}{Nn}\) is constant,
+\[\E\big[\vh_{WOR}(\yb)\big]=\frac{N-n}{N}\cdot\frac{\E(s^2)}{n}=\frac{N-n}{N}\cdot\frac{S^2}{n}=\V_{WOR}(\yb).\]</li></ol>`],
+["D8",String.raw`\(\E(s^2)=\sigma^2\) and unbiasedness of \(\vh_{WR}(\yb)\) under SRSWR (Slides 32–33, 35–36)`,String.raw`<ol>
+<li><b>Start from D7's universal identity:</b>
+\[\E(s^2)=\frac{n}{n-1}\big[\sigma^2-\V(\yb)\big].\]</li>
+<li><b>Insert \(\V_{WR}(\yb)=\frac{N-1}{N}\frac{S^2}{n}\) and \(\sigma^2=\frac{N-1}{N}S^2\):</b>
+\[\E(s^2)=\frac{n}{n-1}\left[\frac{N-1}{N}S^2-\frac{N-1}{N}\cdot\frac{S^2}{n}\right]=\frac{n}{n-1}\cdot\frac{N-1}{N}S^2\left(1-\frac{1}{n}\right).\]</li>
+<li><b>Simplify:</b> Since \(1-\frac{1}{n}=\frac{n-1}{n}\),
+\[\E(s^2)=\frac{n}{n-1}\cdot\frac{N-1}{N}S^2\cdot\frac{n-1}{n}=\frac{N-1}{N}S^2=\sigma^2.\]</li>
+<li><b>Unbiasedness of \(\vh_{WR}(\yb)\):</b> Dividing \(s^2\) by \(n\) already hits \(\V_{WR}(\yb)=\sigma^2/n\):
+\[\E\big[\vh_{WR}(\yb)\big]=\E\left(\frac{s^2}{n}\right)=\frac{\sigma^2}{n}=\V_{WR}(\yb).\]</li></ol>`],
+["D9",String.raw`Population total \(\th=N\yb\): expectation, variance, estimator, and why \(\SEh(\yb)\) is biased (Slides 4, 6)`,String.raw`<ol>
+<li><b>Unbiasedness of \(\th=N\yb\).</b> Since \(N\) is a known constant and \(\E(\yb)=\mu\):
+\[\E(\th)=\E(N\yb)=N\,\E(\yb)=N\mu=\tau.\]</li>
+<li><b>Variance of \(\th\) under SRSWOR.</b> Using \(\V(cX)=c^2\V(X)\):
+\[\V(\th)=N^2\V(\yb)=N^2\left(\frac{N-n}{N}\cdot\frac{S^2}{n}\right)=N(N-n)\frac{S^2}{n}.\]
+(Or \(N^2\frac{N-n}{N-1}\frac{\sigma^2}{n}\) in terms of the \(N\)-divisor \(\sigma^2\).)</li>
+<li><b>Unbiased variance estimator for \(\th\).</b> Since \(\E(s^2)=S^2\) under SRSWOR:
+\[\vh(\th)=N^2\vh(\yb)=N(N-n)\frac{s^2}{n},\qquad \E\big[\vh(\th)\big]=N(N-n)\frac{\E(s^2)}{n}=N(N-n)\frac{S^2}{n}=\V(\th).\]</li>
+<li><b>Why \(\SEh(\yb)=\sqrt{\vh(\yb)}\) is not unbiased for \(\SE(\yb)\).</b> Let \(g(x)=\sqrt{x}\). Because \(g\) is strictly concave (nonlinear), Jensen's inequality gives \(\E[\sqrt{\vh(\yb)}]&lt;\sqrt{\E[\vh(\yb)]}=\sqrt{\V(\yb)}=\SE(\yb)\) whenever \(\vh(\yb)\) varies from sample to sample.</li></ol>`]];
+const dl=document.getElementById('dl');dl.innerHTML=D.map(d=>`<details class="dv"><summary><span class="cd">${d[0]}</span><span class="tt">${d[1]}</span><svg class="ch" width="16" height="16" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary><div class="bd">${d[2]}</div></details>`).join('');
+dl.querySelectorAll('.dv').forEach(d=>{const sm=d.querySelector('summary'),b=d.querySelector('.bd'),T=matchMedia('(prefers-reduced-motion:reduce)').matches?0:320;
+sm.addEventListener('click',e=>{e.preventDefault();if(d._a)d._a.cancel();
+if(!d.classList.contains('op')){d.open=true;d.classList.add('op');const h=b.scrollHeight;d._a=b.animate({height:['0px',h+'px'],opacity:[0,1]},{duration:T,easing:'ease'});d._a.onfinish=()=>{d._a=null}}
+else{d.classList.remove('op');const h=b.offsetHeight;d._a=b.animate({height:[h+'px','0px'],opacity:[1,0]},{duration:T,easing:'ease'});d._a.onfinish=()=>{d.open=false;d._a=null}}})});
+
+const FT=[
+["Population & sample basics",["Quantity","Formula"],[
+["Population mean",String.raw`\mu=\dfrac{1}{N}\sum_{i=1}^{N}y_i`],
+["Sample mean",String.raw`\yb=\dfrac{1}{n}\sum_{i=1}^{n}y_i`],
+["Finite population variance (divisor \\(N-1\\))",String.raw`S^2=\dfrac{1}{N-1}\sum_{i=1}^{N}(y_i-\mu)^2`],
+["Population variance (divisor \\(N\\))",String.raw`\sigma^2=\dfrac{1}{N}\sum_{i=1}^{N}(y_i-\mu)^2=\dfrac{N-1}{N}S^2`],
+["Sample variance",String.raw`s^2=\dfrac{1}{n-1}\sum_{i=1}^{n}(y_i-\yb)^2`]]],
+["Expectation & selection probability",["Quantity","Formula"],[
+["Sample selection probability (SRSWOR)",String.raw`P(s)=\dfrac{1}{\binom{N}{n}}`],
+["Unit inclusion probability (SRSWOR)",String.raw`\pi_i=\dfrac{\binom{N-1}{n-1}}{\binom{N}{n}}=\dfrac{n}{N}`],
+["Indicator form of sample mean (SRSWOR)",String.raw`\yb=\dfrac{1}{n}\sum_{i=1}^{N}y_i z_i,\qquad \E(z_i)=\dfrac{n}{N}`],
+["Draw probability (SRSWR)",String.raw`P(\text{selecting unit }k\text{ at draw }i)=\dfrac{1}{N},\qquad \E(y_i)=\mu`],
+["Unbiasedness of sample mean",String.raw`\E(\yb)=\mu\quad\text{(both SRSWOR and SRSWR)}`]]],
+["Variance, FPC & efficiency",["Quantity","Formula"],[
+["Variance under SRSWOR",String.raw`\V_{WOR}(\yb)=\dfrac{N-n}{N}\cdot\dfrac{S^2}{n}=\dfrac{N-n}{N-1}\cdot\dfrac{\sigma^2}{n}`],
+["Variance under SRSWR",String.raw`\V_{WR}(\yb)=\dfrac{N-1}{N}\cdot\dfrac{S^2}{n}=\dfrac{\sigma^2}{n}`],
+["Finite population correction (FPC)",String.raw`\text{FPC}=\dfrac{N-n}{N}=1-\dfrac{n}{N}\quad\big(\text{ignore if }\tfrac{n}{N}&lt;5\%\big)`],
+["Pair covariance under SRSWOR",String.raw`\E[(y_i-\mu)(y_j-\mu)]=-\dfrac{S^2}{N}\quad(i\neq j)`],
+["Efficiency gap (SRSWR minus SRSWOR)",String.raw`\V_{WR}(\yb)-\V_{WOR}(\yb)=\dfrac{n-1}{N}\cdot\dfrac{S^2}{n}&gt;0\quad(n&gt;1)`]]],
+["Variance estimation, standard error & total",["Quantity","Formula"],[
+["Expectation of \\(s^2\\)",String.raw`\E(s^2)=\begin{cases}S^2 &amp; \text{SRSWOR}\\ \sigma^2 &amp; \text{SRSWR}\end{cases}`],
+["Unbiased variance estimator (SRSWOR)",String.raw`\vh_{WOR}(\yb)=\dfrac{N-n}{N}\cdot\dfrac{s^2}{n}`],
+["Unbiased variance estimator (SRSWR)",String.raw`\vh_{WR}(\yb)=\dfrac{s^2}{n}`],
+["True & estimated standard error",String.raw`\SE(\yb)=\sqrt{\V(\yb)},\qquad \SEh(\yb)=\sqrt{\vh(\yb)}`],
+["Population total estimator",String.raw`\th=N\yb=\dfrac{N}{n}\sum_{i=1}^{n}y_i,\qquad \E(\th)=\tau`],
+["Variance & estimator of total (SRSWOR)",String.raw`\V(\th)=N(N-n)\dfrac{S^2}{n},\qquad \vh(\th)=N(N-n)\dfrac{s^2}{n}`]]]];
+document.getElementById('fl').innerHTML=FT.map(g=>`<h3>${g[0]}</h3><div style="overflow-x:auto"><table class="ft"><tr>${g[1].map(h=>`<th>${h}</th>`).join('')}</tr>`+g[2].map(r=>`<tr><td>${r[0]}</td><td>\\(\\displaystyle ${r[1]}\\)</td></tr>`).join('')+'</table></div>').join('');
+const SY=[[String.raw`N,\ n`,"population size, sample size"],[String.raw`y_i,\ Y_k`,"observed value of unit i (or k)"],[String.raw`\mu,\ \yb`,"population mean, sample mean"],[String.raw`S^2,\ \sigma^2`,"finite-population variance (divisor N-1), population variance (divisor N)"],[String.raw`s^2`,"sample variance (divisor n-1)"],[String.raw`z_i`,"Bernoulli indicator variable: 1 if unit i is in the sample, 0 otherwise"],[String.raw`\pi_i`,"inclusion (selection) probability of unit i in SRSWOR, equal to n/N"],[String.raw`(N-n)/N=1-n/N`,"finite population correction (FPC); n/N is the sampling fraction"],[String.raw`K`,"sum of all n(n-1) cross-covariances between distinct sample positions i and j"],[String.raw`\V,\ \vh`,"true variance, unbiased estimated variance"],[String.raw`\SE,\ \SEh`,"true standard error, estimated standard error"],[String.raw`\tau,\ \th`,"population total Nμ, estimated population total Nȳ"]];
+document.getElementById('sy').innerHTML='<div style="overflow-x:auto"><table class="ft"><tr><th>Symbol</th><th>Meaning</th></tr>'+SY.map(r=>`<tr><td>\\(${r[0]}\\)</td><td>${r[1]}</td></tr>`).join('')+'</table></div>';
+// theme (scroll position preserved)
+const th=document.getElementById('th'),R=document.documentElement;
+if(matchMedia('(prefers-color-scheme: dark)').matches){th.checked=true;R.dataset.theme='dark'}
+th.addEventListener('change',()=>{const y=scrollY;R.dataset.theme=th.checked?'dark':'light';scrollTo(0,y);requestAnimationFrame(()=>scrollTo(0,y))});
+
+const $=id=>document.getElementById(id),sum=a=>a.reduce((p,q)=>p+q,0),g=x=>isFinite(x)?String(+x.toFixed(4)):'—';
+const parseNums=s=>{const t=String(s).split(/[\s,;]+/).filter(Boolean);if(!t.length)return null;const a=t.map(Number);return a.some(v=>!isFinite(v))?null:a};
+const tab=(h,r)=>'<div style="overflow-x:auto"><table><tr>'+h.map(x=>`<th>${x}</th>`).join('')+'</tr>'+r.map(a=>'<tr>'+a.map(x=>`<td>${x}</td>`).join('')+'</tr>').join('')+'</table></div>';
+const nz=p=>{const q=p<.5?p:1-p,t=Math.sqrt(-2*Math.log(q)),z=t-(2.515517+.802853*t+.010328*t*t)/(1+1.432788*t+.189269*t*t+.001308*t*t*t);return p<.5?-z:z};
+
+// 1. Simulator (#viz widget 1)
+(function(){
+const rnd=(q=>()=>{q|=0;q=q+0x6D2B79F5|0;let t=Math.imul(q^q>>>15,1|q);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(29);
+const N=40,P=Array.from({length:N},()=>{let u=0;for(let k=0;k<6;k++)u+=rnd();return +(30+10*(u-3)*Math.SQRT2).toFixed(1)});
+const mean=a=>sum(a)/a.length,varN1=a=>{const m=mean(a);return sum(a.map(x=>(x-m)**2))/(a.length-1)};
+const mu=mean(P),S2=varN1(P),sig2=S2*(N-1)/N;
+const pickWOR=n=>{const a=[...Array(N).keys()];for(let i=0;i<n;i++){const j=i+Math.floor(Math.random()*(N-i));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,n)};
+const pickWR=n=>Array.from({length:n},()=>Math.floor(Math.random()*N));
+let idx=[],mode='wor';
+function draw(){
+  const n=+$('vn').value;mode=$('vm').value;$('vnv').textContent=n;
+  idx=mode==='wor'?pickWOR(n):pickWR(n);show();
+}
+function show(){
+  const n=idx.length,vals=idx.map(i=>P[i]),yb=mean(vals),s2=varN1(vals);
+  const cnt={};idx.forEach(i=>cnt[i]=(cnt[i]||0)+1);
+  const reps=Object.entries(cnt).filter(e=>e[1]>1).map(e=>`#${+e[0]+1} (×${e[1]})`);
+  $('vdots').innerHTML=`<div class="grp"><b>Population (N = ${N}, μ = ${g(mu)}, S² = ${g(S2)}, σ² = ${g(sig2)})</b> <span class="mut">Selected n = ${n} (${mode==='wor'?'all distinct':'with replacement'})</span><div class="dots">${P.map((v,j)=>`<i class="c0${cnt[j]?' s':''}" title="Unit #${j+1}: ${v}${cnt[j]>1?' (picked ×'+cnt[j]+')':''}"></i>`).join('')}</div>${reps.length?`<div class="mut">Repeated units in this SRSWR draw: ${reps.join(', ')}</div>`:''}</div>`;
+  const Vtrue=mode==='wor'?(N-n)/N*S2/n:(N-1)/N*S2/n;
+  const Vhat=mode==='wor'?(N-n)/N*s2/n:s2/n;
+  const fpc=mode==='wor'?(N-n)/N:1;
+  $('vo').innerHTML=`Sample values: ${vals.slice(0,12).join(', ')}${vals.length>12?', ...':''}<br>Sample mean ȳ = <b>${g(yb)}</b> vs true μ = ${g(mu)} (error ${yb>=mu?'+':''}${g(yb-mu)})<br>Sample variance s² = <b>${g(s2)}</b> vs target ${mode==='wor'?`S² = ${g(S2)}`:`σ² = ${g(sig2)} (since E(s²) = σ² in SRSWR)`}<br>${mode==='wor'?`FPC = (N−n)/N = ${g(fpc)} &nbsp;|&nbsp; Estimated Var_WOR(ȳ) = ${g(Vhat)} vs true ${g(Vtrue)}`:`Estimated Var_WR(ȳ) = s²/n = ${g(Vhat)} vs true σ²/n = ${g(Vtrue)}`}<br>Estimated SE(ȳ) = ${g(Math.sqrt(Vhat))} vs true SE(ȳ) = ${g(Math.sqrt(Vtrue))}`;
+  sim();
+}
+function sim(){
+  const n=+$('vn').value,A=[],B=[];
+  for(let r=0;r<1000;r++){
+    A.push(mean(pickWOR(n).map(i=>P[i])));
+    B.push(mean(pickWR(n).map(i=>P[i])));
+  }
+  const lo=Math.min(...A,...B),hi=Math.max(...A,...B),K=26,bin=v=>Math.min(K-1,Math.floor((v-lo)/(hi-lo||1)*K));
+  const cA=Array(K).fill(0),cB=Array(K).fill(0);A.forEach(v=>cA[bin(v)]++);B.forEach(v=>cB[bin(v)]++);
+  const mx=Math.max(...cA,...cB),sdA=Math.sqrt(varN1(A)),sdB=Math.sqrt(varN1(B));
+  const thA=Math.sqrt((N-n)/N*S2/n),thB=Math.sqrt(sig2/n);
+  const h=(c,k)=>`<div class="hist${k}">${c.map(x=>`<div style="height:${x/mx*100}%"></div>`).join('')}</div>`;
+  $('vh').innerHTML=`<div>SRSWOR ȳ: sim mean = ${g(mean(A))}, sim SD = <b>${g(sdA)}</b> (formula √Var_WOR = ${g(thA)})</div>${h(cA,'')}<div>SRSWR ȳ: sim mean = ${g(mean(B))}, sim SD = <b>${g(sdB)}</b> (formula √Var_WR = ${g(thB)})</div>${h(cB,' b2')}<p class="mut">Both histograms share the axis [${g(lo)}, ${g(hi)}] around μ = ${g(mu)}. Ratio SD(SRSWOR)/SD(SRSWR) = ${g(sdA/sdB)} (formula √[(N−n)/(N−1)] = ${g(Math.sqrt((N-n)/(N-1)))}).</p>`;
+}
+$('vm').onchange=$('vn').oninput=draw;$('vd').onclick=draw;$('vs').onclick=sim;draw();
+})();
+
+// 2. All-samples exact checker (#viz widget 2)
+(function(){
+const combIdx=(N,m)=>{const r=[],c=[];(function f(s){if(c.length==m){r.push(c.slice());return}for(let i=s;i<N;i++){c.push(i);f(i+1);c.pop()}})(0);return r};
+const binom=(a,b)=>{let r=1;for(let i=1;i<=b;i++)r=r*(a-b+i)/i;return Math.round(r)};
+const med=a=>{const s=a.slice().sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+function run(){
+  const P=parseNums($('xP').value),n=Math.floor(+$('xn').value),o=$('xo');
+  if(!P||P.length<2||!isFinite(n)||n<2||n>P.length){o.innerHTML='<p class="mut">Enter at least 2 population values and an integer 2 ≤ n ≤ N.</p>';return}
+  const N=P.length,cnt=binom(N,n);
+  if(cnt>5000){o.innerHTML=`<p class="mut">C(${N},${n}) = ${cnt} samples is too large to list here. Use a smaller population (≤ 5,000 samples).</p>`;return}
+  const mu=sum(P)/N,S2=sum(P.map(v=>(v-mu)**2))/(N-1),sig2=S2*(N-1)/N,popMed=med(P);
+  const idxSamples=combIdx(N,n);
+  const rows=idxSamples.map((ix,k)=>{
+    const vals=ix.map(i=>P[i]),yb=sum(vals)/n,m=med(vals),s2=sum(vals.map(v=>(v-yb)**2))/(n-1),vh=(N-n)/N*s2/n;
+    return{num:k+1,has1:ix.includes(0),vals,yb,m,s2,vh};
+  });
+  const Ey=sum(rows.map(r=>r.yb))/cnt,Em=sum(rows.map(r=>r.m))/cnt,Es2=sum(rows.map(r=>r.s2))/cnt;
+  const Vy=sum(rows.map(r=>(r.yb-Ey)**2))/cnt,Evh=sum(rows.map(r=>r.vh))/cnt,pi1=rows.filter(r=>r.has1).length/cnt;
+  const Vf=(N-n)/N*S2/n;
+  const summary=tab(['Quantity','Exact average across all '+cnt+' samples','Formula'],[
+    ['Total SRSWOR samples',cnt,`C(${N},${n}) = ${cnt} (each P(s) = 1/${cnt} = ${g(1/cnt)})`],
+    ['Unit #1 selection probability',g(pi1),`n/N = ${n}/${N} = ${g(n/N)}`],
+    ['E(ȳ) — sample mean',g(Ey),`μ = ${g(mu)} (unbiased)`],
+    ['E(m) — sample median',g(Em),`Population median = ${g(popMed)} (${Math.abs(Em-popMed)<1e-9?'unbiased':'biased by '+g(Em-popMed)})`],
+    ['E(s²) — sample variance',g(Es2),`S² = ${g(S2)} (note σ² = ${g(sig2)})`],
+    ['Var(ȳ) — variance of mean',g(Vy),`((N−n)/N)(S²/n) = ${g(Vf)}`],
+    ['E[Var_hat(ȳ)] — estimated var',g(Evh),`Same as Var(ȳ) = ${g(Vf)} (unbiased)`]
+  ]);
+  const showLim=cnt<=30?cnt:15;
+  const sTable=tab(['#','Sample','P(s)','ȳ','Median m','s²'],rows.slice(0,showLim).map(r=>[r.num,`(${r.vals.join(', ')})`,`1/${cnt}`,g(r.yb),g(r.m),g(r.s2)]));
+  o.innerHTML=summary+(cnt>30?`<p class="mut">Showing first 15 of ${cnt} samples:</p>`:`<p class="mut">All ${cnt} samples:</p>`)+sTable;
+}
+$('xP').oninput=$('xn').oninput=run;run();
+})();
+
+// 3. FPC & efficiency explorer (#fpc)
+(function(){
+function run(){
+  const N=Math.max(10,Math.floor(+$('fN').value));
+  $('fn').max=N;
+  let n=Math.max(1,Math.floor(+$('fn').value));
+  if(n>N){n=N;$('fn').value=n}
+  $('fNv').textContent=N;$('fnv').textContent=n;
+  const f=n/N,fpc=(N-n)/N,fpcSig=(N-n)/(N-1);
+  const vNo=1/n,vWR=(N-1)/N/n,vWOR=fpc/n;
+  const mx=vNo||1;
+  const rule=f<.05?'n/N < 5%: FPC ≈ 1, so ignoring FPC is usually fine.':f<=.1?'5% ≤ n/N ≤ 10%: borderline—include FPC when precision matters.':'n/N > 10%: large sampling fraction—always include the FPC!';
+  const over=vWOR>0?(vNo/vWOR-1)*100:Infinity;
+  const eff=vWOR>0?(vWR/vWOR-1)*100:Infinity;
+  $('fo').innerHTML=`Sampling fraction n/N = <b>${g(f*100)}%</b> &nbsp;|&nbsp; FPC = (N−n)/N = <b>${g(fpc)}</b> &nbsp;|&nbsp; σ²-form factor (N−n)/(N−1) = ${g(fpcSig)}<br><span class="mut">${rule}</span><br><br>
+  SRSWOR variance (in units of S²): <b>${g(vWOR)}</b><div class="bar g" style="width:${vWOR/mx*100}%"></div>
+  SRSWR variance (in units of S²): <b>${g(vWR)}</b><div class="bar" style="width:${vWR/mx*100}%"></div>
+  Ignoring FPC (S²/n): <b>${g(vNo)}</b><div class="bar r" style="width:${vNo/mx*100}%"></div>
+  ${n===N?'<b>Census (n = N):</b> FPC = 0, so Var_WOR(ȳ) = 0 (zero sampling error).':`Omitting FPC overestimates Var_WOR(ȳ) by <b>${g(over)}%</b>. SRSWOR cuts variance vs SRSWR by <b>${g((1-vWOR/vWR)*100)}%</b> (relative efficiency gain +${g(eff)}%).`}`;
+}
+$('fN').oninput=$('fn').oninput=run;run();
+})();
+
+// 4. Multi-case Calculator (#calc)
+(function(){
+const bad='Check your input numbers: provide valid values with N ≥ n ≥ 2.';
+const CS={
+  est:{t:'Mean, s², Var_hat(ȳ), SE & FPC (from raw sample values)',f:[['Sample values','2,5,1,4,4,3,2,5,2,3'],['Population size N',100],['Scheme','wor',[['wor','SRSWOR (without replacement)'],['wr','SRSWR (with replacement)']]]],r:a=>{
+    const y=parseNums(a[0]),N=Math.floor(+a[1]),sch=a[2];
+    if(!y||y.length<2||!isFinite(N)||(sch==='wor'&&N<y.length)||N<2)return bad;
+    const n=y.length,yb=sum(y)/n,ss=sum(y.map(v=>(v-yb)**2)),s2=ss/(n-1),f=n/N,fpc=1-f;
+    const vw=fpc*s2/n,vr=s2/n,vh=sch==='wor'?vw:vr,se=Math.sqrt(vh),z=nz(.975);
+    return tab(['Quantity','Value'],[
+      ['Sample size n / Population N',`${n} / ${N} (sampling fraction n/N = ${g(f*100)}%)`],
+      ['Sample mean ȳ',g(yb)],
+      ['Sample variance s²',`${g(s2)}  (Σ(y−ȳ)² = ${g(ss)}, divisor n−1 = ${n-1})`],
+      ['Finite population correction (1−n/N)',g(fpc)],
+      ['Estimated Var(ȳ) — '+(sch==='wor'?'SRSWOR':'SRSWR'),g(vh)],
+      ['Estimated SE(ȳ) = √Var_hat(ȳ)',g(se)],
+      ['Approximate 95% z-CI (ȳ ± 1.96·SE)',`(${g(yb-z*se)}, ${g(yb+z*se)})`]
+    ])+(sch==='wor'?`<span class="mut">Without the FPC, s²/n = ${g(vr)}${vw>0?` (${g((vr/vw-1)*100)}% larger)`:''}.</span>`:`<span class="mut">In SRSWR, E(s²) = σ², so Var_hat_WR(ȳ) = s²/n without multiplying by (N−1)/N.</span>`);
+  }},
+  pop:{t:'Exact population check (all N values & sample size n)',f:[['Population values (all N units)','8,3,1,11,4,7'],['Sample size n',2]],r:a=>{
+    const P=parseNums(a[0]),n=Math.floor(+a[1]);
+    if(!P||P.length<2||!isFinite(n)||n<2||n>P.length)return'Give at least 2 population values and an integer 2 ≤ n ≤ N.';
+    const N=P.length,mu=sum(P)/N,S2=sum(P.map(v=>(v-mu)**2))/(N-1),sig2=S2*(N-1)/N;
+    const Vwor=(N-n)/N*S2/n,Vwr=(N-1)/N*S2/n;
+    const bn=(A,B)=>{let r=1;for(let i=1;i<=B;i++)r=r*(A-B+i)/i;return Math.round(r)};
+    const cnt=bn(N,n);
+    let exactNote=`Total SRSWOR samples C(${N},${n}) = ${cnt}; each sample has P(s) = 1/${cnt}.`;
+    if(cnt<=3000){
+      const res=[],c=[];(function go(s){if(c.length==n){const vals=c.map(i=>P[i]),yb=sum(vals)/n,s2=sum(vals.map(v=>(v-yb)**2))/(n-1);res.push([yb,s2]);return}for(let i=s;i<N;i++){c.push(i);go(i+1);c.pop()}})(0);
+      const Ey=sum(res.map(x=>x[0]))/cnt,Es2=sum(res.map(x=>x[1]))/cnt,Vy=sum(res.map(x=>(x[0]-Ey)**2))/cnt;
+      exactNote+=` Enumerating all ${cnt} samples confirms E(ȳ) = ${g(Ey)}, E(s²) = ${g(Es2)}, and Var(ȳ) = ${g(Vy)}.`;
+    }
+    return tab(['Parameter / Property','Value'],[
+      ['Population size N / Sample n',`${N} / ${n}`],
+      ['Population mean μ',g(mu)],
+      ['Finite population variance S² (divisor N−1)',g(S2)],
+      ['Population variance σ² (divisor N)',g(sig2)],
+      ['Unit selection probability π_i = n/N',g(n/N)],
+      ['Pair covariance under SRSWOR (−S²/N)',g(-S2/N)],
+      ['True Var_WOR(ȳ)',`${g(Vwor)}  (SE = ${g(Math.sqrt(Vwor))})`],
+      ['True Var_WR(ȳ) = σ²/n',`${g(Vwr)}  (SE = ${g(Math.sqrt(Vwr))})`],
+      ['Efficiency gain (V_WR − V_WOR)',`${g(Vwr-Vwor)}  (${Vwor>0?g((Vwr/Vwor-1)*100)+'% lower under SRSWOR':'census: 0 variance'})`]
+    ])+`<span class="mut">${exactNote}</span>`;
+  }},
+  tot:{t:'Population total τ̂ = N·ȳ, variance & SE',f:[['Sample values','2,5,1,4,4,3,2,5,2,3'],['Population size N',100],['Scheme','wor',[['wor','SRSWOR (without replacement)'],['wr','SRSWR (with replacement)']]]],r:a=>{
+    const y=parseNums(a[0]),N=Math.floor(+a[1]),sch=a[2];
+    if(!y||y.length<2||!isFinite(N)||(sch==='wor'&&N<y.length)||N<2)return bad;
+    const n=y.length,yb=sum(y)/n,s2=sum(y.map(v=>(v-yb)**2))/(n-1),th=N*yb;
+    const vMean=sch==='wor'?(N-n)/N*s2/n:s2/n,vTot=N*N*vMean;
+    return tab(['Quantity','Value'],[
+      ['Sample mean ȳ & sample variance s²',`ȳ = ${g(yb)},  s² = ${g(s2)}`],
+      ['Estimated population total τ̂ = N·ȳ',g(th)],
+      ['Estimated Var(τ̂) = N²·Var_hat(ȳ)',g(vTot)],
+      ['Estimated SE(τ̂) = √Var_hat(τ̂)',g(Math.sqrt(vTot))],
+      ['Estimated Var(ȳ) & SE(ȳ)',`Var_hat(ȳ) = ${g(vMean)},  SE_hat(ȳ) = ${g(Math.sqrt(vMean))}`]
+    ])+`<span class="mut">${sch==='wor'?`Formula used: N(N−n)s²/n = ${N}×(${N}−${n})×${g(s2)}/${n} = ${g(vTot)}.`:`Formula used: N²(s²/n) = ${N}²×${g(s2)}/${n} = ${g(vTot)}.`}</span>`;
+  }}
+};
+const cm=$('cm'),cf=$('cf'),co=$('co');
+cm.innerHTML=Object.keys(CS).map(k=>`<option value="${k}">${CS[k].t}</option>`).join('');
+function cb(){const c=CS[cm.value];cf.innerHTML=c.f.map(x=>x[2]?`<label>${x[0]} <select>${x[2].map(o=>`<option value="${o[0]}"${o[0]==x[1]?' selected':''}>${o[1]}</option>`).join('')}</select></label>`:typeof x[1]=='string'?`<label>${x[0]} <input type="text" value="${x[1]}" style="width:min(360px,100%)"></label>`:`<label>${x[0]} <input type="number" step="any" value="${x[1]}"></label>`).join('');cr()}
+function cr(){const c=CS[cm.value];co.innerHTML=c.r([...cf.querySelectorAll('input,select')].map(e=>e.value))}
+cm.onchange=cb;cf.oninput=cr;cf.onchange=cr;cb();
+})();
+</script></body></html>

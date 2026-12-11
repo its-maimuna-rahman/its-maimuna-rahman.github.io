@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Systematic Sampling – Part 1</title>
+<link href="https://fonts.googleapis.com/css2?family=Radley:ital@0;1&family=Carlito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F8EBDB;--card:#FCF3E9;--ink:#25050B;--mut:#7D5A55;--ac:#8A3026;--ac2:#E0C4B6;--line:#E0C4B6;--ok:#4F7A4A;--bad:#A4452F;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme="dark"]{--bg:#231A13;--card:#2E231A;--ink:#F8EBDB;--mut:#A18D76;--ac:#D9A56F;--ac2:#5A4632;--line:#4A3A2B;--ok:#8FBF88;--bad:#E08A70}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 56px);overflow-anchor:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 Carlito,Calibri,sans-serif}
+h1,h2,h3{font-family:Radley,Georgia,serif;font-weight:400;line-height:1.25}
+h1{font-size:clamp(2.2rem,7vw,3.4rem);margin:0 0 .5rem}h2{font-size:1.9rem;margin:0 0 1rem;color:var(--ac)}h3{font-size:1.3rem;margin:2.2rem 0 .6rem}
+main{max-width:880px;margin:0 auto;padding:0 18px 80px}section{padding:48px 0;border-top:1px solid var(--line)}
+p{margin:.9em 0}
+nav{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;padding:8px 12px;z-index:5;align-items:center}
+nav a,button{color:var(--ink);text-decoration:none;white-space:nowrap;padding:6px 12px;border:1px solid var(--line);background:var(--card);font:inherit;font-size:.95rem;cursor:pointer;border-radius:3px}
+nav a:hover,button:hover{border-color:var(--ac)}button.p{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.box{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ac);padding:14px 20px;margin:22px 0}
+.ex{border-left-color:var(--ok)}.nt{border-left-color:var(--bad)}
+.f{font-family:Radley,Georgia,serif;font-size:1.2rem;text-align:center;padding:16px 8px;margin:20px 0;background:var(--card);border:1px dashed var(--ac2);overflow-x:auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:700px){.two{grid-template-columns:1fr}}
+.two>div{background:var(--card);border:1px solid var(--line);padding:6px 16px}.two h3{margin-top:.8rem}
+.row{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin:14px 0}label{font-size:.95rem;color:var(--mut)}
+input,select{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:4px 8px;border-radius:3px;max-width:100%}input[type=number]{width:110px}
+.out{font-family:Radley,Georgia,serif;font-size:1.1rem;margin-top:14px;line-height:1.9}.mut{color:var(--mut);font-size:.95rem}
+table{border-collapse:collapse;font-size:.95rem;margin:14px 0;width:100%}td,th{border:1px solid var(--line);padding:6px 10px;text-align:left}
+ul,ol{padding-left:1.4rem}li{margin:.55em 0}
+.dv{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:12px 0}.dv summary{list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:16px 20px;cursor:pointer;color:var(--ink)}.dv summary::-webkit-details-marker{display:none}
+.dv .cd{color:var(--ac);font-weight:700}.dv .tt{font-family:Radley,Georgia,serif;font-size:1.2rem}.dv .bd{padding:6px 22px 20px;line-height:1.85}.dv .bd li{margin:1.1em 0}.dv .bd mjx-container[display=true]{margin:1em 0!important;overflow-x:auto;max-width:100%}
+.dv[open]{border-color:var(--ac)}
+.sw{display:inline-flex;align-items:center;gap:6px;cursor:pointer;flex:none;padding:0 6px;position:relative;margin-left:auto}.sw input{position:absolute;opacity:0;width:0;height:0}
+.sw i{position:relative;width:50px;height:26px;border:1px solid var(--line);border-radius:13px;background:var(--card);display:block}
+.sw i:before{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--ac);transition:transform .2s}.sw input:checked+i:before{transform:translateX(24px)}
+mjx-container{color:inherit}.f mjx-container{margin:0!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.ft td,.ft th{padding:16px;line-height:2.4;vertical-align:middle}.ft th{background:var(--card)}
+main p,main li{line-height:2.1}mjx-container:not([display]){margin:0 .15em}
+.dv .bd{overflow:hidden;box-sizing:border-box}.dv summary .tt{flex:1;min-width:0}.dv .ch{margin-left:auto;align-self:center;flex:none;color:var(--ac);transition:transform .3s ease}.dv.op .ch{transform:rotate(90deg)}
+.flow{display:flex;flex-direction:column;align-items:center;gap:8px;margin:22px 0}.flow .pop{background:var(--ac);color:var(--bg);padding:8px 28px;border-radius:4px}
+.flow .st{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.flow .st div{background:var(--card);border:1px solid var(--ac);padding:6px 16px;text-align:center;border-radius:4px}
+.stk{display:flex;height:36px;margin:6px 0 16px;border:1px solid var(--line)}.stk div{display:flex;align-items:center;justify-content:center;background:var(--ac);color:var(--bg);font-size:.85rem;border-right:2px solid var(--bg);overflow:hidden;min-width:0}
+.lad div.b{height:22px;background:var(--ac);margin:4px 0 14px;transition:width .2s}
+.dots{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}.dots i{width:13px;height:13px;border-radius:50%;display:block;box-sizing:border-box;border:2px solid var(--c);opacity:.3}.dots i.s{opacity:1;background:var(--c)}
+.c0{--c:var(--ac)}.c1{--c:var(--ok)}.c2{--c:var(--bad)}.grp{margin:12px 0}
+.hist{display:flex;align-items:flex-end;gap:2px;height:90px;border-bottom:1px solid var(--line);margin:6px 0 20px}.hist div{flex:1;background:var(--ac);min-width:2px}.hist.b2 div{background:var(--ok)}
+.sg{width:100%;height:auto;display:block}
+.fc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 26px 16px;margin:30px 0}.fc h3{margin:.9rem 0 .3rem;color:var(--ac)}
+.lbl{color:var(--mut);font-size:.9rem;margin:1.2rem 0 0}.fc .f{background:var(--bg)}
+.pts{list-style:none;padding:0}.pts li{padding-left:1.4rem;position:relative}.pts li:before{content:"";position:absolute;left:2px;top:1.15em;width:8px;height:8px;border-radius:50%;background:var(--ac)}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin:24px 0}.three>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 20px 14px}.three h3{margin-top:.9rem;color:var(--ac)}
+details.ans{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 22px;margin:14px 0}details.ans summary{cursor:pointer;color:var(--ac);font-weight:700}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;border:0;padding:0;height:18px;accent-color:var(--ac)}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--ac2)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;border:0;background:var(--ac)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--ac2)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--ac)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--ac)}
+.qa{margin:22px 0;border:1px solid var(--line);border-radius:6px;overflow:hidden}.qa .q{background:var(--card);border-left:4px solid var(--ac);padding:14px 20px}.qa .s{background:var(--card);border-left:4px solid var(--ok);border-top:1px dashed var(--line);padding:14px 20px}.qa .f{margin:14px 0}.box .f{margin:14px 0}section{padding:56px 0}main p,main li{line-height:2.1}
+.fc .qa .f{background:var(--card)}
+
+.bar{height:20px;background:var(--ac);margin:3px 0 10px;transition:width .2s;max-width:100%}.bar.g{background:var(--ok)}.bar.r{background:var(--bad)}
+</style>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],macros:{yb:'\\bar{y}',Yb:'\\bar{Y}',V:'\\operatorname{Var}',E:'\\operatorname{E}',vh:'\\widehat{\\operatorname{Var}}'}},svg:{fontCache:'local'}};</script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script></head>
+<body>
+<nav><a href="#viz">See it</a><a href="#idea">Idea</a><a href="#proc">Procedure</a><a href="#adv">Pros &amp; cons</a><a href="#clu">Clusters</a><a href="#not">Mean</a><a href="#var">Variance</a><a href="#rho">Intraclass</a><a href="#comp">vs SRS</a><a href="#sum">Recap</a><a href="#prac">Practice</a><a href="#calc">Calculator</a><a href="#deriv">Derivations</a><a href="#form">Formulas</a>
+<label class="sw" title="Light / dark mode"><span aria-hidden="true">&#9728;</span><input type="checkbox" id="th" role="switch" aria-label="Dark mode"><i></i><span aria-hidden="true">&#9790;</span></label></nav>
+<main>
+<header style="padding:40px 0 20px"><h1>Systematic Sampling – Part 1</h1><h2>Linear systematic sampling (N = nk), relation to clusters, variance &amp; intraclass correlation</h2><p class="mut">Pick one random start, then take every \(k^{\text{th}}\) unit in line. Every formula here has a plain-English meaning, a worked number check, and a step-by-step derivation.</p></header>
+
+<section id="viz"><h2>See it first</h2>
+<p>A population of \(N = 24\) ordered units is arranged in two ways below: as one line of 24 dots, and wrapped into a table of \(k\) columns (the \(k\) possible systematic samples of size \(n = N/k\)). Pick an interval \(k\) and a starting number \(i \in \{1,\dots,k\}\), then switch the population order to see why order controls precision.</p>
+<p>Watch what happens to the spread inside the columns and the variance when you switch from <b>Random order</b> to <b>Linear trend</b> and then to <b>Periodic wave (period k)</b>.</p>
+<div class="box">
+<div class="row">
+<label>Population order <select id="vp"><option value="rand">Random order</option><option value="trend" selected>Linear trend</option><option value="wave">Periodic wave (period k)</option></select></label>
+<label>Interval \(k\) <select id="vk"><option value="2">k = 2 (n = 12)</option><option value="3">k = 3 (n = 8)</option><option value="4" selected>k = 4 (n = 6)</option><option value="6">k = 6 (n = 4)</option><option value="8">k = 8 (n = 3)</option></select></label>
+<label>Start \(i\) <input type="range" id="vr" min="1" max="4" value="2"> <b id="vrv">2</b></label>
+<button class="p" id="vd">Draw random start</button>
+</div>
+<div id="vgrid"></div>
+<div class="out" id="vo" style="font-size:1rem"></div>
+</div></section>
+
+<section id="idea"><h2>The idea</h2>
+<p>Drawing \(n\) separate random numbers can be slow, error-prone, and awkwardly bunched together on a long list. Systematic sampling replaces \(n\) separate random draws with <b>one</b> random start and a fixed step.</p>
+<div class="three">
+<div><h3>1. Order &amp; step</h3><p>Number the \(N\) population units \(1\) to \(N\) in some order. Pick a step \(k\) so that \(N = nk\).</p></div>
+<div><h3>2. One random start</h3><p>Choose a single random integer \(i\) between \(1\) and \(k\). That gives your first unit.</p></div>
+<div><h3>3. Jump by \(k\)</h3><p>Every remaining unit is fixed automatically: take unit \(i\), then \(i+k\), \(i+2k\), and so on.</p></div>
+</div>
+<div class="box ex"><b>Real-world picture.</b>
+<ul class="pts"><li><b>Street survey:</b> To sample 1 in 10 houses along a street, pick one random house among the first 10 (say #3), then visit #3, #13, #23, #33, &#8230;</li><li><b>Quality control:</b> To check 1 in 20 bottles on a conveyor belt, pick a random start between 1 and 20, then inspect every 20th bottle after it.</li><li><b>Equal inclusion chance:</b> Even though only the first unit is random, every unit in the population sits in exactly one starting pattern and has the exact same chance \(1/k = n/N\) of entering the sample.</li></ul></div></section>
+
+<section id="proc"><h2>Linear systematic sampling (\(N = nk\))</h2>
+<p>Suppose the population units are numbered \(1\) to \(N\) in some order, and \(N\) factors cleanly as a product of two positive integers \(n\) and \(k\):</p>
+<div class="f">\[N = nk\]</div>
+<p>Here \(n\) is the desired sample size and \(k\) is the <b>sampling interval</b>. Because only one integer between \(1\) and \(k\) is drawn at random and the rest move in a straight line down the list, this method is called <b>linear systematic sampling</b> (and the resulting sample is called the <b>\(k^{\text{th}}\) systematic sample</b>).</p>
+
+<div class="fc"><h3>How to draw the sample</h3>
+<ol>
+<li>Select a random number \(i\) from \(1, 2, \dots, k\) (each with equal probability \(1/k\)).</li>
+<li>Take the unit with serial number \(i\) as the first unit in the sample.</li>
+<li>Select every \(k^{\text{th}}\) unit after the \(i^{\text{th}}\) unit until you have \(n\) units:</li>
+</ol>
+<div class="f">\[\text{Selected serial numbers:}\quad i,\;\; i + k,\;\; i + 2k,\;\; \dots,\;\; i + (n - 1)k\]</div>
+<div class="qa"><div class="q"><b>Lecture example.</b> Let \(N = 50\) and \(n = 5\), so \(k = 10\). Suppose the first selected random number between \(1\) and \(10\) is \(i = 3\). Which units are in the systematic sample?</div>
+<div class="s"><b>Solution.</b> Add \(k = 10\) repeatedly starting at \(i = 3\):
+<div class="f">\[3,\;\; 3+10,\;\; 3+2(10),\;\; 3+3(10),\;\; 3+4(10) \;\Longrightarrow\; 3,\; 13,\; 23,\; 33,\; 43\]</div>
+<p class="mut">Every unit from 1 to 50 belongs to exactly one of the 10 possible starts, so each unit's chance of being chosen is \(1/10 = 5/50 = n/N\).</p></div></div>
+</div>
+
+<div class="fc"><h3>The \(k\) possible systematic samples arranged in a table</h3>
+<p>Because \(i\) can only be \(1, 2, \dots, k\), there are only <b>\(k\) distinct systematic samples</b> in total. Writing them as \(k\) columns of length \(n\) puts the whole sampling plan in front of your eyes:</p>
+<div style="overflow-x:auto"><table>
+<tr><th colspan="2">Systematic sample number</th><th>1</th><th>2</th><th>3</th><th>&#8230;</th><th>\(i\)</th><th>&#8230;</th><th>\(k\)</th></tr>
+<tr><th rowspan="4">Sample composition</th><td>1</td><td>\(y_1\)</td><td>\(y_2\)</td><td>\(y_3\)</td><td>&#8230;</td><td>\(y_i\)</td><td>&#8230;</td><td>\(y_k\)</td></tr>
+<tr><td>2</td><td>\(y_{k+1}\)</td><td>\(y_{k+2}\)</td><td>\(y_{k+3}\)</td><td>&#8230;</td><td>\(y_{k+i}\)</td><td>&#8230;</td><td>\(y_{2k}\)</td></tr>
+<tr><td>&#8942;</td><td>&#8942;</td><td>&#8942;</td><td>&#8942;</td><td>&#8945;</td><td>&#8942;</td><td>&#8945;</td><td>&#8942;</td></tr>
+<tr><td>\(n\)</td><td>\(y_{(n-1)k+1}\)</td><td>\(y_{(n-1)k+2}\)</td><td>\(y_{(n-1)k+3}\)</td><td>&#8230;</td><td>\(y_{(n-1)k+i}\)</td><td>&#8230;</td><td>\(y_{nk}\)</td></tr>
+<tr><th colspan="2">Probability</th><td>\(\frac{1}{k}\)</td><td>\(\frac{1}{k}\)</td><td>\(\frac{1}{k}\)</td><td>&#8230;</td><td>\(\frac{1}{k}\)</td><td>&#8230;</td><td>\(\frac{1}{k}\)</td></tr>
+<tr><th colspan="2">Sample mean</th><td>\(\yb_1\)</td><td>\(\yb_2\)</td><td>\(\yb_3\)</td><td>&#8230;</td><td>\(\yb_i\)</td><td>&#8230;</td><td>\(\yb_k\)</td></tr>
+</table></div>
+<p class="mut">Wait: notice that under SRSWOR of size \(n\) from \(N\), there are \(\binom{N}{n}\) possible samples. Under linear systematic sampling, there are only \(k\) possible samples (the \(k\) columns above), each drawn with probability \(1/k\).</p>
+</div>
+
+<div class="box ex"><b>Our running population (\(N = 12,\; k = 4,\; n = 3\)).</b>
+<p>Throughout this guide we will reuse one tiny 12-unit population so you can check every formula by hand:
+<br>\(y_1,\dots,y_{12} = 2,\; 4,\; 6,\; 8,\; 10,\; 12,\; 14,\; 16,\; 18,\; 20,\; 22,\; 24\).</p>
+<div style="overflow-x:auto"><table>
+<tr><th>Row \(j\) \ Column \(i\)</th><th>Sample 1 (\(i=1\))</th><th>Sample 2 (\(i=2\))</th><th>Sample 3 (\(i=3\))</th><th>Sample 4 (\(i=4\))</th></tr>
+<tr><td>Row 1 (\(j=1\))</td><td>\(y_1 = 2\)</td><td>\(y_2 = 4\)</td><td>\(y_3 = 6\)</td><td>\(y_4 = 8\)</td></tr>
+<tr><td>Row 2 (\(j=2\))</td><td>\(y_5 = 10\)</td><td>\(y_6 = 12\)</td><td>\(y_7 = 14\)</td><td>\(y_8 = 16\)</td></tr>
+<tr><td>Row 3 (\(j=3\))</td><td>\(y_9 = 18\)</td><td>\(y_{10} = 20\)</td><td>\(y_{11} = 22\)</td><td>\(y_{12} = 24\)</td></tr>
+<tr><th>Probability</th><td>\(1/4\)</td><td>\(1/4\)</td><td>\(1/4\)</td><td>\(1/4\)</td></tr>
+<tr><th>Sample mean \(\yb_i\)</th><td>\(10\)</td><td>\(12\)</td><td>\(14\)</td><td>\(16\)</td></tr>
+</table></div>
+</div></section>
+
+<section id="adv"><h2>Advantages and when it fails</h2>
+<div class="three">
+<div><h3>1. Easy &amp; mistake-free</h3><p>Easier to draw and execute without mistakes in field surveys or offices, saving substantial time compared with looking up \(n\) separate random numbers.</p></div>
+<div><h3>2. Low cost &amp; simple</h3><p>The selection rule is effortless to follow, so surveyors need far less training to collect units consistently.</p></div>
+<div><h3>3. Evenly spread</h3><p>The sample covers the whole ordered list from start to end. No large stretch can be missed, giving a better cross-section of the population.</p></div>
+</div>
+<div class="box nt"><b>Watch out: when systematic sampling fails.</b>
+<ul class="pts"><li><b>Too many blanks:</b> If the sampling frame contains many blank or inactive entries (e.g., vacant apartments or closed IDs), jumping by fixed steps can drop your usable sample size or hit mostly empty slots, causing the method to fail.</li><li><b>Hidden cycles matching \(k\):</b> If the list repeats in waves every \(k\) units (for example, houses numbered around a block where corner lots occur every \(k^{\text{th}}\) position), one column grabs all the peaks and another grabs all the troughs—making precision much worse than SRSWOR.</li></ul></div></section>
+
+<section id="clu"><h2>Relation to cluster sampling</h2>
+<p>Looking at the \(n \times k\) table reveals a fundamental bridge between systematic sampling and cluster sampling.</p>
+<div class="flow">
+<div class="pop">Population (\(N = nk\) units)</div>
+<div>&#8595; group into the \(k\) systematic columns</div>
+<div class="st"><div>Cluster 1<br>\(n\) units</div><div>Cluster 2<br>\(n\) units</div><div>&#8943;</div><div>Cluster \(k\)<br>\(n\) units</div></div>
+<div>&#8595; pick 1 cluster at random (chance \(1/k\))</div>
+<div class="pop">Your systematic sample of size \(n\)</div>
+</div>
+<div class="fc"><h3>One cluster out of \(k\)</h3>
+<ul class="pts"><li>With \(N = nk\), there are \(k\) possible systematic samples, and they do not overlap.</li><li>So the same population can be viewed as divided into \(k\) large sampling units (<b>clusters</b>), each containing \(n\) original units.</li><li>Selecting a random start \(i \in \{1,\dots,k\}\) is mathematically identical to choosing <b>one</b> of those \(k\) clusters at random to form the entire sample.</li></ul>
+<div class="box"><b>Key equivalence.</b> A linear systematic sample is a simple random sample of <b>one cluster unit</b> from a population of \(k\) cluster units.</div>
+<p class="mut">This explains why the variance of \(\yb_{sy}\) measures how far the \(k\) cluster means \(\yb_1,\dots,\yb_k\) sit from the true mean \(\Yb\)—and why you cannot estimate that variance directly from a single sample without extra assumptions (only 1 cluster was observed!).</p>
+</div></section>
+
+<section id="not"><h2>Double-index notation &amp; unbiased mean</h2>
+<p>To write sums over rows and columns cleanly, label the unit in column \(i\) and row \(j\) by two subscripts:</p>
+<div class="fc"><h3>Double-index notation \(y_{ij}\)</h3>
+<p>Let \(y_{ij}\) be the observation on the population unit bearing serial number \(i + (j - 1)k\):</p>
+<div class="f">\[y_{ij} = \text{unit } i + (j - 1)k, \qquad i = 1, 2, \dots, k; \quad j = 1, 2, \dots, n\]</div>
+<p class="lbl">Example</p><p>In our \(12\)-unit running population (\(k = 4,\; n = 3\)), what is \(y_{2,3}\)?</p>
+<div class="f">\[\text{serial number} = 2 + (3 - 1)(4) = 10 \;\Longrightarrow\; y_{2,3} = y_{10} = 20\]</div>
+</div>
+
+<div class="fc"><h3>The systematic sample mean \(\yb_{sy}\) and population mean \(\Yb\)</h3>
+<p>Suppose the random number drawn between \(1\) and \(k\) is \(i\). Then our sample is the \(i^{\text{th}}\) column, and our estimator of the population mean is simply the average of its \(n\) units:</p>
+<div class="f">\[\yb_{sy} = \yb_i = \frac{1}{n}\sum_{j=1}^{n} y_{ij}\]</div>
+<p>Meanwhile, the true population mean \(\Yb\) averages all \(nk\) units—which equals the plain average of the \(k\) column means \(\yb_1,\dots,\yb_k\) (because every column has the same size \(n\)):</p>
+<div class="f">\[\Yb = \frac{1}{nk}\sum_{i=1}^{k}\sum_{j=1}^{n} y_{ij} = \frac{1}{k}\sum_{i=1}^{k} \yb_i\]</div>
+<div class="qa"><div class="q"><b>Running example.</b> If random start \(i = 2\) is drawn from our 12-unit population, find \(\yb_{sy}\) and compare it with \(\Yb\).</div>
+<div class="s"><b>Solution.</b> Column 2 contains serial numbers 2, 6, 10 with values \(4, 12, 20\):
+<div class="f">\[\yb_{sy} = \yb_2 = \frac{4 + 12 + 20}{3} = 12, \qquad \Yb = \frac{10 + 12 + 14 + 16}{4} = 13\]</div>
+<p class="mut">Sample 2 lands 1 unit below the truth, Sample 3 lands 1 unit above, Sample 1 is 3 below, and Sample 4 is 3 above.</p></div></div>
+</div>
+
+<div class="fc"><h3>Unbiasedness of \(\yb_{sy}\)</h3>
+<p>Each of the \(k\) columns is selected with equal probability \(1/k\). Averaging over all \(k\) possible outcomes gives the population mean exactly:</p>
+<div class="f">\[\E(\yb_{sy}) = \sum_{i=1}^{k} \frac{1}{k}\yb_i = \frac{1}{k}\sum_{i=1}^{k}\yb_i = \Yb\]</div>
+<p>Thus \(\yb_{sy}\) is an <b>unbiased estimator</b> of \(\Yb\) (full steps: D1). In our running example, \(\frac{10 + 12 + 14 + 16}{4} = 13 = \Yb\).</p>
+</div></section>
+
+<section id="var"><h2>Variance of \(\yb_{sy}\) and within-sample spread</h2>
+<p>Because \(\yb_{sy}\) equals \(\yb_i\) with probability \(1/k\) and has expectation \(\Yb\), its exact sampling variance is the average squared distance of the \(k\) column means from \(\Yb\):</p>
+<div class="fc"><h3>Direct cluster variance formula</h3>
+<div class="f">\[\V(\yb_{sy}) = \frac{1}{k}\sum_{i=1}^{k}(\yb_i - \Yb)^2\]</div>
+<div class="qa"><div class="q"><b>Running example.</b> Compute \(\V(\yb_{sy})\) directly from the 4 column means \(10, 12, 14, 16\) (with \(\Yb = 13\)).</div>
+<div class="s"><b>Solution.</b>
+<div class="f">\[\V(\yb_{sy}) = \frac{(10-13)^2 + (12-13)^2 + (14-13)^2 + (16-13)^2}{4} = \frac{9 + 1 + 1 + 9}{4} = 5\]</div></div></div>
+</div>
+
+<div class="fc"><h3>Variance in terms of \(S^2\) and within-sample variance \(S_{wsy}^2\)</h3>
+<p>Why does ordering matter so much? Split the total variation \((N - 1)S^2 = \sum_{i=1}^k \sum_{j=1}^n (y_{ij} - \Yb)^2\) into spread <em>within</em> the \(k\) systematic samples and spread <em>between</em> their means (proof: D2).</p>
+<p>Define the <b>pooled within-sample variance</b> \(S_{wsy}^2\)—the average squared spread among units that sit inside the same systematic sample:</p>
+<div class="f">\[S_{wsy}^2 = \frac{1}{k(n - 1)}\sum_{i=1}^{k}\sum_{j=1}^{n}(y_{ij} - \yb_i)^2\]</div>
+<p>Splitting total sum of squares gives:</p>
+<div class="f">\[\V(\yb_{sy}) = \frac{N - 1}{N}S^2 - \frac{k(n - 1)}{N}S_{wsy}^2 = \frac{N - 1}{N}S^2 - \frac{n - 1}{n}S_{wsy}^2\]</div>
+<div class="two">
+<div><h3>First piece: \(\frac{N-1}{N}S^2\)</h3><p><b>Variation as a whole.</b> Depends only on the \(N\) values in the population—changing the list order never changes \(S^2\).</p></div>
+<div><h3>Second piece: \(\frac{n-1}{n}S_{wsy}^2\)</h3><p><b>Pooled within variation of the \(k\) systematic samples.</b> Subtracted! Larger spread <em>inside</em> each sample shrinks \(\V(\yb_{sy})\).</p></div>
+</div>
+<div class="box"><b>Core insight.</b> High heterogeneity <em>within</em> each systematic sample makes \(\yb_{sy}\) more efficient. When every column mixes small, middle, and large units, the column means \(\yb_1,\dots,\yb_k\) all land close to \(\Yb\)!</div>
+
+<div class="qa"><div class="q"><b>Two orderings of the exact same 12 numbers.</b> Compare our running trend order (`2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24`) against a period-4 grouped order (`2, 8, 14, 20, 4, 10, 16, 22, 6, 12, 18, 24`), both with \(N = 12,\; k = 4,\; n = 3,\; \Yb = 13,\; S^2 = 52\).</div>
+<div class="s"><b>Solution.</b>
+<p><b>Order A (increasing trend):</b> columns are \(\{2,10,18\}, \{4,12,20\}, \{6,14,22\}, \{8,16,24\}\). Inside each column the deviations from \(\yb_i\) are \(-8, 0, +8\):</p>
+<div class="f">\[S_{wsy}^2 = \frac{4\big[(-8)^2 + 0^2 + 8^2\big]}{4(3 - 1)} = \frac{512}{8} = 64\]</div>
+<div class="f">\[\V(\yb_{sy}) = \frac{11}{12}(52) - \frac{2}{3}(64) = \frac{572 - 512}{12} = 5\]</div>
+<p><b>Order B (period-4 cycle):</b> columns are \(\{2,4,6\}, \{8,10,12\}, \{14,16,18\}, \{20,22,24\}\). Inside each column the deviations are only \(-2, 0, +2\):</p>
+<div class="f">\[S_{wsy}^2 = \frac{4\big[(-2)^2 + 0^2 + 2^2\big]}{4(3 - 1)} = \frac{32}{8} = 4\]</div>
+<div class="f">\[\V(\yb_{sy}) = \frac{11}{12}(52) - \frac{2}{3}(4) = \frac{572 - 32}{12} = 45\]</div>
+<p class="mut">Same 12 numbers, same \(\Yb = 13\), same \(S^2 = 52\), yet changing the list order changes the variance by a factor of <b>9</b> (from 5 to 45)!</p></div></div>
+</div></section>
+
+<section id="rho"><h2>Variance in terms of intraclass correlation \(\rho_w\)</h2>
+<p>Instead of tracking the within-sample variance \(S_{wsy}^2\), we can measure how strongly two distinct units in the <em>same</em> systematic sample resemble each other. That measure is the <b>intraclass correlation</b> \(\rho_w\).</p>
+
+<div class="fc"><h3>Defining intraclass correlation \(\rho_w\)</h3>
+<p>Pick a random systematic sample \(i\) and two distinct positions \(j \neq \ell\) inside it. Compare the average cross-product of their deviations from \(\Yb\) with the population variance around \(\Yb\):</p>
+<div class="f">\[\rho_w = \frac{\E\big[(y_{ij} - \Yb)(y_{i\ell} - \Yb)\big]}{\E(y_{ij} - \Yb)^2} = \frac{\dfrac{1}{nk(n - 1)}\displaystyle\sum_{i=1}^{k}\sum_{j(\neq \ell)=1}^{n}\sum_{\ell=1}^{n}(y_{ij} - \Yb)(y_{i\ell} - \Yb)}{\left(\dfrac{nk - 1}{nk}\right)S^2}\]</div>
+<p class="mut">Here \(\sum_{j(\neq \ell)=1}^{n}\sum_{\ell=1}^{n}\) simply sums over all \(n(n - 1)\) ordered pairs of distinct units \(j \neq \ell\) inside each systematic sample \(i\).</p>
+<ul class="pts"><li><b>\(\rho_w \gt 0\):</b> Units in the same column tend to lie on the <em>same</em> side of \(\Yb\) (high with high, low with low)—bad for precision.</li><li><b>\(\rho_w \lt 0\):</b> Units in the same column tend to lie on <em>opposite</em> sides of \(\Yb\) (high balanced by low)—great for precision.</li></ul>
+</div>
+
+<div class="fc"><h3>Alternative variance formula</h3>
+<p>Expanding \(\V(\yb_{sy}) = \frac{1}{k}\sum_{i=1}^k (\yb_i - \Yb)^2\) into diagonal terms plus the \(nk(n - 1)\) cross-product pairs (proof: D3) yields:</p>
+<div class="f">\[\V(\yb_{sy}) = \frac{nk - 1}{nk}\frac{S^2}{n}\big[1 + \rho_w(n - 1)\big] = \frac{N - 1}{N}\frac{S^2}{n}\big[1 + \rho_w(n - 1)\big]\]</div>
+<div class="box nt"><b>Range of \(\rho_w\) (careful check!).</b> Because variance can never be negative, \(1 + \rho_w(n - 1) \ge 0\), so the true mathematical range of \(\rho_w\) is
+\[-\frac{1}{n - 1} \le \rho_w \le 1.\]
+(The lecture slide writes \(-\frac{1}{nk - 1} \le \rho_w \le 1\), which is a slight slip: \(-\frac{1}{nk - 1}\) is actually the pairwise correlation across the whole population and serves as the <em>SRSWOR breakeven point</em> in the next section! Values of \(\rho_w\) between \(-\frac{1}{n - 1}\) and \(-\frac{1}{nk - 1}\) are entirely possible—and are precisely where systematic sampling beats SRSWOR.)</div>
+
+<div class="qa"><div class="q"><b>Running example check.</b> Verify \(\rho_w\) and the \(\rho_w\) variance formula on Order A (trend: \(\{2,10,18\}, \{4,12,20\}, \{6,14,22\}, \{8,16,24\}\)) and Order B (cycle: \(\{2,4,6\}, \{8,10,12\}, \{14,16,18\}, \{20,22,24\}\)), where \(N=12,\; n=3,\; S^2=52,\; \Yb=13\).</div>
+<div class="s"><b>Solution.</b>
+<p>First check the denominator: \(\left(\frac{11}{12}\right)52 = \frac{143}{3} \approx 47.6667\). Notice \(nk(n - 1) = 12(2) = 24\).</p>
+<p><b>Order A (trend):</b> deviations from \(13\) are Col 1: \((-11, -3, +5)\), Col 2: \((-9, -1, +7)\), Col 3: \((-7, +1, +9)\), Col 4: \((-5, +3, +11)\). Twice the pair products sum to \(2[(-11)(-3)+(-11)(5)+(-3)(5) + \dots] = -392\):</p>
+<div class="f">\[\rho_w = \frac{-392/24}{143/3} = -\frac{49}{143} \approx -0.3427\]</div>
+<div class="f">\[\V(\yb_{sy}) = \frac{11}{12}\cdot\frac{52}{3}\left[1 + \left(-\frac{49}{143}\right)(2)\right] = \frac{143}{9}\cdot\frac{45}{143} = 5\]</div>
+<p><b>Order B (cycle):</b> Col 1: \((-11, -9, -7)\), Col 2: \((-5, -3, -1)\), Col 3: \((+1, +3, +5)\), Col 4: \((+7, +9, +11)\). Cross-products sum to \(+1048\):</p>
+<div class="f">\[\rho_w = \frac{1048/24}{143/3} = \frac{131}{143} \approx +0.9161, \qquad \V(\yb_{sy}) = \frac{143}{9}\left[1 + \frac{262}{143}\right] = 45\]</div>
+</div></div>
+</div></section>
+
+<section id="comp"><h2>Comparing systematic sampling with SRSWOR</h2>
+<p>How does systematic sampling compare against simple random sampling without replacement (SRSWOR) of the same size \(n\)? Using \(N = nk\), the SRSWOR variance simplifies neatly:</p>
+<div class="f">\[\V(\yb_{SRS}) = \frac{N - n}{Nn}S^2 = \frac{nk - n}{Nn}S^2 = \frac{k - 1}{N}S^2\]</div>
+
+<div class="fc"><h3>Comparison 1: Difference via \(S_{wsy}^2\) and \(S^2\)</h3>
+<p>Subtract \(\V(\yb_{sy}) = \frac{N - 1}{N}S^2 - \frac{n - 1}{n}S_{wsy}^2\) from \(\V(\yb_{SRS}) = \frac{k - 1}{N}S^2\) (proof: D4):</p>
+<div class="f">\[\V(\yb_{SRS}) - \V(\yb_{sy}) = \left(\frac{k - 1}{N} - \frac{N - 1}{N}\right)S^2 + \frac{n - 1}{n}S_{wsy}^2 = \frac{n - 1}{n}\big(S_{wsy}^2 - S^2\big)\]</div>
+<ul class="pts">
+<li>\(\yb_{sy}\) is <b>more efficient</b> than \(\yb_{SRS}\) when \(S_{wsy}^2 \gt S^2\).</li>
+<li>\(\yb_{sy}\) is <b>less efficient</b> than \(\yb_{SRS}\) when \(S_{wsy}^2 \lt S^2\).</li>
+<li>\(\yb_{sy}\) is <b>equally efficient</b> as \(\yb_{SRS}\) when \(S_{wsy}^2 = S^2\).</li>
+</ul>
+</div>
+
+<div class="fc"><h3>Comparison 2: Relative efficiency via \(\rho_w\)</h3>
+<p>Dividing \(\V(\yb_{SRS})\) by the \(\rho_w\) formula for \(\V(\yb_{sy})\) cancels \(S^2\) completely (proof: D5):</p>
+<div class="f">\[RE = \frac{\V(\yb_{SRS})}{\V(\yb_{sy})} = \frac{\dfrac{N - n}{Nn}S^2}{\dfrac{N - 1}{Nn}S^2\big[1 + \rho_w(n - 1)\big]} = \frac{N - n}{N - 1}\left[\frac{1}{1 + \rho_w(n - 1)}\right] = \frac{n(k - 1)}{nk - 1}\left[\frac{1}{1 + \rho_w(n - 1)}\right]\]</div>
+<ul class="pts">
+<li>\(\yb_{sy}\) is <b>more efficient</b> than \(\yb_{SRS}\) (\(RE \gt 1\)) when \(\rho_w \lt -\dfrac{1}{nk - 1}\).</li>
+<li>\(\yb_{sy}\) is <b>less efficient</b> than \(\yb_{SRS}\) (\(RE \lt 1\)) when \(\rho_w \gt -\dfrac{1}{nk - 1}\).</li>
+<li>\(\yb_{sy}\) is <b>equally efficient</b> as \(\yb_{SRS}\) (\(RE = 1\)) when \(\rho_w = -\dfrac{1}{nk - 1}\).</li>
+</ul>
+<p class="mut">Notice what happens when \(\rho_w = 0\): \(RE = \frac{n(k - 1)}{nk - 1} \lt 1\) for every \(n \gt 1\). Uncorrelated pairs inside each column actually do slightly <em>worse</em> than SRSWOR, because SRSWOR pairs already have a slight negative correlation \(-\frac{1}{nk - 1}\).</p>
+</div>
+
+<div class="fc"><h3>All three efficiency regimes on one 12-unit dataset</h3>
+<p>Keep the exact same 12 numbers \(\{2, 4, 6, \dots, 24\}\) (\(N = 12,\; k = 4,\; n = 3,\; S^2 = 52,\; \V(\yb_{SRS}) = 13,\) breakeven \(\rho_w = -1/11 \approx -0.0909\)) and change only the list order:</p>
+<div style="overflow-x:auto"><table>
+<tr><th>Population order</th><th>\(S_{wsy}^2\)</th><th>\(\rho_w\)</th><th>\(\V(\yb_{sy})\)</th><th>\(RE\)</th><th>Winner</th></tr>
+<tr><td><b>Trend:</b> 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24</td><td>64 (&gt; 52)</td><td>\(-0.3427\)</td><td>5</td><td>2.60</td><td>Systematic</td></tr>
+<tr><td><b>Balanced scramble:</b> 8, 18, 14, 16, 22, 20, 2, 12, 10, 4, 6, 24</td><td>52 (= 52)</td><td>\(-0.0909\)</td><td>13</td><td>1.00</td><td>Tie</td></tr>
+<tr><td><b>Period-4 cycle:</b> 2, 8, 14, 20, 4, 10, 16, 22, 6, 12, 18, 24</td><td>4 (&lt; 52)</td><td>\(+0.9161\)</td><td>45</td><td>0.289</td><td>SRSWOR</td></tr>
+</table></div>
+</div>
+
+<div class="box"><b>Explore how \(\rho_w\), \(n\), and \(k\) move relative efficiency.</b> Drag the sliders and watch \(\V(\yb_{sy})\) relative to \(\V(\yb_{SRS}) = 1\) (green beats SRSWOR; red loses to SRSWOR).
+<div class="row">
+<label>\(n\) <input type="range" id="en" min="2" max="12" value="5"> <b id="env">5</b></label>
+<label>\(k\) <input type="range" id="ek" min="2" max="10" value="8"> <b id="ekv">8</b></label>
+<label>\(\rho_w\) <input type="range" id="er" min="-0.25" max="1" step="0.01" value="-0.10"> <b id="erv">-0.10</b></label>
+</div>
+<div class="out" id="eo" style="font-size:1rem"></div></div>
+</section>
+
+<section id="sum"><h2>Quick recap</h2>
+<div style="overflow-x:auto"><table class="ft">
+<tr><th>What</th><th>Formula</th><th>In one line</th></tr>
+<tr><td>Linear setup</td><td>\(N = nk,\quad i, i+k, \dots, i+(n-1)k\)</td><td>draw \(i \in \{1,\dots,k\}\), then step by \(k\)</td></tr>
+<tr><td>Inclusion chance</td><td>\(P(\text{unit included}) = \dfrac{1}{k} = \dfrac{n}{N}\)</td><td>equal probability for every population unit</td></tr>
+<tr><td>Systematic mean</td><td>\(\yb_{sy} = \yb_i = \dfrac{1}{n}\sum_{j=1}^{n} y_{ij}\)</td><td>average of the chosen column</td></tr>
+<tr><td>Unbiased</td><td>\(\E(\yb_{sy}) = \dfrac{1}{k}\sum_{i=1}^{k}\yb_i = \Yb\)</td><td>each column has chance \(1/k\)</td></tr>
+<tr><td>Direct variance</td><td>\(\V(\yb_{sy}) = \dfrac{1}{k}\sum_{i=1}^{k}(\yb_i - \Yb)^2\)</td><td>variance of 1 random cluster of size \(n\)</td></tr>
+<tr><td>Within variance</td><td>\(S_{wsy}^2 = \dfrac{1}{k(n-1)}\sum_{i=1}^{k}\sum_{j=1}^{n}(y_{ij}-\yb_i)^2\)</td><td>pooled spread inside the \(k\) columns</td></tr>
+<tr><td>Variance split</td><td>\(\V(\yb_{sy}) = \dfrac{N-1}{N}S^2 - \dfrac{n-1}{n}S_{wsy}^2\)</td><td>larger within-sample spread lowers variance</td></tr>
+<tr><td>\(\rho_w\) variance</td><td>\(\V(\yb_{sy}) = \dfrac{N-1}{N}\dfrac{S^2}{n}\big[1 + \rho_w(n - 1)\big]\)</td><td>negative \(\rho_w\) shrinks variance; positive \(\rho_w\) inflates it</td></tr>
+<tr><td>Variance gap</td><td>\(\V(\yb_{SRS}) - \V(\yb_{sy}) = \dfrac{n-1}{n}(S_{wsy}^2 - S^2)\)</td><td>beats SRSWOR iff \(S_{wsy}^2 \gt S^2\)</td></tr>
+<tr><td>Relative efficiency</td><td>\(RE = \dfrac{n(k-1)}{nk-1}\dfrac{1}{1 + \rho_w(n - 1)}\)</td><td>beats SRSWOR iff \(\rho_w \lt -\dfrac{1}{nk-1}\)</td></tr>
+</table></div></section>
+
+<section id="prac"><h2>Practice</h2>
+<div class="fc"><h3>Exercise 1: drawing a systematic sample</h3>
+<p>A ledger contains \(N = 60\) numbered invoices and you need a linear systematic sample of \(n = 6\) invoices. (a) Find the sampling interval \(k\). (b) If the random start between \(1\) and \(k\) is \(i = 4\), list all serial numbers in the sample. (c) Before the draw, what is the probability that invoice #44 enters the sample?</p>
+<details class="ans"><summary>Show answer</summary>
+<div class="f">\[k = \frac{N}{n} = \frac{60}{6} = 10\]</div>
+<div class="f">\[\text{Sample serial numbers:}\quad 4,\; 14,\; 24,\; 34,\; 44,\; 54\]</div>
+<p>Invoice #44 belongs exclusively to column \(i = 4\) (since \(44 = 4 + 4 \times 10\)), and column \(4\) is drawn with probability \(1/k = 1/10 = 0.10\) (which equals \(n/N = 6/60\)).</p>
+</details></div>
+
+<div class="fc"><h3>Exercise 2: all \(k\) samples, \(S_{wsy}^2\), \(\rho_w\), and SRSWOR</h3>
+<p>An ordered population of \(N = 6\) units has values \(4,\; 10,\; 16,\; 6,\; 12,\; 18\), and a systematic sample of size \(n = 2\) (\(k = 3\)) is drawn. (a) List the \(3\) possible systematic samples and their means \(\yb_1, \yb_2, \yb_3\), and find \(\Yb\) and \(\V(\yb_{sy})\). (b) Compute \(S^2\) and \(S_{wsy}^2\), and verify the variance split formula. (c) Find \(\rho_w\), \(\V(\yb_{SRS})\), and \(RE\).</p>
+<details class="ans"><summary>Show answer</summary>
+<p><b>(a)</b> The 3 columns of length \(n = 2\) are: Sample 1: \(\{4, 6\}\) (\(\yb_1 = 5\)), Sample 2: \(\{10, 12\}\) (\(\yb_2 = 11\)), Sample 3: \(\{16, 18\}\) (\(\yb_3 = 17\)).</p>
+<div class="f">\[\Yb = \frac{5 + 11 + 17}{3} = 11, \qquad \V(\yb_{sy}) = \frac{(5-11)^2 + (11-11)^2 + (17-11)^2}{3} = \frac{36+0+36}{3} = 24\]</div>
+<p><b>(b)</b> Deviations from \(\Yb = 11\) are \(-7, -1, +5, -5, +1, +7\), whose squares sum to \(150\):</p>
+<div class="f">\[S^2 = \frac{150}{6 - 1} = 30, \qquad S_{wsy}^2 = \frac{[(4-5)^2+(6-5)^2] + [(10-11)^2+(12-11)^2] + [(16-17)^2+(18-17)^2]}{3(2-1)} = \frac{6}{3} = 2\]</div>
+<div class="f">\[\text{Check: }\frac{5}{6}(30) - \frac{1}{2}(2) = 25 - 1 = 24 = \V(\yb_{sy})\]</div>
+<p><b>(c)</b> Since \(\frac{5}{6}(30) = 25\) and \(nk(n-1) = 6\), cross-products inside columns are \(2(-7)(-5) + 2(-1)(1) + 2(5)(7) = 70 - 2 + 70 = 138\):</p>
+<div class="f">\[\rho_w = \frac{138/6}{25} = \frac{23}{25} = 0.92, \qquad \V(\yb_{SRS}) = \frac{6-2}{6 \times 2}(30) = 10, \qquad RE = \frac{10}{24} = \frac{5}{12} \approx 0.4167\]</div>
+<p class="mut">Because the list rises in blocks of 3, units in each column are nearly identical (\(\rho_w = 0.92\)), so systematic sampling is less than half as efficient as SRSWOR.</p>
+</details></div>
+
+<div class="fc"><h3>Exercise 3: using \(\rho_w\) and the SRSWOR threshold</h3>
+<p>A population of \(N = 40\) units has variance \(S^2 = 100\), and we draw a sample of size \(n = 5\). (a) Find \(k\) and \(\V(\yb_{SRS})\). (b) What is the SRSWOR breakeven threshold for \(\rho_w\)? (c) Find \(\V(\yb_{sy})\) and \(RE\) when \(\rho_w = -0.10\). (d) Repeat when \(\rho_w = +0.20\).</p>
+<details class="ans"><summary>Show answer</summary>
+<p><b>(a)</b> \(k = 40/5 = 8\), and:</p>
+<div class="f">\[\V(\yb_{SRS}) = \frac{40 - 5}{40 \times 5}(100) = \frac{7}{40}(100) = 17.5\]</div>
+<p><b>(b)</b> Systematic sampling beats SRSWOR when \(\rho_w \lt -\dfrac{1}{nk - 1} = -\dfrac{1}{39} \approx -0.0256\).</p>
+<p><b>(c)</b> With \(\rho_w = -0.10 \lt -0.0256\):</p>
+<div class="f">\[\V(\yb_{sy}) = \frac{39}{40}\cdot\frac{100}{5}\big[1 + (-0.10)(4)\big] = 19.5 \times 0.60 = 11.7, \qquad RE = \frac{17.5}{11.7} \approx 1.4957\]</div>
+<p><b>(d)</b> With \(\rho_w = +0.20 \gt -0.0256\):</p>
+<div class="f">\[\V(\yb_{sy}) = 19.5\big[1 + (0.20)(4)\big] = 19.5 \times 1.80 = 35.1, \qquad RE = \frac{17.5}{35.1} \approx 0.4986\]</div>
+</details></div>
+
+<div class="fc"><h3>Exercise 4: cluster viewpoint &amp; blanks</h3>
+<p>Why is a linear systematic sample with \(N = nk\) equivalent to an SRSWOR of one cluster from \(k\) clusters, and what goes wrong if the ordered list has too many blank entries?</p>
+<details class="ans"><summary>Show answer</summary>
+<p>Partitioning the \(N = nk\) serial numbers into the \(k\) columns \(\{i, i+k, \dots, i+(n-1)k\}\) produces \(k\) non-overlapping clusters of size \(n\). Picking a random start \(i \in \{1,\dots,k\}\) selects one full cluster with probability \(1/k\), which is identical to SRSWOR of \(1\) cluster from \(k\).</p>
+<p>If the frame contains many blank entries (e.g., deleted or empty slots), regular spacing by \(k\) can hit blanks repeatedly or drop the realized sample size unequally across columns, ruining the clean \(N = nk\) balance and causing systematic sampling to fail.</p>
+</details></div>
+</section>
+
+<section id="calc"><h2>Calculator</h2>
+<div class="box"><div class="row"><label>Case <select id="cm"></select></label></div><div class="row" id="cf"></div><div class="out" id="co"></div><p class="mut">Results update immediately as you edit numbers or lists.</p></div></section>
+
+<section id="deriv"><h2>Derivations</h2><p class="mut">Tap a bar to open it. Every step from Lecture 38 is shown.</p><div id="dl"></div></section>
+
+<section id="form"><h2>Formula sheet</h2><div id="fl"></div><h3>Meaning of symbols</h3><div id="sy"></div></section>
+</main>
+<script>
+const D=[
+["D1",String.raw`\(\E(\yb_{sy})=\Yb\) (unbiasedness of the systematic sample mean)`,String.raw`<ol>
+<li><b>Write the population as \(k\) columns of length \(n\),</b> where \(y_{ij}\) is the value on unit \(i+(j-1)k\) (\(i=1,\dots,k\); \(j=1,\dots,n\)).</li>
+<li><b>Each column has mean</b> \[\yb_i=\frac{1}{n}\sum_{j=1}^{n}y_{ij}.\]</li>
+<li><b>Population mean:</b> summing every cell and dividing by \(N=nk\) equals the average of the \(k\) column means:
+\[\Yb=\frac{1}{nk}\sum_{i=1}^{k}\sum_{j=1}^{n}y_{ij}=\frac{1}{k}\sum_{i=1}^{k}\yb_i.\]</li>
+<li><b>Random draw:</b> the random start \(i\) is chosen from \(\{1,\dots,k\}\) with equal probability \(\frac{1}{k}\), so \(\yb_{sy}=\yb_i\) with probability \(\frac{1}{k}\).</li>
+<li><b>Take expectation:</b>
+\[\E(\yb_{sy})=\sum_{i=1}^{k}\frac{1}{k}\,\yb_i=\frac{1}{k}\sum_{i=1}^{k}\yb_i=\Yb.\]</li>
+<li>Therefore \(\yb_{sy}\) is an unbiased estimator of \(\Yb\).</li></ol>`],
+["D2",String.raw`\(\V(\yb_{sy})=\frac{N-1}{N}S^2-\frac{n-1}{n}S_{wsy}^2\) (within-sample decomposition)`,String.raw`<ol>
+<li><b>Direct variance:</b> since \(\yb_{sy}\) takes value \(\yb_i\) with probability \(\frac{1}{k}\) and \(\E(\yb_{sy})=\Yb\),
+\[\V(\yb_{sy})=\frac{1}{k}\sum_{i=1}^{k}(\yb_i-\Yb)^2.\]</li>
+<li><b>Start from total population sum of squares:</b>
+\[(N-1)S^2=\sum_{i=1}^{k}\sum_{j=1}^{n}(y_{ij}-\Yb)^2=\sum_{i=1}^{k}\sum_{j=1}^{n}\big[(y_{ij}-\yb_i)+(\yb_i-\Yb)\big]^2.\]</li>
+<li><b>Expand the square:</b>
+\[(N-1)S^2=\sum_{i=1}^{k}\sum_{j=1}^{n}(y_{ij}-\yb_i)^2+\sum_{i=1}^{k}\sum_{j=1}^{n}(\yb_i-\Yb)^2+2\sum_{i=1}^{k}(\yb_i-\Yb)\sum_{j=1}^{n}(y_{ij}-\yb_i).\]</li>
+<li><b>Cross term vanishes:</b> inside every column \(i\), \(\sum_{j=1}^{n}(y_{ij}-\yb_i)=0\). Also \(\sum_{j=1}^{n}(\yb_i-\Yb)^2=n(\yb_i-\Yb)^2\).</li>
+<li><b>Substitute \(S_{wsy}^2=\frac{1}{k(n-1)}\sum_{i=1}^k\sum_{j=1}^n(y_{ij}-\yb_i)^2\) and \(\sum_{i=1}^k(\yb_i-\Yb)^2=k\V(\yb_{sy})\):</b>
+\[(N-1)S^2=k(n-1)S_{wsy}^2+nk\,\V(\yb_{sy})=k(n-1)S_{wsy}^2+N\,\V(\yb_{sy}).\]</li>
+<li><b>Divide by \(N=nk\):</b>
+\[\V(\yb_{sy})=\frac{N-1}{N}S^2-\frac{k(n-1)}{N}S_{wsy}^2=\frac{N-1}{N}S^2-\frac{n-1}{n}S_{wsy}^2.\]</li></ol>`],
+["D3",String.raw`\(\V(\yb_{sy})=\frac{N-1}{N}\frac{S^2}{n}\big[1+\rho_w(n-1)\big]\) (intraclass correlation form)`,String.raw`<ol>
+<li><b>Rewrite \(\V(\yb_{sy})\) using \(y_{ij}\):</b>
+\[\V(\yb_{sy})=\frac{1}{k}\sum_{i=1}^{k}\left[\frac{1}{n}\sum_{j=1}^{n}y_{ij}-\Yb\right]^2=\frac{1}{kn^2}\sum_{i=1}^{k}\left[\sum_{j=1}^{n}(y_{ij}-\Yb)\right]^2.\]</li>
+<li><b>Expand the square into diagonal (\(j=\ell\)) and off-diagonal (\(j\neq\ell\)) terms:</b>
+\[\V(\yb_{sy})=\frac{1}{kn^2}\sum_{i=1}^{k}\left[\sum_{j=1}^{n}(y_{ij}-\Yb)^2+\sum_{j(\neq\ell)=1}^{n}\sum_{\ell=1}^{n}(y_{ij}-\Yb)(y_{i\ell}-\Yb)\right].\]</li>
+<li><b>Identify the first sum:</b> \(\sum_{i=1}^k\sum_{j=1}^n(y_{ij}-\Yb)^2=(nk-1)S^2\).</li>
+<li><b>Bring in \(\rho_w\):</b> there are \(nk(n-1)\) ordered distinct pairs \((j,\ell)\) across the \(k\) samples, so
+\[\rho_w=\frac{\E[(y_{ij}-\Yb)(y_{i\ell}-\Yb)]}{\E(y_{ij}-\Yb)^2}=\frac{\dfrac{1}{nk(n-1)}\sum_{i=1}^{k}\sum_{j(\neq\ell)=1}^{n}\sum_{\ell=1}^{n}(y_{ij}-\Yb)(y_{i\ell}-\Yb)}{\dfrac{nk-1}{nk}S^2}.\]</li>
+<li><b>Solve for the double sum:</b>
+\[\sum_{i=1}^{k}\sum_{j(\neq\ell)=1}^{n}\sum_{\ell=1}^{n}(y_{ij}-\Yb)(y_{i\ell}-\Yb)=(n-1)(nk-1)\rho_w S^2.\]</li>
+<li><b>Substitute back into step 2:</b>
+\[\V(\yb_{sy})=\frac{1}{kn^2}\big[(nk-1)S^2+(n-1)(nk-1)\rho_w S^2\big]=\frac{nk-1}{nk}\frac{S^2}{n}\big[1+\rho_w(n-1)\big]=\frac{N-1}{N}\frac{S^2}{n}\big[1+\rho_w(n-1)\big].\]</li>
+<li><b>True bounds:</b> since \(\V(\yb_{sy})\ge 0\), \(1+\rho_w(n-1)\ge 0\), giving \(-\frac{1}{n-1}\le\rho_w\le 1\).</li></ol>`],
+["D4",String.raw`\(\V(\yb_{SRS})-\V(\yb_{sy})=\frac{n-1}{n}(S_{wsy}^2-S^2)\) (variance gap vs SRSWOR)`,String.raw`<ol>
+<li><b>SRSWOR variance when \(N=nk\):</b>
+\[\V(\yb_{SRS})=\frac{N-n}{Nn}S^2=\frac{nk-n}{Nn}S^2=\frac{k-1}{N}S^2.\]</li>
+<li><b>Subtract \(\V(\yb_{sy})=\frac{N-1}{N}S^2-\frac{n-1}{n}S_{wsy}^2\):</b>
+\[\V(\yb_{SRS})-\V(\yb_{sy})=\left(\frac{k-1}{N}-\frac{N-1}{N}\right)S^2+\frac{n-1}{n}S_{wsy}^2.\]</li>
+<li><b>Simplify the \(S^2\) coefficient using \(N=nk\):</b>
+\[\frac{k-1-(N-1)}{N}=\frac{k-nk}{nk}=\frac{1-n}{n}=-\frac{n-1}{n}.\]</li>
+<li><b>Factor out \(\frac{n-1}{n}\):</b>
+\[\V(\yb_{SRS})-\V(\yb_{sy})=\frac{n-1}{n}(S_{wsy}^2-S^2).\]</li>
+<li>Since \(\frac{n-1}{n}\gt 0\) (for \(n\gt 1\)), \(\V(\yb_{sy})\lt\V(\yb_{SRS})\) if and only if \(S_{wsy}^2\gt S^2\).</li></ol>`],
+["D5",String.raw`\(RE=\frac{n(k-1)}{nk-1}\big[\frac{1}{1+\rho_w(n-1)}\big]\) and the \(\rho_w\lt -\frac{1}{nk-1}\) rule`,String.raw`<ol>
+<li><b>Form the ratio \(\V(\yb_{SRS})/\V(\yb_{sy})\) using D3:</b>
+\[RE=\frac{\dfrac{N-n}{Nn}S^2}{\dfrac{N-1}{Nn}S^2\big[1+\rho_w(n-1)\big]}.\]</li>
+<li><b>Cancel \(S^2/(Nn)\) and substitute \(N=nk\):</b>
+\[RE=\frac{N-n}{N-1}\left[\frac{1}{1+\rho_w(n-1)}\right]=\frac{n(k-1)}{nk-1}\left[\frac{1}{1+\rho_w(n-1)}\right].\]</li>
+<li><b>When is \(RE\gt 1\)?</b> Both \(nk-1\) and \(1+\rho_w(n-1)\) are positive (assuming \(\V(\yb_{sy})\gt 0\)), so \(RE\gt 1\) iff
+\[n(k-1)\gt (nk-1)\big[1+\rho_w(n-1)\big].\]</li>
+<li><b>Subtract \(nk-1\) from both sides:</b>
+\[(nk-n)-(nk-1)\gt (nk-1)(n-1)\rho_w \;\Longrightarrow\; -(n-1)\gt (nk-1)(n-1)\rho_w.\]</li>
+<li><b>Divide by \((n-1)(nk-1)\gt 0\):</b>
+\[\rho_w\lt -\frac{1}{nk-1}.\]</li>
+<li>Flipping the inequality gives \(RE\lt 1\) when \(\rho_w\gt -\frac{1}{nk-1}\), and \(RE=1\) when \(\rho_w=-\frac{1}{nk-1}\).</li></ol>`]];
+
+const dl=document.getElementById('dl');dl.innerHTML=D.map(d=>`<details class="dv"><summary><span class="cd">${d[0]}</span><span class="tt">${d[1]}</span><svg class="ch" width="16" height="16" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary><div class="bd">${d[2]}</div></details>`).join('');
+dl.querySelectorAll('.dv').forEach(d=>{const sm=d.querySelector('summary'),b=d.querySelector('.bd'),T=matchMedia('(prefers-reduced-motion:reduce)').matches?0:320;
+sm.addEventListener('click',e=>{e.preventDefault();if(d._a)d._a.cancel();
+if(!d.classList.contains('op')){d.open=true;d.classList.add('op');const h=b.scrollHeight;d._a=b.animate({height:['0px',h+'px'],opacity:[0,1]},{duration:T,easing:'ease'});d._a.onfinish=()=>{d._a=null}}
+else{d.classList.remove('op');const h=b.offsetHeight;d._a=b.animate({height:[h+'px','0px'],opacity:[1,0]},{duration:T,easing:'ease'});d._a.onfinish=()=>{d.open=false;d._a=null}}})});
+
+const FT=[
+["Setup & selection",["Quantity","Formula"],[
+["Population & sample relationship",String.raw`N = nk`],
+["Selected serial numbers (start \\(i\\))",String.raw`i,\;\; i+k,\;\; i+2k,\;\; \dots,\;\; i+(n-1)k`],
+["Double-indexed observation",String.raw`y_{ij} = \text{unit } i+(j-1)k \quad (i=1,\dots,k;\; j=1,\dots,n)`],
+["Inclusion probability (any unit)",String.raw`P(\text{included}) = \dfrac{1}{k} = \dfrac{n}{N}`]]],
+["Mean & variance",["Quantity","Formula"],[
+["Systematic sample mean",String.raw`\bar y_{sy} = \bar y_i = \dfrac{1}{n}\sum_{j=1}^{n} y_{ij}`],
+["Population mean",String.raw`\bar Y = \dfrac{1}{nk}\sum_{i=1}^{k}\sum_{j=1}^{n} y_{ij} = \dfrac{1}{k}\sum_{i=1}^{k}\bar y_i`],
+["Unbiasedness",String.raw`\E(\bar y_{sy}) = \dfrac{1}{k}\sum_{i=1}^{k}\bar y_i = \bar Y`],
+["Direct variance",String.raw`\V(\bar y_{sy}) = \dfrac{1}{k}\sum_{i=1}^{k}(\bar y_i - \bar Y)^2`],
+["Population variance",String.raw`S^2 = \dfrac{1}{N-1}\sum_{i=1}^{k}\sum_{j=1}^{n}(y_{ij}-\bar Y)^2`],
+["Pooled within-sample variance",String.raw`S_{wsy}^2 = \dfrac{1}{k(n-1)}\sum_{i=1}^{k}\sum_{j=1}^{n}(y_{ij}-\bar y_i)^2`],
+["Variance decomposition",String.raw`\V(\bar y_{sy}) = \dfrac{N-1}{N}S^2 - \dfrac{k(n-1)}{N}S_{wsy}^2 = \dfrac{N-1}{N}S^2 - \dfrac{n-1}{n}S_{wsy}^2`]]],
+["Intraclass correlation & SRSWOR comparison",["Quantity","Formula"],[
+["Intraclass correlation",String.raw`\rho_w = \dfrac{\dfrac{1}{nk(n-1)}\sum_{i=1}^{k}\sum_{j(\neq\ell)=1}^{n}\sum_{\ell=1}^{n}(y_{ij}-\bar Y)(y_{i\ell}-\bar Y)}{\left(\dfrac{nk-1}{nk}\right)S^2}`],
+["Range of \\(\\rho_w\\)",String.raw`-\dfrac{1}{n-1} \le \rho_w \le 1`],
+["Variance via \\(\\rho_w\\)",String.raw`\V(\bar y_{sy}) = \dfrac{nk-1}{nk}\dfrac{S^2}{n}\big[1 + \rho_w(n-1)\big] = \dfrac{N-1}{N}\dfrac{S^2}{n}\big[1 + \rho_w(n-1)\big]`],
+["SRSWOR variance (\\(N=nk\\))",String.raw`\V(\bar y_{SRS}) = \dfrac{N-n}{Nn}S^2 = \dfrac{k-1}{N}S^2`],
+["Variance difference",String.raw`\V(\bar y_{SRS}) - \V(\bar y_{sy}) = \dfrac{n-1}{n}\big(S_{wsy}^2 - S^2\big)`],
+["Relative efficiency",String.raw`RE = \dfrac{\V(\bar y_{SRS})}{\V(\bar y_{sy})} = \dfrac{n(k-1)}{nk-1}\left[\dfrac{1}{1 + \rho_w(n-1)}\right]`],
+["More efficient than SRSWOR",String.raw`S_{wsy}^2 \gt S^2 \quad\Longleftrightarrow\quad \rho_w \lt -\dfrac{1}{nk-1}`]]]];
+document.getElementById('fl').innerHTML=FT.map(g=>`<h3>${g[0]}</h3><div style="overflow-x:auto"><table class="ft"><tr>${g[1].map(h=>`<th>${h}</th>`).join('')}</tr>`+g[2].map(r=>`<tr><td>${r[0]}</td><td>\\(\\displaystyle ${r[1]}\\)</td></tr>`).join('')+'</table></div>').join('');
+
+const SY=[
+[String.raw`N`,String.raw`population size, assumed expressible as \(N = nk\)`],
+[String.raw`n`,String.raw`sample size (number of rows in the \(n \times k\) table)`],
+[String.raw`k`,String.raw`sampling interval and number of possible systematic samples (columns)`],
+[String.raw`i`,String.raw`random starting number drawn uniformly from \(\{1, 2, \dots, k\}\)`],
+[String.raw`y_{ij}`,String.raw`observation on the unit with serial number \(i + (j - 1)k\)`],
+[String.raw`\bar y_i`,String.raw`mean of the \(i^{\text{th}}\) systematic sample (column \(i\))`],
+[String.raw`\bar y_{sy}`,String.raw`linear systematic sample mean estimator (\(\bar y_{sy} = \bar y_i\) when start \(i\) is drawn)`],
+[String.raw`\bar Y`,String.raw`overall population mean across all \(N = nk\) units`],
+[String.raw`S^2`,String.raw`population variance across all \(N\) units (divisor \(N - 1\))`],
+[String.raw`S_{wsy}^2`,String.raw`pooled variance among units within the same systematic sample (divisor \(k(n - 1)\))`],
+[String.raw`\rho_w`,String.raw`intraclass correlation between pairs of distinct units in the same systematic sample`],
+[String.raw`\V(\bar y_{sy}),\ \V(\bar y_{SRS})`,String.raw`sampling variances of \(\bar y_{sy}\) and an SRSWOR mean \(\bar y_{SRS}\) of size \(n\)`],
+[String.raw`RE`,String.raw`relative efficiency \(\V(\bar y_{SRS}) / \V(\bar y_{sy})\); values above 1 favor systematic sampling`]
+];
+document.getElementById('sy').innerHTML='<div style="overflow-x:auto"><table class="ft"><tr><th>Symbol</th><th>Meaning</th></tr>'+SY.map(r=>`<tr><td>\\(${r[0]}\\)</td><td>${r[1]}</td></tr>`).join('')+'</table></div>';
+
+// theme (scroll position preserved)
+const th=document.getElementById('th'),R=document.documentElement;
+if(matchMedia('(prefers-color-scheme: dark)').matches){th.checked=true;R.dataset.theme='dark'}
+th.addEventListener('change',()=>{const y=scrollY;R.dataset.theme=th.checked?'dark':'light';scrollTo(0,y);requestAnimationFrame(()=>scrollTo(0,y))});
+
+// helpers
+const L=s=>String(s).split(/[\s,;]+/).filter(Boolean).map(Number),sum=a=>a.reduce((p,q)=>p+q,0),g=x=>isFinite(x)?String(+x.toFixed(4)):'—';
+const tab=(h,r)=>'<div style="overflow-x:auto"><table><tr>'+h.map(x=>`<th>${x}</th>`).join('')+'</tr>'+r.map(a=>'<tr>'+a.map(x=>`<td>${x}</td>`).join('')+'</tr>').join('')+'</table></div>';
+function syStats(pop,k){
+  const N=pop.length,n=N/k,cols=[];
+  for(let i=0;i<k;i++){const c=[];for(let j=0;j<n;j++)c.push(pop[i+j*k]);cols.push(c)}
+  const Yb=sum(pop)/N,ybars=cols.map(c=>sum(c)/n);
+  const S2=sum(pop.map(v=>(v-Yb)**2))/(N-1);
+  const ssw=cols.map((c,i)=>sum(c.map(v=>(v-ybars[i])**2)));
+  const Swsy2=sum(ssw)/(k*(n-1));
+  const Vsy=sum(ybars.map(m=>(m-Yb)**2))/k;
+  const Vsrs=((N-n)/(N*n))*S2;
+  let cross=0;
+  cols.forEach(c=>{for(let j=0;j<n;j++)for(let l=0;l<n;l++)if(j!==l)cross+=(c[j]-Yb)*(c[l]-Yb)});
+  const rho=S2>0?(cross/(N*(n-1)))/(((N-1)/N)*S2):0;
+  const RE=Vsy>0?Vsrs/Vsy:Infinity;
+  return{N,n,k,cols,Yb,ybars,S2,ssw,Swsy2,Vsy,Vsrs,rho,RE,thresh:-1/(N-1),lbound:-1/(n-1)};
+}
+
+// Section 1: Ordered Population Grid widget
+(function(){
+  const e=id=>document.getElementById(id);
+  const randPerm=[20,18,40,36,32,38,54,16,56,50,24,42,14,30,46,34,12,26,22,52,10,48,28,44];
+  const trendPop=Array.from({length:24},(_,u)=>10+2*u);
+  function getPop(pat,k){
+    if(pat==='rand')return randPerm;
+    if(pat==='trend')return trendPop;
+    return Array.from({length:24},(_,u)=>Math.round(33+18*Math.cos(2*Math.PI*(u%k)/k+0.25))+((Math.floor(u/k)%3)-1)*2);
+  }
+  function render(){
+    const pat=e('vp').value,k=+e('vk').value;
+    e('vr').max=k;
+    if(+e('vr').value>k)e('vr').value=1;
+    const r=+e('vr').value;
+    e('vrv').textContent=r;
+    const pop=getPop(pat,k),st=syStats(pop,k);
+    const selIdx=new Set();
+    for(let j=0;j<st.n;j++)selIdx.add((r-1)+j*k);
+    const strip=`<div class="mut">Population line (serial #1 to #24; filled dots = sample with start i = ${r}):</div><div class="dots">${pop.map((v,u)=>`<i class="c0${selIdx.has(u)?' s':''}" title="#${u+1}: ${v}"></i>`).join('')}</div>`;
+    let tbl='<div style="overflow-x:auto"><table><tr><th>Row j \\ Col i</th>';
+    for(let i=1;i<=k;i++){
+      const hi=i===r?' style="background:var(--ac);color:var(--bg)"':'';
+      tbl+=`<th${hi}>Sample ${i}</th>`;
+    }
+    tbl+='</tr>';
+    for(let j=0;j<st.n;j++){
+      tbl+=`<tr><td>Row ${j+1}</td>`;
+      for(let i=0;i<k;i++){
+        const u=i+j*k,hi=(i+1)===r?' style="background:var(--ac);color:var(--bg);font-weight:700"':'';
+        tbl+=`<td${hi}>#${u+1}: ${pop[u]}</td>`;
+      }
+      tbl+='</tr>';
+    }
+    tbl+='<tr><th>Mean ȳ_i</th>';
+    for(let i=0;i<k;i++){
+      const hi=(i+1)===r?' style="background:var(--ac);color:var(--bg);font-weight:700"':'';
+      tbl+=`<td${hi}>${g(st.ybars[i])}</td>`;
+    }
+    tbl+='</tr></table></div>';
+    e('vgrid').innerHTML=strip+tbl;
+    const chosen=st.cols[r-1],serials=Array.from({length:st.n},(_,j)=>r+j*k);
+    const mxV=Math.max(st.Vsy,st.Vsrs,1e-9);
+    const win=st.Vsy<st.Vsrs-1e-9?'Systematic beats SRSWOR':st.Vsy>st.Vsrs+1e-9?'SRSWOR beats systematic':'Tie with SRSWOR';
+    const cls=st.Vsy<st.Vsrs-1e-9?'g':st.Vsy>st.Vsrs+1e-9?'r':'';
+    e('vo').innerHTML=`Selected serial numbers: <b>${serials.join(', ')}</b> &rarr; values: ${chosen.join(', ')}<br>`
+      +`Sample mean ȳ_sy = ȳ_${r} = <b>${g(st.ybars[r-1])}</b> &nbsp;|&nbsp; True population mean Ȳ = <b>${g(st.Yb)}</b> (error ${g(st.ybars[r-1]-st.Yb)})<br>`
+      +`Across all ${k} possible samples: S² = ${g(st.S2)}, &nbsp; S_wsy² = ${g(st.Swsy2)}, &nbsp; ρ_w = ${g(st.rho)} (breakeven −1/(N−1) = ${g(st.thresh)})<br>`
+      +`Var(ȳ_sy) = ${g(st.Vsy)}<div class="bar ${cls}" style="width:${Math.max(2,st.Vsy/mxV*100)}%"></div>`
+      +`Var(ȳ_SRS) = ${g(st.Vsrs)}<div class="bar" style="width:${Math.max(2,st.Vsrs/mxV*100)}%"></div>`
+      +`Relative efficiency RE = Var(ȳ_SRS) / Var(ȳ_sy) = <b>${g(st.RE)}</b> &rarr; <b>${win}</b>.`;
+  }
+  e('vp').onchange=e('vk').onchange=e('vr').oninput=render;
+  e('vd').onclick=()=>{const k=+e('vk').value;e('vr').value=1+Math.floor(Math.random()*k);render()};
+  render();
+})();
+
+// Section 9: rho_w efficiency explorer
+(function(){
+  const e=id=>document.getElementById(id);
+  function upd(){
+    const n=+e('en').value,k=+e('ek').value,N=n*k,lo=-1/(n-1),th=-1/(N-1);
+    e('er').min=lo.toFixed(3);
+    let rho=+e('er').value;
+    if(rho<lo){rho=lo;e('er').value=lo.toFixed(2)}
+    e('env').textContent=n;e('ekv').textContent=k;e('erv').textContent=rho.toFixed(2);
+    const mult=(N-1)/(N-n)*(1+rho*(n-1));
+    const re=mult>1e-9?1/mult:Infinity;
+    const mx=Math.max(1,mult,2);
+    const better=rho<th-1e-9,tie=Math.abs(rho-th)<1e-9;
+    const cls=better?'g':tie?'':'r';
+    const note=rho===0?`At ρ_w = 0, systematic has slightly higher variance than SRSWOR (RE = ${g(re)} &lt; 1) because SRSWOR pairs have built-in negative correlation ${g(th)}.`:
+      better?`Systematic beats SRSWOR because ρ_w (${rho.toFixed(2)}) &lt; threshold (${g(th)}).`:
+      tie?`Exact tie with SRSWOR because ρ_w equals the threshold (${g(th)}).`:
+      `SRSWOR beats systematic because ρ_w (${rho.toFixed(2)}) &gt; threshold (${g(th)}).`;
+    e('eo').innerHTML=`Population size N = nk = ${N} &nbsp;|&nbsp; Min possible ρ_w = −1/(n−1) = ${g(lo)} &nbsp;|&nbsp; SRSWOR breakeven = −1/(nk−1) = ${g(th)}<br>`
+      +`Var(ȳ_sy) / Var(ȳ_SRS) = ${g(mult)}<div class="bar ${cls}" style="width:${Math.min(100,Math.max(1,mult/mx*100))}%"></div>`
+      +`Var(ȳ_SRS) / Var(ȳ_SRS) = 1<div class="bar" style="width:${1/mx*100}%"></div>`
+      +`Relative efficiency RE = <b>${isFinite(re)?g(re):'∞ (zero variance!)'}</b><br><span class="mut">${note}</span>`;
+  }
+  ['en','ek','er'].forEach(id=>e(id).oninput=upd);
+  upd();
+})();
+
+// Section 12: Multi-case Calculator
+const CS={
+  full:{
+    t:'1. All k systematic samples from a population list',
+    f:[['Ordered population values (1 to N)','2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24'],['Sampling interval k',4]],
+    r:a=>{
+      const pop=L(a[0]),k=Math.round(+a[1]);
+      if(pop.length<4||pop.some(x=>!isFinite(x))||!(k>=2)||pop.length%k!==0||pop.length/k<2){
+        return 'Enter N ≥ 4 valid numbers, an integer interval k ≥ 2 that divides N cleanly, and ensure n = N/k ≥ 2.';
+      }
+      const s=syStats(pop,k);
+      const rows=s.cols.map((c,i)=>{
+        const ser=Array.from({length:s.n},(_,j)=>(i+1)+j*k).join(', ');
+        return[i+1,ser,c.join(', '),`1/${k}`,g(s.ybars[i]),g(s.ssw[i])];
+      });
+      const diff=s.Vsrs-s.Vsy;
+      const verdict=s.Vsy<s.Vsrs-1e-9?`Systematic is more efficient than SRSWOR (RE = ${g(s.RE)}): S_wsy² &gt; S² and ρ_w &lt; −1/(nk−1).`:
+        s.Vsy>s.Vsrs+1e-9?`Systematic is less efficient than SRSWOR (RE = ${g(s.RE)}): S_wsy² &lt; S² and ρ_w &gt; −1/(nk−1).`:
+        `Systematic and SRSWOR tie exactly (RE = 1): S_wsy² = S² and ρ_w = −1/(nk−1).`;
+      return `N = ${s.N}, k = ${s.k}, n = N/k = ${s.n} &nbsp;|&nbsp; Ȳ = E(ȳ_sy) = <b>${g(s.Yb)}</b> &nbsp;|&nbsp; S² = ${g(s.S2)}<br>`
+        +tab(['Sample i','Serial #s','Values y_ij','Prob','Mean ȳ_i','Within SS'],rows)
+        +`Var(ȳ_sy) = ${g(s.Vsy)} &nbsp;(formula check: (N−1)/N·S² − (n−1)/n·S_wsy² = ${g((s.N-1)/s.N*s.S2-(s.n-1)/s.n*s.Swsy2)})<br>`
+        +`Pooled within variance S_wsy² = <b>${g(s.Swsy2)}</b> &nbsp;(vs S² = ${g(s.S2)})<br>`
+        +`Intraclass correlation ρ_w = <b>${g(s.rho)}</b> &nbsp;(range [${g(s.lbound)}, 1]; breakeven −1/(nk−1) = ${g(s.thresh)})<br>`
+        +`Var(ȳ_SRS) = ${g(s.Vsrs)} &nbsp;|&nbsp; Var(ȳ_SRS) − Var(ȳ_sy) = ${g(diff)} &nbsp;|&nbsp; RE = <b>${isFinite(s.RE)?g(s.RE):'∞'}</b><br>`
+        +`<span class="mut">${verdict}</span>`;
+    }
+  },
+  single:{
+    t:'2. Single systematic sample (mean & naive variance warning)',
+    f:[['Population size N',50],['Sampling interval k',10],['Observed sample values','42, 48, 51, 45, 54']],
+    r:a=>{
+      const N=+a[0],k=+a[1],y=L(a[2]),n=y.length;
+      if(!(N>=2)||!(k>=2)||n<2||y.some(x=>!isFinite(x))||N<n){
+        return 'Enter valid N ≥ n ≥ 2, interval k ≥ 2, and at least 2 sample observations.';
+      }
+      const yb=sum(y)/n,s2=sum(y.map(v=>(v-yb)**2))/(n-1),vNaive=((N-n)/(N*n))*s2,seNaive=Math.sqrt(vNaive);
+      const nkWarn=N!==n*k?`<br><span class="mut">Note: here n·k = ${n*k} ≠ N = ${N}, so this is not an exact N = nk linear systematic sample.</span>`:'';
+      return `n = ${n}, N = ${N}, k = ${k} &nbsp;|&nbsp; Systematic sample mean ȳ_sy = <b>${g(yb)}</b> &nbsp;|&nbsp; Estimated total Ŷ = N·ȳ_sy = <b>${g(N*yb)}</b><br>`
+        +`Within-sample variance s_sy² = ${g(s2)}<br>`
+        +`Naive (SRS-style) variance ((N−n)/(Nn))·s_sy² = ${g(vNaive)} &nbsp;(naive SE = ${g(seNaive)})`
+        +nkWarn
+        +`<div class="box nt" style="margin:12px 0 0"><b>Important variance caveat:</b> A single linear systematic sample picks only <b>1 cluster</b> out of k, so there is no general unbiased estimator of Var(ȳ_sy) from one sample alone. The naive SRS formula above is only valid if the population order is random: on a linear trend it <em>overestimates</em> true variance, and on a period-k cycle it can severely <em>underestimate</em> true variance.</div>`;
+    }
+  },
+  rho:{
+    t:'3. Compare Var(ȳ_sy), Var(ȳ_SRS), and RE from N, n, S², ρ_w',
+    f:[['Population size N',40],['Sample size n',5],['Population variance S²',100],['Intraclass correlation ρ_w',-0.10]],
+    r:a=>{
+      const N=+a[0],n=+a[1],S2=+a[2],rho=+a[3];
+      if(!(N>=4)||!(n>=2)||N%n!==0||!(S2>=0)||!isFinite(rho)){
+        return 'Enter integers N ≥ 4 and n ≥ 2 with N divisible by n, and S² ≥ 0.';
+      }
+      const k=N/n,lo=-1/(n-1),th=-1/(N-1);
+      if(rho<lo-1e-9||rho>1+1e-9){
+        return `ρ_w must lie in [${g(lo)}, 1] for n = ${n} (so that 1 + ρ_w(n − 1) ≥ 0).`;
+      }
+      const Vsy=((N-1)/N)*(S2/n)*(1+rho*(n-1)),Vsrs=((N-n)/(N*n))*S2;
+      const Swsy2=((N-1)/N)*(1-rho)*S2,RE=Vsy>0?Vsrs/Vsy:Infinity;
+      const cmp=rho<th-1e-9?'Systematic beats SRSWOR':rho>th+1e-9?'SRSWOR beats systematic':'Exact tie with SRSWOR';
+      return `k = N/n = ${k} &nbsp;|&nbsp; Breakeven threshold −1/(nk−1) = ${g(th)}<br>`
+        +`Var(ȳ_sy) = <b>${g(Vsy)}</b> &nbsp;|&nbsp; Var(ȳ_SRS) = <b>${g(Vsrs)}</b> &nbsp;|&nbsp; Var(ȳ_SRS) − Var(ȳ_sy) = ${g(Vsrs-Vsy)}<br>`
+        +`Implied S_wsy² = (N−1)/N·(1−ρ_w)·S² = ${g(Swsy2)} &nbsp;(vs S² = ${g(S2)})<br>`
+        +`Relative efficiency RE = <b>${isFinite(RE)?g(RE):'∞'}</b> &rarr; <b>${cmp}</b>.`;
+    }
+  }
+};
+const cm=document.getElementById('cm'),cf=document.getElementById('cf'),co=document.getElementById('co');
+cm.innerHTML=Object.keys(CS).map(k=>`<option value="${k}">${CS[k].t}</option>`).join('');
+function cb(){const c=CS[cm.value];cf.innerHTML=c.f.map(x=>typeof x[1]=='string'?`<label>${x[0]} <input type="text" value="${x[1]}" style="width:min(360px,100%)"></label>`:`<label>${x[0]} <input type="number" step="any" value="${x[1]}"></label>`).join('');cr()}
+function cr(){const c=CS[cm.value];co.innerHTML=c.r([...cf.querySelectorAll('input,select')].map(e=>e.value))}
+cm.onchange=cb;cf.oninput=cr;cf.onchange=cr;cb();
+</script></body></html>

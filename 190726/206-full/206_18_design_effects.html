@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Design Effects and Sampling Weights</title>
+<link href="https://fonts.googleapis.com/css2?family=Radley:ital@0;1&family=Carlito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F8EBDB;--card:#FCF3E9;--ink:#25050B;--mut:#7D5A55;--ac:#8A3026;--ac2:#E0C4B6;--line:#E0C4B6;--ok:#4F7A4A;--bad:#A4452F;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme="dark"]{--bg:#231A13;--card:#2E231A;--ink:#F8EBDB;--mut:#A18D76;--ac:#D9A56F;--ac2:#5A4632;--line:#4A3A2B;--ok:#8FBF88;--bad:#E08A70}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 56px);overflow-anchor:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 Carlito,Calibri,sans-serif}
+h1,h2,h3{font-family:Radley,Georgia,serif;font-weight:400;line-height:1.25}
+h1{font-size:clamp(2.2rem,7vw,3.4rem);margin:0 0 .5rem}h2{font-size:1.9rem;margin:0 0 1rem;color:var(--ac)}h3{font-size:1.3rem;margin:2.2rem 0 .6rem}
+main{max-width:880px;margin:0 auto;padding:0 18px 80px}section{padding:48px 0;border-top:1px solid var(--line)}
+p{margin:.9em 0}
+nav{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;padding:8px 12px;z-index:5;align-items:center}
+nav a,button{color:var(--ink);text-decoration:none;white-space:nowrap;padding:6px 12px;border:1px solid var(--line);background:var(--card);font:inherit;font-size:.95rem;cursor:pointer;border-radius:3px}
+nav a:hover,button:hover{border-color:var(--ac)}button.p{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.box{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ac);padding:14px 20px;margin:22px 0}
+.ex{border-left-color:var(--ok)}.nt{border-left-color:var(--bad)}
+.f{font-family:Radley,Georgia,serif;font-size:1.2rem;text-align:center;padding:16px 8px;margin:20px 0;background:var(--card);border:1px dashed var(--ac2);overflow-x:auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:700px){.two{grid-template-columns:1fr}}
+.two>div{background:var(--card);border:1px solid var(--line);padding:6px 16px}.two h3{margin-top:.8rem}
+.row{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin:14px 0}label{font-size:.95rem;color:var(--mut)}
+input,select{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:4px 8px;border-radius:3px;max-width:100%}input[type=number]{width:110px}
+.out{font-family:Radley,Georgia,serif;font-size:1.1rem;margin-top:14px;line-height:1.9}.mut{color:var(--mut);font-size:.95rem}
+table{border-collapse:collapse;font-size:.95rem;margin:14px 0;width:100%}td,th{border:1px solid var(--line);padding:6px 10px;text-align:left}
+ul,ol{padding-left:1.4rem}li{margin:.55em 0}
+.dv{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:12px 0}.dv summary{list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:16px 20px;cursor:pointer;color:var(--ink)}.dv summary::-webkit-details-marker{display:none}
+.dv .cd{color:var(--ac);font-weight:700}.dv .tt{font-family:Radley,Georgia,serif;font-size:1.2rem}.dv .bd{padding:6px 22px 20px;line-height:1.85}.dv .bd li{margin:1.1em 0}.dv .bd mjx-container[display=true]{margin:1em 0!important;overflow-x:auto;max-width:100%}
+.dv[open]{border-color:var(--ac)}
+.sw{display:inline-flex;align-items:center;gap:6px;cursor:pointer;flex:none;padding:0 6px;position:relative;margin-left:auto}.sw input{position:absolute;opacity:0;width:0;height:0}
+.sw i{position:relative;width:50px;height:26px;border:1px solid var(--line);border-radius:13px;background:var(--card);display:block}
+.sw i:before{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--ac);transition:transform .2s}.sw input:checked+i:before{transform:translateX(24px)}
+mjx-container{color:inherit}.f mjx-container{margin:0!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.ft td,.ft th{padding:16px;line-height:2.4;vertical-align:middle}.ft th{background:var(--card)}
+main p,main li{line-height:2.1}mjx-container:not([display]){margin:0 .15em}
+.dv .bd{overflow:hidden;box-sizing:border-box}.dv summary .tt{flex:1;min-width:0}.dv .ch{margin-left:auto;align-self:center;flex:none;color:var(--ac);transition:transform .3s ease}.dv.op .ch{transform:rotate(90deg)}
+.flow{display:flex;flex-direction:column;align-items:center;gap:8px;margin:22px 0}.flow .pop{background:var(--ac);color:var(--bg);padding:8px 28px;border-radius:4px}
+.flow .st{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.flow .st div{background:var(--card);border:1px solid var(--ac);padding:6px 16px;text-align:center;border-radius:4px}
+.stk{display:flex;height:36px;margin:6px 0 16px;border:1px solid var(--line)}.stk div{display:flex;align-items:center;justify-content:center;background:var(--ac);color:var(--bg);font-size:.85rem;border-right:2px solid var(--bg);overflow:hidden;min-width:0}
+.lad div.b{height:22px;background:var(--ac);margin:4px 0 14px;transition:width .2s}
+.dots{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}.dots i{width:13px;height:13px;border-radius:50%;display:block;box-sizing:border-box;border:2px solid var(--c);opacity:.3}.dots i.s{opacity:1;background:var(--c)}
+.c0{--c:var(--ac)}.c1{--c:var(--ok)}.c2{--c:var(--bad)}.grp{margin:12px 0}
+.hist{display:flex;align-items:flex-end;gap:2px;height:90px;border-bottom:1px solid var(--line);margin:6px 0 20px}.hist div{flex:1;background:var(--ac);min-width:2px}.hist.b2 div{background:var(--ok)}
+.sg{width:100%;height:auto;display:block}
+.fc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 26px 16px;margin:30px 0}.fc h3{margin:.9rem 0 .3rem;color:var(--ac)}
+.lbl{color:var(--mut);font-size:.9rem;margin:1.2rem 0 0}.fc .f{background:var(--bg)}
+.pts{list-style:none;padding:0}.pts li{padding-left:1.4rem;position:relative}.pts li:before{content:"";position:absolute;left:2px;top:1.15em;width:8px;height:8px;border-radius:50%;background:var(--ac)}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin:24px 0}.three>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 20px 14px}.three h3{margin-top:.9rem;color:var(--ac)}
+details.ans{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 22px;margin:14px 0}details.ans summary{cursor:pointer;color:var(--ac);font-weight:700}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;border:0;padding:0;height:18px;accent-color:var(--ac)}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--ac2)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;border:0;background:var(--ac)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--ac2)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--ac)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--ac)}
+.qa{margin:22px 0;border:1px solid var(--line);border-radius:6px;overflow:hidden}.qa .q{background:var(--card);border-left:4px solid var(--ac);padding:14px 20px}.qa .s{background:var(--card);border-left:4px solid var(--ok);border-top:1px dashed var(--line);padding:14px 20px}.qa .f{margin:14px 0}.box .f{margin:14px 0}section{padding:56px 0}main p,main li{line-height:2.1}
+.fc .qa .f{background:var(--card)}
+
+.bar{height:20px;background:var(--ac);margin:3px 0 10px;transition:width .2s;max-width:100%}.bar.g{background:var(--ok)}.bar.r{background:var(--bad)}
+</style>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],macros:{V:'\\operatorname{Var}',E:'\\operatorname{E}',Cov:'\\operatorname{Cov}',Deff:'\\operatorname{Deff}',Deft:'\\operatorname{Deft}',CV:'\\operatorname{CV}',SE:'\\operatorname{SE}',vh:'\\widehat{\\operatorname{Var}}'}},svg:{fontCache:'local'}};</script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script></head>
+<body>
+<nav><a href="#viz">See it</a><a href="#deff">DEFF</a><a href="#icc">ICC &amp; clusters</a><a href="#factors">Causes &amp; n<sub>eff</sub></a><a href="#whyw">Why weights</a><a href="#bdhs">BDHS weights</a><a href="#stata">Stata</a><a href="#sum">Recap</a><a href="#prac">Practice</a><a href="#calc">Calculator</a><a href="#deriv">Derivations</a><a href="#form">Formulas</a>
+<label class="sw" title="Light / dark mode"><span aria-hidden="true">&#9728;</span><input type="checkbox" id="th" role="switch" aria-label="Dark mode"><i></i><span aria-hidden="true">&#9790;</span></label></nav>
+<main>
+<header style="padding:40px 0 20px"><h1>Design Effects and Sampling Weights</h1><h2>DEFF, effective sample size, intraclass correlation, selection weights &amp; Kish weight effect</h2><p class="mut">Real national surveys rarely draw a plain random sample. They interview clusters of households, stratify regions, and oversample small groups. This guide explains how design effects measure the precision cost of complex sampling, and how sampling weights restore unbiased national and domain estimates.</p></header>
+
+<section id="viz"><h2>See it first</h2>
+<p>Complex survey designs have two moving parts: <b>precision</b> (how much clustering and unequal weights inflate variance, measured by \(\Deff\)) and <b>representation</b> (how selection weights scale each sampled household back to the population). Try both interactive explorers below before diving into the formulas.</p>
+
+<div class="box">
+<h3 style="margin-top:.4rem">1. Cluster Design Effect (\(\Deff\)) &amp; Effective Sample Size Lab</h3>
+<p class="mut">Drag the cluster size \(m\) and the intraclass correlation \(\rho\) (ICC). Watch how similar households inside the same cluster (dots sharing one colour) reduce the effective sample size \(n_{\mathrm{eff}}\) and force a larger adjusted sample \(n_{\mathrm{adj}}\).</p>
+<div class="row">
+<label>Cluster size \(m\) <input type="range" id="vm" min="1" max="45" step="1" value="20"> <b id="vmv">20</b></label>
+<label>ICC \(\rho\) <input type="range" id="vr" min="-0.02" max="0.30" step="0.01" value="0.05"> <b id="vrv">0.05</b></label>
+<label>Target SRS size \(n_{\mathrm{SRS}}\) <input type="range" id="vn" min="50" max="1000" step="10" value="400"> <b id="vnv">400</b></label>
+</div>
+<div id="vo" class="out"></div>
+</div>
+
+<div class="box">
+<h3 style="margin-top:.4rem">2. Two-Stage BDHS Selection Probability &amp; Weight Lab</h3>
+<p class="mut">Adjust the Stage I PSU numbers and Stage II household listing numbers for one cluster \(i\) in stratum \(h\). Watch how the two stage probabilities multiply into \(P_{hi}\), invert into the base weight \(W_{hi}\), and adjust for non-response.</p>
+<div class="row">
+<label>\(a_h\) (PSUs picked) <input type="number" id="ba" min="1" step="1" value="20"></label>
+<label>\(M_{hi}\) (PSU frame HHs) <input type="number" id="bm" min="1" step="1" value="270"></label>
+<label>\(\sum_i M_{hi}\) (stratum HHs) <input type="number" id="bs" min="1" step="10" value="18000"></label>
+<label>\(b_{hi}\) (segment share) <input type="number" id="bb" min="0.05" max="1" step="0.05" value="1"></label>
+</div>
+<div class="row">
+<label>\(L_{hi}\) (listed HHs) <input type="number" id="bl" min="1" step="1" value="300"></label>
+<label>\(g_{hi}\) (selected HHs) <input type="number" id="bg" min="1" step="1" value="45"></label>
+<label>Response rate \(r_{hh}\) <input type="number" id="br" min="0.1" max="1" step="0.001" value="0.962"></label>
+<label>National mean weight \(\bar w\) <input type="number" id="bw" min="0.1" step="1" value="50"></label>
+</div>
+<div id="bo" class="out"></div>
+</div>
+</section>
+
+<section id="deff"><h2>What is the design effect (DEFF)?</h2>
+<p>Simple random sampling (SRS) is the baseline yardstick in survey statistics. In real fieldwork, however, knocking on doors scattered across an entire country is far too expensive, so surveys group interviews into clusters, split the frame into strata, and sample some groups at higher rates than others. The <b>design effect</b> measures how much that practical design changes statistical efficiency compared to an SRS of the very same total sample size.</p>
+
+<div class="fc"><h3>Definition and formula</h3>
+<p>The design effect (\(\Deff\)) is the ratio of the variance of an estimator \(\hat\theta\) under the actual complex survey design to the variance that the same estimator would have under an SRS of the same sample size \(n\). Its square root is the <b>design factor</b> (\(\Deft\)), which acts directly on standard errors and confidence-interval widths.</p>
+<div class="f">\[\Deff=\frac{V_{\mathrm{actual}}(\hat\theta)}{V_{\mathrm{SRS}}(\hat\theta)},\qquad \Deft=\sqrt{\Deff}=\frac{\SE_{\mathrm{actual}}(\hat\theta)}{\SE_{\mathrm{SRS}}(\hat\theta)}\]</div>
+<p class="mut">Where \(V_{\mathrm{actual}}(\hat\theta)\) is the variance under the complex design and \(V_{\mathrm{SRS}}(\hat\theta)\) is the variance under simple random sampling.</p>
+
+<div class="qa">
+<div class="q"><b>Question.</b> An SRS of \(n=400\) households gives variance \(V_{\mathrm{SRS}}(\hat p)=0.0006\) for an immunization proportion \(\hat p\). A clustered survey of \(n=400\) households gives variance \(V_{\mathrm{actual}}(\hat p)=0.0012\). Find \(\Deff\) and \(\Deft\), and explain what both numbers mean.</div>
+<div class="s"><b>Solution.</b> Divide the complex-design variance by the SRS variance:
+<div class="f">\[\Deff=\frac{0.0012}{0.0006}=2.0\]</div>
+<div class="f">\[\Deft=\sqrt{2.0}\approx 1.4142\]</div>
+<p class="mut">The cluster survey has twice the variance of an SRS of size 400 (\(\Deff=2.0\)). Its standard error and 95% confidence interval are about \(1.414\) times wider than under SRS.</p></div>
+</div>
+</div>
+
+<h3>Interpreting \(\Deff\)</h3>
+<div class="three">
+<div><h3>\(\Deff = 1\)</h3><p><b>Equally efficient as SRS.</b> The complex design delivers the exact same variance as a plain random sample of size \(n\).</p></div>
+<div><h3>\(\Deff &gt; 1\)</h3><p><b>Less efficient than SRS.</b> Variance is larger than SRS. This is the usual case in cluster and multistage surveys because nearby units resemble one another.</p></div>
+<div><h3>\(\Deff &lt; 1\)</h3><p><b>More efficient than SRS.</b> Variance is smaller than SRS. Rare overall, but possible in well-stratified designs without clustering.</p></div>
+</div>
+</section>
+
+<section id="icc"><h2>Cluster size, ICC, and calculating DEFF</h2>
+<p>Why do clusters inflate variance? People living in the same village, neighbourhood, or enumeration area tend to share roads, schools, water sources, income levels, and habits. Statistically, that similarity inside a cluster is measured by the <b>intraclass correlation coefficient (ICC)</b>, denoted \(\rho\).</p>
+
+<div class="box nt"><b>Why high ICC hurts cluster efficiency.</b> High intra-cluster correlation (\(\rho\)) means elements within the same cluster are likely to be homogeneous. Interviewing another neighbour who thinks or lives just like the first neighbour adds less genuinely new information than interviewing a random person elsewhere—which is undesirable in cluster sampling.</div>
+
+<div class="fc"><h3>Two ways to calculate \(\Deff\)</h3>
+<p>Survey practitioners determine \(\Deff\) either from a theoretical formula at the planning stage or empirically after data collection:</p>
+<ol>
+<li><b>Theoretical calculation (equal cluster size \(m\)):</b> assumes clusters of size \(m\) and intraclass correlation \(\rho\):
+<div class="f">\[\Deff=1+(m-1)\rho\]</div>
+<p class="mut">Notice what happens at the extremes: if \(m=1\) (each cluster is a single unit, i.e. SRS) or if \(\rho=0\) (neighbours are no more alike than strangers), then \(\Deff=1\).</p></li>
+<li><b>Empirical estimation (from survey data):</b> compare the design-based variance \(V_{\mathrm{actual}}(\hat\theta)\) directly against \(V_{\mathrm{SRS}}(\hat\theta)\) using survey software such as <b>Stata</b> (`estat effects`), <b>R</b> (`survey::svymean(..., deff=TRUE)`), or <b>SUDAAN</b>. This captures clustering, stratification, and unequal weights all at once.</li>
+</ol>
+
+<div class="qa">
+<div class="q"><b>Practical example (from the lecture).</b> A cluster survey uses cluster size \(m=20\) households per PSU and has intraclass correlation \(\mathrm{ICC}=\rho=0.05\). Calculate the theoretical design effect \(\Deff\) and interpret the result.</div>
+<div class="s"><b>Solution.</b> Substitute \(m=20\) and \(\rho=0.05\) into \(\Deff=1+(m-1)\rho\):
+<div class="f">\[\Deff=1+(20-1)\times 0.05=1+19\times 0.05=1+0.95=1.95\]</div>
+<p class="mut"><b>Interpretation:</b> \(\Deff=1.95\) means the cluster design requires nearly double the SRS sample size to achieve the same precision (full algebra in D2).</p></div>
+</div>
+</div>
+
+<div class="box">
+<h3 style="margin-top:.4rem">Cluster Budget Explorer: Many Small Clusters vs Few Large Clusters</h3>
+<p class="mut">Suppose your field budget lets you interview a fixed total of \(n\) households. Compare splitting those \(n\) interviews across many small clusters versus a few large clusters at a given \(\rho\).</p>
+<div class="row">
+<label>Total interviews \(n\) <input type="range" id="cn" min="120" max="1200" step="60" value="600"> <b id="cnv">600</b></label>
+<label>ICC \(\rho\) <input type="range" id="cr" min="0" max="0.25" step="0.01" value="0.05"> <b id="crv">0.05</b></label>
+</div>
+<div id="co2" class="out"></div>
+</div>
+</section>
+
+<section id="factors"><h2>Causes, typical values, sample size &amp; Kish weight effect</h2>
+<p>Several design choices push \(\Deff\) up or down. Knowing which lever moves \(\Deff\) in which direction helps you plan realistic sample sizes and diagnose inflated standard errors.</p>
+
+<h3>Common causes influencing \(\Deff\)</h3>
+<div class="two">
+<div><h3>Things that push \(\Deff\) UP (&gt; 1)</h3>
+<ul class="pts"><li><b>Clustering (\(\mathrm{ICC}\uparrow\;\to\;\Deff\uparrow\)):</b> similar units grouped into clusters duplicate information.</li><li><b>Unequal weights (weight variation \(\uparrow\;\to\;\Deff\uparrow\)):</b> heavily weighted observations dominate variance.</li><li><b>Multistage designs (typically \(\Deff&gt;1\)):</b> combining PSU clustering across stages raises total variance.</li></ul></div>
+<div><h3>Things that push \(\Deff\) DOWN (&lt; 1)</h3>
+<ul class="pts"><li><b>Stratification (usually \(\Deff\downarrow\)):</b> separating distinct regions or groups into strata eliminates between-stratum variance.</li><li><b>Smaller cluster sizes \(m\):</b> spreading interviews over more PSUs cuts the \((m-1)\rho\) penalty.</li><li><b>Near-equal weights:</b> keeping selection probabilities proportional across strata keeps weight variation low.</li></ul></div>
+</div>
+
+<h3>Typical \(\Deff\) ranges by survey design</h3>
+<div style="overflow-x:auto">
+<table>
+<tr><th>Design</th><th>Typical \(\Deff\) range</th><th>Why</th></tr>
+<tr><td>Simple Random Sample (SRS)</td><td>\(1.0\)</td><td>Reference baseline; independent selections, equal weights</td></tr>
+<tr><td>Stratified SRS</td><td>\(0.7\text{--}1.2\)</td><td>Gains from homogeneous strata (below 1 unless disproportionate weights inflate it slightly)</td></tr>
+<tr><td>Cluster sample (30 per HH / cluster)</td><td>\(2.0\text{--}8.0\)</td><td>Large cluster take \(m=30\) amplifies \((m-1)\rho\) strongly</td></tr>
+<tr><td>Complex national survey</td><td>\(1.5\text{--}4.0\)</td><td>Stratification pulls down, while clustering + unequal weights push up</td></tr>
+</table>
+</div>
+
+<div class="fc"><h3>Sample size adjustment &amp; effective sample size</h3>
+<p>Because complex designs usually carry \(\Deff&gt;1\), planning a survey with plain SRS sample-size formulas leaves you underpowered. You must scale the SRS target sample size up by \(\Deff\)—and conversely, any completed survey of size \(n\) only holds the statistical power of an SRS of size \(n_{\mathrm{eff}}\):</p>
+<div class="f">\[n_{\mathrm{adj}}=n_{\mathrm{SRS}}\times\Deff,\qquad n_{\mathrm{eff}}=\frac{n}{\Deff}\]</div>
+<p class="mut">Every power calculation and margin-of-error formula for a complex survey must replace \(n_{\mathrm{SRS}}\) with \(n_{\mathrm{adj}}\) (or divide actual \(n\) by \(\Deff\) to find \(n_{\mathrm{eff}}\)). See D1.</p>
+
+<div class="qa">
+<div class="q"><b>Question.</b> An SRS needs \(n_{\mathrm{SRS}}=400\) respondents to hit a target margin of error with 80% power. You plan a cluster survey with \(m=20\) and \(\rho=0.05\) (\(\Deff=1.95\)). (a) How many total respondents \(n_{\mathrm{adj}}\) must you sample, and how many clusters is that? (b) If instead you only interview \(n=400\) people in clusters of 20, what is your effective sample size \(n_{\mathrm{eff}}\)?</div>
+<div class="s"><b>Solution.</b>
+<p class="lbl">(a) Adjusted sample size and cluster count</p>
+<div class="f">\[n_{\mathrm{adj}}=400\times 1.95=780\text{ households},\qquad \text{clusters}=\frac{780}{20}=39\]</div>
+<p class="lbl">(b) Effective sample size if you stop at \(n=400\)</p>
+<div class="f">\[n_{\mathrm{eff}}=\frac{400}{1.95}\approx 205.1\]</div>
+<p class="mut">A clustered sample of 400 only carries the precision of about 205 independent SRS respondents—cutting statistical power noticeably unless you adjust up to 780.</p></div>
+</div>
+</div>
+
+<div class="fc"><h3>Kish's unequal-weight design effect (\(\Deff_w\))</h3>
+<p>When some observations receive much larger sampling weights than others (for instance, because one region was heavily oversampled or another had high non-response), a few heavily weighted units exert extra leverage on the weighted mean. Kish (1965) quantified this pure <b>weight-variation penalty</b>—assuming weights are uncorrelated with the outcome \(y\):</p>
+<div class="f">\[\Deff_w=\frac{n\sum_{i=1}^{n}w_i^2}{\left(\sum_{i=1}^{n}w_i\right)^2}=1+\CV_w^2,\qquad \CV_w^2=\frac{\frac{1}{n}\sum_{i=1}^n(w_i-\bar w)^2}{\bar w^2}\]</div>
+<p>When respondents are grouped into \(H\) weighting classes (with \(n_h\) units sharing weight \(w_h\) and \(n=\sum n_h\)), the exact same formula becomes \(\Deff_w=\frac{n\sum_{h=1}^H n_h w_h^2}{(\sum_{h=1}^H n_h w_h)^2}\). And when unequal weights combine with clustering in a multistage survey, the overall design effect is approximated by multiplying the two factors:</p>
+<div class="f">\[\Deff_{\mathrm{total}}\approx\Deff_w\times\Deff_c=\left(1+\CV_w^2\right)\big[1+(m-1)\rho\big]\]</div>
+
+<div class="qa">
+<div class="q"><b>Question.</b> A survey interviews \(n_1=50\) urban households each carrying weight \(w_1=1\), and \(n_2=50\) rural households each carrying weight \(w_2=3\) (\(n=100\)). (a) Find Kish's \(\Deff_w\) and the effective sample size \(n_{\mathrm{eff}}\). (b) If clustering adds \(\Deff_c=1.95\), what is the combined \(\Deff_{\mathrm{total}}\)?</div>
+<div class="s"><b>Solution.</b>
+<p class="lbl">(a) Mean weight, squared weights, and \(\Deff_w\)</p>
+<div class="f">\[\sum w_i=50(1)+50(3)=200,\qquad \bar w=\frac{200}{100}=2,\qquad \sum w_i^2=50(1^2)+50(3^2)=500\]</div>
+<div class="f">\[\Deff_w=\frac{100\times 500}{200^2}=\frac{50{,}000}{40{,}000}=1.25\quad\Big(\text{check: }\CV_w^2=\frac{1}{2^2}=0.25\;\Rightarrow\;1+0.25=1.25\Big)\]</div>
+<div class="f">\[n_{\mathrm{eff}}=\frac{100}{1.25}=80\]</div>
+<p class="lbl">(b) Combined with clustering (\(\Deff_c=1.95\))</p>
+<div class="f">\[\Deff_{\mathrm{total}}\approx 1.25\times 1.95=2.4375\]</div>
+<p class="mut">Notice that multiplying all weights by any positive constant cancels out in \(\Deff_w\)—so normalizing weights does not remove the unequal-weight variance penalty (full proof in D3).</p></div>
+</div>
+</div>
+</section>
+
+<section id="whyw"><h2>Why sampling weights are necessary</h2>
+<p>In an ideal self-weighting sample, every household in the country has the exact same chance of ending up in the final dataset. Real complex surveys almost never achieve that, for two major reasons:</p>
+
+<div class="two">
+<div><h3>1. Non-proportional allocation</h3>
+<p>To publish reliable statistics for smaller administrative divisions and separate <b>urban/rural</b> domains, surveys deliberately take a larger share of interviews from smaller regions or urban areas than their share of the national population.</p></div>
+<div><h3>2. Differences in response rates</h3>
+<p>Not every selected household completes an interview. Urban apartments or working households may be harder to reach than rural homes. <b>Non-response</b> leaves some groups under-represented and other groups over-represented.</p></div>
+</div>
+
+<div class="fc"><h3>What sampling weights accomplish</h3>
+<ul class="pts">
+<li><b>National and domain representativeness:</b> ensures statistics accurately reflect the country as a whole as well as urban/rural areas and administrative divisions.</li>
+<li><b>Population totals:</b> <em>correctly scaled</em> raw weights (summing to the population size \(N\)) are strictly required to estimate population totals.</li>
+<li><b>Consistent, approximately unbiased estimates:</b> prevents oversampled or high-response groups from pulling national averages and proportions toward themselves.</li>
+<li><b>More accurate variance estimation:</b> when paired with survey design variables (strata and PSUs), weights give honest standard errors.</li>
+<li><b>Rebalancing representation:</b> weight adjustment gives <b>more weight</b> to under-represented groups and <b>less weight</b> to over-represented groups.</li>
+</ul>
+
+<div class="f">\[\hat{\bar Y}_w=\frac{\sum_{i=1}^n w_i y_i}{\sum_{i=1}^n w_i},\qquad \hat Y_{\mathrm{tot}}=\sum_{i=1}^n w_i^{\mathrm{raw}} y_i\]</div>
+
+<div class="qa">
+<div class="q"><b>Question.</b> A country is 25% urban (true mean income 80) and 75% rural (true mean income 40), so the true national mean is \(0.25(80)+0.75(40)=50\). A survey oversamples urban areas equally: \(n_u=50\) urban and \(n_r=50\) rural. Give urban units weight \(w_u=0.5\) and rural units weight \(w_r=1.5\), and compare the unweighted and weighted means.</div>
+<div class="s"><b>Solution.</b>
+<div class="f">\[\bar y_{\mathrm{unweighted}}=\frac{50(80)+50(40)}{100}=60\quad(\text{biased by }+10\text{!})\]</div>
+<div class="f">\[\hat{\bar Y}_w=\frac{50(0.5)(80)+50(1.5)(40)}{50(0.5)+50(1.5)}=\frac{2000+3000}{25+75}=\frac{5000}{100}=50\]</div>
+<p class="mut">The over-represented urban group gets weight \(0.5\) (down-weighted) and the under-represented rural group gets weight \(1.5\) (up-weighted), restoring the exact national mean of 50.</p></div>
+</div>
+</div>
+
+<div class="box">
+<h3 style="margin-top:.4rem">Oversampling &amp; Non-Response Weight Simulator</h3>
+<p class="mut">Suppose a country is truly <b>25.41% urban</b> and <b>74.59% rural</b> (matching the BDHS distribution later on this page), and an indicator is 60% in urban areas and 30% in rural areas (true national rate = 37.62%). Drag the urban sample allocation and domain response rates to see unweighted bias vanish once weights are applied—and watch Kish \(\Deff_w\) respond.</p>
+<div class="row">
+<label>Planned urban sample % <input type="range" id="wu" min="10" max="70" step="0.05" value="31.55"> <b id="wuv">31.55%</b></label>
+<label>Urban response % <input type="range" id="wru" min="50" max="100" step="1" value="94"> <b id="wruv">94%</b></label>
+<label>Rural response % <input type="range" id="wrr" min="50" max="100" step="1" value="97"> <b id="wrrv">97%</b></label>
+</div>
+<div id="wo" class="out"></div>
+</div>
+</section>
+
+<section id="bdhs"><h2>Two-stage weights: the BDHS 2017–18 framework</h2>
+<p>To make complex weighting concrete, consider the <b>Bangladesh Demographic and Health Survey (BDHS) 2017–18</b>, a classic two-stage stratified cluster survey:</p>
+
+<div class="flow">
+<div class="pop">8 Administrative Divisions (National Population)</div>
+<div>&#8595; stratify each by urban/rural &amp; city corporation</div>
+<div class="st"><div><b>20 Strata</b><br>independent sampling in each</div></div>
+<div>&#8595; Stage I: PPS selection (probability proportional to PSU size)</div>
+<div class="st"><div><b>674 PSUs</b> (Enumeration Areas)<br>probability \(P_{1hi}\)</div></div>
+<div>&#8595; Stage II: systematic selection of 45 HHs per PSU</div>
+<div class="st"><div><b>30,330 HHs Selected</b> (\(674\times 45\))<br>probability \(P_{2hi}\)</div></div>
+<div>&#8595; fieldwork completed: <b>96.2% HHs</b></div>
+<div class="st"><div>Base weight \(W_{hi}=1/(P_{1hi}P_{2hi})\) &#8594; Non-response adjustment &#8594; Normalization</div></div>
+</div>
+
+<p>In BDHS, sampling weights are built bottom-up from the exact selection probabilities at each stage inside every stratum \(h\) and cluster \(i\) (D4, D5).</p>
+
+<div class="fc"><h3>Stage I probability: \(P_{1hi}\)</h3>
+<p>In stratum \(h\), \(a_h\) PSUs (clusters) are chosen independently with probability proportional to the number of households \(M_{hi}\) recorded in the sampling frame. If an unusually large PSU had to be split into segments and only one segment is kept, we multiply by \(b_{hi}\), the segment's share of the PSU's households:</p>
+<div class="f">\[P_{1hi}=\frac{a_h M_{hi}}{\sum_i M_{hi}}\,b_{hi}\]</div>
+<ul class="pts">
+<li>\(a_h\): number of PSUs selected in stratum \(h\).</li>
+<li>\(M_{hi}\): number of households in the \(i\)-th PSU (from the census frame).</li>
+<li>\(\sum_i M_{hi}\): total number of households in stratum \(h\).</li>
+<li>\(b_{hi}\): proportion of households in the selected segment compared to total households in PSU \(i\) if segmented; otherwise \(b_{hi}=1\).</li>
+</ul>
+
+<div class="qa">
+<div class="q"><b>Example (Stage I).</b> Stratum \(h\) has \(\sum_i M_{hi}=18{,}000\) frame households and selects \(a_h=20\) PSUs. Cluster \(i\) has \(M_{hi}=270\) frame households and is unsegmented (\(b_{hi}=1\)). Find \(P_{1hi}\). What if the PSU were split into two equal segments and one kept (\(b_{hi}=0.5\))?</div>
+<div class="s"><b>Solution.</b>
+<div class="f">\[\text{Unsegmented }(b_{hi}=1):\quad P_{1hi}=\frac{20\times 270}{18{,}000}\times 1=\frac{5{,}400}{18{,}000}=0.30\]</div>
+<div class="f">\[\text{Segmented }(b_{hi}=0.5):\quad P_{1hi}=0.30\times 0.5=0.15\]</div>
+</div>
+</div>
+</div>
+
+<div class="fc"><h3>Stage II probability, overall probability &amp; base weight</h3>
+<p>Before Stage II interviews begin, field teams visit each selected cluster and list every household currently living there (\(L_{hi}\)). Notice that \(L_{hi}\) from the fresh field listing often differs from the older census count \(M_{hi}\). Then \(g_{hi}\) households are drawn systematically (in BDHS 2017–18, \(g_{hi}=45\)).</p>
+<div class="f">\[P_{2hi}=\frac{g_{hi}}{L_{hi}},\qquad P_{hi}=P_{1hi}\times P_{2hi},\qquad W_{hi}=\frac{1}{P_{hi}}\]</div>
+<ul class="pts">
+<li>\(L_{hi}\): number of households listed in cluster \(i\) in stratum \(h\).</li>
+<li>\(g_{hi}\): number of households selected in cluster \(i\) (e.g., 45).</li>
+<li>\(P_{hi}\): overall selection probability of each household in cluster \(i\) of stratum \(h\).</li>
+<li>\(W_{hi}\): base design weight—how many population households each selected household in that cluster represents.</li>
+</ul>
+
+<div class="qa">
+<div class="q"><b>Example (Stage II &amp; base weight).</b> Continuing with \(P_{1hi}=0.30\), field listing finds \(L_{hi}=300\) households in cluster \(i\), and \(g_{hi}=45\) are selected. Find \(P_{2hi}\), \(P_{hi}\), and \(W_{hi}\).</div>
+<div class="s"><b>Solution.</b>
+<div class="f">\[P_{2hi}=\frac{45}{300}=0.15\]</div>
+<div class="f">\[P_{hi}=P_{1hi}\times P_{2hi}=0.30\times 0.15=0.045\]</div>
+<div class="f">\[W_{hi}=\frac{1}{0.045}=\frac{200}{9}\approx 22.2222\]</div>
+<p class="mut">Each selected household in cluster \(i\) has a 4.5% chance of selection, so it represents about \(22.22\) households in stratum \(h\).</p></div>
+</div>
+</div>
+
+<div class="fc"><h3>Non-response adjustment &amp; normalization</h3>
+<p>Raw design weights \(W_{hi}\) still assume every selected household and eligible individual answered. Two final steps finish the BDHS weight:</p>
+<ol>
+<li><b>Non-response adjustment:</b> adjust \(W_{hi}\) for household non-response (dividing by the household response rate \(r_{\mathrm{hh}}\) in the weighting class/stratum) to obtain household weights, and adjust further for individual non-response (\(r_{\mathrm{ind}}\)) to obtain individual weights:
+<div class="f">\[W_{hi}^{\mathrm{adj}}=\frac{W_{hi}}{r_{\mathrm{hh}}}\qquad \Big(\text{and }\div r_{\mathrm{ind}}\text{ for individual weights}\Big)\]</div></li>
+<li><b>Normalization:</b> divide every adjusted weight by the national average weight (equivalently, multiply by \(n/\sum W^{\mathrm{adj}}\)) so that the <b>total number of weighted cases equals the total number of unweighted cases at the national level</b>, separately for household and individual weights:
+<div class="f">\[w_{hi}^{\mathrm{norm}}=W_{hi}^{\mathrm{adj}}\times\frac{n}{\sum_{\mathrm{all}} W^{\mathrm{adj}}}\quad\Longrightarrow\quad \sum_{\mathrm{all}} w_{hi}^{\mathrm{norm}}=n\]</div></li>
+</ol>
+
+<div class="qa">
+<div class="q"><b>Example (Normalization across two strata).</b> Suppose Stratum 1 yields \(n_1=200\) responding HHs with \(W_1^{\mathrm{adj}}=300\) each, and Stratum 2 yields \(n_2=300\) responding HHs with \(W_2^{\mathrm{adj}}=900\) each (\(n=500\)). Compute the estimated population size \(\hat N\) and the normalized weights \(w_h^{\mathrm{norm}}\).</div>
+<div class="s"><b>Solution.</b>
+<div class="f">\[\hat N=\sum W^{\mathrm{adj}}=200(300)+300(900)=60{,}000+270{,}000=330{,}000\]</div>
+<div class="f">\[\text{Scaling factor}=\frac{n}{\hat N}=\frac{500}{330{,}000}=\frac{1}{660}\]</div>
+<div class="f">\[w_1^{\mathrm{norm}}=\frac{300}{660}=\frac{5}{11}\approx 0.4545,\qquad w_2^{\mathrm{norm}}=\frac{900}{660}=\frac{15}{11}\approx 1.3636\]</div>
+<div class="f">\[\text{Check sum: }200(0.4545)+300(1.3636)=90.91+409.09=500=n\]</div>
+</div>
+</div>
+
+<div class="box nt"><b>Critical validity rule for normalized weights.</b> Normalized weights are <b>relative weights</b>:
+<ul class="pts"><li><b>VALID</b> for estimating <b>means, proportions, and ratios</b> (and their variances/standard errors).</li><li><b>NOT VALID</b> for estimating <b>population totals</b> (because normalized weights sum to sample size \(n\), not population size \(N\)).</li><li><b>NOT VALID</b> for <b>pooled data</b> across multiple surveys or countries without re-scaling (since each survey was normalized to its own sample size \(n\)).</li></ul></div>
+</div>
+</section>
+
+<section id="stata"><h2>Applying weights in Stata &amp; BDHS urban–rural output</h2>
+<p>Demographic and Health Survey (DHS / BDHS) datasets store normalized individual sampling weights in variable <code>v005</code> multiplied by \(1{,}000{,}000\) so they fit cleanly as integers without decimal points. When running commands in Stata, you must choose the right weight syntax for the job.</p>
+
+<div class="three">
+<div><h3><code>fweight</code> (Frequency)</h3><p>Treats integer weights as literal counts of identical duplicated rows. Running <code>[fweight=v005]</code> gives the right weighted <em>percentages</em>, but inflates totals by \(1{,}000{,}000\) and treats sample size as billions (wrong standard errors!).</p></div>
+<div><h3><code>iweight</code> (Importance)</h3><p>Indicates vague "importance" with <b>no formal statistical definition</b>; every Stata command defines its own treatment (mainly intended for programmers or quick descriptive tables). Unlike <code>fweight</code>, <code>iweight</code> accepts decimal normalized weights <code>wt = v005/1000000</code>.</p></div>
+<div><h3><code>svy:</code> (Survey design)</h3><p>Adjusts both point estimates and standard errors/DEFF for complex survey settings declared via <code>svyset</code> (weights as <code>pweight</code>, strata, and PSUs). Use <code>svy:</code> for valid statistical inference.</p></div>
+</div>
+
+<div class="fc"><h3>Urban vs rural distribution in Stata (exact lecture output)</h3>
+<p>Compare all four Stata outputs on residence variable <code>v025</code>. Notice how oversampling urban areas makes the unweighted sample look <b>31.55% urban</b>, whereas applying the sampling weight pulls urban down to the true <b>25.41%</b> and raises rural from <b>68.45%</b> to <b>74.59%</b>.</p>
+
+<div style="overflow-x:auto">
+<table>
+<tr><th>Method &amp; Stata command</th><th>Urban Freq</th><th>Urban %</th><th>Rural Freq</th><th>Rural %</th><th>Total Freq</th></tr>
+<tr><td><b>Unweighted</b><br><code>. tab v025</code></td><td>2,488</td><td>31.55%</td><td>5,398</td><td>68.45%</td><td>7,886</td></tr>
+<tr><td><b>Frequency weight</b><br><code>. tab v025 [fweight= v005]</code></td><td>2,055,928,683</td><td>25.41%</td><td>6,035,863,891</td><td>74.59%</td><td>8,091,792,574</td></tr>
+<tr><td><b>Importance weight (unscaled)</b><br><code>. tab v025 [iweight= v005]</code></td><td>2,055,928,683</td><td>25.41%</td><td>6,035,863,891</td><td>74.59%</td><td>8,091,792,574</td></tr>
+<tr><td><b>Normalized weight</b><br><code>. gen wt= v005/1000000</code><br><code>. tab v025 [iweight= wt]</code></td><td>2,055.9287</td><td>25.41%</td><td>6,035.8639</td><td>74.59%</td><td>8,091.7926</td></tr>
+</table>
+</div>
+
+<div class="box ex"><b>Three lessons from that Stata table.</b>
+<ul class="pts">
+<li><b>Unweighted vs weighted:</b> Urban was over-represented in the sample (31.55% vs 25.41%); weighting corrects that imbalance.</li>
+<li><b>Scaling cancels out in proportions:</b> <code>[fweight=v005]</code>, <code>[iweight=v005]</code>, and <code>[iweight=wt]</code> all give the exact same <b>25.41% / 74.59%</b> split because dividing every weight by \(1{,}000{,}000\) leaves ratios unchanged.</li>
+<li><b>Why Total = 8,091.7926 vs unweighted 7,886:</b> <code>v005</code> is normalized across the full national survey dataset, so inside any subset (or sub-file) the sum of normalized weights need not equal that subset's exact unweighted count—and remember, for valid standard errors and \(\Deff\), declare the design with <code>svyset</code> and run <code>svy:</code>!</li>
+</ul></div>
+
+<div class="box"><b>Typical Stata <code>svyset</code> workflow (for standard errors &amp; \(\Deff\)):</b><br>
+<code>. gen wt = v005/1000000</code><br>
+<code>. svyset v021 [pweight=wt], strata(v023)</code><br>
+<code>. svy: tab v025</code><br>
+<code>. estat effects</code> <span class="mut">(reports empirical DEFF and DEFT for the design)</span>
+</div>
+</div>
+</section>
+
+<section id="sum"><h2>Quick recap</h2>
+<div style="overflow-x:auto"><table class="ft">
+<tr><th>What</th><th>Formula</th><th>In one line</th></tr>
+<tr><td>Design effect</td><td>\(\Deff=\dfrac{V_{\mathrm{actual}}(\hat\theta)}{V_{\mathrm{SRS}}(\hat\theta)}\)</td><td>Variance ratio: complex design relative to SRS of same \(n\)</td></tr>
+<tr><td>Design factor</td><td>\(\Deft=\sqrt{\Deff}\)</td><td>Multiplier on standard errors and confidence-interval widths</td></tr>
+<tr><td>Theoretical cluster DEFF</td><td>\(\Deff=1+(m-1)\rho\)</td><td>Grows linearly with cluster size \(m\) and ICC \(\rho\)</td></tr>
+<tr><td>Sample size &amp; effective \(n\)</td><td>\(n_{\mathrm{adj}}=n_{\mathrm{SRS}}\times\Deff,\quad n_{\mathrm{eff}}=\dfrac{n}{\Deff}\)</td><td>How much larger a complex sample must be, or its SRS equivalent</td></tr>
+<tr><td>Kish weight effect</td><td>\(\Deff_w=\dfrac{n\sum w_i^2}{(\sum w_i)^2}=1+\CV_w^2\)</td><td>Variance inflation caused purely by unequal sampling weights</td></tr>
+<tr><td>Stage I selection prob.</td><td>\(P_{1hi}=\dfrac{a_h M_{hi}}{\sum_i M_{hi}}\,b_{hi}\)</td><td>PPS chance of picking PSU \(i\) in stratum \(h\) (times segment share)</td></tr>
+<tr><td>Stage II &amp; base weight</td><td>\(P_{2hi}=\dfrac{g_{hi}}{L_{hi}},\quad P_{hi}=P_{1hi}P_{2hi},\quad W_{hi}=\dfrac{1}{P_{hi}}\)</td><td>Within-cluster HH selection chance and inverse-probability weight</td></tr>
+<tr><td>Normalized weight</td><td>\(w_{hi}^{\mathrm{norm}}=W_{hi}^{\mathrm{adj}}\times\dfrac{n}{\sum W^{\mathrm{adj}}}\)</td><td>Relative weight summing to \(n\); valid for means/proportions/ratios only</td></tr>
+</table></div>
+</section>
+
+<section id="prac"><h2>Practice</h2>
+<div class="fc"><h3>Exercise 1: Cluster DEFF, DEFT, and planning sample size</h3>
+<p>A two-stage household health survey plans to interview \(m=30\) households per cluster, with expected intraclass correlation \(\rho=0.04\). If a simple random sample would require \(n_{\mathrm{SRS}}=350\) households for the desired precision, find (a) \(\Deff\), (b) \(\Deft\), (c) the adjusted sample size \(n_{\mathrm{adj}}\), and (d) how many clusters are needed.</p>
+<details class="ans"><summary>Show answer</summary>
+<div class="f">\[\Deff=1+(30-1)\times 0.04=1+29\times 0.04=1+1.16=2.16\]</div>
+<div class="f">\[\Deft=\sqrt{2.16}\approx 1.4697\]</div>
+<div class="f">\[n_{\mathrm{adj}}=350\times 2.16=756\text{ households}\]</div>
+<div class="f">\[\text{Number of clusters}=\frac{756}{30}=25.2\;\longrightarrow\;26\text{ clusters (or }780\text{ HHs)}\]</div>
+</details></div>
+
+<div class="fc"><h3>Exercise 2: Empirical DEFF and effective sample size</h3>
+<p>From survey data of size \(n=600\), software reports \(V_{\mathrm{actual}}(\hat p)=0.0018\) under the complex design and \(V_{\mathrm{SRS}}(\hat p)=0.0006\) under SRS. Find \(\Deff\), \(\Deft\), and the effective sample size \(n_{\mathrm{eff}}\).</p>
+<details class="ans"><summary>Show answer</summary>
+<div class="f">\[\Deff=\frac{0.0018}{0.0006}=3.0,\qquad \Deft=\sqrt{3.0}\approx 1.7321\]</div>
+<div class="f">\[n_{\mathrm{eff}}=\frac{600}{3.0}=200\]</div>
+<p class="mut">Even though 600 interviews were conducted, the clustered data give only the precision of 200 independent SRS interviews.</p>
+</details></div>
+
+<div class="fc"><h3>Exercise 3: BDHS two-stage probability and weight</h3>
+<p>In stratum \(h\), \(\sum_i M_{hi}=18{,}000\) frame households exist and \(a_h=20\) PSUs are selected via PPS. PSU \(i\) has \(M_{hi}=270\) frame households and is unsegmented (\(b_{hi}=1\)). Field listing records \(L_{hi}=300\) households, \(g_{hi}=45\) are selected systematically, and 42 complete the interview (\(r_{\mathrm{hh}}=42/45\)). Find \(P_{1hi}\), \(P_{2hi}\), \(P_{hi}\), the base weight \(W_{hi}\), and the non-response adjusted weight \(W_{hi}^{\mathrm{adj}}\).</p>
+<details class="ans"><summary>Show answer</summary>
+<div class="f">\[P_{1hi}=\frac{20\times 270}{18{,}000}\times 1=0.30,\qquad P_{2hi}=\frac{45}{300}=0.15\]</div>
+<div class="f">\[P_{hi}=0.30\times 0.15=0.045,\qquad W_{hi}=\frac{1}{0.045}=\frac{200}{9}\approx 22.2222\]</div>
+<div class="f">\[W_{hi}^{\mathrm{adj}}=\frac{W_{hi}}{r_{\mathrm{hh}}}=\frac{200/9}{42/45}=\frac{500}{21}\approx 23.8095\]</div>
+</details></div>
+
+<div class="fc"><h3>Exercise 4: Kish weight effect &amp; normalization trap</h3>
+<p>A survey has \(n_1=200\) urban units each with adjusted weight \(300\) and \(n_2=300\) rural units each with adjusted weight \(900\) (\(n=500\)). (a) Compute the normalized weights summing to \(500\). (b) Find Kish's \(\Deff_w\) and \(n_{\mathrm{eff}}\). (c) Can you sum the normalized weights to estimate the total population of households? Why or why not?</p>
+<details class="ans"><summary>Show answer</summary>
+<div class="f">\[\hat N=200(300)+300(900)=330{,}000\;\Rightarrow\;\text{scale}=\frac{500}{330{,}000}=\frac{1}{660}\]</div>
+<div class="f">\[w_1^{\mathrm{norm}}=\frac{300}{660}=\frac{5}{11}\approx 0.4545,\qquad w_2^{\mathrm{norm}}=\frac{900}{660}=\frac{15}{11}\approx 1.3636\]</div>
+<div class="f">\[\Deff_w=\frac{500\big[200(300^2)+300(900^2)\big]}{330{,}000^2}=\frac{145}{121}\approx 1.1983,\qquad n_{\mathrm{eff}}=\frac{500}{1.1983}\approx 417.24\]</div>
+<p class="mut">(c) <b>No.</b> Normalized weights sum to the sample size (\(n=500\)), not the population size (\(N=330{,}000\)). Use normalized weights for means, proportions, and ratios, and raw adjusted weights (\(300\) and \(900\)) for population totals.</p>
+</details></div>
+</section>
+
+<section id="calc"><h2>Calculator</h2>
+<div class="box"><div class="row"><label>Case <select id="cm"></select></label></div><div class="row" id="cf"></div><div class="out" id="co"></div><p class="mut">Pre-filled with lecture examples. For lists, separate values by commas across strata or clusters. Results update live.</p></div></section>
+
+<section id="deriv"><h2>Derivations</h2><p class="mut">Tap a bar to open it. Every step is shown.</p><div id="dl"></div></section>
+
+<section id="form"><h2>Formula sheet</h2><div id="fl"></div><h3>Meaning of symbols</h3><div id="sy"></div></section>
+</main>
+<script>
+const D=[
+["D1",String.raw`Why \(\Deff\) implies \(n_{\mathrm{adj}}=n_{\mathrm{SRS}}\times\Deff\) and \(n_{\mathrm{eff}}=n/\Deff\)`,String.raw`<ol>
+<li><b>Write the variance of an SRS estimator</b> of sample size \(n_{\mathrm{SRS}}\) (ignoring finite-population correction):
+\[V_{\mathrm{SRS}}(n_{\mathrm{SRS}})=\frac{\sigma^2}{n_{\mathrm{SRS}}}.\]</li>
+<li><b>By definition of the design effect</b> at sample size \(n\),
+\[V_{\mathrm{actual}}(n)=\Deff\cdot V_{\mathrm{SRS}}(n)=\Deff\cdot\frac{\sigma^2}{n}.\]</li>
+<li><b>Match the target SRS variance:</b> set \(V_{\mathrm{actual}}(n_{\mathrm{adj}})=V_{\mathrm{SRS}}(n_{\mathrm{SRS}})\):
+\[\Deff\cdot\frac{\sigma^2}{n_{\mathrm{adj}}}=\frac{\sigma^2}{n_{\mathrm{SRS}}}.\]</li>
+<li><b>Cancel \(\sigma^2\) and solve for \(n_{\mathrm{adj}}\):</b>
+\[n_{\mathrm{adj}}=n_{\mathrm{SRS}}\times\Deff.\]</li>
+<li><b>Solve the other way</b> for the SRS sample size that matches an existing complex sample of size \(n\):
+\[n_{\mathrm{eff}}=\frac{n}{\Deff}.\]</li>
+<li><b>Example:</b> with \(\Deff=1.95\) and \(n_{\mathrm{SRS}}=400\), \(n_{\mathrm{adj}}=400\times 1.95=780\).</li></ol>`],
+["D2",String.raw`Deriving \(\Deff=1+(m-1)\rho\) for equal-sized clusters`,String.raw`<ol>
+<li><b>Setup.</b> Draw \(a\) clusters, each with \(m\) units (\(n=am\)). Let every observation \(y_{cj}\) have mean \(\mu\) and variance \(\sigma^2\).</li>
+<li><b>Correlation structure.</b> Units in different clusters are uncorrelated (\(\Cov(y_{cj},y_{c'j'})=0\) for \(c\ne c'\)). Any two distinct units inside the same cluster have covariance \(\Cov(y_{cj},y_{ck})=\rho\sigma^2\) for \(j\ne k\).</li>
+<li><b>Variance of one cluster total</b> \(\sum_{j=1}^m y_{cj}\): there are \(m\) variance terms and \(m(m-1)\) pairwise covariance terms:
+\[\V\Big(\sum_{j=1}^m y_{cj}\Big)=m\sigma^2+m(m-1)\rho\sigma^2=m\sigma^2\big[1+(m-1)\rho\big].\]</li>
+<li><b>Sum across the \(a\) independent clusters</b> and divide by \(n^2=(am)^2\):
+\[V_{\mathrm{actual}}(\bar y)=\frac{a\cdot m\sigma^2[1+(m-1)\rho]}{(am)^2}=\frac{\sigma^2}{n}\big[1+(m-1)\rho\big].\]</li>
+<li><b>Divide by SRS variance</b> \(V_{\mathrm{SRS}}(\bar y)=\sigma^2/n\):
+\[\Deff=\frac{V_{\mathrm{actual}}(\bar y)}{V_{\mathrm{SRS}}(\bar y)}=1+(m-1)\rho.\]</li>
+<li><b>Check:</b> when \(m=20\) and \(\rho=0.05\), \(\Deff=1+19(0.05)=1.95\).</li></ol>`],
+["D3",String.raw`Kish's weight effect: \(\Deff_w=\dfrac{n\sum w_i^2}{(\sum w_i)^2}=1+\CV_w^2\)`,String.raw`<ol>
+<li><b>Model.</b> Suppose \(n\) observations \(y_1,\dots,y_n\) are uncorrelated with common variance \(\sigma^2\), and carry fixed positive weights \(w_1,\dots,w_n\).</li>
+<li><b>Variance of the unweighted mean</b> \(\bar y=\frac1n\sum_{i=1}^n y_i\):
+\[V_{\mathrm{SRS}}(\bar y)=\frac{\sigma^2}{n}.\]</li>
+<li><b>Variance of the weighted mean</b> \(\bar y_w=\frac{\sum_{i=1}^n w_i y_i}{\sum_{i=1}^n w_i}\): since constants pull out squared,
+\[V_{\mathrm{weighted}}(\bar y_w)=\frac{\sum_{i=1}^n w_i^2\sigma^2}{\big(\sum_{i=1}^n w_i\big)^2}.\]</li>
+<li><b>Take the ratio</b> \(V_{\mathrm{weighted}}(\bar y_w)/V_{\mathrm{SRS}}(\bar y)\):
+\[\Deff_w=\frac{n\sum_{i=1}^n w_i^2}{\big(\sum_{i=1}^n w_i\big)^2}.\]</li>
+<li><b>Rewrite using \(\bar w=\frac1n\sum w_i\) and \(\sigma_w^2=\frac1n\sum (w_i-\bar w)^2=\frac1n\sum w_i^2-\bar w^2\):</b>
+\[\sum_{i=1}^n w_i^2=n(\sigma_w^2+\bar w^2),\qquad \Big(\sum_{i=1}^n w_i\Big)^2=n^2\bar w^2.\]</li>
+<li><b>Substitute and simplify:</b>
+\[\Deff_w=\frac{n\cdot n(\sigma_w^2+\bar w^2)}{n^2\bar w^2}=1+\frac{\sigma_w^2}{\bar w^2}=1+\CV_w^2.\]</li>
+<li><b>Scale invariance:</b> replacing every \(w_i\) by \(c\,w_i\) multiplies both numerator and denominator by \(c^2\), leaving \(\Deff_w\) unchanged.</li></ol>`],
+["D4",String.raw`BDHS Stage I PPS probability \(P_{1hi}=\dfrac{a_h M_{hi}}{\sum_i M_{hi}}\,b_{hi}\)`,String.raw`<ol>
+<li><b>Size measure.</b> Stratum \(h\) contains \(\sum_i M_{hi}\) frame households in total, and PSU \(i\) contains \(M_{hi}\) of them.</li>
+<li><b>Single PPS draw.</b> If 1 PSU is selected with probability proportional to size \(M_{hi}\), its selection probability is
+\[p_i=\frac{M_{hi}}{\sum_i M_{hi}}.\]</li>
+<li><b>Selecting \(a_h\) PSUs.</b> Under PPS selection of \(a_h\) PSUs independently inside stratum \(h\) (without overlap, assuming \(a_h M_{hi}\le\sum_i M_{hi}\)), PSU \(i\)'s inclusion probability scales by \(a_h\):
+\[\Pr(\text{PSU }i\text{ selected})=\frac{a_h M_{hi}}{\sum_i M_{hi}}.\]</li>
+<li><b>Optional segmentation.</b> When a large PSU is split into segments and one segment containing proportion \(b_{hi}\) of the PSU's households is selected at random, the cluster's Stage I probability multiplies by \(b_{hi}\):
+\[P_{1hi}=\frac{a_h M_{hi}}{\sum_i M_{hi}}\,b_{hi}.\]</li>
+<li>When no segmentation is done, \(b_{hi}=1\), leaving \(P_{1hi}=a_h M_{hi}/\sum_i M_{hi}\).</li></ol>`],
+["D5",String.raw`Overall probability \(P_{hi}=P_{1hi}P_{2hi}\) and unbiasedness of \(W_{hi}=1/P_{hi}\)`,String.raw`<ol>
+<li><b>Conditioning across two stages.</b> By the multiplication rule of probability, for household \(j\) inside cluster \(i\) of stratum \(h\):
+\[P_{hi}=\Pr(\text{cluster }i\text{ picked})\times\Pr(\text{HH }j\text{ picked}\mid\text{cluster }i\text{ picked})=P_{1hi}\times P_{2hi}.\]</li>
+<li><b>Define the sample indicator</b> \(I_{hij}=1\) if household \((h,i,j)\) enters the sample and \(0\) otherwise. Then \(\E(I_{hij})=P_{hi}\).</li>
+<li><b>Define the Horvitz–Thompson weighted total</b> using \(W_{hi}=1/P_{hi}\):
+\[\hat Y=\sum_{h,i,j\text{ in sample}} W_{hi} y_{hij}=\sum_{\text{all }h,i,j\text{ in pop}} I_{hij}\frac{y_{hij}}{P_{hi}}.\]</li>
+<li><b>Take expectation:</b>
+\[\E(\hat Y)=\sum_{\text{all }h,i,j\text{ in pop}} \E(I_{hij})\frac{y_{hij}}{P_{hi}}=\sum_{\text{all }h,i,j\text{ in pop}} P_{hi}\frac{y_{hij}}{P_{hi}}=Y_{\mathrm{tot}}.\]</li>
+<li>Hence weighting by \(W_{hi}=1/P_{hi}\) makes the estimated population total strictly unbiased (before non-response).</li></ol>`],
+["D6",String.raw`Why normalized weights preserve means, proportions &amp; ratios but break totals`,String.raw`<ol>
+<li><b>Normalization constant.</b> Let \(c=\dfrac{n}{\sum_{k=1}^n W_k^{\mathrm{adj}}}\), so \(w_k^{\mathrm{norm}}=c\,W_k^{\mathrm{adj}}\).</li>
+<li><b>Sum of normalized weights:</b>
+\[\sum_{k=1}^n w_k^{\mathrm{norm}}=c\sum_{k=1}^n W_k^{\mathrm{adj}}=n.\]</li>
+<li><b>Weighted mean or ratio:</b> in \(\hat{\bar Y}_w=\dfrac{\sum w_k^{\mathrm{norm}} y_k}{\sum w_k^{\mathrm{norm}}}\) or \(\hat R_w=\dfrac{\sum w_k^{\mathrm{norm}} y_k}{\sum w_k^{\mathrm{norm}} x_k}\), the constant \(c\) appears in both numerator and denominator and cancels out:
+\[\frac{\sum c\,W_k^{\mathrm{adj}} y_k}{\sum c\,W_k^{\mathrm{adj}} x_k}=\frac{\sum W_k^{\mathrm{adj}} y_k}{\sum W_k^{\mathrm{adj}} x_k}.\]</li>
+<li><b>Weighted total fails:</b> applying \(w_k^{\mathrm{norm}}\) to a total gives
+\[\sum_{k=1}^n w_k^{\mathrm{norm}} y_k = c\sum_{k=1}^n W_k^{\mathrm{adj}} y_k \approx c\,Y_{\mathrm{tot}}=\frac{n}{\hat N}\,Y_{\mathrm{tot}}\ne Y_{\mathrm{tot}}.\]
+For example, for \(y_k\equiv 1\), it yields \(n\) instead of \(N\).</li>
+<li><b>Pooled surveys fail:</b> Survey A (pop \(N_A\), sample \(n_A\)) scales by \(n_A/N_A\), while Survey B scales by \(n_B/N_B\). Pooling without un-normalizing gives Survey B wrong relative population clout whenever \(n_A/N_A\ne n_B/N_B\).</li></ol>`],
+["D7",String.raw`When BDHS would be self-weighting vs why weights vary in practice`,String.raw`<ol>
+<li><b>Multiply Stage I and Stage II:</b>
+\[P_{hi}=\frac{a_h M_{hi}}{\sum_i M_{hi}}\,b_{hi}\cdot\frac{g_{hi}}{L_{hi}}=\frac{a_h g_{hi}}{\sum_i M_{hi}}\cdot\frac{M_{hi} b_{hi}}{L_{hi}}.\]</li>
+<li><b>Ideal self-weighting case:</b> suppose \(a_h\) is strictly proportional to stratum size (\(\frac{a_h}{\sum_i M_{hi}}=\text{const}\)), \(g_{hi}=45\) is fixed, no segmentation happens (\(b_{hi}=1\)), and the field listing matches the census count (\(L_{hi}=M_{hi}\)). Then every household has identical \(P_{hi}\) and equal \(W_{hi}\).</li>
+<li><b>Why real BDHS weights vary:</b>
+<ul><li>Smaller strata are deliberately given larger \(a_h/\sum_i M_{hi}\) for domain precision (non-proportional allocation).</li><li>Rapid population growth or migration makes \(L_{hi}\ne M_{hi}\), so \(M_{hi}b_{hi}/L_{hi}\ne 1\).</li><li>Household and individual response rates \(r_{\mathrm{hh}}, r_{\mathrm{ind}}\) vary across strata and urban/rural domains.</li></ul></li></ol>`]];
+
+const dl=document.getElementById('dl');dl.innerHTML=D.map(d=>`<details class="dv"><summary><span class="cd">${d[0]}</span><span class="tt">${d[1]}</span><svg class="ch" width="16" height="16" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary><div class="bd">${d[2]}</div></details>`).join('');
+dl.querySelectorAll('.dv').forEach(d=>{const sm=d.querySelector('summary'),b=d.querySelector('.bd'),T=matchMedia('(prefers-reduced-motion:reduce)').matches?0:320;
+sm.addEventListener('click',e=>{e.preventDefault();if(d._a)d._a.cancel();
+if(!d.classList.contains('op')){d.open=true;d.classList.add('op');const h=b.scrollHeight;d._a=b.animate({height:['0px',h+'px'],opacity:[0,1]},{duration:T,easing:'ease'});d._a.onfinish=()=>{d._a=null}}
+else{d.classList.remove('op');const h=b.offsetHeight;d._a=b.animate({height:[h+'px','0px'],opacity:[1,0]},{duration:T,easing:'ease'});d._a.onfinish=()=>{d.open=false;d._a=null}}})});
+
+const FT=[
+["Design Effect & Sample Size",["Quantity","Formula"],[
+["Design effect",String.raw`\Deff=\dfrac{V_{\mathrm{actual}}(\hat\theta)}{V_{\mathrm{SRS}}(\hat\theta)}`],
+["Design factor",String.raw`\Deft=\sqrt{\Deff}=\dfrac{\SE_{\mathrm{actual}}(\hat\theta)}{\SE_{\mathrm{SRS}}(\hat\theta)}`],
+["Theoretical cluster DEFF",String.raw`\Deff=1+(m-1)\rho`],
+["Adjusted sample size",String.raw`n_{\mathrm{adj}}=n_{\mathrm{SRS}}\times\Deff`],
+["Effective sample size",String.raw`n_{\mathrm{eff}}=\dfrac{n}{\Deff}`]
+]],
+["Kish Unequal-Weight Effect",["Quantity","Formula"],[
+["Weight-variation DEFF",String.raw`\Deff_w=\dfrac{n\sum_{i=1}^n w_i^2}{\left(\sum_{i=1}^n w_i\right)^2}=1+\CV_w^2`],
+["Grouped weights form",String.raw`\Deff_w=\dfrac{n\sum_{h=1}^H n_h w_h^2}{\left(\sum_{h=1}^H n_h w_h\right)^2},\qquad n=\sum_{h=1}^H n_h`],
+["Combined multistage approx.",String.raw`\Deff_{\mathrm{total}}\approx\Deff_w\times\Deff_c=\big(1+\CV_w^2\big)\big[1+(m-1)\rho\big]`]
+]],
+["Two-Stage Stratified Weights (BDHS)",["Quantity","Formula"],[
+["Stage I probability (PSU)",String.raw`P_{1hi}=\dfrac{a_h M_{hi}}{\sum_i M_{hi}}\,b_{hi}`],
+["Stage II probability (HH)",String.raw`P_{2hi}=\dfrac{g_{hi}}{L_{hi}}`],
+["Overall selection probability",String.raw`P_{hi}=P_{1hi}\times P_{2hi}`],
+["Base design weight",String.raw`W_{hi}=\dfrac{1}{P_{hi}}`]
+]],
+["Adjustment, Normalization & Estimators",["Quantity","Formula"],[
+["Non-response adjusted weight",String.raw`W_{hi}^{\mathrm{adj}}=\dfrac{W_{hi}}{r_{\mathrm{hh}}}\quad\Big(\text{or }\div r_{\mathrm{ind}}\Big)`],
+["Normalized weight",String.raw`w_{hi}^{\mathrm{norm}}=W_{hi}^{\mathrm{adj}}\times\dfrac{n}{\sum W^{\mathrm{adj}}},\qquad \sum w_{hi}^{\mathrm{norm}}=n`],
+["DHS stored weight (Stata)",String.raw`w_{\mathrm{norm}}=\dfrac{\text{v005}}{1{,}000{,}000}`],
+["Weighted mean & total",String.raw`\hat{\bar Y}_w=\dfrac{\sum w_i y_i}{\sum w_i},\qquad \hat Y_{\mathrm{tot}}=\sum W_i^{\mathrm{adj}} y_i`]
+]]];
+document.getElementById('fl').innerHTML=FT.map(g=>`<h3>${g[0]}</h3><div style="overflow-x:auto"><table class="ft"><tr>${g[1].map(h=>`<th>${h}</th>`).join('')}</tr>`+g[2].map(r=>`<tr><td>${r[0]}</td><td>\\(\\displaystyle ${r[1]}\\)</td></tr>`).join('')+'</table></div>').join('');
+
+const SY=[
+[String.raw`\Deff,\ \Deft`,"design effect (variance ratio) and design factor (standard-error ratio, square root of DEFF)"],
+[String.raw`V_{\mathrm{actual}},\ V_{\mathrm{SRS}}`,"variance of estimator under actual complex design vs simple random sample of same size"],
+[String.raw`m,\ \rho`,"cluster size (units per cluster) and intraclass correlation coefficient (ICC)"],
+[String.raw`n_{\mathrm{SRS}},\ n_{\mathrm{adj}},\ n_{\mathrm{eff}}`,"SRS target size, DEFF-adjusted required size, and effective sample size"],
+[String.raw`w_i,\ \bar w,\ \CV_w`,"sampling weight of unit i, mean weight, and coefficient of variation of weights"],
+[String.raw`\Deff_w,\ \Deff_c`,"Kish design effect from unequal weights and clustering design effect"],
+[String.raw`h,\ i`,"stratum index and cluster (PSU) index within stratum h"],
+[String.raw`a_h`,"number of PSUs (enumeration areas) selected in stratum h"],
+[String.raw`M_{hi},\ \sum_i M_{hi}`,"number of HHs in i-th PSU (frame) and total HHs in stratum h"],
+[String.raw`b_{hi}`,"proportion of HHs in selected segment if PSU is segmented, else 1"],
+[String.raw`L_{hi},\ g_{hi}`,"listed HHs in cluster i during field listing, and HHs selected in cluster i"],
+[String.raw`P_{1hi},\ P_{2hi},\ P_{hi}`,"Stage I, Stage II, and overall household selection probabilities"],
+[String.raw`W_{hi},\ W_{hi}^{\mathrm{adj}},\ w_{hi}^{\mathrm{norm}}`,"base design weight (1/P_hi), non-response adjusted weight, and normalized weight"],
+[String.raw`\text{v005},\ \text{v025}`,"DHS normalized weight (stored times 1,000,000) and urban/rural residence variable in Stata"]
+];
+document.getElementById('sy').innerHTML='<div style="overflow-x:auto"><table class="ft"><tr><th>Symbol</th><th>Meaning</th></tr>'+SY.map(r=>`<tr><td>\\(${r[0]}\\)</td><td>${r[1]}</td></tr>`).join('')+'</table></div>';
+
+// theme (scroll position preserved)
+const th=document.getElementById('th'),R=document.documentElement;
+if(matchMedia('(prefers-color-scheme: dark)').matches){th.checked=true;R.dataset.theme='dark'}
+th.addEventListener('change',()=>{const y=scrollY;R.dataset.theme=th.checked?'dark':'light';scrollTo(0,y);requestAnimationFrame(()=>scrollTo(0,y))});
+
+// helpers
+const $=id=>document.getElementById(id),L=s=>String(s).split(/[\s,;]+/).filter(Boolean).map(Number),sum=a=>a.reduce((p,q)=>p+q,0),g=(x,d=4)=>isFinite(x)?String(+x.toFixed(d)):'—';
+const tab=(h,r)=>'<div style="overflow-x:auto"><table><tr>'+h.map(x=>`<th>${x}</th>`).join('')+'</tr>'+r.map(a=>'<tr>'+a.map(x=>`<td>${x}</td>`).join('')+'</tr>').join('')+'</table></div>';
+const bad='Check that all lists have the same length and the numbers are valid and positive.';
+
+// Lab A: Cluster DEFF & effective sample size
+(function(){
+const rnd=(q=>()=>{q|=0;q=q+0x6D2B79F5|0;let t=Math.imul(q^q>>>15,1|q);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(19);
+const C=4,MAXM=45,TC=[0,1,2,0],U=Array.from({length:C},()=>Array.from({length:MAXM},()=>[rnd(),Math.floor(rnd()*3)]));
+function run(){
+const m=+$('vm').value,r=+$('vr').value,n=+$('vn').value;
+$('vmv').textContent=m;$('vrv').textContent=r.toFixed(2);$('vnv').textContent=n;
+const deff=Math.max(0.05,1+(m-1)*r),deft=Math.sqrt(deff),nadj=n*deff,neff=n/deff;
+const share=Math.max(0,Math.min(1,r/0.30));
+const dots=U.map((cl,ci)=>`<div class="grp"><span class="mut">Cluster ${ci+1} (m = ${m})</span><div class="dots">${cl.slice(0,m).map(([u,a])=>{const col=r>0&&u<share?TC[ci]:a;return`<i class="c${col} s"></i>`}).join('')}</div></div>`).join('');
+const mx=Math.max(n,nadj,neff);
+const bars=`<div>Target SRS sample: <b>${n}</b><div class="bar" style="width:${n/mx*100}%"></div></div>`
++`<div>Effective size if n = ${n} is clustered: <b>${g(neff,1)}</b><div class="bar ${neff>=n?'g':'r'}" style="width:${neff/mx*100}%"></div></div>`
++`<div>Required adjusted size n_adj = n_SRS × DEFF: <b>${g(nadj,1)}</b><div class="bar ${deff<=1?'g':''}" style="width:${nadj/mx*100}%"></div></div>`;
+$('vo').innerHTML=`DEFF = 1 + (${m} − 1) × (${g(r,2)}) = <b>${g(deff)}</b> &nbsp;|&nbsp; DEFT = √DEFF = <b>${g(deft)}</b><br>`
++`Required sample size n_adj = <b>${g(nadj,1)}</b> (${g(nadj/m,1)} clusters of ${m}) &nbsp;|&nbsp; Effective size n_eff = <b>${g(neff,1)}</b>`
++`<div style="margin-top:10px">${bars}</div>${dots}<p class="mut">Illustration (4 sample clusters): as ρ rises, dots inside each cluster share one colour—meaning neighbours give repeated information.</p>`;
+}
+['vm','vr','vn'].forEach(i=>$(''+i).oninput=run);run();
+})();
+
+// Lab B: BDHS Two-Stage Explorer
+(function(){
+function run(){
+const a=+$('ba').value,M=+$('bm').value,S=+$('bs').value,b=+$('bb').value,L0=+$('bl').value,g0=+$('bg').value,r=+$('br').value,wb=+$('bw').value;
+if(!(a>0&&M>0&&S>0&&b>0&&b<=1&&L0>0&&g0>0&&r>0&&r<=1&&wb>0)){$('bo').innerHTML='<p class="mut">All inputs must be positive, with 0 &lt; b_hi ≤ 1 and 0 &lt; r_hh ≤ 1.</p>';return}
+const P1=a*M/S*b,P2=g0/L0,P=P1*P2,W=1/P,Wa=W/r,wn=Wa/wb;
+if(P1>1||P2>1){$('bo').innerHTML='<p class="mut">Note: P₁ₕᵢ = '+g(P1,4)+' and P₂ₕᵢ = '+g(P2,4)+'. Ensure a_h·M_hi ≤ ΣM_hi and g_hi ≤ L_hi for valid selection probabilities ≤ 1.</p>';return}
+$('bo').innerHTML=tab(['Step','Formula','Value'],[
+['Stage I prob. P₁ₕᵢ','(a_h · M_hi / ΣM_hi) · b_hi',g(P1,5)],
+['Stage II prob. P₂ₕᵢ','g_hi / L_hi',g(P2,5)],
+['Overall prob. P_hi','P₁ₕᵢ × P₂ₕᵢ',g(P,5)],
+['Base weight W_hi','1 / P_hi',g(W,4)+' HHs represented'],
+['NR-adjusted weight W*_hi','W_hi / r_hh',g(Wa,4)+' HHs represented'],
+['Normalized relative weight','W*_hi / w̄_nat',g(wn,4)+' (DHS v005 ≈ '+Math.round(wn*1e6).toLocaleString()+')']
+])
++`<div class="stk"><div style="width:${Math.min(100,P1*100)}%">P₁=${g(P1,3)}</div><div style="width:${Math.min(100,P2*100)}%;background:var(--ok)">P₂=${g(P2,3)}</div></div>`
++`<span class="mut">Each responding household in this cluster stands in for <b>${g(Wa,2)}</b> population households (raw scale), or carries relative weight <b>${g(wn,3)}</b> after normalizing against mean national weight ${g(wb,1)}.</span>`;
+}
+['ba','bm','bs','bb','bl','bg','br','bw'].forEach(i=>$(i).oninput=run);run();
+})();
+
+// Lab C: Cluster Budget Explorer
+(function(){
+function run(){
+const n=+$('cn').value,r=+$('cr').value;
+$('cnv').textContent=n;$('crv').textContent=r.toFixed(2);
+const ms=[10,15,20,30,60].filter(m=>m<=n),rows=ms.map(m=>{const c=n/m,df=1+(m-1)*r,ne=n/df;return{m,c,df,ne}});
+$('co2').innerHTML=tab(['Cluster size m','Clusters (a = n/m)','DEFF = 1 + (m−1)ρ','DEFT','Effective size n_eff'],rows.map(x=>[x.m,g(x.c,1),g(x.df,2),g(Math.sqrt(x.df),3),g(x.ne,1)]))
++rows.map(x=>`<div>m = ${x.m} (${g(x.c,0)} clusters): n_eff = <b>${g(x.ne,1)}</b> / ${n} (${g(x.ne/n*100,1)}%)<div class="bar ${x.ne/n>=0.7?'g':x.ne/n<0.5?'r':''}" style="width:${x.ne/n*100}%"></div></div>`).join('')
++`<span class="mut">Same total budget of ${n} interviews: smaller clusters spread across more PSUs buy much higher effective sample size whenever ρ &gt; 0.</span>`;
+}
+['cn','cr'].forEach(i=>$(i).oninput=run);run();
+})();
+
+// Lab D: Oversampling & Non-Response Weight Simulator
+(function(){
+function run(){
+const Wu=0.2541,Wr=0.7459,Yu=60,Yr=30,Ytrue=Wu*Yu+Wr*Yr;
+const su=+$('wu').value/100,ru=+$('wru').value/100,rr=+$('wrr').value/100,Ntot=1000;
+$('wuv').textContent=(su*100).toFixed(2)+'%';$('wruv').textContent=(ru*100).toFixed(0)+'%';$('wrrv').textContent=(rr*100).toFixed(0)+'%';
+const nu=Math.max(1,Math.round(Ntot*su*ru)),nr=Math.max(1,Math.round(Ntot*(1-su)*rr)),n=nu+nr;
+const shu=nu/n,shr=nr/n,Yunw=shu*Yu+shr*Yr;
+const wu=n*Wu/nu,wr=n*Wr/nr,Yw=(nu*wu*Yu+nr*wr*Yr)/n;
+const deffw=(nu*wu*wu+nr*wr*wr)/n,neff=n/deffw;
+$('wo').innerHTML=tab(['Domain','True pop %','Realized n_h','Unweighted %','Normalized weight w_h','Weighted %'],[
+['Urban (rate 60%)','25.41%',nu,g(shu*100,2)+'%',g(wu,4),g(nu*wu/n*100,2)+'%'],
+['Rural (rate 30%)','74.59%',nr,g(shr*100,2)+'%',g(wr,4),g(nr*wr/n*100,2)+'%'],
+['Total / National','100.00%',n,'100.00%','mean = 1.0000','100.00%']
+])
++`Unweighted estimate = <b>${g(Yunw,2)}%</b> (bias = ${g(Yunw-Ytrue,2)} percentage points)<div class="bar ${Math.abs(Yunw-Ytrue)<0.5?'g':'r'}" style="width:${Math.min(100,Yunw)}%"></div>`
++`Weighted estimate = <b>${g(Yw,2)}%</b> (matches true national rate ${g(Ytrue,2)}%)<div class="bar g" style="width:${Math.min(100,Yw)}%"></div>`
++`Kish weight effect DEFF_w = <b>${g(deffw,4)}</b> &nbsp;|&nbsp; Effective sample size n_eff = <b>${g(neff,1)}</b> / ${n}<br>`
++`<span class="mut">Pushing weights away from 1 removes bias completely, at a variance cost measured by Kish DEFF_w = ${g(deffw,4)}.</span>`;
+}
+['wu','wru','wrr'].forEach(i=>$(i).oninput=run);run();
+})();
+
+// Multi-case Calculator
+const CS={
+cluster:{t:'Cluster DEFF, adjusted & effective sample size',f:[['Cluster size m',20],['ICC ρ',0.05],['SRS target or actual n',400]],r:a=>{
+const m=+a[0],r=+a[1],n=+a[2];
+if(!(m>=1)||!(r>=-1&&r<=1)||!(n>0))return'Enter m ≥ 1, −1 ≤ ρ ≤ 1, and n > 0.';
+const deff=1+(m-1)*r;
+if(!(deff>0))return'Resulting DEFF must be positive (1 + (m−1)ρ > 0).';
+const deft=Math.sqrt(deff),nadj=n*deff,neff=n/deff;
+return`DEFF = 1 + (${m} − 1) × ${g(r)} = <b>${g(deff)}</b><br>`
++`DEFT = √${g(deff)} = <b>${g(deft)}</b> (SE & CI multiplier)<br>`
++`Required sample size n_adj = ${n} × ${g(deff)} = <b>${g(nadj,2)}</b> (${g(nadj/m,2)} clusters of size ${m})<br>`
++`Effective sample size if actual n = ${n}: n_eff = ${n} / ${g(deff)} = <b>${g(neff,2)}</b><br>`
++`<div class="bar ${deff<=1?'g':'r'}" style="width:${Math.min(100,100/Math.max(deff,1))}%"></div>`
++`<span class="mut">${deff>1?'Less efficient than SRS: precision is '+g((1-1/deff)*100,1)+'% lower per unit.':deff<1?'More efficient than SRS.':'Same efficiency as SRS.'}</span>`;
+}},
+emp:{t:'Empirical DEFF & DEFT (from variances or SEs)',f:[['Input type','v',[['v','Variances (V_actual, V_SRS)'],['s','Standard errors (SE_actual, SE_SRS)']]],['Actual complex value',0.0012],['SRS baseline value',0.0006],['Actual sample size n',400]],r:a=>{
+const tp=a[0],va=+a[1],vs=+a[2],n=+a[3];
+if(!(va>0&&vs>0&&n>0))return'Enter positive values for actual, SRS, and sample size n.';
+const deff=tp==='v'?va/vs:(va*va)/(vs*vs),deft=Math.sqrt(deff),neff=n/deff,nadj=n*deff;
+return`${tp==='v'?'DEFF = V_actual / V_SRS':'DEFT = SE_actual / SE_SRS = '+g(va/vs)+'; DEFF = DEFT²'} = <b>${g(deff)}</b><br>`
++`DEFT = √DEFF = <b>${g(deft)}</b><br>`
++`Effective sample size n_eff = ${n} / ${g(deff)} = <b>${g(neff,2)}</b><br>`
++`Equivalent adjusted target for SRS size ${n}: n_adj = <b>${g(nadj,2)}</b><br>`
++`<span class="mut">${deff>1.0001?'DEFF > 1: less efficient than SRS.':deff<0.9999?'DEFF < 1: more efficient than SRS.':'DEFF = 1: equally efficient as SRS.'}</span>`;
+}},
+bdhs:{t:'BDHS two-stage sampling weights (single or multiple clusters)',f:[['a_h (PSUs in stratum)','20, 25'],['M_hi (frame HHs in PSU)','270, 320'],['ΣM_hi (stratum frame HHs)','18000, 40000'],['b_hi (segment share)','1, 1'],['L_hi (listed HHs)','300, 310'],['g_hi (selected HHs)','45, 45'],['Response rate r_hi','0.962, 0.962']],r:a=>{
+const ah=L(a[0]),Mh=L(a[1]),Sm=L(a[2]),bh=L(a[3]),Lh=L(a[4]),gh=L(a[5]),rh=L(a[6]);
+const k=ah.length;
+if(!k||[Mh,Sm,bh,Lh,gh,rh].some(x=>x.length!=k)||[ah,Mh,Sm,bh,Lh,gh,rh].some(x=>x.some(v=>!(v>0)))||bh.some(v=>v>1)||rh.some(v=>v>1))return bad+' Also ensure 0 < b_hi ≤ 1 and 0 < r_hi ≤ 1.';
+const P1=ah.map((x,i)=>x*Mh[i]/Sm[i]*bh[i]),P2=gh.map((x,i)=>x/Lh[i]),P=P1.map((x,i)=>x*P2[i]);
+if(P1.some(v=>v>1)||P2.some(v=>v>1))return'Check inputs: one or more stage probabilities exceeded 1 (ensure a_h·M_hi ≤ ΣM_hi and g_hi ≤ L_hi).';
+const W=P.map(x=>1/x),Wa=W.map((x,i)=>x/rh[i]),nresp=gh.map((x,i)=>x*rh[i]);
+const ntot=sum(nresp),Wsum=sum(nresp.map((x,i)=>x*Wa[i])),wn=Wa.map(x=>x*ntot/Wsum);
+const deffw=ntot*sum(nresp.map((x,i)=>x*Wa[i]*Wa[i]))/(Wsum*Wsum);
+return tab(['Cluster','P₁ₕᵢ','P₂ₕᵢ','P_hi','Base W_hi','NR W*_hi','Norm w_hi'],ah.map((x,i)=>[i+1,g(P1[i],5),g(P2[i],5),g(P[i],5),g(W[i],3),g(Wa[i],3),g(wn[i],4)]))
++`Total responding HHs across entered clusters = ${g(ntot,2)} &nbsp;|&nbsp; Estimated represented HHs Σ n_hi·W*_hi = ${g(Wsum,2)}<br>`
++`Normalized weights sum = ${g(sum(nresp.map((x,i)=>x*wn[i])),2)} (= unweighted count)<br>`
++`Kish weight effect across entered clusters DEFF_w = <b>${g(deffw,4)}</b>`;
+}},
+kish:{t:'Kish unequal-weight DEFF & normalization',f:[['Group sizes n_h (blank = 1 each)','2488, 5398'],['Weights w_h (raw or relative)','0.8263, 1.1182']],r:a=>{
+const w=L(a[1]);if(!w.length||w.some(v=>!(v>0)))return'Enter positive weights separated by commas.';
+const n=a[0].trim()===''?w.map(()=>1):L(a[0]);
+if(n.length!=w.length||n.some(v=>!(v>0)))return bad;
+const ntot=sum(n),wsum=sum(n.map((x,i)=>x*w[i])),w2sum=sum(n.map((x,i)=>x*w[i]*w[i]));
+const wbar=wsum/ntot,varw=w2sum/ntot-wbar*wbar,cv2=varw/(wbar*wbar);
+const deffw=1+cv2,deftw=Math.sqrt(deffw),neff=ntot/deffw,wn=w.map(x=>x*ntot/wsum);
+return tab(['Group','n_h','Weight w_h','Weighted share','Normalized w_h'],n.map((x,i)=>[i+1,x,g(w[i],4),g(x*w[i]/wsum*100,2)+'%',g(wn[i],4)]))
++`Total n = ${g(ntot,2)} &nbsp;|&nbsp; Mean weight w̄ = ${g(wbar,4)} &nbsp;|&nbsp; CV_w² = ${g(cv2,5)}<br>`
++`Kish DEFF_w = 1 + CV_w² = <b>${g(deffw,4)}</b> &nbsp;|&nbsp; DEFT_w = <b>${g(deftw,4)}</b><br>`
++`Effective sample size n_eff = ${g(ntot,2)} / ${g(deffw,4)} = <b>${g(neff,2)}</b> (${g(neff/ntot*100,2)}% of nominal n)<br>`
++`<span class="mut">Normalized weights sum to total entered n = ${g(ntot,2)}. Multiplying all weights by a constant leaves DEFF_w unchanged.</span>`;
+}}
+};
+const cm=$('cm'),cf=$('cf'),co=$('co');
+cm.innerHTML=Object.keys(CS).map(k=>`<option value="${k}">${CS[k].t}</option>`).join('');
+function cb(){const c=CS[cm.value];cf.innerHTML=c.f.map(x=>x[2]?`<label>${x[0]} <select>${x[2].map(o=>`<option value="${o[0]}"${o[0]==x[1]?' selected':''}>${o[1]}</option>`).join('')}</select></label>`:typeof x[1]=='string'?`<label>${x[0]} <input type="text" value="${x[1]}" style="width:min(240px,100%)"></label>`:`<label>${x[0]} <input type="number" step="any" value="${x[1]}"></label>`).join('');cr()}
+function cr(){const c=CS[cm.value];co.innerHTML=c.r([...cf.querySelectorAll('input,select')].map(e=>e.value))}
+cm.onchange=cb;cf.oninput=cr;cf.onchange=cr;cb();
+</script></body></html>

@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Determination of Sample Size</title>
+<link href="https://fonts.googleapis.com/css2?family=Radley:ital@0;1&family=Carlito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F8EBDB;--card:#FCF3E9;--ink:#25050B;--mut:#7D5A55;--ac:#8A3026;--ac2:#E0C4B6;--line:#E0C4B6;--ok:#4F7A4A;--bad:#A4452F;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme="dark"]{--bg:#231A13;--card:#2E231A;--ink:#F8EBDB;--mut:#A18D76;--ac:#D9A56F;--ac2:#5A4632;--line:#4A3A2B;--ok:#8FBF88;--bad:#E08A70}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 56px);overflow-anchor:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 Carlito,Calibri,sans-serif}
+h1,h2,h3{font-family:Radley,Georgia,serif;font-weight:400;line-height:1.25}
+h1{font-size:clamp(2.2rem,7vw,3.4rem);margin:0 0 .5rem}h2{font-size:1.9rem;margin:0 0 1rem;color:var(--ac)}h3{font-size:1.3rem;margin:2.2rem 0 .6rem}
+main{max-width:880px;margin:0 auto;padding:0 18px 80px}section{padding:48px 0;border-top:1px solid var(--line)}
+p{margin:.9em 0}
+nav{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;padding:8px 12px;z-index:5;align-items:center}
+nav a,button{color:var(--ink);text-decoration:none;white-space:nowrap;padding:6px 12px;border:1px solid var(--line);background:var(--card);font:inherit;font-size:.95rem;cursor:pointer;border-radius:3px}
+nav a:hover,button:hover{border-color:var(--ac)}button.p{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.box{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ac);padding:14px 20px;margin:22px 0}
+.ex{border-left-color:var(--ok)}.nt{border-left-color:var(--bad)}
+.f{font-family:Radley,Georgia,serif;font-size:1.2rem;text-align:center;padding:16px 8px;margin:20px 0;background:var(--card);border:1px dashed var(--ac2);overflow-x:auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:700px){.two{grid-template-columns:1fr}}
+.two>div{background:var(--card);border:1px solid var(--line);padding:6px 16px}.two h3{margin-top:.8rem}
+.row{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin:14px 0}label{font-size:.95rem;color:var(--mut)}
+input,select{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:4px 8px;border-radius:3px;max-width:100%}input[type=number]{width:110px}
+.out{font-family:Radley,Georgia,serif;font-size:1.1rem;margin-top:14px;line-height:1.9}.mut{color:var(--mut);font-size:.95rem}
+table{border-collapse:collapse;font-size:.95rem;margin:14px 0;width:100%}td,th{border:1px solid var(--line);padding:6px 10px;text-align:left}
+ul,ol{padding-left:1.4rem}li{margin:.55em 0}
+.dv{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:12px 0}.dv summary{list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:16px 20px;cursor:pointer;color:var(--ink)}.dv summary::-webkit-details-marker{display:none}
+.dv .cd{color:var(--ac);font-weight:700}.dv .tt{font-family:Radley,Georgia,serif;font-size:1.2rem}.dv .bd{padding:6px 22px 20px;line-height:1.85}.dv .bd li{margin:1.1em 0}.dv .bd mjx-container[display=true]{margin:1em 0!important;overflow-x:auto;max-width:100%}
+.dv[open]{border-color:var(--ac)}
+.sw{display:inline-flex;align-items:center;gap:6px;cursor:pointer;flex:none;padding:0 6px;position:relative;margin-left:auto}.sw input{position:absolute;opacity:0;width:0;height:0}
+.sw i{position:relative;width:50px;height:26px;border:1px solid var(--line);border-radius:13px;background:var(--card);display:block}
+.sw i:before{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--ac);transition:transform .2s}.sw input:checked+i:before{transform:translateX(24px)}
+mjx-container{color:inherit}.f mjx-container{margin:0!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.ft td,.ft th{padding:16px;line-height:2.4;vertical-align:middle}.ft th{background:var(--card)}
+main p,main li{line-height:2.1}mjx-container:not([display]){margin:0 .15em}
+.dv .bd{overflow:hidden;box-sizing:border-box}.dv summary .tt{flex:1;min-width:0}.dv .ch{margin-left:auto;align-self:center;flex:none;color:var(--ac);transition:transform .3s ease}.dv.op .ch{transform:rotate(90deg)}
+.flow{display:flex;flex-direction:column;align-items:center;gap:8px;margin:22px 0}.flow .pop{background:var(--ac);color:var(--bg);padding:8px 28px;border-radius:4px}
+.flow .st{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.flow .st div{background:var(--card);border:1px solid var(--ac);padding:6px 16px;text-align:center;border-radius:4px}
+.stk{display:flex;height:36px;margin:6px 0 16px;border:1px solid var(--line)}.stk div{display:flex;align-items:center;justify-content:center;background:var(--ac);color:var(--bg);font-size:.85rem;border-right:2px solid var(--bg);overflow:hidden;min-width:0}
+.lad div.b{height:22px;background:var(--ac);margin:4px 0 14px;transition:width .2s}
+.dots{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}.dots i{width:13px;height:13px;border-radius:50%;display:block;box-sizing:border-box;border:2px solid var(--c);opacity:.3}.dots i.s{opacity:1;background:var(--c)}
+.c0{--c:var(--ac)}.c1{--c:var(--ok)}.c2{--c:var(--bad)}.grp{margin:12px 0}
+.hist{display:flex;align-items:flex-end;gap:2px;height:90px;border-bottom:1px solid var(--line);margin:6px 0 20px}.hist div{flex:1;background:var(--ac);min-width:2px}.hist.b2 div{background:var(--ok)}
+.sg{width:100%;height:auto;display:block}
+.fc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 26px 16px;margin:30px 0}.fc h3{margin:.9rem 0 .3rem;color:var(--ac)}
+.lbl{color:var(--mut);font-size:.9rem;margin:1.2rem 0 0}.fc .f{background:var(--bg)}
+.pts{list-style:none;padding:0}.pts li{padding-left:1.4rem;position:relative}.pts li:before{content:"";position:absolute;left:2px;top:1.15em;width:8px;height:8px;border-radius:50%;background:var(--ac)}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin:24px 0}.three>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 20px 14px}.three h3{margin-top:.9rem;color:var(--ac)}
+details.ans{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 22px;margin:14px 0}details.ans summary{cursor:pointer;color:var(--ac);font-weight:700}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;border:0;padding:0;height:18px;accent-color:var(--ac)}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--ac2)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;border:0;background:var(--ac)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--ac2)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--ac)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--ac)}
+.qa{margin:22px 0;border:1px solid var(--line);border-radius:6px;overflow:hidden}.qa .q{background:var(--card);border-left:4px solid var(--ac);padding:14px 20px}.qa .s{background:var(--card);border-left:4px solid var(--ok);border-top:1px dashed var(--line);padding:14px 20px}.qa .f{margin:14px 0}.box .f{margin:14px 0}section{padding:56px 0}main p,main li{line-height:2.1}
+.fc .qa .f{background:var(--card)}
+
+.bar{height:20px;background:var(--ac);margin:3px 0 10px;transition:width .2s;max-width:100%}.bar.g{background:var(--ok)}.bar.r{background:var(--bad)}
+</style>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],macros:{yb:'\\bar{y}',Yb:'\\bar{Y}',V:'\\operatorname{Var}',E:'\\operatorname{E}',CV:'\\operatorname{CV}'}},svg:{fontCache:'local'}};</script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script></head>
+<body>
+<nav><a href="#viz">See it</a><a href="#need">Why plan</a><a href="#var">Variance</a><a href="#err">Error e</a><a href="#wid">CI width</a><a href="#cv">CV</a><a href="#rel">Relative error</a><a href="#prop">Proportions</a><a href="#cost">Cost</a><a href="#sum">Recap</a><a href="#prac">Practice</a><a href="#calc">Calculator</a><a href="#deriv">Derivations</a><a href="#form">Formulas</a>
+<label class="sw" title="Light / dark mode"><span aria-hidden="true">&#9728;</span><input type="checkbox" id="th" role="switch" aria-label="Dark mode"><i></i><span aria-hidden="true">&#9790;</span></label></nav>
+<main>
+<header style="padding:40px 0 20px"><h1>Determination of Sample Size</h1><h2>Choosing n for prespecified variance, margin of error, relative error, means, and proportions</h2><p class="mut">You have to choose the sample size before fieldwork begins: too small and your estimate wobbles, too large and the survey burns through its budget. This guide covers all six criteria under simple random sampling without replacement (plus proportions and totals), with plain-English explanations, worked numbers, and interactive tools.</p></header>
+
+<section id="viz"><h2>See it first</h2>
+<p>Every precision formula works in two beats: first compute an initial sample size \(n_0\) (written \(n_e\) or \(n'\) in the slides) as if the population were huge, then shrink it using the finite population correction (FPC). Drag the sliders below to see how tighter error bounds, higher confidence, wider spread, and finite \(N\) shift \(n\).</p>
+<div class="box">
+<div class="row">
+<label>Criterion <select id="vm">
+<option value="ma">Mean: margin of error d (e)</option>
+<option value="mr">Mean: relative error r (R)</option>
+<option value="pa">Proportion: margin of error d (e)</option>
+<option value="pr">Proportion: relative error r (R)</option>
+</select></label>
+<label>Confidence <select id="vc">
+<option value="90">90% (Z = 1.645)</option>
+<option value="95" selected>95% (Z = 1.960)</option>
+<option value="99">99% (Z = 2.576)</option>
+</select></label>
+<label>Population size \(N\) <input type="range" id="vN" min="100" max="10000" step="50" value="1000"> <b id="vNv">1000</b></label>
+</div>
+<div class="row">
+<label><span id="vel">Margin of error d</span> <input type="range" id="ve" min="0.5" max="15" step="0.1" value="2.5"> <b id="vev">2.5</b></label>
+<label><span id="vsl">Population SD S</span> <input type="range" id="vs" min="2" max="50" step="0.5" value="20"> <b id="vsv">20</b></label>
+<label id="vYw" style="display:none">Population mean \(\Yb\) <input type="range" id="vY" min="10" max="200" step="5" value="50"> <b id="vYv">50</b></label>
+</div>
+<div id="vo" class="out"></div>
+<h3 style="margin-top:1.2rem">Precision vs cost curve</h3>
+<svg id="vsvg" class="sg" viewBox="0 0 640 220" role="img" aria-label="Precision error and survey cost versus sample size"></svg>
+<p class="mut">Error drops rapidly at first (like \(1/\sqrt{n}\)), then flattens out as extra interviews buy smaller improvements while linear cost \(C_0 + n C_1\) keeps climbing.</p>
+</div></section>
+
+<section id="need"><h2>Why plan sample size first?</h2>
+<p>Sample size is not something you check after the data arrive. You must decide \(n\) <b>before the survey starts and goes into operation</b>, because field teams, questionnaires, and budgets depend on it.</p>
+<div class="two">
+<div><h3>When sample size increases</h3>
+<ul class="pts"><li><b>Variance decreases</b> — estimates stay closer to the true population value.</li><li><b>Survey cost increases</b> — more interviews take more time and money.</li></ul></div>
+<div><h3>When sample size decreases</h3>
+<ul class="pts"><li><b>Variance increases</b> — estimates bounce around more from sample to sample.</li><li><b>Survey cost decreases</b> — fieldwork is faster and cheaper.</li></ul></div>
+</div>
+<div class="box"><b>Key principle.</b> Good survey planning strikes a balance between statistical precision and cost considerations.</div>
+
+<h3>Six criteria used to choose \(n\)</h3>
+<p>There is no single magic number for \(n\). Each survey specifies what matters most — a ceiling on variance, an error bound, a confidence interval width, a relative precision target, or a hard budget — and each leads to its own formula.</p>
+<div class="three">
+<div><h3>Variance or error</h3><ul class="pts"><li><b>1. Prespecified variance</b> (or standard error) of \(\yb\).</li><li><b>2. Prespecified estimation error</b> \(e\) at confidence \(1-\alpha\).</li></ul></div>
+<div><h3>Width or relative precision</h3><ul class="pts"><li><b>3. Prespecified CI width</b> \(W\) at confidence \(1-\alpha\).</li><li><b>4. Prespecified CV</b> \(C_0\) of \(\yb\).</li><li><b>5. Prespecified relative error</b> \(R\) at confidence \(1-\alpha\).</li></ul></div>
+<div><h3>Budget</h3><ul class="pts"><li><b>6. Prespecified total cost</b> \(C = C_0 + n C_1\) when money is fixed.</li></ul></div>
+</div>
+
+<div class="fc"><h3>The big catch: you need \(S\) before sampling</h3>
+<p>Every precision formula asks for the population standard deviation \(S\) (or variance \(S^2\)) <em>before</em> the survey runs. That feels circular: if you already knew the population, why sample? In practice, you estimate \(S\) in advance using one of five sources:</p>
+<ol><li><b>Pilot survey</b>: draw a small preliminary sample, calculate its standard deviation, and treat it as known \(S\).</li><li><b>Past data</b>: use an older survey or census of the same population.</li><li><b>Past experience</b>: borrow variability estimates from similar studies.</li><li><b>Long association with the experiment</b>: domain knowledge built over repeated runs.</li><li><b>Prior information</b>: published ranges, registers, or conservative bounds (such as \(P = 0.5\) for proportions).</li></ol>
+<div class="box nt"><b>Sampling design assumption.</b> All formulas below assume <b>simple random sampling without replacement (SRSWOR)</b>. For simple random sampling <b>with replacement (SRSWR)</b>, simply drop the finite population correction — which gives the same formula as the large-\(N\) limit (\(n_e\) or \(n'\)).</div>
+</div>
+
+<div class="flow">
+<div class="pop">1. Pick a precision rule (target \(V,\ e,\ W,\ C_0,\ \text{or } R\))</div>
+<div>&#8595; pretend \(N\) is huge (or SRSWR)</div>
+<div class="st"><div>2. Compute initial size \(n_0\)<br>(\(n_e\) or \(n'\))</div></div>
+<div>&#8595; apply finite population correction</div>
+<div class="st"><div>3. Exact SRSWOR size<br>\(n = \dfrac{n_0}{1 + n_0/N}\)</div></div>
+<div>&#8595; round up so bound holds</div>
+<div class="pop">4. Field sample size \(\lceil n \rceil\)</div>
+</div></section>
+
+<section id="var"><h2>1. Prespecified variance</h2>
+<p>Suppose you want the sampling variance of \(\yb\) to be no larger than a chosen ceiling \(V\) (also written \(V_0\), or equivalently standard error \(\sqrt{\V(\yb)} \le \sqrt{V}\)). Under SRSWOR, the true variance shrinks when \(n\) grows because you divide by \(n\) and also reduce the finite population correction \((N-n)/N\).</p>
+<div class="fc"><h3>Formula for target variance \(V\)</h3>
+<p>Start with \(\V(\yb) = \frac{N-n}{Nn} S^2 \le V\), write \(n_e = S^2 / V\) for the variance-based baseline size (often called \(n_0\)), and solve for \(n\) (derivation D1):</p>
+<div class="f">\[n \ge \frac{n_e}{1 + \dfrac{n_e}{N}}, \qquad n_{\text{smallest}} = \frac{n_e}{1 + \dfrac{n_e}{N}}, \qquad \text{where } n_e = \frac{S^2}{V}\]</div>
+<p>In plain words: \(n_e = S^2/V\) is how many units you would need in an infinite population (or under SRSWR). Dividing by \(1 + n_e/N\) trims off the units you no longer need because sampling without replacement from a finite list teaches you faster. Always round <b>up</b> to \(\lceil n_{\text{smallest}} \rceil\) so the variance stays at or below \(V\).</p>
+<p class="mut">Notice why \(S\) must be known: \(n_e = S^2/V\) cannot even be written down without \(S^2\). When \(N\) is very large, \(n_e/N \approx 0\), so \(n \ge n_e\) and \(n_{\text{smallest}} = n_e\).</p>
+<div class="qa"><div class="q"><b>Question.</b> A town has \(N = 1000\) households. From a pilot survey, the standard deviation of monthly electricity use is \(S = 24\) kWh. You want \(\V(\yb) \le V = 9\) (meaning \(SE(\yb) \le 3\) kWh). Find the smallest sample size \(n\), and compare with the large-\(N\) answer.</div>
+<div class="s"><b>Solution.</b>
+<p>First compute the baseline size \(n_e\) (ignoring FPC):</p>
+<div class="f">\[n_e = \frac{S^2}{V} = \frac{24^2}{9} = \frac{576}{9} = 64\]</div>
+<p>Now apply the finite population correction:</p>
+<div class="f">\[n_{\text{smallest}} = \frac{64}{1 + \dfrac{64}{1000}} = \frac{64}{1.064} \approx 60.15\]</div>
+<p>Rounding up gives \(n = 61\) households. (At \(n = 60\), \(\V(\yb) = 9.024 > 9\); at \(n = 61\), \(\V(\yb) = \frac{939}{61000}(576) \approx 8.87 \le 9\).) If \(N\) were huge, you would need \(n_e = 64\).</p>
+</div></div>
+</div></section>
+
+<section id="err"><h2>2. Prespecified estimation error</h2>
+<p>In practice, survey planners rarely think in squared units like "variance \(\le 9\)." Instead, they state a maximum acceptable gap \(e\) (often called the margin of error \(d\)) between the sample mean \(\yb\) and the true mean \(\Yb\), together with a confidence probability \(1 - \alpha\).</p>
+<div class="fc"><h3>Probability goal and normal approximation</h3>
+<p>We want the chance that \(\yb\) lands within \(\pm e\) of \(\Yb\) to equal \(1 - \alpha\):</p>
+<div class="f">\[P\big[\lvert \yb - \Yb \rvert \le e\big] = 1 - \alpha\]</div>
+<p>Here \(\alpha\) is the significance level and \(1 - \alpha\) is the confidence level. For reasonably large samples, the Central Limit Theorem tells us \(\yb \sim N\!\left(\Yb,\, \frac{S^2}{n}\left(1 - \frac{n}{N}\right)\right)\). Standardizing the error converts \(e\) into standard error units:</p>
+<div class="f">\[P\!\left[\frac{\lvert \yb - \Yb \rvert}{\sqrt{\V(\yb)}} \le \frac{e}{\sqrt{\V(\yb)}}\right] = 1 - \alpha \quad \Longrightarrow \quad \frac{e}{\sqrt{\V(\yb)}} = Z_{1-\alpha/2}\]</div>
+<p>where \(Z_{1-\alpha/2}\) is the \((1 - \alpha/2)\) quantile of the standard normal distribution.</p>
+<div style="overflow-x:auto"><table>
+<tr><th>Confidence level \(1-\alpha\)</th><th>Significance level \(\alpha\)</th><th>Upper tail \(\alpha/2\)</th><th>Critical value \(Z_{1-\alpha/2}\)</th></tr>
+<tr><td>90%</td><td>0.10</td><td>0.050</td><td>1.645</td></tr>
+<tr><td>95%</td><td>0.05</td><td>0.025</td><td>1.960</td></tr>
+<tr><td>99%</td><td>0.01</td><td>0.005</td><td>2.576</td></tr>
+</table></div>
+</div>
+
+<div class="fc"><h3>Sample size formula for estimation error \(e\)</h3>
+<p>Squaring \(e = Z_{1-\alpha/2}\sqrt{\frac{S^2}{n}\left(1 - \frac{n}{N}\right)}\) and solving for \(n\) gives (derivation D2):</p>
+<div class="f">\[n = \frac{Z_{1-\alpha/2}^2 S^2}{e^2 + \dfrac{Z_{1-\alpha/2}^2 S^2}{N}} = \frac{n'}{1 + \dfrac{n'}{N}}, \qquad \text{where } n' = \frac{Z_{1-\alpha/2}^2 S^2}{e^2}\]</div>
+<p>Look closely: dividing numerator and denominator by \(e^2\) reveals that this is the <em>exact same</em> structure as Criterion 1, just with target variance \(V = (e / Z_{1-\alpha/2})^2\)! For large \(N\) (or SRSWR), the correction term vanishes and \(n = n'\).</p>
+<div class="qa"><div class="q"><b>Question.</b> A college has \(N = 2500\) students. Prior records give a standard deviation of weekly study time \(S = 8\) hours. Find \(n\) to estimate the mean within \(e = 1.5\) hours at 95% confidence (\(Z_{0.975} = 1.96\)).</div>
+<div class="s"><b>Solution.</b>
+<p>First find the numerator \(Z_{1-\alpha/2}^2 S^2\) and the large-\(N\) size \(n'\):</p>
+<div class="f">\[Z_{1-\alpha/2}^2 S^2 = (1.96)^2 (8^2) = 3.8416 \times 64 = 245.8624\]</div>
+<div class="f">\[n' = \frac{245.8624}{1.5^2} = \frac{245.8624}{2.25} \approx 109.27\]</div>
+<p>Now apply the exact finite-population formula:</p>
+<div class="f">\[n = \frac{245.8624}{2.25 + \dfrac{245.8624}{2500}} = \frac{245.8624}{2.25 + 0.0983} = \frac{245.8624}{2.3483} \approx 104.70\]</div>
+<p>Round up to \(n = 105\) students (whereas without FPC you would sample \(110\)).</p>
+</div></div>
+</div></section>
+
+<section id="wid"><h2>3. Prespecified CI width</h2>
+<p>A \((1-\alpha)\) confidence interval around \(\yb\) runs from \(\yb - Z_{1-\alpha/2}\sqrt{\V(\yb)}\) to \(\yb + Z_{1-\alpha/2}\sqrt{\V(\yb)}\). Sometimes a client specifies the <b>total width</b> \(W\) of the whole interval instead of its half-width \(e\).</p>
+<div class="fc"><h3>Formula for target CI width \(W\)</h3>
+<p>Setting total interval length \(2 \cdot Z_{1-\alpha/2}\sqrt{\V(\yb)} \le W\) and substituting \(\V(\yb) = \frac{N-n}{Nn} S^2\) yields (derivation D3):</p>
+<div class="f">\[2 \cdot Z_{1-\alpha/2} \sqrt{\frac{N-n}{Nn} S^2} \le W \quad \Longrightarrow \quad n \ge \frac{\dfrac{4 Z_{1-\alpha/2}^2 S^2}{W^2}}{1 + \dfrac{4 Z_{1-\alpha/2}^2 S^2 / W^2}{N}}\]</div>
+<p>For large \(N\) (or SRSWR), this simplifies to:</p>
+<div class="f">\[n' = 4 Z_{1-\alpha/2}^2 \cdot \frac{S^2}{W^2}\]</div>
+<p>Since total width is twice the margin of error (\(W = 2e\)), plugging \(e = W/2\) into Criterion 2 reproduces the factor \(4\) automatically.</p>
+<div class="box nt"><b>The square-root law of surveys.</b> Because \(W^2\) (and \(e^2\)) sits in the denominator, cutting a confidence interval width in <b>half</b> multiplies the initial sample size \(n'\) by <b>four</b>! Doubling precision costs roughly four times the sample.</div>
+<div class="qa"><div class="q"><b>Question.</b> Using the same college data (\(N = 2500,\ S = 8\), 95% confidence with \(Z = 1.96\)), find \(n\) if the confidence interval width must not exceed \(W = 3\) hours. What if you tighten the width to \(W = 1.5\) hours?</div>
+<div class="s"><b>Solution.</b>
+<p>For \(W = 3\) hours:</p>
+<div class="f">\[n' = 4 (1.96)^2 \frac{8^2}{3^2} = \frac{4 \times 3.8416 \times 64}{9} = \frac{983.4496}{9} \approx 109.27\]</div>
+<div class="f">\[n = \frac{109.2722}{1 + \dfrac{109.2722}{2500}} \approx 104.70 \;\longrightarrow\; 105\text{ students}\]</div>
+<p>Halving the width to \(W = 1.5\) multiplies \(n'\) by \(4\): \(n' = 437.09\), and \(n = \frac{437.09}{1 + 437.09/2500} \approx 372.04 \to 373\) students.</p>
+</div></div>
+</div></section>
+
+<section id="cv"><h2>4. Prespecified coefficient of variation</h2>
+<p>Absolute bounds like "\(e = 1.5\) hours" depend on measurement units: an error of 50 seems huge for monthly rent in dollars but tiny for annual household income in taka. The <b>coefficient of variation (CV)</b> solves this by dividing standard error by the mean, giving a pure unitless percentage.</p>
+<div class="fc"><h3>Formula for target CV \(C_0\)</h3>
+<p>Define the population coefficient of variation as \(C = S / \Yb\). Requiring the CV of the sample mean \(\CV(\yb) = \sqrt{\V(\yb)} / \Yb\) to be at most \(C_0\) gives (derivation D4):</p>
+<div class="f">\[\frac{\sqrt{\V(\yb)}}{\Yb} \le C_0 \quad \Longrightarrow \quad n \ge \frac{C^2 / C_0^2}{1 + \dfrac{C^2 / C_0^2}{N}}, \qquad n_{\text{smallest}} = \frac{C^2 / C_0^2}{1 + \dfrac{C^2 / C_0^2}{N}}\]</div>
+<p>For large \(N\) (or SRSWR), this simplifies cleanly to:</p>
+<div class="f">\[n' = \frac{C^2}{C_0^2} = \left(\frac{C}{C_0}\right)^2\]</div>
+<p>Read it directly: the initial sample size is simply the squared ratio of how noisy the population is (\(C\)) to how steady you want \(\yb\) to be (\(C_0\)).</p>
+<div class="box nt"><b>Watch the symbol \(C\) and \(C_0\).</b> In Sections 4 and 5, \(C = S/\Yb\) is the population CV and \(C_0\) is the target CV of \(\yb\). In Section 6 (Cost), the same letters represent total budget and fixed overhead cost. Always check whether a problem is about relative spread or survey money!</div>
+<div class="qa"><div class="q"><b>Question.</b> A cooperative has \(N = 800\) farms. Prior records show mean output \(\Yb = 50\) bags and \(S = 20\) bags. Find the smallest sample size so the CV of \(\yb\) does not exceed \(C_0 = 0.05\) (5%).</div>
+<div class="s"><b>Solution.</b>
+<p>First find the population CV and the large-\(N\) sample size:</p>
+<div class="f">\[C = \frac{S}{\Yb} = \frac{20}{50} = 0.40, \qquad n' = \left(\frac{0.40}{0.05}\right)^2 = 8^2 = 64\]</div>
+<p>Apply the finite population correction:</p>
+<div class="f">\[n_{\text{smallest}} = \frac{64}{1 + \dfrac{64}{800}} = \frac{64}{1.08} \approx 59.26\]</div>
+<p>Round up to \(n = 60\) farms.</p>
+</div></div>
+</div></section>
+
+<section id="rel"><h2>5. Prespecified relative error</h2>
+<p>Prespecified relative error blends Criterion 2 (confidence level \(1-\alpha\)) with Criterion 4 (measuring error relative to \(\Yb\)). Instead of bounding the absolute difference \(\lvert \yb - \Yb \rvert \le e\), we bound the relative error \(\lvert \yb - \Yb \rvert / \Yb \le R\) (also written \(r\)) with probability \(1 - \alpha\).</p>
+<div class="fc"><h3>Formula for relative error \(R\)</h3>
+<p>Require \(P\!\left[\frac{\lvert \yb - \Yb \rvert}{\Yb} \le R\right] = 1 - \alpha\). Standardizing via the normal approximation and writing \(C = S / \Yb\) gives (derivation D5):</p>
+<div class="f">\[n = \frac{Z_{1-\alpha/2}^2 C^2 / R^2}{1 + \dfrac{Z_{1-\alpha/2}^2 C^2 / R^2}{N}}, \qquad \text{for large } N:\quad n = \left(\frac{Z_{1-\alpha/2}\, C}{R}\right)^2\]</div>
+<p>Compare this directly with Criterion 4: requiring relative error \(\le R\) with confidence \(1-\alpha\) is identical to setting target CV equal to \(C_0 = R / Z_{1-\alpha/2}\).</p>
+<div class="box nt"><b>Prior knowledge needed.</b> Just like Criterion 4, the population CV \(C = S / \Yb\) must be known in advance from a pilot survey, past data, or prior experience.</div>
+<div class="qa"><div class="q"><b>Question.</b> For the same \(N = 800\) farms with population CV \(C = 0.40\), find \(n\) so the sample mean stays within \(R = 8\%\) (\(0.08\)) of the true mean with 95% confidence (\(Z = 1.96\)).</div>
+<div class="s"><b>Solution.</b>
+<p>First find the large-\(N\) sample size:</p>
+<div class="f">\[n_0 = \left(\frac{1.96 \times 0.40}{0.08}\right)^2 = (9.8)^2 = 96.04\]</div>
+<p>Now apply the finite population correction:</p>
+<div class="f">\[n = \frac{96.04}{1 + \dfrac{96.04}{800}} = \frac{96.04}{1.12005} \approx 85.75\]</div>
+<p>Round up to \(n = 86\) farms. (For a large population, you would need \(\lceil 96.04 \rceil = 97\) farms.)</p>
+</div></div>
+</div></section>
+
+<section id="prop"><h2>Proportions and population totals</h2>
+<p>What if your survey measures a yes/no characteristic (a proportion \(P\)) or wants to estimate the population total \(Y = N\Yb\) instead of the mean? You do <em>not</em> need to memorize brand-new theory — every formula above carries right over.</p>
+
+<div class="fc"><h3>Population proportion \(P\): absolute and relative error</h3>
+<p>Code every unit as \(Y_i = 1\) if it has the trait and \(0\) otherwise. Then \(\Yb = P\), \(Q = 1 - P\), and the population variance is \(S^2 = \frac{N}{N-1}PQ \approx PQ\) for large \(N\) (derivation D7). Plugging this into Criteria 2 and 5 gives:</p>
+<div class="f">\[\text{Absolute error } e:\quad n_0 = \frac{Z_{1-\alpha/2}^2 P Q}{e^2}, \qquad \text{Relative error } R:\quad n_0 = \frac{Z_{1-\alpha/2}^2}{R^2}\cdot\frac{1 - P}{P}\]</div>
+<p>With finite population \(N\), shrink \(n_0\) by \(n = \dfrac{n_0}{1 + n_0/N}\) (using \(S^2 \approx PQ\)), or use Cochran's exact finite-population formula \(n = \dfrac{n_0}{1 + (n_0 - 1)/N}\) when \(S^2 = \frac{N}{N-1}PQ\); for large \(N\), the two differ by at most a fraction of a unit.</p>
+<div class="box ex"><b>No prior guess for \(P\)? Use \(P = 0.5\).</b> Since \(P(1-P) = \frac14 - \left(P - \frac12\right)^2\), the product \(PQ\) reaches its largest possible value \(0.25\) at \(P = 0.5\). Setting \(P = 0.5\) is the safe worst-case choice when nothing is known about \(P\) beforehand. (Warning: this only works for <em>absolute</em> error \(e\); for <em>relative</em> error \(R\), rare proportions near \(0\) make \((1-P)/P\) blow up!)</div>
+<div class="qa"><div class="q"><b>Question.</b> A university has \(N = 4000\) students. You want to estimate the proportion who commute by bus within \(e = 0.04\) (4 percentage points) at 95% confidence (\(Z = 1.96\)). Find \(n\) (a) assuming the conservative worst case \(P = 0.5\), and (b) using a prior estimate \(P = 0.25\).</div>
+<div class="s"><b>Solution.</b>
+<p><b>(a) Conservative \(P = 0.5\) (\(PQ = 0.25\)):</b></p>
+<div class="f">\[n_0 = \frac{(1.96)^2 (0.25)}{0.04^2} = \frac{0.9604}{0.0016} = 600.25\]</div>
+<div class="f">\[n = \frac{600.25}{1 + \dfrac{600.25}{4000}} \approx 521.93 \;\longrightarrow\; 522\text{ students}\]</div>
+<p class="mut">(Using exact \(S^2 = \frac{N}{N-1}PQ\) gives \(n = \frac{600.25}{1 + 599.25/4000} \approx 522.04 \to 523\).)</p>
+<p><b>(b) Prior estimate \(P = 0.25\) (\(PQ = 0.25 \times 0.75 = 0.1875\)):</b></p>
+<div class="f">\[n_0 = \frac{(1.96)^2 (0.1875)}{0.04^2} = 450.19, \qquad n = \frac{450.19}{1 + \dfrac{450.19}{4000}} \approx 404.65 \;\longrightarrow\; 405\text{ students}\]</div>
+</div></div>
+</div>
+
+<div class="fc"><h3>Population total \(Y = N\Yb\)</h3>
+<p>Because the estimated total is \(\hat{Y} = N\yb\), an absolute error bound \(e_Y\) on the total is simply an error bound \(e = e_Y / N\) on the mean (derivation D8):</p>
+<div class="f">\[n_0 = \frac{Z_{1-\alpha/2}^2 N^2 S^2}{e_Y^2} = \frac{Z_{1-\alpha/2}^2 S^2}{(e_Y / N)^2}, \qquad n = \frac{n_0}{1 + \dfrac{n_0}{N}}\]</div>
+<div class="qa"><div class="q"><b>Question.</b> A district has \(N = 500\) shops with standard deviation of monthly revenue \(S = 200\) units. Find \(n\) to estimate total district revenue within \(e_Y = 15000\) units at 95% confidence (\(Z = 1.96\)).</div>
+<div class="s"><b>Solution.</b>
+<p>Convert the total error bound into a per-shop mean error bound: \(e = e_Y / N = 15000 / 500 = 30\).</p>
+<div class="f">\[n_0 = \frac{(1.96)^2 (200)^2}{30^2} = \frac{3.8416 \times 40000}{900} \approx 170.74\]</div>
+<div class="f">\[n = \frac{170.74}{1 + \dfrac{170.74}{500}} = \frac{170.74}{1.3415} \approx 127.28 \;\longrightarrow\; 128\text{ shops}\]</div>
+</div></div>
+</div></section>
+
+<section id="cost"><h2>6. Prespecified cost &amp; trade-offs</h2>
+<p>In real surveys, money often sets a hard ceiling before statistics even starts. If you know your total budget, fixed setup costs, and cost per unit, you can solve directly for the largest sample you can afford.</p>
+<div class="fc"><h3>Linear cost function and budget sample size</h3>
+<p>Let \(C\) be the total budget allocated for the survey, \(C_0\) the fixed overhead cost (planning, training, equipment), and \(C_1\) the variable cost per sampled unit (derivation D6):</p>
+<div class="f">\[C = C_0 + n C_1 \quad \Longrightarrow \quad n = \frac{C - C_0}{C_1} = \frac{\text{Total Budget} - \text{Fixed Costs}}{\text{Cost per Unit}}\]</div>
+<p>Unlike precision formulas (where you round <b>up</b> so the error stays below target), for a budget constraint you round <b>down</b> to \(\lfloor (C - C_0)/C_1 \rfloor\) so spending never exceeds \(C\).</p>
+<div class="box nt"><b>Important trade-off.</b> Determining \(n\) from cost ensures you stay within budget, <b>but it does not guarantee statistical precision</b>. In practice, planners compute \(n\) from both precision and cost: if the budget sample is smaller than the precision sample, you must raise the budget, lower \(C_1\), accept a wider error bound, or adopt a more efficient sampling design.</div>
+<div class="qa"><div class="q"><b>Question.</b> A survey has total budget \(C = 5000\), overhead \(C_0 = 800\), and data-collection cost \(C_1 = 35\) per household. (a) Find the maximum sample size \(n\). (b) If \(N = 1000\) and \(S = 24\), what 95% margin of error \(e\) does that affordable sample achieve?</div>
+<div class="s"><b>Solution.</b>
+<p><b>(a) Maximum affordable sample:</b></p>
+<div class="f">\[n = \frac{5000 - 800}{35} = \frac{4200}{35} = 120\text{ households}\]</div>
+<p><b>(b) Achieved 95% margin of error at \(n = 120\):</b></p>
+<div class="f">\[\V(\yb) = \frac{1000 - 120}{1000 \times 120}(24^2) = \frac{880}{120000}(576) = 4.224\]</div>
+<div class="f">\[e = 1.96\sqrt{4.224} \approx 4.03\text{ units}\]</div>
+</div></div>
+</div>
+
+<div class="box"><b>Budget vs precision balance check.</b> Adjust budget, costs, and target error to see whether your budget can afford the required precision.
+<div class="row">
+<label>Budget \(C\) <input type="number" id="bcC" value="3200" step="100"></label>
+<label>Overhead \(C_0\) <input type="number" id="bc0" value="500" step="50"></label>
+<label>Unit cost \(C_1\) <input type="number" id="bc1" value="30" step="5"></label>
+<label>\(N\) <input type="number" id="bcN" value="1000" step="50"></label>
+</div>
+<div class="row">
+<label>\(S\) <input type="number" id="bcS" value="15" step="1"></label>
+<label>Target error \(e\) <input type="number" id="bce" value="2.5" step="0.1"></label>
+<label>Confidence <select id="bcc"><option value="90">90%</option><option value="95" selected>95%</option><option value="99">99%</option></select></label>
+</div>
+<div id="bco" class="out"></div></div></section>
+
+<section id="sum"><h2>Quick recap</h2>
+<div style="overflow-x:auto"><table class="ft">
+<tr><th>Criterion</th><th>Large-\(N\) / SRSWR (\(n_0, n_e, n'\))</th><th>Exact SRSWOR (\(n\))</th><th>In one line</th></tr>
+<tr><td>1. Prespecified variance \(V\)</td><td>\(n_e = \dfrac{S^2}{V}\)</td><td>\(\dfrac{n_e}{1 + n_e/N}\)</td><td>cap \(\V(\yb) \le V\)</td></tr>
+<tr><td>2. Estimation error \(e\)</td><td>\(n' = \dfrac{Z_{1-\alpha/2}^2 S^2}{e^2}\)</td><td>\(\dfrac{Z_{1-\alpha/2}^2 S^2}{e^2 + Z_{1-\alpha/2}^2 S^2/N}\)</td><td>keep \(\lvert\yb-\Yb\rvert \le e\) at conf. \(1-\alpha\)</td></tr>
+<tr><td>3. CI width \(W\)</td><td>\(n' = \dfrac{4 Z_{1-\alpha/2}^2 S^2}{W^2}\)</td><td>\(\dfrac{4 Z_{1-\alpha/2}^2 S^2/W^2}{1 + 4 Z_{1-\alpha/2}^2 S^2/(NW^2)}\)</td><td>same as Criterion 2 with \(e = W/2\)</td></tr>
+<tr><td>4. Target CV \(C_0\)</td><td>\(n' = \dfrac{C^2}{C_0^2}\)</td><td>\(\dfrac{C^2/C_0^2}{1 + (C^2/C_0^2)/N}\)</td><td>cap \(\CV(\yb) \le C_0\), \(C = S/\Yb\)</td></tr>
+<tr><td>5. Relative error \(R\)</td><td>\(n_0 = \left(\dfrac{Z_{1-\alpha/2} C}{R}\right)^2\)</td><td>\(\dfrac{Z_{1-\alpha/2}^2 C^2/R^2}{1 + Z_{1-\alpha/2}^2 C^2/(NR^2)}\)</td><td>keep \(\lvert\yb-\Yb\rvert/\Yb \le R\) at conf. \(1-\alpha\)</td></tr>
+<tr><td>Proportion (abs. error \(e\))</td><td>\(n_0 = \dfrac{Z_{1-\alpha/2}^2 P Q}{e^2}\)</td><td>\(\dfrac{n_0}{1 + n_0/N}\) (exact \(\tfrac{n_0}{1+(n_0-1)/N}\))</td><td>\(P=0.5\) gives safe max \(PQ = 0.25\)</td></tr>
+<tr><td>Proportion (rel. error \(R\))</td><td>\(n_0 = \dfrac{Z_{1-\alpha/2}^2}{R^2}\dfrac{1-P}{P}\)</td><td>\(\dfrac{n_0}{1 + n_0/N}\)</td><td>rare traits (\(P\) small) need large \(n\)</td></tr>
+<tr><td>Total \(Y\) (abs. error \(e_Y\))</td><td>\(n_0 = \dfrac{Z_{1-\alpha/2}^2 N^2 S^2}{e_Y^2}\)</td><td>\(\dfrac{n_0}{1 + n_0/N}\)</td><td>convert total error via \(e = e_Y/N\)</td></tr>
+<tr><td>6. Total cost \(C\)</td><td>—</td><td>\(n = \dfrac{C - C_0}{C_1}\)</td><td>max affordable sample; no precision guarantee</td></tr>
+</table></div></section>
+
+<section id="prac"><h2>Practice</h2>
+<div class="fc"><h3>Exercise 1: prespecified variance, margin of error, and CI width</h3>
+<p>A school district has \(N = 1200\) teachers with salary standard deviation \(S = 18\) (in thousand units). Find the smallest integer sample size \(n\) needed if: (a) \(\V(\yb) \le 4\); (b) \(P(\lvert \yb - \Yb \rvert \le 3) = 0.95\) (use \(Z = 1.96\)); (c) the 95% confidence interval width is at most \(W = 6\); (d) how do (a) and (b) change if \(N\) is huge?</p>
+<details class="ans"><summary>Show answer</summary>
+<p><b>(a)</b> Baseline \(n_e = S^2/V = 18^2 / 4 = 324 / 4 = 81\).</p>
+<div class="f">\[n = \frac{81}{1 + \dfrac{81}{1200}} = \frac{81}{1.0675} \approx 75.88 \;\longrightarrow\; 76\text{ teachers}\]</div>
+<p><b>(b)</b> Initial size \(n' = \frac{1.96^2 (18^2)}{3^2} = \frac{3.8416 \times 324}{9} = 3.8416 \times 36 = 138.2976\).</p>
+<div class="f">\[n = \frac{138.2976}{1 + \dfrac{138.2976}{1200}} = \frac{138.2976}{1.115248} \approx 124.01 \;\longrightarrow\; 125\text{ teachers}\]</div>
+<p><b>(c)</b> Total width \(W = 6\) means \(4 Z^2 S^2 / W^2 = 4(138.2976 \times 9) / 36 = 138.2976\), so \(n = 125\) teachers — identical to \(e = W/2 = 3\).</p>
+<p><b>(d)</b> For large \(N\), ignore FPC: (a) gives \(n = 81\) and (b) gives \(\lceil 138.30 \rceil = 139\).</p>
+</details></div>
+
+<div class="fc"><h3>Exercise 2: coefficient of variation and relative error</h3>
+<p>A factory has \(N = 1500\) workers whose daily output has prior mean \(\Yb = 80\) units and standard deviation \(S = 24\) units. (a) Find the population CV \(C\). (b) Find \(n\) so that \(\CV(\yb) \le 0.03\). (c) Find \(n\) so the relative estimation error is at most \(R = 5\%\) with 95% confidence (\(Z = 1.96\)).</p>
+<details class="ans"><summary>Show answer</summary>
+<p><b>(a)</b> \(C = S / \Yb = 24 / 80 = 0.30\).</p>
+<p><b>(b)</b> Baseline \(n' = (C / C_0)^2 = (0.30 / 0.03)^2 = 10^2 = 100\).</p>
+<div class="f">\[n = \frac{100}{1 + \dfrac{100}{1500}} = \frac{100}{1.0667} \approx 93.75 \;\longrightarrow\; 94\text{ workers}\]</div>
+<p><b>(c)</b> Baseline \(n_0 = \left(\frac{1.96 \times 0.30}{0.05}\right)^2 = (11.76)^2 = 138.2976\).</p>
+<div class="f">\[n = \frac{138.2976}{1 + \dfrac{138.2976}{1500}} = \frac{138.2976}{1.0922} \approx 126.62 \;\longrightarrow\; 127\text{ workers}\]</div>
+</details></div>
+
+<div class="fc"><h3>Exercise 3: proportions and population totals</h3>
+<p>A town has \(N = 2000\) households. (a) Find \(n\) to estimate the proportion with solar panels within \(e = 0.05\) at 95% confidence (\(Z = 1.96\)) with no prior estimate (\(P = 0.5\)). (b) Recompute if a past survey indicates \(P = 0.20\). (c) Instead, if the number of panels per house has \(S = 0.8\), find \(n\) to estimate the town total within \(e_Y = 120\) panels at 95% confidence.</p>
+<details class="ans"><summary>Show answer</summary>
+<p><b>(a)</b> With \(P = 0.5\), \(PQ = 0.25\): \(n_0 = \frac{1.96^2 (0.25)}{0.05^2} = \frac{0.9604}{0.0025} = 384.16\).</p>
+<div class="f">\[n = \frac{384.16}{1 + \dfrac{384.16}{2000}} = \frac{384.16}{1.19208} \approx 322.26 \;\longrightarrow\; 323\text{ households}\]</div>
+<p class="mut">(Exact \(S^2 = \frac{N}{N-1}PQ\) gives \(322.31 \to 323\) as well.)</p>
+<p><b>(b)</b> With \(P = 0.20\), \(PQ = 0.16\): \(n_0 = \frac{1.96^2 (0.16)}{0.0025} = 245.8624\).</p>
+<div class="f">\[n = \frac{245.8624}{1 + \dfrac{245.8624}{2000}} = \frac{245.8624}{1.12293} \approx 218.95 \;\longrightarrow\; 219\text{ households}\]</div>
+<p><b>(c)</b> Mean error equivalent: \(e = e_Y / N = 120 / 2000 = 0.06\). Then \(n_0 = \frac{1.96^2 (0.8^2)}{0.06^2} = \frac{2.458624}{0.0036} \approx 682.95\).</p>
+<div class="f">\[n = \frac{682.9511}{1 + \dfrac{682.9511}{2000}} = \frac{682.9511}{1.34148} \approx 509.10 \;\longrightarrow\; 510\text{ households}\]</div>
+</details></div>
+
+<div class="fc"><h3>Exercise 4: budget vs precision trade-off</h3>
+<p>A survey has budget \(C = 3200\), fixed overhead \(C_0 = 500\), and unit cost \(C_1 = 30\). The population has \(N = 1000\) and \(S = 15\). (a) What is the largest sample size \(n_{\text{budget}}\) the budget buys? (b) How many units \(n_{\text{req}}\) are needed for margin of error \(e = 2.5\) at 95% confidence (\(Z = 1.96\))? (c) Is the budget enough? If not, find the extra money required or the margin of error achieved at \(n_{\text{budget}}\).</p>
+<details class="ans"><summary>Show answer</summary>
+<p><b>(a)</b> \(n_{\text{budget}} = \frac{3200 - 500}{30} = \frac{2700}{30} = 90\text{ units}\).</p>
+<p><b>(b)</b> \(n' = \frac{1.96^2 (15^2)}{2.5^2} = \frac{3.8416 \times 225}{6.25} = \frac{864.36}{6.25} = 138.2976\).</p>
+<div class="f">\[n_{\text{req}} = \frac{138.2976}{1 + \dfrac{138.2976}{1000}} = \frac{138.2976}{1.1383} \approx 121.50 \;\longrightarrow\; 122\text{ units}\]</div>
+<p><b>(c)</b> No — the budget falls short by \(122 - 90 = 32\) units. Funding 122 units costs \(500 + 122(30) = 4160\), needing \(960\) extra. Staying at \(n = 90\) gives \(\V(\yb) = \frac{1000 - 90}{1000 \times 90}(225) = 2.275\), so the 95% margin of error widens to \(e = 1.96\sqrt{2.275} \approx 2.96\).</p>
+</details></div></section>
+
+<section id="calc"><h2>Calculator</h2>
+<div class="box"><div class="row"><label>Case <select id="cm"></select></label></div><div class="row" id="cf"></div><div class="out" id="co"></div><p class="mut">Leave population size \(N\) blank for the large-\(N\) (or SRSWR) formula. Updates immediately as you type.</p></div></section>
+
+<section id="deriv"><h2>Derivations</h2><p class="mut">Tap a bar to open it. Every step is shown.</p><div id="dl"></div></section>
+
+<section id="form"><h2>Formula sheet</h2><div id="fl"></div><h3>Meaning of symbols</h3><div id="sy"></div></section>
+</main>
+<script>
+const D=[
+["D1",String.raw`Prespecified variance \(V\): \(n_{\text{smallest}}=\dfrac{n_e}{1+n_e/N}\)`,String.raw`<ol>
+<li><b>Write the variance requirement</b> under SRSWOR:
+\[\V(\yb)\le V \quad\Longrightarrow\quad \frac{N-n}{Nn}\,S^2\le V.\]</li>
+<li><b>Split the fraction</b> \(\frac{N-n}{Nn}=\frac1n-\frac1N\):
+\[\Big(\frac1n-\frac1N\Big)S^2\le V \quad\Longrightarrow\quad \frac1n-\frac1N\le\frac{V}{S^2}.\]</li>
+<li><b>Define the large-\(N\) baseline</b> \(n_e=\frac{S^2}{V}\), so \(\frac{V}{S^2}=\frac1{n_e}\):
+\[\frac1n-\frac1N\le\frac1{n_e}\quad\Longrightarrow\quad \frac1n\le\frac1{n_e}+\frac1N=\frac{1+n_e/N}{n_e}.\]</li>
+<li><b>Invert both sides</b> (reversing the inequality):
+\[n\ge\frac{n_e}{1+\dfrac{n_e}{N}}.\]</li>
+<li><b>Smallest sample size</b> is attained at equality: \(n_{\text{smallest}}=\frac{n_e}{1+n_e/N}\), and for large \(N\) the ratio \(n_e/N\to0\), leaving \(n_{\text{smallest}}=n_e\).</li></ol>`],
+["D2",String.raw`Prespecified estimation error \(e\): \(n=\dfrac{Z_{1-\alpha/2}^2 S^2}{e^2 + Z_{1-\alpha/2}^2 S^2/N}\)`,String.raw`<ol>
+<li><b>Start from the probability bound:</b>
+\[P\big[\lvert\yb-\Yb\rvert\le e\big]=1-\alpha.\]</li>
+<li><b>Normal approximation (CLT).</b> For large samples, \(\yb\sim N\!\left(\Yb,\,\frac{S^2}{n}\left(1-\frac{n}{N}\right)\right)\). Standardize inside the probability:
+\[P\!\left[\frac{\lvert\yb-\Yb\rvert}{\sqrt{\V(\yb)}}\le\frac{e}{\sqrt{\V(\yb)}}\right]=1-\alpha.\]</li>
+<li><b>Match the standard normal quantile:</b>
+\[\frac{e}{\sqrt{\V(\yb)}}=Z_{1-\alpha/2}\quad\Longrightarrow\quad e=Z_{1-\alpha/2}\sqrt{\frac{S^2}{n}\Big(1-\frac{n}{N}\Big)}.\]</li>
+<li><b>Square both sides and expand:</b>
+\[e^2=Z_{1-\alpha/2}^2\frac{S^2}{n}-\frac{Z_{1-\alpha/2}^2 S^2}{N}.\]</li>
+<li><b>Isolate \(1/n\):</b>
+\[e^2+\frac{Z_{1-\alpha/2}^2 S^2}{N}=\frac{Z_{1-\alpha/2}^2 S^2}{n}.\]</li>
+<li><b>Solve for \(n\):</b>
+\[n=\frac{Z_{1-\alpha/2}^2 S^2}{e^2+\dfrac{Z_{1-\alpha/2}^2 S^2}{N}}=\frac{n'}{1+\dfrac{n'}{N}},\qquad n'=\frac{Z_{1-\alpha/2}^2 S^2}{e^2}.\]</li></ol>`],
+["D3",String.raw`Prespecified confidence interval width \(W\)`,String.raw`<ol>
+<li><b>Confidence interval length.</b> A \((1-\alpha)\) interval \(\yb\pm Z_{1-\alpha/2}\sqrt{\V(\yb)}\) has total width \(2Z_{1-\alpha/2}\sqrt{\V(\yb)}\). Require this to be at most \(W\):
+\[2\,Z_{1-\alpha/2}\sqrt{\frac{N-n}{Nn}\,S^2}\le W.\]</li>
+<li><b>Square both sides:</b>
+\[4\,Z_{1-\alpha/2}^2\cdot\frac{N-n}{Nn}\,S^2\le W^2.\]</li>
+<li><b>Divide by \(4Z_{1-\alpha/2}^2 S^2\) and split \(\frac{N-n}{Nn}\):</b>
+\[\frac1n-\frac1N\le\frac{W^2}{4Z_{1-\alpha/2}^2 S^2}.\]</li>
+<li><b>Move \(1/N\) over and invert:</b>
+\[\frac1n\le\frac{W^2}{4Z_{1-\alpha/2}^2 S^2}+\frac1N\quad\Longrightarrow\quad n\ge\frac{4Z_{1-\alpha/2}^2 S^2/W^2}{1+\dfrac{4Z_{1-\alpha/2}^2 S^2/W^2}{N}}.\]</li>
+<li><b>Large \(N\).</b> Dropping the denominator adjustment gives \(n'=4Z_{1-\alpha/2}^2\frac{S^2}{W^2}\).</li></ol>`],
+["D4",String.raw`Prespecified coefficient of variation \(C_0\)`,String.raw`<ol>
+<li><b>Definition.</b> Coefficient of variation of \(\yb\) is standard error divided by the population mean:
+\[\CV(\yb)=\frac{\sqrt{\V(\yb)}}{\Yb}\le C_0.\]</li>
+<li><b>Substitute SRSWOR variance:</b>
+\[\frac{\sqrt{\frac{N-n}{Nn}}\,S}{\Yb}\le C_0.\]</li>
+<li><b>Square both sides and use \(C=S/\Yb\):</b>
+\[\frac{N-n}{Nn}\cdot\frac{S^2}{\Yb^2}\le C_0^2\quad\Longrightarrow\quad \Big(\frac1n-\frac1N\Big)C^2\le C_0^2.\]</li>
+<li><b>Divide by \(C^2\) and solve for \(n\):</b>
+\[\frac1n-\frac1N\le\frac{C_0^2}{C^2}\quad\Longrightarrow\quad n\ge\frac{C^2/C_0^2}{1+\dfrac{C^2/C_0^2}{N}}.\]</li>
+<li><b>Minimum size &amp; large \(N\).</b> \(n_{\text{smallest}}=\frac{C^2/C_0^2}{1+(C^2/C_0^2)/N}\), reducing to \(n'=C^2/C_0^2\) for large \(N\).</li></ol>`],
+["D5",String.raw`Prespecified relative error \(R\)`,String.raw`<ol>
+<li><b>Probability bound</b> on relative estimation error:
+\[P\!\left[\frac{\lvert\yb-\Yb\rvert}{\Yb}\le R\right]=1-\alpha.\]</li>
+<li><b>Multiply inside by \(\Yb\) and divide by \(\sqrt{\V(\yb)}\):</b>
+\[P\!\left[\frac{\lvert\yb-\Yb\rvert}{\sqrt{\V(\yb)}}\le\frac{R\Yb}{\sqrt{\V(\yb)}}\right]=1-\alpha.\]</li>
+<li><b>Match the normal quantile and square:</b>
+\[\frac{R\Yb}{\sqrt{\V(\yb)}}=Z_{1-\alpha/2}\quad\Longrightarrow\quad R^2\Yb^2=Z_{1-\alpha/2}^2\frac{N-n}{Nn}\,S^2.\]</li>
+<li><b>Divide both sides by \(Z_{1-\alpha/2}^2 S^2\) and substitute \(C=S/\Yb\):</b>
+\[\frac1n-\frac1N=\frac{R^2\Yb^2}{Z_{1-\alpha/2}^2 S^2}=\frac{R^2}{Z_{1-\alpha/2}^2 C^2}.\]</li>
+<li><b>Solve for \(n\):</b>
+\[n=\frac{Z_{1-\alpha/2}^2 C^2/R^2}{1+\dfrac{Z_{1-\alpha/2}^2 C^2/R^2}{N}},\]
+and for large \(N\), \(n=\left(\frac{Z_{1-\alpha/2} C}{R}\right)^2\).</li></ol>`],
+["D6",String.raw`Pre-specified cost function \(C=C_0+nC_1\)`,String.raw`<ol>
+<li><b>Linear cost model.</b> Fixed overhead \(C_0\) is paid regardless of sample size, and each sampled unit adds \(C_1\):
+\[C=C_0+nC_1.\]</li>
+<li><b>Solve for \(n\):</b> subtract fixed costs from the total budget and divide by the per-unit cost:
+\[n=\frac{C-C_0}{C_1}=\frac{\text{Total Budget}-\text{Fixed Costs}}{\text{Cost per Unit}}.\]</li>
+<li><b>Precision check.</b> Because \(n\) here ignores \(S^2\) and \(e\), compute \(\V(\yb)=\frac{N-n}{Nn}S^2\) afterward to check whether the affordable \(n\) also meets precision goals.</li></ol>`],
+["D7",String.raw`Extension to a population proportion \(P\) (and worst-case \(P=0.5\))`,String.raw`<ol>
+<li><b>Indicator coding.</b> Set \(Y_i=1\) if unit \(i\) has the trait and \(0\) otherwise. Then \(\sum_{i=1}^N Y_i = NP = \sum_{i=1}^N Y_i^2\), so \(\Yb=P\) and
+\[S^2=\frac1{N-1}\Big(\sum_{i=1}^N Y_i^2-N\Yb^2\Big)=\frac{N}{N-1}PQ\approx PQ,\qquad Q=1-P.\]</li>
+<li><b>Absolute error \(e\) (approximate \(S^2\approx PQ\)).</b> Substituting \(S^2\approx PQ\) into D2 gives \(n_0=\frac{Z_{1-\alpha/2}^2 PQ}{e^2}\) and \(n=\frac{n_0}{1+n_0/N}\).</li>
+<li><b>Exact finite-\(N\) form (Cochran).</b> Keeping \(S^2=\frac{N}{N-1}PQ\) in \(\frac{N-n}{Nn}S^2=\frac{e^2}{Z^2}=\frac{PQ}{n_0}\) gives:
+\[\frac{N-n}{(N-1)n}=\frac1{n_0}\;\Longrightarrow\;\frac{N}{n}-1=\frac{N-1}{n_0}\;\Longrightarrow\;n=\frac{n_0}{1+\dfrac{n_0-1}{N}}.\]</li>
+<li><b>Why \(P=0.5\) is conservative.</b> Complete the square: \(PQ=P(1-P)=\frac14-\big(P-\frac12\big)^2\le\frac14=0.25\), with maximum at \(P=0.5\).</li>
+<li><b>Relative error \(R\).</b> With \(\Yb=P\) and \(S^2\approx PQ\), \(C^2=\frac{S^2}{\Yb^2}\approx\frac{PQ}{P^2}=\frac{1-P}{P}\), so D5 gives \(n_0=\frac{Z_{1-\alpha/2}^2}{R^2}\frac{1-P}{P}\).</li></ol>`],
+["D8",String.raw`Extension to a population total \(Y=N\Yb\)`,String.raw`<ol>
+<li><b>Estimator and variance.</b> For \(\hat Y=N\yb\), multiplying by constant \(N\) scales the error bound by \(N\) and the variance by \(N^2\):
+\[\V(\hat Y)=N^2\V(\yb).\]</li>
+<li><b>Prespecified total error \(e_Y\).</b> Requiring \(P[\lvert\hat Y-Y\rvert\le e_Y]=1-\alpha\) is identical to \(P[\lvert\yb-\Yb\rvert\le e_Y/N]=1-\alpha\).</li>
+<li><b>Substitute \(e=e_Y/N\) into D2:</b>
+\[n_0=\frac{Z_{1-\alpha/2}^2 S^2}{(e_Y/N)^2}=\frac{Z_{1-\alpha/2}^2 N^2 S^2}{e_Y^2},\qquad n=\frac{n_0}{1+\dfrac{n_0}{N}}.\]</li></ol>`]];
+const dl=document.getElementById('dl');dl.innerHTML=D.map(d=>`<details class="dv"><summary><span class="cd">${d[0]}</span><span class="tt">${d[1]}</span><svg class="ch" width="16" height="16" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary><div class="bd">${d[2]}</div></details>`).join('');
+dl.querySelectorAll('.dv').forEach(d=>{const sm=d.querySelector('summary'),b=d.querySelector('.bd'),T=matchMedia('(prefers-reduced-motion:reduce)').matches?0:320;
+sm.addEventListener('click',e=>{e.preventDefault();if(d._a)d._a.cancel();
+if(!d.classList.contains('op')){d.open=true;d.classList.add('op');const h=b.scrollHeight;d._a=b.animate({height:['0px',h+'px'],opacity:[0,1]},{duration:T,easing:'ease'});d._a.onfinish=()=>{d._a=null}}
+else{d.classList.remove('op');const h=b.offsetHeight;d._a=b.animate({height:[h+'px','0px'],opacity:[1,0]},{duration:T,easing:'ease'});d._a.onfinish=()=>{d.open=false;d._a=null}}})});
+
+const FT=[
+["Sample size for the population mean (SRSWOR &amp; large N)",["Criterion","Large-N / SRSWR baseline","Exact SRSWOR formula"],[
+["1. Prespecified variance \\(V\\)",String.raw`n_e=\dfrac{S^2}{V}`,String.raw`n_{\text{smallest}}=\dfrac{n_e}{1+n_e/N}`],
+["2. Estimation error \\(e\\) (or \\(d\\))",String.raw`n'=\dfrac{Z_{1-\alpha/2}^2 S^2}{e^2}`,String.raw`n=\dfrac{Z_{1-\alpha/2}^2 S^2}{e^2+Z_{1-\alpha/2}^2 S^2/N}=\dfrac{n'}{1+n'/N}`],
+["3. CI width \\(W\\)",String.raw`n'=4Z_{1-\alpha/2}^2\dfrac{S^2}{W^2}`,String.raw`n=\dfrac{4Z_{1-\alpha/2}^2 S^2/W^2}{1+4Z_{1-\alpha/2}^2 S^2/(NW^2)}`],
+["4. Coefficient of variation \\(C_0\\)",String.raw`n'=\dfrac{C^2}{C_0^2}`,String.raw`n_{\text{smallest}}=\dfrac{C^2/C_0^2}{1+(C^2/C_0^2)/N}`],
+["5. Relative error \\(R\\) (or \\(r\\))",String.raw`n_0=\left(\dfrac{Z_{1-\alpha/2} C}{R}\right)^2`,String.raw`n=\dfrac{Z_{1-\alpha/2}^2 C^2/R^2}{1+Z_{1-\alpha/2}^2 C^2/(NR^2)}`]]],
+["Proportions, totals, and cost constraints",["Criterion / case","Large-N / baseline","Exact / applied formula"],[
+["Proportion: absolute error \\(e\\)",String.raw`n_0=\dfrac{Z_{1-\alpha/2}^2 P Q}{e^2}`,String.raw`n=\dfrac{n_0}{1+n_0/N}\quad\text{or}\quad\dfrac{n_0}{1+(n_0-1)/N}`],
+["Proportion: conservative bound",String.raw`P=0.5\implies PQ=0.25`,String.raw`n_0=\dfrac{Z_{1-\alpha/2}^2}{4e^2}`],
+["Proportion: relative error \\(R\\)",String.raw`n_0=\dfrac{Z_{1-\alpha/2}^2}{R^2}\cdot\dfrac{1-P}{P}`,String.raw`n=\dfrac{n_0}{1+n_0/N}`],
+["Population total: abs. error \\(e_Y\\)",String.raw`n_0=\dfrac{Z_{1-\alpha/2}^2 N^2 S^2}{e_Y^2}`,String.raw`n=\dfrac{n_0}{1+n_0/N},\qquad e=\dfrac{e_Y}{N}`],
+["6. Prespecified total cost \\(C\\)",String.raw`C=C_0+nC_1`,String.raw`n=\dfrac{C-C_0}{C_1}`]]]];
+document.getElementById('fl').innerHTML=FT.map(g=>`<h3>${g[0]}</h3><div style="overflow-x:auto"><table class="ft"><tr>${g[1].map(h=>`<th>${h}</th>`).join('')}</tr>`+g[2].map(r=>`<tr><td>${r[0]}</td><td>\\(\\displaystyle ${r[1]}\\)</td><td>\\(\\displaystyle ${r[2]}\\)</td></tr>`).join('')+'</table></div>').join('');
+const SY=[
+[String.raw`N,\ n`,"population size, sample size (round precision answers up \\(\\lceil n\\rceil\\); round budget answers down \\(\\lfloor n\\rfloor\\))"],
+[String.raw`n_e,\ n',\ n_0`,"initial sample size ignoring the finite population correction (also the SRSWR or large-\\(N\\) size)"],
+[String.raw`n_{\text{smallest}}`,"minimum continuous sample size satisfying the variance or CV constraint under SRSWOR"],
+[String.raw`\Yb,\ \yb`,"true population mean, sample mean"],
+[String.raw`S^2,\ S`,"population variance and standard deviation (divisor \\(N-1\\)), known or estimated beforehand"],
+[String.raw`V\ (\text{or }V_0)`,"prespecified maximum variance allowed for \\(\\yb\\)"],
+[String.raw`e\ (\text{or }d)`,"prespecified maximum absolute estimation error (margin of error)"],
+[String.raw`W`,"prespecified maximum width of a \\((1-\\alpha)\\) confidence interval (\\(W=2e\\))"],
+[String.raw`1-\alpha,\ \alpha`,"confidence level and significance level"],
+[String.raw`Z_{1-\alpha/2}`,"standard normal quantile leaving area \\(\\alpha/2\\) in the upper tail (1.645, 1.960, 2.576 for 90%, 95%, 99%)"],
+[String.raw`C=S/\Yb`,"population coefficient of variation (Criteria 4 and 5)"],
+[String.raw`C_0\text{ (Criterion 4)}`,"prespecified maximum coefficient of variation allowed for \\(\\yb\\)"],
+[String.raw`R\ (\text{or }r)`,"prespecified maximum relative estimation error, \\(\\lvert\\yb-\\Yb\\rvert/\\Yb\\le R\\)"],
+[String.raw`P,\ Q`,"population proportion and complement \\(Q=1-P\\)"],
+[String.raw`e_Y`,"prespecified maximum absolute estimation error for population total \\(Y=N\\Yb\\)"],
+[String.raw`C,\ C_0,\ C_1\text{ (Criterion 6)}`,"total survey budget, fixed overhead cost, and cost per sampled unit"]];
+document.getElementById('sy').innerHTML='<div style="overflow-x:auto"><table class="ft"><tr><th>Symbol</th><th>Meaning</th></tr>'+SY.map(r=>`<tr><td>\\(${r[0]}\\)</td><td>${r[1]}</td></tr>`).join('')+'</table></div>';
+if(window.MathJax&&MathJax.typesetPromise)MathJax.typesetPromise();
+
+// theme (scroll position preserved)
+const th=document.getElementById('th'),R=document.documentElement;
+if(matchMedia('(prefers-color-scheme: dark)').matches){th.checked=true;R.dataset.theme='dark'}
+th.addEventListener('change',()=>{const y=scrollY;R.dataset.theme=th.checked?'dark':'light';scrollTo(0,y);requestAnimationFrame(()=>scrollTo(0,y))});
+
+const $=id=>document.getElementById(id),g=x=>isFinite(x)?String(+x.toFixed(4)):'—';
+const erf=x=>{const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+0.3275911*x),y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);return s*y};
+const nz=p=>{const q=p<.5?p:1-p,t=Math.sqrt(-2*Math.log(q));let z=t-(2.515517+.802853*t+.010328*t*t)/(1+1.432788*t+.189269*t*t+.001308*t*t*t);z=p<.5?-z:z;const c=0.5*(1+erf(z/Math.SQRT2)),d=Math.exp(-0.5*z*z)/Math.sqrt(2*Math.PI);return z-(c-p)/d};
+
+// Explorer (#viz)
+(function(){
+const md=$('vm'),cf=$('vc'),NEl=$('vN'),eEl=$('ve'),sEl=$('vs'),yEl=$('vY'),yW=$('vYw');
+function setRanges(){
+const m=md.value;
+yW.style.display=m==='mr'?'':'none';
+if(m==='ma'){$('vel').textContent='Margin of error d';$('vsl').textContent='Population SD S';Object.assign(eEl,{min:0.5,max:15,step:0.1,value:2.5});Object.assign(sEl,{min:2,max:50,step:0.5,value:20})}
+else if(m==='mr'){$('vel').textContent='Relative error r (%)';$('vsl').textContent='Population SD S';Object.assign(eEl,{min:1,max:25,step:0.5,value:8});Object.assign(sEl,{min:2,max:50,step:0.5,value:20})}
+else if(m==='pa'){$('vel').textContent='Margin of error d';$('vsl').textContent='Proportion p';Object.assign(eEl,{min:0.01,max:0.15,step:0.005,value:0.04});Object.assign(sEl,{min:0.05,max:0.95,step:0.01,value:0.50})}
+else{$('vel').textContent='Relative error r (%)';$('vsl').textContent='Proportion p';Object.assign(eEl,{min:2,max:30,step:0.5,value:10});Object.assign(sEl,{min:0.05,max:0.95,step:0.01,value:0.40})}
+draw();
+}
+function draw(){
+const m=md.value,c=+cf.value,z=nz(1-(1-c/100)/2),N=+NEl.value,ev=+eEl.value,sv=+sEl.value,Yb=+yEl.value;
+$('vNv').textContent=N;$('vYv').textContent=Yb;
+$('vev').textContent=(m==='mr'||m==='pr')?ev.toFixed(1)+'%':m==='pa'?ev.toFixed(3):ev.toFixed(1);
+$('vsv').textContent=(m==='pa'||m==='pr')?sv.toFixed(2):sv.toFixed(1);
+let n0,unit='',errAt,tErr;
+if(m==='ma'){n0=(z*sv/ev)**2;tErr=ev;errAt=k=>z*sv*Math.sqrt(Math.max(0,1/k-1/N))}
+else if(m==='mr'){const r=ev/100,C=sv/Yb;n0=(z*C/r)**2;tErr=ev;unit='%';errAt=k=>100*z*C*Math.sqrt(Math.max(0,1/k-1/N))}
+else if(m==='pa'){n0=z*z*sv*(1-sv)/(ev*ev);tErr=ev;errAt=k=>z*Math.sqrt(sv*(1-sv)*Math.max(0,1/k-1/N))}
+else{const r=ev/100;n0=z*z*(1-sv)/(sv*r*r);tErr=ev;unit='%';errAt=k=>100*z*Math.sqrt(((1-sv)/sv)*Math.max(0,1/k-1/N))}
+const n=n0/(1+n0/N),nC=Math.min(N,Math.max(1,Math.ceil(n))),n0C=Math.ceil(n0),save=(1-n/n0)*100;
+const wF=n/n0*100,popPct=nC/N*100;
+$('vo').innerHTML=
+`Z₁₋α/₂ = ${z.toFixed(3)}<br>`+
+`Initial size ignoring FPC: n₀ = ${g(n0)} → ⌈n₀⌉ = <b>${n0C}</b><br>`+
+`Exact FPC-adjusted size: n = n₀ / (1 + n₀/N) = ${g(n)} → ⌈n⌉ = <b>${nC}</b><br>`+
+`<div style="margin-top:8px">Without FPC (n₀ = ${n0C})<div class="bar" style="width:100%"></div>`+
+`With FPC (n = ${nC}, ratio n₀/N = ${g(n0/N)}, saves ${save.toFixed(1)}%)<div class="bar g" style="width:${Math.max(1,wF)}%"></div></div>`+
+`<span class="mut">Share of population sampled (n/N = ${popPct.toFixed(1)}%):</span>`+
+`<div class="stk"><div style="width:${Math.max(3,popPct)}%">n = ${nC}</div><div style="width:${Math.max(0,100-popPct)}%;background:var(--ac2);color:var(--ink)">N − n = ${N-nC}</div></div>`;
+
+// SVG precision vs cost curve
+const svg=$('vsvg'),W=640,H=220,L=58,R=586,T=22,B=180;
+const mMax=Math.min(N,Math.max(30,Math.round(nC*2.1))),mMin=Math.max(2,Math.min(mMax-5,Math.round(mMax*0.08)));
+const pts=60,ms=Array.from({length:pts+1},(_,i)=>mMin+(mMax-mMin)*i/pts);
+const errs=ms.map(errAt),eMax=Math.max(tErr*1.4,errs[0]||1)*1.05;
+const costAt=k=>500+20*k,cMin=costAt(mMin),cMax=costAt(mMax);
+const sx=k=>L+(k-mMin)/(mMax-mMin)*(R-L);
+const syE=v=>B-Math.min(1,Math.max(0,v/eMax))*(B-T);
+const syC=v=>B-(v-cMin)/(cMax-cMin||1)*(B-T);
+const pErr=ms.map((k,i)=>`${i?'L':'M'}${sx(k).toFixed(1)},${syE(errs[i]).toFixed(1)}`).join(' ');
+const pCost=ms.map((k,i)=>`${i?'L':'M'}${sx(k).toFixed(1)},${syC(costAt(k)).toFixed(1)}`).join(' ');
+const xn=sx(Math.min(mMax,Math.max(mMin,nC))),yn=syE(errAt(nC)),yt=syE(tErr);
+svg.innerHTML=
+`<line x1="${L}" y1="${B}" x2="${R}" y2="${B}" stroke="var(--line)" stroke-width="1.5"/>`+
+`<line x1="${L}" y1="${T}" x2="${L}" y2="${B}" stroke="var(--line)" stroke-width="1.5"/>`+
+`<line x1="${L}" y1="${yt.toFixed(1)}" x2="${R}" y2="${yt.toFixed(1)}" stroke="var(--mut)" stroke-dasharray="4 4"/>`+
+`<line x1="${xn.toFixed(1)}" y1="${T}" x2="${xn.toFixed(1)}" y2="${B}" stroke="var(--mut)" stroke-dasharray="4 4"/>`+
+`<path d="${pCost}" fill="none" stroke="var(--ok)" stroke-width="2" stroke-dasharray="6 4"/>`+
+`<path d="${pErr}" fill="none" stroke="var(--ac)" stroke-width="2.6"/>`+
+`<circle cx="${xn.toFixed(1)}" cy="${yn.toFixed(1)}" r="5" fill="var(--ac)"/>`+
+`<text x="${L+6}" y="${T+10}" fill="var(--ac)" font-size="12" font-family="Carlito,sans-serif">Error (${unit||'units'})</text>`+
+`<text x="${R-6}" y="${T+10}" text-anchor="end" fill="var(--ok)" font-size="12" font-family="Carlito,sans-serif">Cost C₀ + nC₁</text>`+
+`<text x="${xn.toFixed(1)}" y="${B+16}" text-anchor="middle" fill="var(--ink)" font-size="12" font-weight="700" font-family="Carlito,sans-serif">n = ${nC}</text>`+
+`<text x="${L}" y="${B+16}" fill="var(--mut)" font-size="11" font-family="Carlito,sans-serif">${mMin}</text>`+
+`<text x="${R}" y="${B+16}" text-anchor="end" fill="var(--mut)" font-size="11" font-family="Carlito,sans-serif">${mMax}</text>`+
+`<text x="${L-6}" y="${yt.toFixed(1)}" text-anchor="end" dominant-baseline="middle" fill="var(--ac)" font-size="11" font-family="Carlito,sans-serif">${g(tErr)}${unit}</text>`;
+}
+md.onchange=setRanges;[cf,NEl,eEl,sEl,yEl].forEach(x=>{x.oninput=draw;x.onchange=draw});
+setRanges();
+})();
+
+// Budget vs precision balance widget (#cost)
+(function(){
+function bal(){
+const C=+$('bcC').value,C0=+$('bc0').value,C1=+$('bc1').value,N=+$('bcN').value,S=+$('bcS').value,e=+$('bce').value,cf=+$('bcc').value;
+const o=$('bco');
+if(!(C>C0)||!(C1>0)||!(N>=1)||!(S>0)||!(e>0)){o.innerHTML='Enter C > C₀, C₁ > 0, N ≥ 1, S > 0, and e > 0.';return}
+const z=nz(1-(1-cf/100)/2),nb=Math.floor((C-C0)/C1);
+const n0=(z*S/e)**2,nr=Math.min(N,Math.ceil(n0/(1+n0/N)));
+const maxN=Math.max(nb,nr,1),ok=nb>=nr;
+const achE=nb>0?(nb>=N?0:z*S*Math.sqrt((N-nb)/(N*nb))):Infinity;
+const needC=C0+nr*C1;
+o.innerHTML=
+`Budget affords: n_budget = ⌊(${C} − ${C0}) / ${C1}⌋ = <b>${nb}</b> units<br>`+
+`Target error e = ${e} requires: n_req = <b>${nr}</b> units (cost = ${needC})<br>`+
+`Affordable n (${nb})<div class="bar ${ok?'g':'r'}" style="width:${nb/maxN*100}%"></div>`+
+`Required n (${nr})<div class="bar" style="width:${nr/maxN*100}%"></div>`+
+(ok?`<span style="color:var(--ok)"><b>Feasible:</b></span> budget leaves a surplus of ${nb-nr} units; at n = ${nb}, achieved ${cf}% margin of error is ${g(achE)} ≤ ${e}.`
+:`<span style="color:var(--bad)"><b>Shortfall of ${nr-nb} units:</b></span> budget needs ${needC-C} more to hit e = ${e}. At n = ${nb}, achievable ${cf}% margin of error widens to ${g(achE)}.`);
+}
+['bcC','bc0','bc1','bcN','bcS','bce','bcc'].forEach(i=>{$(i).oninput=bal;$(i).onchange=bal});
+bal();
+})();
+
+// Multi-case calculator (#calc)
+const bad='Check that all inputs are valid positive numbers (and 0 < P < 1 for proportions).';
+const fpc=(n0,N)=>N?n0/(1+n0/N):n0;
+const CS={
+v:{t:'1. Mean: prespecified variance V (or V₀)',f:[['Population SD S',24],['Target variance V',9],['Population N (blank = ∞)','1000']],r:a=>{
+const S=+a[0],V=+a[1],N=a[2].trim()===''?null:+a[2];
+if(!(S>0)||!(V>0)||(N!==null&&!(N>=1)))return bad;
+const ne=S*S/V,n=fpc(ne,N),nc=N?Math.min(N,Math.ceil(n)):Math.ceil(n),av=N?(N-nc)/(N*nc)*S*S:S*S/nc;
+return`Baseline n_e = S² / V = ${g(ne)} → ⌈n_e⌉ = ${Math.ceil(ne)}<br>`+(N?`Exact SRSWOR n_smallest = n_e / (1 + n_e/N) = ${g(n)} → <b>⌈n⌉ = ${nc}</b><br>`:`Large N / SRSWR: <b>n = ${nc}</b><br>`)+`Achieved Var(ȳ) at n = ${nc}: ${g(av)} ≤ ${V} (SE = ${g(Math.sqrt(av))})`;}},
+e:{t:'2. Mean: absolute margin of error e (d) & confidence',f:[['Population SD S',8],['Margin of error e (d)',1.5],['Confidence %',95],['Population N (blank = ∞)','2500']],r:a=>{
+const S=+a[0],e=+a[1],cf=+a[2],N=a[3].trim()===''?null:+a[3];
+if(!(S>0)||!(e>0)||!(cf>0&&cf<100)||(N!==null&&!(N>=1)))return bad;
+const z=nz(1-(1-cf/100)/2),n0=(z*S/e)**2,n=fpc(n0,N),nc=N?Math.min(N,Math.ceil(n)):Math.ceil(n);
+return`Z₁₋α/₂ = ${z.toFixed(4)}<br>Large-N size n' = ${g(n0)} → ⌈n'⌉ = ${Math.ceil(n0)}<br>`+(N?`Exact SRSWOR n = ${g(n)} → <b>⌈n⌉ = ${nc}</b> (FPC saves ${Math.ceil(n0)-nc} units)`:`Large N / SRSWR: <b>n = ${nc}</b>`);}},
+r:{t:'3. Mean: relative error r (R) & CV',f:[['Population SD S',20],['Population mean Ȳ',50],['Relative error R (e.g. 0.08)',0.08],['Confidence %',95],['Population N (blank = ∞)','800']],r:a=>{
+const S=+a[0],Y=+a[1],R=+a[2],cf=+a[3],N=a[4].trim()===''?null:+a[4];
+if(!(S>0)||!(Y>0)||!(R>0)||!(cf>0&&cf<100)||(N!==null&&!(N>=1)))return bad;
+const C=S/Y,z=nz(1-(1-cf/100)/2),n0=(z*C/R)**2,n=fpc(n0,N),nc=N?Math.min(N,Math.ceil(n)):Math.ceil(n);
+return`Population CV C = S/Ȳ = ${g(C)}<br>Z₁₋α/₂ = ${z.toFixed(4)}<br>Large-N size n₀ = (Z·C/R)² = ${g(n0)} → ⌈n₀⌉ = ${Math.ceil(n0)}<br>`+(N?`Exact SRSWOR n = ${g(n)} → <b>⌈n⌉ = ${nc}</b>`:`Large N / SRSWR: <b>n = ${nc}</b>`);}},
+p:{t:'4. Proportion P: absolute (d) or relative (r) error',f:[['Error type','abs',[['abs','Absolute margin e (d)'],['rel','Relative error R (r)']]],['Prior proportion P (0.5 = safe)',0.5],['Error bound (e or R)',0.04],['Confidence %',95],['Population N (blank = ∞)','4000']],r:a=>{
+const t=a[0],P=+a[1],err=+a[2],cf=+a[3],N=a[4].trim()===''?null:+a[4];
+if(!(P>0&&P<1)||!(err>0)||!(cf>0&&cf<100)||(N!==null&&!(N>=1)))return bad;
+const Q=1-P,z=nz(1-(1-cf/100)/2),n0=t==='abs'?z*z*P*Q/(err*err):z*z*Q/(P*err*err);
+const n=fpc(n0,N),nc=N?Math.min(N,Math.ceil(n)):Math.ceil(n);
+const nEx=N?n0/(1+(n0-1)/N):n0,ncEx=N?Math.min(N,Math.ceil(nEx)):Math.ceil(nEx);
+return`P = ${P}, Q = ${g(Q)}, PQ = ${g(P*Q)}, Z₁₋α/₂ = ${z.toFixed(4)}<br>Large-N size n₀ = ${g(n0)} → ⌈n₀⌉ = ${Math.ceil(n0)}<br>`+(N?`SRSWOR (S² ≈ PQ): n = ${g(n)} → <b>⌈n⌉ = ${nc}</b><br>Cochran exact (S² = NPQ/(N−1)): n = ${g(nEx)} → ⌈n⌉ = ${ncEx}`:`Large N / SRSWR: <b>n = ${nc}</b>`);}},
+tot:{t:'5. Population total Y: prespecified error',f:[['Population size N',500],['Population SD S',200],['Total error bound e_Y',15000],['Confidence %',95]],r:a=>{
+const N=+a[0],S=+a[1],eY=+a[2],cf=+a[3];
+if(!(N>=1)||!(S>0)||!(eY>0)||!(cf>0&&cf<100))return bad;
+const e=eY/N,z=nz(1-(1-cf/100)/2),n0=(z*S/e)**2,n=n0/(1+n0/N),nc=Math.min(N,Math.ceil(n));
+return`Equivalent mean error e = e_Y / N = ${g(e)}<br>Z₁₋α/₂ = ${z.toFixed(4)}<br>Large-N size n₀ = ${g(n0)} → ⌈n₀⌉ = ${Math.ceil(n0)}<br>Exact SRSWOR n = ${g(n)} → <b>⌈n⌉ = ${nc}</b>`;}},
+w:{t:'6. Mean: prespecified CI width W',f:[['Population SD S',8],['CI width W',3],['Confidence %',95],['Population N (blank = ∞)','2500']],r:a=>{
+const S=+a[0],W=+a[1],cf=+a[2],N=a[3].trim()===''?null:+a[3];
+if(!(S>0)||!(W>0)||!(cf>0&&cf<100)||(N!==null&&!(N>=1)))return bad;
+const z=nz(1-(1-cf/100)/2),n0=4*z*z*S*S/(W*W),n=fpc(n0,N),nc=N?Math.min(N,Math.ceil(n)):Math.ceil(n);
+return`Equivalent half-width e = W/2 = ${g(W/2)}, Z₁₋α/₂ = ${z.toFixed(4)}<br>Large-N size n' = ${g(n0)} → ⌈n'⌉ = ${Math.ceil(n0)}<br>`+(N?`Exact SRSWOR n = ${g(n)} → <b>⌈n⌉ = ${nc}</b>`:`Large N / SRSWR: <b>n = ${nc}</b>`);}},
+cv:{t:'7. Mean: prespecified CV (C₀)',f:[['Population SD S',20],['Population mean Ȳ',50],['Target CV C₀',0.05],['Population N (blank = ∞)','800']],r:a=>{
+const S=+a[0],Y=+a[1],C0=+a[2],N=a[3].trim()===''?null:+a[3];
+if(!(S>0)||!(Y>0)||!(C0>0)||(N!==null&&!(N>=1)))return bad;
+const C=S/Y,n0=(C/C0)**2,n=fpc(n0,N),nc=N?Math.min(N,Math.ceil(n)):Math.ceil(n);
+return`Population CV C = S/Ȳ = ${g(C)}<br>Large-N size n' = C²/C₀² = ${g(n0)} → ⌈n'⌉ = ${Math.ceil(n0)}<br>`+(N?`Exact SRSWOR n_smallest = ${g(n)} → <b>⌈n⌉ = ${nc}</b>`:`Large N / SRSWR: <b>n = ${nc}</b>`);}},
+cost:{t:'8. Prespecified cost budget',f:[['Total budget C',5000],['Overhead C₀',800],['Unit cost C₁',35]],r:a=>{
+const C=+a[0],C0=+a[1],C1=+a[2];
+if(!(C>=C0)||!(C1>0))return'Enter total budget C ≥ C₀ and unit cost C₁ > 0.';
+const n=(C-C0)/C1,nf=Math.floor(n);
+return`Variable budget C − C₀ = ${g(C-C0)}<br>Exact n = (C − C₀) / C₁ = ${g(n)} → <b>⌊n⌋ = ${nf}</b> units<br>Spend = ${g(C0+nf*C1)} (leftover = ${g(C-(C0+nf*C1))})`;}}};
+
+const cm=$('cm'),cf=$('cf'),co=$('co');
+cm.innerHTML=Object.keys(CS).map(k=>`<option value="${k}">${CS[k].t}</option>`).join('');
+function cb(){const c=CS[cm.value];cf.innerHTML=c.f.map(x=>x[2]?`<label>${x[0]} <select>${x[2].map(o=>`<option value="${o[0]}"${o[0]==x[1]?' selected':''}>${o[1]}</option>`).join('')}</select></label>`:typeof x[1]=='string'?`<label>${x[0]} <input type="text" value="${x[1]}" style="width:120px"></label>`:`<label>${x[0]} <input type="number" step="any" value="${x[1]}"></label>`).join('');cr()}
+function cr(){const c=CS[cm.value];co.innerHTML=c.r([...cf.querySelectorAll('input,select')].map(e=>e.value))}
+cm.onchange=cb;cf.oninput=cr;cf.onchange=cr;cb();
+</script></body></html>

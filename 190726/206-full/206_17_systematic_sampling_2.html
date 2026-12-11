@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Systematic Sampling – Part 2: Comparisons &amp; Variations</title>
+<link href="https://fonts.googleapis.com/css2?family=Radley:ital@0;1&family=Carlito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F8EBDB;--card:#FCF3E9;--ink:#25050B;--mut:#7D5A55;--ac:#8A3026;--ac2:#E0C4B6;--line:#E0C4B6;--ok:#4F7A4A;--bad:#A4452F;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme="dark"]{--bg:#231A13;--card:#2E231A;--ink:#F8EBDB;--mut:#A18D76;--ac:#D9A56F;--ac2:#5A4632;--line:#4A3A2B;--ok:#8FBF88;--bad:#E08A70}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 56px);overflow-anchor:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 Carlito,Calibri,sans-serif}
+h1,h2,h3{font-family:Radley,Georgia,serif;font-weight:400;line-height:1.25}
+h1{font-size:clamp(2.2rem,7vw,3.4rem);margin:0 0 .5rem}h2{font-size:1.9rem;margin:0 0 1rem;color:var(--ac)}h3{font-size:1.3rem;margin:2.2rem 0 .6rem}
+main{max-width:880px;margin:0 auto;padding:0 18px 80px}section{padding:48px 0;border-top:1px solid var(--line)}
+p{margin:.9em 0}
+nav{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;padding:8px 12px;z-index:5;align-items:center}
+nav a,button{color:var(--ink);text-decoration:none;white-space:nowrap;padding:6px 12px;border:1px solid var(--line);background:var(--card);font:inherit;font-size:.95rem;cursor:pointer;border-radius:3px}
+nav a:hover,button:hover{border-color:var(--ac)}button.p{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.box{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ac);padding:14px 20px;margin:22px 0}
+.ex{border-left-color:var(--ok)}.nt{border-left-color:var(--bad)}
+.f{font-family:Radley,Georgia,serif;font-size:1.2rem;text-align:center;padding:16px 8px;margin:20px 0;background:var(--card);border:1px dashed var(--ac2);overflow-x:auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:700px){.two{grid-template-columns:1fr}}
+.two>div{background:var(--card);border:1px solid var(--line);padding:6px 16px}.two h3{margin-top:.8rem}
+.row{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin:14px 0}label{font-size:.95rem;color:var(--mut)}
+input,select{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:4px 8px;border-radius:3px;max-width:100%}input[type=number]{width:110px}
+.out{font-family:Radley,Georgia,serif;font-size:1.1rem;margin-top:14px;line-height:1.9}.mut{color:var(--mut);font-size:.95rem}
+table{border-collapse:collapse;font-size:.95rem;margin:14px 0;width:100%}td,th{border:1px solid var(--line);padding:6px 10px;text-align:left}
+ul,ol{padding-left:1.4rem}li{margin:.55em 0}
+.dv{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:12px 0}.dv summary{list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:16px 20px;cursor:pointer;color:var(--ink)}.dv summary::-webkit-details-marker{display:none}
+.dv .cd{color:var(--ac);font-weight:700}.dv .tt{font-family:Radley,Georgia,serif;font-size:1.2rem}.dv .bd{padding:6px 22px 20px;line-height:1.85}.dv .bd li{margin:1.1em 0}.dv .bd mjx-container[display=true]{margin:1em 0!important;overflow-x:auto;max-width:100%}
+.dv[open]{border-color:var(--ac)}
+.sw{display:inline-flex;align-items:center;gap:6px;cursor:pointer;flex:none;padding:0 6px;position:relative;margin-left:auto}.sw input{position:absolute;opacity:0;width:0;height:0}
+.sw i{position:relative;width:50px;height:26px;border:1px solid var(--line);border-radius:13px;background:var(--card);display:block}
+.sw i:before{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--ac);transition:transform .2s}.sw input:checked+i:before{transform:translateX(24px)}
+mjx-container{color:inherit}.f mjx-container{margin:0!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.ft td,.ft th{padding:16px;line-height:2.4;vertical-align:middle}.ft th{background:var(--card)}
+main p,main li{line-height:2.1}mjx-container:not([display]){margin:0 .15em}
+.dv .bd{overflow:hidden;box-sizing:border-box}.dv summary .tt{flex:1;min-width:0}.dv .ch{margin-left:auto;align-self:center;flex:none;color:var(--ac);transition:transform .3s ease}.dv.op .ch{transform:rotate(90deg)}
+.flow{display:flex;flex-direction:column;align-items:center;gap:8px;margin:22px 0}.flow .pop{background:var(--ac);color:var(--bg);padding:8px 28px;border-radius:4px}
+.flow .st{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.flow .st div{background:var(--card);border:1px solid var(--ac);padding:6px 16px;text-align:center;border-radius:4px}
+.stk{display:flex;height:36px;margin:6px 0 16px;border:1px solid var(--line)}.stk div{display:flex;align-items:center;justify-content:center;background:var(--ac);color:var(--bg);font-size:.85rem;border-right:2px solid var(--bg);overflow:hidden;min-width:0}
+.lad div.b{height:22px;background:var(--ac);margin:4px 0 14px;transition:width .2s}
+.dots{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}.dots i{width:13px;height:13px;border-radius:50%;display:block;box-sizing:border-box;border:2px solid var(--c);opacity:.3}.dots i.s{opacity:1;background:var(--c)}
+.c0{--c:var(--ac)}.c1{--c:var(--ok)}.c2{--c:var(--bad)}.grp{margin:12px 0}
+.hist{display:flex;align-items:flex-end;gap:2px;height:90px;border-bottom:1px solid var(--line);margin:6px 0 20px}.hist div{flex:1;background:var(--ac);min-width:2px}.hist.b2 div{background:var(--ok)}
+.sg{width:100%;height:auto;display:block}
+.fc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 26px 16px;margin:30px 0}.fc h3{margin:.9rem 0 .3rem;color:var(--ac)}
+.lbl{color:var(--mut);font-size:.9rem;margin:1.2rem 0 0}.fc .f{background:var(--bg)}
+.pts{list-style:none;padding:0}.pts li{padding-left:1.4rem;position:relative}.pts li:before{content:"";position:absolute;left:2px;top:1.15em;width:8px;height:8px;border-radius:50%;background:var(--ac)}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin:24px 0}.three>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 20px 14px}.three h3{margin-top:.9rem;color:var(--ac)}
+details.ans{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 22px;margin:14px 0}details.ans summary{cursor:pointer;color:var(--ac);font-weight:700}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;border:0;padding:0;height:18px;accent-color:var(--ac)}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--ac2)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;border:0;background:var(--ac)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--ac2)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--ac)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--ac)}
+.qa{margin:22px 0;border:1px solid var(--line);border-radius:6px;overflow:hidden}.qa .q{background:var(--card);border-left:4px solid var(--ac);padding:14px 20px}.qa .s{background:var(--card);border-left:4px solid var(--ok);border-top:1px dashed var(--line);padding:14px 20px}.qa .f{margin:14px 0}.box .f{margin:14px 0}section{padding:56px 0}main p,main li{line-height:2.1}
+.fc .qa .f{background:var(--card)}
+
+.bar{height:20px;background:var(--ac);margin:3px 0 10px;transition:width .2s;max-width:100%}.bar.g{background:var(--ok)}.bar.r{background:var(--bad)}
+</style>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],macros:{yb:'\\bar{y}',Yb:'\\bar{Y}',V:'\\operatorname{Var}',E:'\\operatorname{E}',vh:'\\widehat{\\operatorname{Var}}'}},svg:{fontCache:'local'}};</script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script></head>
+<body>
+<nav><a href="#viz">See it</a><a href="#grid">The grid</a><a href="#strat">As strata</a><a href="#rho">Intraclass ρ</a><a href="#trend">Linear trend</a><a href="#var-est">Est. variance</a><a href="#nonmult">N ≠ nk</a><a href="#circ">Circular</a><a href="#sum">Recap</a><a href="#prac">Practice</a><a href="#calc">Calculator</a><a href="#deriv">Derivations</a><a href="#form">Formula sheet</a>
+<label class="sw" title="Light / dark mode"><span aria-hidden="true">&#9728;</span><input type="checkbox" id="th" role="switch" aria-label="Dark mode"><i></i><span aria-hidden="true">&#9790;</span></label></nav>
+<main>
+<header style="padding:40px 0 20px"><h1>Systematic Sampling – Part 2: Comparisons &amp; Variations</h1><h2>Comparison with stratified sampling, trend &amp; autocorrelated populations, end corrections &amp; circular systematic</h2><p class="mut">How systematic sampling compares with stratified sampling and simple random sampling, how to approximate its variance from a single sample, and how to handle populations where \(N\) is not a multiple of \(k\).</p></header>
+
+<section id="viz"><h2>See it first</h2>
+<p>Arrange a population into rows of size \(k\). Picking <b>one column</b> is a systematic sample. Picking <b>one random unit independently in each row</b> is an equivalent stratified sample. Switch the population pattern below and watch how the variances of SRSWOR, stratified sampling, and systematic sampling shift — and turn up the remainder \(p\) to see ordinary systematic sampling turn biased while Yates-weighted and circular systematic sampling stay unbiased.</p>
+<div class="box">
+<div class="row">
+<label>Population pattern <select id="vMod">
+<option value="linear">Linear trend (steady rise)</option>
+<option value="auto">Autocorrelated (smooth drift)</option>
+<option value="periodic">Periodic cycle (period = 6)</option>
+<option value="random">Random order (no pattern)</option>
+</select></label>
+<label>Sample size \(n\) <input type="range" id="vn" min="3" max="8" value="5"> <b id="vnv">5</b></label>
+<label>Interval \(k\) <input type="range" id="vk" min="2" max="8" value="4"> <b id="vkv">4</b></label>
+<label>Remainder \(p\) <input type="range" id="vp" min="0" max="3" value="0"> <b id="vpv">0</b></label>
+</div>
+<div class="row">
+<button class="p" id="vNext">Next start \(i\)</button>
+<label><input type="checkbox" id="vYates" checked> Show single-sample variance approximations (incl. Yates balanced)</label>
+</div>
+<div id="vdots"></div>
+<div class="out" id="vo" style="font-size:1rem"></div>
+</div></section>
+
+<section id="grid"><h2>Recap: the systematic grid (\(N = nk\))</h2>
+<p>Before comparing methods, picture the entire population laid out as a rectangle. Suppose the population size \(N\) divides cleanly into \(n\) rows of \(k\) units, so \(N = nk\).</p>
+<p>Each <b>column</b> is one possible systematic sample of size \(n\): start at unit \(i\) (somewhere from \(1\) to \(k\)) and step down by \(k\) each time. Because the starting number \(i\) is picked at random from \(\{1, 2, \dots, k\}\), every column has probability \(1/k\) of becoming our sample.</p>
+<div style="overflow-x:auto">
+<table>
+<tr><th colspan="2">Systematic Sample number</th><th>1</th><th>2</th><th>3</th><th>\(\cdots\)</th><th>\(i\)</th><th>\(\cdots\)</th><th>\(k\)</th></tr>
+<tr><td rowspan="4"><b>Sample composition</b></td><td><b>1</b></td><td>\(y_1\)</td><td>\(y_2\)</td><td>\(y_3\)</td><td>\(\cdots\)</td><td>\(y_i\)</td><td>\(\cdots\)</td><td>\(y_k\)</td></tr>
+<tr><td><b>2</b></td><td>\(y_{k+1}\)</td><td>\(y_{k+2}\)</td><td>\(y_{k+3}\)</td><td>\(\cdots\)</td><td>\(y_{k+i}\)</td><td>\(\cdots\)</td><td>\(y_{2k}\)</td></tr>
+<tr><td>\(\vdots\)</td><td>\(\vdots\)</td><td>\(\vdots\)</td><td>\(\vdots\)</td><td>\(\ddots\)</td><td>\(\vdots\)</td><td>\(\ddots\)</td><td>\(\vdots\)</td></tr>
+<tr><td>\(n\)</td><td>\(y_{(n-1)k+1}\)</td><td>\(y_{(n-1)k+2}\)</td><td>\(y_{(n-1)k+3}\)</td><td>\(\cdots\)</td><td>\(y_{(n-1)k+i}\)</td><td>\(\cdots\)</td><td>\(y_{nk}\)</td></tr>
+<tr><th colspan="2">Probability</th><td>\(\dfrac{1}{k}\)</td><td>\(\dfrac{1}{k}\)</td><td>\(\dfrac{1}{k}\)</td><td>\(\cdots\)</td><td>\(\dfrac{1}{k}\)</td><td>\(\cdots\)</td><td>\(\dfrac{1}{k}\)</td></tr>
+<tr><th colspan="2">Sample mean</th><td>\(\yb_1\)</td><td>\(\yb_2\)</td><td>\(\yb_3\)</td><td>\(\cdots\)</td><td>\(\yb_i\)</td><td>\(\cdots\)</td><td>\(\yb_k\)</td></tr>
+</table>
+</div>
+
+<div class="fc"><h3>Notation and estimator when \(N = nk\)</h3>
+<p>Give every unit two coordinates: column \(i\) (which systematic sample it belongs to) and row \(j\) (its position down that column). Then \(y_{ij}\) is the value of the unit with serial number \(i + (j - 1)k\).</p>
+<div class="f">\[y_{ij} = \text{value of unit } i + (j - 1)k,\qquad i = 1, 2, \dots, k;\quad j = 1, 2, \dots, n\]</div>
+<p>When the drawn random number is \(i \le k\), we take the entire \(i\)-th column and average its \(n\) numbers. Because every column has equal chance \(1/k\), this sample mean is an unbiased estimator of the true population mean \(\Yb\).</p>
+<div class="f">\[\yb_{sy} = \yb_i = \frac{1}{n}\sum_{j=1}^{n} y_{ij},\qquad \Yb = \frac{1}{nk}\sum_{i=1}^{k}\sum_{j=1}^{n} y_{ij} = \frac{1}{k}\sum_{i=1}^{k} \yb_i\]</div>
+<div class="qa"><div class="q"><b>Example.</b> A tiny population of \(N = 12\) units is arranged with \(k = 3\) and \(n = 4\):<br>
+Row 1: \(2,\ 5,\ 8\) &nbsp;|&nbsp; Row 2: \(9,\ 12,\ 15\) &nbsp;|&nbsp; Row 3: \(14,\ 17,\ 20\) &nbsp;|&nbsp; Row 4: \(19,\ 24,\ 29\).<br>
+Suppose the random start is \(i = 2\). Find \(\yb_{sy}\), all column means \(\yb_i\), and the population mean \(\Yb\).</div>
+<div class="s"><b>Solution.</b> Column 2 consists of units \(2,\ 5,\ 8,\ 11\) (since \(2 + (j-1)\cdot 3\) gives \(2, 5, 8, 11\)), with values \(5, 12, 17, 24\):
+<div class="f">\[\yb_{sy} = \yb_2 = \frac{5 + 12 + 17 + 24}{4} = \frac{58}{4} = 14.5\]</div>
+The three column means are \(\yb_1 = \frac{2+9+14+19}{4} = 11\), \(\yb_2 = 14.5\), and \(\yb_3 = \frac{8+15+20+29}{4} = 18\). Averaging them gives:
+<div class="f">\[\Yb = \frac{11 + 14.5 + 18}{3} = 14.5\]</div>
+<p class="mut">Every column has probability \(1/3\), so \(\E(\yb_{sy}) = \frac{1}{3}(11 + 14.5 + 18) = 14.5 = \Yb\). Systematic sampling is unbiased when \(N = nk\).</p></div></div>
+</div></section>
+
+<section id="strat"><h2>Viewing rows as strata: systematic vs stratified</h2>
+<p>Look back at the rectangle above from a new angle. Instead of slicing it vertically into \(k\) columns, slice it horizontally into <b>\(n\) rows</b>. Each row holds \(k\) neighbouring units.</p>
+<p>If we treat each row as a stratum and draw <b>1 unit at random independently from every row</b>, we get a stratified random sample of size \(n\) — the exact same sample size and row coverage as our systematic sample, except the column index no longer has to stay locked from row to row.</p>
+<div class="flow">
+<div class="pop">Same \(n \times k\) population grid (\(N = nk\))</div>
+<div class="st">
+<div><b>Systematic view (columns)</b><br>Pick 1 random \(i \in \{1,\dots,k\}\)<br>Take the whole \(i\)-th column</div>
+<div><b>Stratified view (rows)</b><br>\(n\) strata, each of size \(k\)<br>Pick 1 unit independently per row</div>
+</div>
+</div>
+
+<div class="fc"><h3>The equivalent stratified mean \(\yb_{st}\)</h3>
+<p>Recall that in general stratified sampling with \(H\) strata (written \(k\) strata in Lecture 39's general reminder) of sizes \(N_j\), the weighted sample mean \(\yb_{st} = \frac{1}{N}\sum_{j} N_j \yb_j\) is unbiased. Applying that rule to our \(n\) rows — where every row has size \(N_j = k\) and sample size \(1\) — gives:</p>
+<ul class="pts"><li>Number of strata \(= n\)</li><li>Size of each stratum \(= k\) (one row)</li><li>Sample size drawn from each stratum \(= 1\)</li></ul>
+<div class="f">\[\yb_{st} = \frac{1}{nk}\sum_{j=1}^{n} k\yb_j = \frac{1}{n}\sum_{j=1}^{n} \yb_j\]</div>
+<p class="mut">Wait — watch one piece of slide notation carefully! In \(\yb_{st} = \frac{1}{n}\sum_{j=1}^n \yb_j\) above, \(\yb_j\) denotes the <b>sampled unit</b> picked from row \(j\) (since \(n_j=1\)). In the variance definitions right below (matching Slide 7), \(\yb_j = \frac{1}{k}\sum_{i=1}^k y_{ij}\) denotes the <b>population mean of row \(j\)</b>.</p>
+</div>
+
+<div class="fc"><h3>Variance of the equivalent stratified sample</h3>
+<p>Because the \(n\) draws from different rows are independent, the variance of their average \(\frac{1}{n}\sum_{j=1}^n \yb_j\) is \(\frac{1}{n^2}\) times the sum of the individual row variances. Inside row \(j\), drawing \(1\) unit out of \(k\) by SRSWOR has variance \(\frac{k-1}{k\cdot 1} S_j^2\), where \(S_j^2\) is the variance among the \(k\) units in row \(j\). Full proof: D1.</p>
+<div class="f">\[\V(\yb_{st}) = \frac{1}{n^2}\sum_{j=1}^{n} \V(\yb_j) = \frac{1}{n^2}\sum_{j=1}^{n} \frac{k-1}{k\cdot 1} S_j^2 = \frac{k-1}{nk} S_{wst}^2 = \frac{N-n}{Nn} S_{wst}^2\]</div>
+<p>Here \(S_{wst}^2\) is the average variance <b>within rows (strata)</b>:</p>
+<div class="f">\[S_j^2 = \frac{1}{k-1}\sum_{i=1}^{k}(y_{ij} - \yb_j)^2,\qquad S_{wst}^2 = \frac{1}{n}\sum_{j=1}^{n} S_j^2 = \frac{1}{n(k-1)}\sum_{i=1}^{k}\sum_{j=1}^{n}(y_{ij} - \yb_j)^2\]</div>
+<div class="qa"><div class="q"><b>Example (running \(4 \times 3\) grid).</b> Compute \(S_1^2, S_2^2, S_3^2, S_4^2\), the pooled within-row variance \(S_{wst}^2\), and \(\V(\yb_{st})\) for:<br>
+Row 1: \(2, 5, 8\) &nbsp;|&nbsp; Row 2: \(9, 12, 15\) &nbsp;|&nbsp; Row 3: \(14, 17, 20\) &nbsp;|&nbsp; Row 4: \(19, 24, 29\).</div>
+<div class="s"><b>Solution.</b> First find the row means: \(\yb_{\text{row }1} = 5,\ \yb_{\text{row }2} = 12,\ \yb_{\text{row }3} = 17,\ \yb_{\text{row }4} = 24\).<br>
+Inside each row (\(k-1 = 2\)):
+<div class="f">\[S_1^2 = \frac{(2-5)^2 + 0 + (8-5)^2}{2} = 9,\qquad S_2^2 = 9,\qquad S_3^2 = 9\]</div>
+<div class="f">\[S_4^2 = \frac{(19-24)^2 + 0 + (29-24)^2}{2} = \frac{50}{2} = 25\]</div>
+Average across the \(n = 4\) rows:
+<div class="f">\[S_{wst}^2 = \frac{9 + 9 + 9 + 25}{4} = \frac{52}{4} = 13\]</div>
+Now plug into the stratified variance formula (\(N = 12, n = 4, k = 3\)):
+<div class="f">\[\V(\yb_{st}) = \frac{3 - 1}{4 \times 3}(13) = \frac{12 - 4}{12 \times 4}(13) = \frac{13}{6} \approx 2.1667\]</div>
+<p class="mut">Compare this with \(\V(\yb_{sy})\) for the exact same grid: \(\V(\yb_{sy}) = \frac{(11-14.5)^2 + 0 + (18-14.5)^2}{3} = \frac{49}{6} \approx 8.1667\), four times larger here! Why? The next section explains exactly when systematic loses and when it wins.</p></div></div>
+</div></section>
+
+<section id="rho"><h2>Comparing systematic and stratified via intraclass correlation</h2>
+<p>Why did systematic sampling have variance \(8.17\) on our grid while stratified sampling had only \(2.17\)? Look closely at the numbers: in every row of our grid, column 1 had the smallest value, column 2 the middle value, and column 3 the largest value. Whenever you picked column 1 in row 1, you were forced to pick the low side in rows 2, 3, and 4 as well — errors stacked up in the same direction instead of cancelling out!</p>
+<p>We measure this tendency for units in the <b>same column</b> to deviate the same way from their row means using the <b>within-stratum intraclass correlation coefficient</b> \(\rho_{wst}\).</p>
+
+<div class="fc"><h3>Expanding \(\V(\yb_{sy})\) into squares and cross-products</h3>
+<p>Write \(\Yb = \frac{1}{n}\sum_{j=1}^n \yb_j\) (the average of the \(n\) row means) and expand the square inside \(\V(\yb_{sy}) = \frac{1}{k}\sum_{i=1}^k (\yb_i - \Yb)^2\). Full steps: D2.</p>
+<div class="f">\[\V(\yb_{sy}) = \frac{1}{n^2 k}\left[\sum_{i=1}^{k}\sum_{j=1}^{n}(y_{ij} - \yb_j)^2 + \sum_{i=1}^{k}\sum_{\substack{j=1\\j\ne\ell}}^{n}\sum_{\ell=1}^{n}(y_{ij} - \yb_j)(y_{i\ell} - \yb_\ell)\right]\]</div>
+<p>The first sum measures how far units lie from their own row mean — which is just \((N - n) S_{wst}^2\). The second sum pairs up two different rows \(j \ne \ell\) inside the same column \(i\): positive if both units sit on the same side of their row means, negative if they sit on opposite sides.</p>
+</div>
+
+<div class="fc"><h3>Intraclass correlation \(\rho_{wst}\), variance, and relative efficiency</h3>
+<p>Dividing the average cross-product between distinct rows in the same column by the average squared deviation from the row mean defines \(\rho_{wst}\):</p>
+<div class="f">\[\rho_{wst} = \frac{\dfrac{1}{nk(n-1)}\sum_{i=1}^{k}\sum_{j\ne\ell}(y_{ij} - \yb_j)(y_{i\ell} - \yb_\ell)}{\dfrac{1}{nk}\sum_{i=1}^{k}\sum_{j=1}^{n}(y_{ij} - \yb_j)^2} = \frac{\sum_{i=1}^{k}\sum_{j\ne\ell}(y_{ij} - \yb_j)(y_{i\ell} - \yb_\ell)}{(N - n)(n - 1) S_{wst}^2}\]</div>
+<div class="box nt"><b>Notation check on Slide 9.</b> Lecture Slide 9 prints \((N-1)(n-1)S_{wst}^2\) in the denominator of \(\rho_{wst}\) (and writes \(\Yb\) in the introductory expectation ratio). Since \(\frac{1}{nk}\sum_{i=1}^k\sum_{j=1}^n (y_{ij}-\yb_j)^2 = \frac{n(k-1)}{nk} S_{wst}^2 = \frac{N-n}{N} S_{wst}^2\), the exact denominator matching Slide 10's variance identity is \((N - n)(n - 1)S_{wst}^2\).</div>
+<p>Substituting this definition into the variance expansion gives the clean bridge between systematic and stratified sampling:</p>
+<div class="f">\[\V(\yb_{sy}) = \frac{N - n}{Nn} S_{wst}^2 \big[1 + (n - 1)\rho_{wst}\big]\]</div>
+<p>Subtracting from \(\V(\yb_{st}) = \frac{N-n}{Nn} S_{wst}^2\) and taking their ratio gives the difference and <b>relative efficiency (RE)</b>:</p>
+<div class="f">\[\V(\yb_{st}) - \V(\yb_{sy}) = -\frac{N - n}{Nn}(n - 1)\rho_{wst} S_{wst}^2,\qquad RE = \frac{\V(\yb_{st})}{\V(\yb_{sy})} = \frac{1}{1 + (n - 1)\rho_{wst}}\]</div>
+</div>
+
+<div class="three">
+<div><h3>\(\rho_{wst} &lt; 0\)</h3><p>\(1 + (n-1)\rho_{wst} &lt; 1\), so \(\V(\yb_{sy}) &lt; \V(\yb_{st})\) and \(RE &gt; 1\).</p><p><b>Systematic is MORE efficient</b> than equivalent stratified sampling.</p></div>
+<div><h3>\(\rho_{wst} &gt; 0\)</h3><p>\(1 + (n-1)\rho_{wst} &gt; 1\), so \(\V(\yb_{sy}) &gt; \V(\yb_{st})\) and \(RE &lt; 1\).</p><p><b>Systematic is LESS efficient</b> than equivalent stratified sampling.</p></div>
+<div><h3>\(\rho_{wst} = 0\)</h3><p>\(1 + (n-1)\rho_{wst} = 1\), so \(\V(\yb_{sy}) = \V(\yb_{st})\) and \(RE = 1\).</p><p><b>Equally efficient</b> (e.g. unordered / uncorrelated rows).</p></div>
+</div>
+<div class="box nt"><b>Sign alert on Slide 11.</b> Slide 11 accidentally flips the inequalities (&ldquo;more efficient when \(\rho_{wst} &gt; 0\)&rdquo;). Check directly with Slide 10's formula \(RE = \frac{1}{1 + (n-1)\rho_{wst}}\): when \(\rho_{wst} &gt; 0\) (as in a linear trend, where \(\rho_{wst}=+1\)), the denominator exceeds \(1\), making \(\V(\yb_{sy}) &gt; \V(\yb_{st})\) — matching Slide 19's conclusion that stratified beats systematic on a linear trend! Systematic beats stratified only when \(\rho_{wst} &lt; 0\).</div>
+
+<div class="fc"><h3>Worked examples: positive vs negative \(\rho_{wst}\)</h3>
+<div class="qa"><div class="q"><b>Example A (positive \(\rho_{wst}\), our running grid).</b> Rows are \((2,5,8)\), \((9,12,15)\), \((14,17,20)\), \((19,24,29)\) with \(N=12, n=4, k=3\), \(S_{wst}^2 = 13\), \(\V(\yb_{st}) = 13/6\). Find \(\rho_{wst}\), \(\V(\yb_{sy})\), and \(RE\).</div>
+<div class="s"><b>Solution.</b> In column 1, row deviations \((y_{1j}-\yb_j)\) are \((-3,-3,-3,-5)\); in column 2, \((0,0,0,0)\); in column 3, \((+3,+3,+3,+5)\). Sum of all \(j\ne\ell\) products across the \(3\) columns:
+<div class="f">\[\sum_{i=1}^{3}\sum_{j\ne\ell}(y_{ij}-\yb_j)(y_{i\ell}-\yb_\ell) = 2\big[3(9) + 3(15) + 3(9) + 3(15)\big] = 288\]</div>
+Wait — check the algebra: for column 1, \((-3-3-3-5)^2 - (9+9+9+25) = 196 - 52 = 144\); column 3 also gives \(144\), total \(288\). Divide by \((N-n)(n-1)S_{wst}^2 = 8 \times 3 \times 13 = 312\):
+<div class="f">\[\rho_{wst} = \frac{288}{312} = \frac{12}{13} \approx 0.9231 &gt; 0\]</div>
+<div class="f">\[\V(\yb_{sy}) = \frac{13}{6}\left[1 + 3\left(\frac{12}{13}\right)\right] = \frac{13}{6}\cdot\frac{49}{13} = \frac{49}{6} \approx 8.1667,\qquad RE = \frac{13}{49} \approx 0.2653\]</div>
+<p class="mut">Because \(\rho_{wst} &gt; 0\), \(RE &lt; 1\): stratified sampling has almost four times smaller variance here.</p></div></div>
+
+<div class="qa"><div class="q"><b>Example B (negative \(\rho_{wst}\), alternating rows).</b> Now take a \(4 \times 3\) grid where rows zig-zag in direction:<br>
+Row 1: \(3, 6, 9\) &nbsp;|&nbsp; Row 2: \(15, 12, 9\) &nbsp;|&nbsp; Row 3: \(15, 18, 21\) &nbsp;|&nbsp; Row 4: \(28, 27, 26\).<br>
+Find \(S_{wst}^2\), \(\rho_{wst}\), \(\V(\yb_{st})\), \(\V(\yb_{sy})\), and \(RE\).</div>
+<div class="s"><b>Solution.</b> Row variances are \(S_1^2 = 9,\ S_2^2 = 9,\ S_3^2 = 9,\ S_4^2 = 1\), so \(S_{wst}^2 = \frac{28}{4} = 7\) and \(\V(\yb_{st}) = \frac{8}{48}(7) = \frac{7}{6} \approx 1.1667\).<br>
+Row deviations in column 1 are \((-3, +3, -3, +1)\) (sum \(-2\), sum of squares \(28\), so cross sum \((-2)^2 - 28 = -24\)); column 2 is \((0,0,0,0)\); column 3 gives \(-24\). Total cross sum \(= -48\):
+<div class="f">\[\rho_{wst} = \frac{-48}{(12-4)(4-1)(7)} = \frac{-48}{168} = -\frac{2}{7} \approx -0.2857 &lt; 0\]</div>
+<div class="f">\[\V(\yb_{sy}) = \frac{7}{6}\left[1 + 3\left(-\frac{2}{7}\right)\right] = \frac{7}{6}\cdot\frac{1}{7} = \frac{1}{6} \approx 0.1667,\qquad RE = \frac{7/6}{1/6} = 7.0\]</div>
+<p class="mut">Check directly: column means are \(15.25,\ 15.75,\ 16.25\) around \(\Yb = 15.75\), giving \(\V(\yb_{sy}) = \frac{(-0.5)^2 + 0 + 0.5^2}{3} = \frac{1}{6}\). Because opposite-row deviations cancel inside each column (\(\rho_{wst} &lt; 0\)), systematic sampling is <b>7 times more efficient</b> than stratified sampling!</p></div></div>
+</div></section>
+
+<section id="trend"><h2>Linear trend populations: SRSWOR vs systematic vs stratified</h2>
+<p>What happens when the population values climb steadily in a straight line from unit \(1\) to unit \(N\)? Think of houses numbered down a street of rising value, or invoices ordered by size:</p>
+<div class="f">\[y_u = a + b\,u,\qquad u = 1, 2, \dots, N \qquad (N = nk)\]</div>
+<p>We can compute the <b>exact variance</b> of all three sampling designs — SRSWOR, systematic sampling, and equivalent stratified sampling (1 unit per row of size \(k\)) — and compare them side by side. Full algebra for every formula is in D3.</p>
+
+<div class="fc"><h3>1. Under SRSWOR</h3>
+<p>With \(y_u = a + bu\), the population mean is \(\Yb = a + b\frac{N+1}{2}\) and the overall population variance is \(S^2 = b^2\frac{N(N+1)}{12}\). Plugging \(N = nk\) into \(\V(\yb_{SRS}) = \frac{N-n}{Nn} S^2\) gives:</p>
+<div class="f">\[\V(\yb_{SRS}) = \frac{nk - n}{nk\cdot n}\cdot b^2\frac{nk(nk+1)}{12} = \frac{b^2}{12}(k - 1)(nk + 1)\]</div>
+<p class="mut">Notice this variance grows roughly linearly with \(N = nk\): a random sample can accidentally pick mostly low-numbered units or mostly high-numbered units.</p>
+</div>
+
+<div class="fc"><h3>2. Under Systematic Sampling</h3>
+<p>Unit \((i, j)\) sits at serial number \(i + (j - 1)k\), so \(y_{ij} = a + b[i + (j - 1)k]\). Averaging down column \(i\) gives \(\yb_i = a + b\big(i + \frac{n-1}{2}k\big)\), so \(\yb_i - \Yb = b\big(i - \frac{k+1}{2}\big)\). Summing squares over \(i = 1, \dots, k\) yields:</p>
+<div class="f">\[\V(\yb_{sy}) = \frac{1}{k}\sum_{i=1}^{k}(\yb_i - \Yb)^2 = \frac{b^2}{12}(k^2 - 1)\]</div>
+<p class="mut">Because every systematic sample hits every row from top to bottom at regular spacing \(k\), the \(nk\) factor disappears completely! Only the spacing \(k\) determines the variance.</p>
+</div>
+
+<div class="fc"><h3>3. Under Equivalent Stratified Sampling</h3>
+<p>Inside row \(j\), the \(k\) consecutive units deviate from their row mean \(\yb_j\) by \(b\big(i - \frac{k+1}{2}\big)\) regardless of \(j\). That gives \(S_{wst}^2 = b^2\frac{k(k+1)}{12}\), and multiplying by \(\frac{k-1}{nk}\) yields:</p>
+<div class="f">\[\V(\yb_{st}) = \frac{k - 1}{nk}\cdot b^2\frac{k(k+1)}{12} = \frac{b^2}{12}\left(\frac{k^2 - 1}{n}\right)\]</div>
+<p class="mut">Because the draws in different rows are independent instead of all leaning left or right together (\(\rho_{wst} = +1\) on a line), the systematic variance gets divided by an extra factor of \(n\).</p>
+</div>
+
+<div class="fc"><h3>The \(1/n : 1 : n\) comparison (large \(k\))</h3>
+<p>Write the three exact variances side by side (dropping the common factor \(b^2/12\)) and divide through by \(k^2 - 1\):</p>
+<div style="overflow-x:auto">
+<table>
+<tr><th>Step</th><th>\(\V(\yb_{st})\)</th><th>\(\V(\yb_{sy})\)</th><th>\(\V(\yb_{SRS})\)</th></tr>
+<tr><td>Drop \(b^2/12\)</td><td>\(\dfrac{k^2 - 1}{n}\)</td><td>\(k^2 - 1\)</td><td>\((k - 1)(nk + 1)\)</td></tr>
+<tr><td>Divide by \(k - 1\)</td><td>\(\dfrac{k + 1}{n}\)</td><td>\(k + 1\)</td><td>\(nk + 1\)</td></tr>
+<tr><td>Divide by \(k + 1\)</td><td>\(\dfrac{1}{n}\)</td><td>\(1\)</td><td>\(\dfrac{nk + 1}{k + 1}\)</td></tr>
+<tr><td>When \(k\) is large (\(1/k \approx 0\))</td><td>\(\approx \dfrac{1}{n}\)</td><td>\(1\)</td><td>\(\approx n\)</td></tr>
+</table>
+</div>
+<div class="f">\[\V(\yb_{st}) : \V(\yb_{sy}) : \V(\yb_{SRS}) \;\approx\; \frac{1}{n} : 1 : n\]</div>
+<div class="box ex"><b>Verdict (Slide 19).</b> For a linearly trended population, <b>stratified sampling is best</b> (roughly \(n\) times smaller variance than systematic, and \(n^2\) times smaller than SRSWOR). <b>Systematic sampling is next best</b> (roughly \(n\) times better than SRSWOR).</div>
+<div class="qa"><div class="q"><b>Example.</b> Suppose \(y_u = 10 + 2u\) for \(u = 1, \dots, 50\), with \(n = 5\) and \(k = 10\). Compare the exact variances of SRSWOR, systematic, and stratified sampling, and check the \(1/n : 1 : n\) ratio.</div>
+<div class="s"><b>Solution.</b> Here \(b = 2\), so \(\frac{b^2}{12} = \frac{4}{12} = \frac{1}{3}\):
+<div class="f">\[\V(\yb_{st}) = \frac{1}{3}\left(\frac{10^2 - 1}{5}\right) = \frac{99}{15} = 6.60\]</div>
+<div class="f">\[\V(\yb_{sy}) = \frac{1}{3}(10^2 - 1) = \frac{99}{3} = 33.00\]</div>
+<div class="f">\[\V(\yb_{SRS}) = \frac{1}{3}(10 - 1)(50 + 1) = \frac{9 \times 51}{3} = 153.00\]</div>
+Dividing by \(33.00\) gives the exact ratio \(0.20 : 1 : 4.6364\), very close to the large-\(k\) limit \(\frac{1}{5} : 1 : 5 = 0.20 : 1 : 5\).</div></div>
+</div>
+
+<div class="box"><b>Linear Trend Ratio Explorer.</b> Change \(a, b, n, k\) to verify that \(a\) never affects variance and see how \(\V(\yb_{SRS})/\V(\yb_{sy}) = \frac{nk+1}{k+1}\) climbs toward \(n\) as \(k\) grows.
+<div class="row">
+<label>\(a\) <input type="number" id="tA" value="10" step="any"></label>
+<label>\(b\) <input type="number" id="tB" value="2" step="any"></label>
+<label>\(n\) <input type="range" id="tn" min="2" max="15" value="5"> <b id="tnv">5</b></label>
+<label>\(k\) <input type="range" id="tk" min="2" max="50" value="10"> <b id="tkv">10</b></label>
+</div>
+<div class="out" id="tout" style="font-size:1rem"></div>
+</div></section>
+
+<section id="var-est"><h2>Estimating variance from a single systematic sample</h2>
+<p>Here is a subtle catch in systematic sampling: when you draw one random start \(i\), you are really drawing <b>just one cluster</b> out of the \(k\) possible columns. Because we never see any of the other \(k-1\) columns, there is no way to measure between-column spread directly from a single sample.</p>
+<div class="box nt"><b>Fundamental limitation (Slide 20).</b> In principle, the variance of \(\yb_{sy}\) <b>cannot be estimated unbiasedly</b> from a single systematic sample without extra assumptions about the population. Below are four practical approximations.</div>
+
+<div class="fc"><h3>Method 1: Treat the sample as if it were SRSWOR</h3>
+<p>Pretend the \(n\) sampled units came from a plain simple random sample, using the sample variance inside the chosen column \(s_{wc}^2\):</p>
+<div class="f">\[\vh_1(\yb_{sy}) = \left(\frac{1}{n} - \frac{1}{nk}\right) s_{wc}^2,\qquad s_{wc}^2 = \frac{1}{n - 1}\sum_{j=0}^{n-1}(y_{i+jk} - \yb_i)^2\]</div>
+<p class="mut"><b>Caution (Slide 20):</b> This estimator is biased unless the population is in random order. As Slide 20 notes, it <b>under-estimates</b> the true variance when units inside the same systematic sample are positively correlated (whereas on a smooth linear trend, \(s_{wc}^2\) sweeps from bottom to top and actually over-estimates \(\V(\yb_{sy})\)).</p>
+</div>
+
+<div class="fc"><h3>Method 2: Successive differences</h3>
+<p>Instead of comparing every unit to the overall sample mean \(\yb_i\), compare only adjacent sampled neighbours \((y_{i+jk} - y_{i+(j+1)k})^2\) so slow global drift cancels locally:</p>
+<div class="f">\[\vh_2(\yb_{sy}) = \left(\frac{1}{n} - \frac{1}{nk}\right)\frac{1}{2(n - 1)}\sum_{j=0}^{n-2}\big(y_{i+jk} - y_{i+(j+1)k}\big)^2\]</div>
+<p class="mut">Wait — note the index limit: for \(n\) sample units (\(j = 0, \dots, n-1\)), there are \(n - 1\) consecutive differences, running from \(j = 0\) to \(n - 2\) (Slide 21 prints \(n-1\) at the top of the sum). If the units were independent with variance \(\sigma^2\), \(\E[(y_{i+jk} - y_{i+(j+1)k})^2] = 2\sigma^2\), explaining the \(2(n-1)\) divisor. In general this estimator is still <b>biased</b> for the true variance.</p>
+</div>
+
+<div class="fc"><h3>Method 3: Balanced differences (Yates)</h3>
+<p>To kill off a linear trend completely, rename the \(n\) ordered units in the chosen sample \(y_1, y_2, \dots, y_n\) and form overlapping contrasts whose end weights are halved (\(\frac{1}{2}\)). That way any straight-line slope cancels to exact zero inside every bracket (proof: D4).</p>
+<p><b>3-point balanced difference (\(n \ge 3\)):</b></p>
+<div class="f">\[\vh_{3a}(\yb_{sy}) = \left(\frac{1}{n} - \frac{1}{nk}\right)\frac{1}{5(n - 2)}\sum_{i=1}^{n-2}\left[\frac{y_i}{2} - y_{i+1} + \frac{y_{i+2}}{2}\right]^2\]</div>
+<p><b>Or 5-point balanced difference (\(n \ge 5\)):</b></p>
+<div class="f">\[\vh_{3b}(\yb_{sy}) = \left(\frac{1}{n} - \frac{1}{nk}\right)\frac{1}{15(n - 4)}\sum_{i=1}^{n-4}\left[\frac{y_i}{2} - y_{i+1} + y_{i+2} - y_{i+3} + \frac{y_{i+4}}{2}\right]^2\]</div>
+<div class="box nt"><b>Two notes on Slide 22.</b> (1) For sample units \(y_1, \dots, y_n\), the \(n-2\) three-point contrasts start at \(i=1\) (Slide 22 prints \(i=2\) below the sum). (2) Under independent noise with variance \(\sigma^2\), \(\E\big[\big(\frac{y_i}{2} - y_{i+1} + \frac{y_{i+2}}{2}\big)^2\big] = \frac{3}{2}\sigma^2 = 1.5\sigma^2\) and \(\E\big[\big(\frac{y_i}{2} - y_{i+1} + y_{i+2} - y_{i+3} + \frac{y_{i+4}}{2}\big)^2\big] = \frac{7}{2}\sigma^2 = 3.5\sigma^2\), whereas the lecture slide writes divisors \(5(n-2)\) and \(15(n-4)\). We show the exact slide formulas above and let you compare both in the calculator.</div>
+</div>
+
+<div class="fc"><h3>Method 4: Interpenetrating subsamples</h3>
+<p>Split your systematic sample of size \(n\) into \(c\) systematic subsamples (groups), each of size \(n/c\) (for instance, taking every \(c\)-th unit of the sample). Compute each group's mean \(\yb_1, \yb_2, \dots, \yb_c\) and their overall average \(\yb = \frac{1}{c}\sum_{t=1}^c \yb_t\). Treating the \(c\) group means like \(c\) independent replicates gives:</p>
+<div class="f">\[\yb = \frac{1}{c}\sum_{t=1}^{c} \yb_t,\qquad \vh_4(\yb_{sy}) = \frac{1}{c(c - 1)}\sum_{t=1}^{c}(\yb_t - \yb)^2\]</div>
+<p class="mut">Note: Slide 23 writes \((y_t - \yb)^2\) inside the sum, meaning the group means \((\yb_t - \yb)^2\) defined directly above it.</p>
+</div>
+
+<div class="fc"><h3>Worked example comparing all four variance estimators</h3>
+<div class="qa"><div class="q"><b>Example.</b> From a population of \(N = 30\) units with \(k = 5\), a systematic sample of \(n = 6\) units yields the ordered values:<br>
+\(12,\ 14,\ 19,\ 21,\ 25,\ 29\).<br>
+Compute all four variance approximations (using \(c = 2\) interpenetrating subsamples of size \(3\) for Method 4).</div>
+<div class="s"><b>Solution.</b> First find \(\yb_{sy} = \frac{12+14+19+21+25+29}{6} = \frac{120}{6} = 20\), and the FPC factor \(\frac{1}{n} - \frac{1}{nk} = \frac{1}{6} - \frac{1}{30} = \frac{4}{30} \approx 0.1333\).<br>
+<p class="lbl">1. Treating as SRS</p>
+<div class="f">\[s_{wc}^2 = \frac{(12-20)^2 + (14-20)^2 + (19-20)^2 + (21-20)^2 + (25-20)^2 + (29-20)^2}{5} = \frac{208}{5} = 41.6\]</div>
+<div class="f">\[\vh_1(\yb_{sy}) = \frac{4}{30}(41.6) \approx 5.5467\]</div>
+<p class="lbl">2. Successive differences (\(5\) adjacent pairs)</p>
+<div class="f">\[\sum_{j=0}^{4}(y_{i+jk}-y_{i+(j+1)k})^2 = (-2)^2 + (-5)^2 + (-2)^2 + (-4)^2 + (-4)^2 = 65\]</div>
+<div class="f">\[\vh_2(\yb_{sy}) = \frac{4}{30}\cdot\frac{65}{2(5)} = 0.8667\]</div>
+<p class="lbl">3. Yates balanced differences (3-pt and 5-pt)</p>
+<div class="f">\[\text{3-pt contrasts: } \Big(\frac{12}{2}-14+\frac{19}{2}\Big) = 1.5,\quad \Big(\frac{14}{2}-19+\frac{21}{2}\Big) = -1.5,\quad \Big(\frac{19}{2}-21+\frac{25}{2}\Big) = 1,\quad \Big(\frac{21}{2}-25+\frac{29}{2}\Big) = 0\]</div>
+<div class="f">\[\sum d_i^2 = 1.5^2 + (-1.5)^2 + 1^2 + 0^2 = 5.5 \;\Longrightarrow\; \vh_{3a}(\yb_{sy}) = \frac{4}{30}\cdot\frac{5.5}{5(4)} \approx 0.0367 \quad (\text{or } 0.1222 \text{ with } 1.5(4))\]</div>
+<div class="f">\[\text{5-pt contrasts: } (6-14+19-21+12.5) = 2.5,\quad (7-19+21-25+14.5) = -1.5 \;\Longrightarrow\; \sum d_i^2 = 8.5\]</div>
+<div class="f">\[\vh_{3b}(\yb_{sy}) = \frac{4}{30}\cdot\frac{8.5}{15(2)} \approx 0.0378 \quad (\text{or } 0.1619 \text{ with } 3.5(2))\]</div>
+<p class="lbl">4. Interpenetrating subsamples (\(c = 2\))</p>
+<p>Odd positions \(\{12, 19, 25\}\) give \(\yb_1 = 56/3 \approx 18.6667\); even positions \(\{14, 21, 29\}\) give \(\yb_2 = 64/3 \approx 21.3333\), with \(\yb = 20\):</p>
+<div class="f">\[\vh_4(\yb_{sy}) = \frac{1}{2(1)}\big[(18.6667 - 20)^2 + (21.3333 - 20)^2\big] = 1.7778\]</div>
+<p class="mut">Notice how strongly the upward trend inflates \(s_{wc}^2\) (\(\vh_1 = 5.55\)), while successive differences drop to \(0.87\) and balanced differences strip out the trend to leave only the tiny jitter around the line (\(\approx 0.04\)).</p></div></div>
+</div></section>
+
+<section id="nonmult"><h2>When \(N \ne nk\): fixes and the unbiased \(\yb_{sy}^*\) estimator</h2>
+<p>In real surveys, the population size \(N\) rarely happens to be an exact multiple of the interval \(k\). Instead, dividing \(N\) by \(k\) leaves a remainder \(p\):</p>
+<div class="f">\[N = nk + p, \qquad 0 &lt; p &lt; k\]</div>
+<p>Now the grid has \(p\) columns that hold <b>\(n + 1\) units</b> and \(k - p\) columns that hold only <b>\(n\) units</b>! That creates two problems: the sample size itself becomes random (\(n\) or \(n+1\)), and the ordinary sample mean \(\yb_{sy}\) is no longer unbiased.</p>
+
+<div class="fc"><h3>Four practical procedures when \(N \ne nk\) (Slide 24)</h3>
+<ol>
+<li><b>Drop one unit at random</b> if the drawn sample happens to contain \(n + 1\) units (so every final sample has size \(n\)).</li>
+<li><b>Eliminate a few units</b> from the population frame beforehand so that the remaining size satisfies \(N = nk\).</li>
+<li><b>Adopt circular systematic sampling</b> (covered in the next section — the cleanest solution).</li>
+<li><b>Round off the fractional interval</b> \(k\) to the nearest integer.</li>
+</ol>
+</div>
+
+<div class="fc"><h3>Why the ordinary sample mean \(\yb_{sy}\) becomes biased</h3>
+<p>Suppose we keep linear systematic sampling as-is when \(N = nk + p\) and average whichever column \(i \in \{1, \dots, k\}\) gets picked:</p>
+<div class="f">\[\yb_{sy} = \yb_i = \begin{cases} \dfrac{1}{n + 1}\sum_{j=1}^{n+1} y_{ij} &amp; \text{if } i \le p, \\[8pt] \dfrac{1}{n}\sum_{j=1}^{n} y_{ij} &amp; \text{if } i &gt; p. \end{cases}\]</div>
+<p>Because the first \(p\) columns divide by \(n + 1\) while the remaining \(k - p\) columns divide by \(n\), their units receive unequal weights in the expectation:</p>
+<div class="f">\[\E(\yb_i) = \frac{1}{k}\left[\sum_{i=1}^{p}\left(\frac{1}{n + 1}\sum_{j=1}^{n+1} y_{ij}\right) + \sum_{i=p+1}^{k}\left(\frac{1}{n}\sum_{j=1}^{n} y_{ij}\right)\right] \ne \Yb\]</div>
+<p class="mut">Note: Slide 25 prints \(n\) instead of \(k\) at the top of the second sum; the columns run from \(i = p+1\) to \(k\). Because columns are unequal in length, \(\yb_{sy}\) is a <b>biased</b> estimator of \(\Yb\).</p>
+</div>
+
+<div class="fc"><h3>An unbiased estimator \(\yb_{sy}^*\) using column totals</h3>
+<p>How do we restore unbiasedness without throwing away data? Instead of dividing the column total \(C_i = \sum_j y_{ij}\) by the changing column length (\(n+1\) or \(n\)), multiply \(C_i\) by the <b>fixed</b> constant \(\frac{k}{N}\)! Full steps: D5.</p>
+<div class="f">\[\yb_{sy}^* = \frac{k}{N}\sum_{j} y_{ij} = \frac{k}{N} C_i, \qquad \E(\yb_{sy}^*) = \frac{k}{N}\cdot\frac{1}{k}\sum_{i=1}^{k} C_i = \Yb\]</div>
+<p>Its exact variance depends on how much the column totals \(C_i\) differ from the average column total \(\frac{N\Yb}{k}\):</p>
+<div class="f">\[\V(\yb_{sy}^*) = \frac{k^2}{N^2}\left(\frac{k - 1}{k}\right) S_c^{*2}, \qquad S_c^{*2} = \frac{1}{k - 1}\sum_{i=1}^{k}\left(C_i - \frac{N\Yb}{k}\right)^2\]</div>
+<p class="mut">Here \(C_i\) is the total of all values in the \(i\)-th column (written as \(n\yb_i\) on Slide 26 when referencing column length \(n\)). Notice the catch: while \(\yb_{sy}^*\) is completely unbiased, \(S_c^{*2}\) can be large if one column has an extra unit, inflating \(\V(\yb_{sy}^*)\).</p>
+
+<div class="qa"><div class="q"><b>Example (\(N = 7,\ k = 3\)).</b> Consider the population \(9,\ 12,\ 15,\ 18,\ 21,\ 27,\ 45\) with \(k = 3\). Here \(7 = 2(3) + 1\), so \(n = 2\) and \(p = 1\). Check the bias of \(\yb_{sy}\) and verify that \(\yb_{sy}^*\) is unbiased, then find \(\V(\yb_{sy}^*)\).</div>
+<div class="s"><b>Solution.</b> The population total is \(147\), so \(\Yb = \frac{147}{7} = 21\). Arrange the \(7\) values into \(k = 3\) columns:<br>
+Col 1 (\(i=1 \le p\)): \(\{9, 18, 45\}\), length \(3\), total \(C_1 = 72\), mean \(\yb_1 = 24\).<br>
+Col 2 (\(i=2 &gt; p\)): \(\{12, 21\}\), length \(2\), total \(C_2 = 33\), mean \(\yb_2 = 16.5\).<br>
+Col 3 (\(i=3 &gt; p\)): \(\{15, 27\}\), length \(2\), total \(C_3 = 42\), mean \(\yb_3 = 21\).<br>
+<p class="lbl">Ordinary sample mean \(\yb_{sy}\)</p>
+<div class="f">\[\E(\yb_{sy}) = \frac{24 + 16.5 + 21}{3} = \frac{61.5}{3} = 20.5 \ne 21 \quad (\text{bias} = -0.5)\]</div>
+<p class="lbl">Unbiased estimator \(\yb_{sy}^* = \frac{3}{7} C_i\)</p>
+<div class="f">\[\yb_{sy,1}^* = \frac{3}{7}(72) = \frac{216}{7},\quad \yb_{sy,2}^* = \frac{3}{7}(33) = \frac{99}{7},\quad \yb_{sy,3}^* = \frac{3}{7}(42) = \frac{126}{7}\]</div>
+<div class="f">\[\E(\yb_{sy}^*) = \frac{1}{3}\cdot\frac{216 + 99 + 126}{7} = \frac{441}{21} = 21 = \Yb\]</div>
+<p class="lbl">Variance of \(\yb_{sy}^*\)</p>
+<p>Here \(\frac{N\Yb}{k} = \frac{147}{3} = 49\), so:</p>
+<div class="f">\[S_c^{*2} = \frac{(72-49)^2 + (33-49)^2 + (42-49)^2}{3 - 1} = \frac{529 + 256 + 49}{2} = 417\]</div>
+<div class="f">\[\V(\yb_{sy}^*) = \frac{3^2}{7^2}\left(\frac{3-1}{3}\right)(417) = \frac{6}{49}(417) \approx 51.0612\]</div>
+<p class="mut">Notice why \(\V(\yb_{sy}^*)\) is so big (\(51.06\)): column 1 has \(3\) units while columns 2 and 3 have \(2\), so \(C_1 = 72\) towers over \(C_2 = 33\). Circular systematic sampling eliminates this mismatch completely.</p></div></div>
+</div></section>
+
+<section id="circ"><h2>Circular systematic sampling</h2>
+<p>When \(N \ne nk\), linear systematic sampling forces us to choose between a biased mean (\(\yb_{sy}\)) or inflated variance from unequal column totals (\(\yb_{sy}^*\)). <b>Circular systematic sampling</b> avoids both problems with one geometric trick: bend the list of units \(1, 2, \dots, N\) into a <b>closed circle</b> so unit \(1\) comes right after unit \(N\).</p>
+
+<div class="fc"><h3>Procedure and selection rule</h3>
+<ol>
+<li>Set the step size \(k\) to the <b>integer nearest to \(\dfrac{N}{n}\)</b>.</li>
+<li>Pick a random starting number \(i\) uniformly from <b>\(1\) to \(N\)</b> (not \(1\) to \(k\)).</li>
+<li>Step clockwise by \(k\) units around the circle until you collect \(n\) units.</li>
+</ol>
+<p>If \(i \in \{1, \dots, N\}\) is the random start, the serial numbers of the \(n\) selected units are:</p>
+<div class="f">\[\text{serial number} = \begin{cases} i + jk &amp; \text{if } i + jk \le N, \\ i + jk - N &amp; \text{if } i + jk &gt; N, \end{cases} \qquad j = 0, 1, 2, \dots, (n - 1)\]</div>
+<p class="mut">Note: Slide 28 accidentally prints \(=\) instead of \(+\) inside the condition (`i = jk <= N`); the expression is \(i + jk\). (If \(jk\) ever exceeds \(2N\), wrap modulo \(N\) repeatedly.) Because every starting point \(i\) from \(1\) to \(N\) is equally likely, <b>every unit in the population has the exact same inclusion probability</b> \(\frac{n}{N}\).</p>
+
+<div class="qa"><div class="q"><b>Example (Slide 29).</b> Let \(N = 14\) and \(n = 5\). Suppose the random start selected from \(1\) to \(14\) is \(i = 7\). Find \(k\) and the \(5\) selected unit numbers.</div>
+<div class="s"><b>Solution.</b> First find \(k\):
+<div class="f">\[k = \text{nearest integer to } \frac{14}{5} = \text{nearest integer to } 2.8 = 3\]</div>
+Now step by \(k = 3\) starting from \(i = 7\) for \(j = 0, 1, 2, 3, 4\):
+<div class="f">\[j=0: 7 \quad|\quad j=1: 10 \quad|\quad j=2: 13 \quad|\quad j=3: 16 - 14 = 2 \quad|\quad j=4: 19 - 14 = 5\]</div>
+So the circular systematic sample consists of units <b>\(7,\ 10,\ 13,\ 2,\ 5\)</b>.</div></div>
+</div>
+
+<div class="box"><b>Interactive Circular Systematic Explorer.</b> Starts at Slide 29's example (\(N = 14,\ n = 5,\ i = 7\)). Adjust \(N\), \(n\), or the start \(i\) to watch the sampling ring wrap cleanly around \(N\) back to \(1\).
+<div class="row">
+<label>\(N\) <input type="range" id="cN" min="6" max="24" value="14"> <b id="cNv">14</b></label>
+<label>\(n\) <input type="range" id="cn" min="2" max="10" value="5"> <b id="cnv">5</b></label>
+<label>Start \(i\) <input type="range" id="ci" min="1" max="14" value="7"> <b id="civ">7</b></label>
+<button class="p" id="crnd">Random start</button>
+</div>
+<div id="csvg"></div>
+<div class="out" id="cout" style="font-size:1rem"></div>
+</div>
+
+<div class="fc"><h3>Theorem: the circular systematic sample mean is unbiased</h3>
+<p>In circular systematic sampling, every sample has the exact same size \(n\), and the plain sample mean is an unbiased estimator of \(\Yb\):</p>
+<div class="f">\[\yb = \frac{1}{n}\left(\sum^{n} y\right)_i \;\Longrightarrow\; \E(\yb) = \Yb\]</div>
+<p><b>Why it works in two lines (full proof in D6):</b> There are \(N\) equally likely circular systematic samples, each with probability \(\frac{1}{N}\). By symmetry around the circle, every unit of the population appears in exactly \(n\) of those \(N\) samples, so:</p>
+<div class="f">\[\E(\yb) = \sum_{i=1}^{N}\frac{1}{n}\left(\sum^{n} y\right)_i \times \frac{1}{N} = \frac{1}{Nn}\sum_{i=1}^{N}\left(\sum^{n} y\right)_i = \frac{1}{Nn}\cdot n\sum_{i=1}^{N} Y_i = \Yb\]</div>
+</div></section>
+
+<section id="sum"><h2>Quick recap</h2>
+<div style="overflow-x:auto"><table class="ft">
+<tr><th>What</th><th>Formula</th><th>In one line</th></tr>
+<tr><td>Systematic mean (\(N=nk\))</td><td>\(\yb_{sy} = \yb_i = \dfrac{1}{n}\sum_{j=1}^n y_{ij}\)</td><td>average of the chosen column</td></tr>
+<tr><td>Equivalent stratified variance</td><td>\(\V(\yb_{st}) = \dfrac{N-n}{Nn} S_{wst}^2\)</td><td>1 independent pick per row of \(k\)</td></tr>
+<tr><td>Systematic variance via \(\rho_{wst}\)</td><td>\(\V(\yb_{sy}) = \dfrac{N-n}{Nn} S_{wst}^2[1 + (n-1)\rho_{wst}]\)</td><td>beats stratified iff \(\rho_{wst} &lt; 0\)</td></tr>
+<tr><td>Relative efficiency</td><td>\(RE = \dfrac{1}{1 + (n-1)\rho_{wst}}\)</td><td>\(\V(\yb_{st}) / \V(\yb_{sy})\)</td></tr>
+<tr><td>Linear trend variances</td><td>\(\V(\yb_{st}):\V(\yb_{sy}):\V(\yb_{SRS}) \approx \dfrac{1}{n}:1:n\)</td><td>stratified best, systematic second</td></tr>
+<tr><td>Yates balanced difference</td><td>\(\Big(\dfrac{1}{n}-\dfrac{1}{nk}\Big)\dfrac{1}{5(n-2)}\sum\Big[\dfrac{y_i}{2}-y_{i+1}+\dfrac{y_{i+2}}{2}\Big]^2\)</td><td>cancels linear trend in variance est.</td></tr>
+<tr><td>Unbiased when \(N = nk + p\)</td><td>\(\yb_{sy}^* = \dfrac{k}{N} C_i\)</td><td>scales column total by fixed \(k/N\)</td></tr>
+<tr><td>Circular systematic (\(N \ne nk\))</td><td>\(i + jk\) (subtract \(N\) if \(&gt; N\)), \(k \approx N/n\)</td><td>constant size \(n\), unbiased \(\E(\yb)=\Yb\)</td></tr>
+</table></div></section>
+
+<section id="prac"><h2>Practice</h2>
+<div class="fc"><h3>Exercise 1: Comparing via \(\rho_{wst}\)</h3>
+<p>A population of \(N = 40\) units is arranged in \(n = 5\) rows of \(k = 8\) units. Suppose the pooled within-row variance is \(S_{wst}^2 = 36\) and the row-stratum intraclass correlation is \(\rho_{wst} = -0.12\). Find \(\V(\yb_{st})\), \(\V(\yb_{sy})\), and the relative efficiency \(RE\). Which design is more precise?</p>
+<details class="ans"><summary>Show answer</summary>
+<div class="f">\[\V(\yb_{st}) = \frac{40 - 5}{40 \times 5}(36) = \frac{35}{200}(36) = 6.30\]</div>
+<div class="f">\[\V(\yb_{sy}) = 6.30\big[1 + (5 - 1)(-0.12)\big] = 6.30(1 - 0.48) = 6.30(0.52) = 3.276\]</div>
+<div class="f">\[RE = \frac{1}{1 + 4(-0.12)} = \frac{1}{0.52} \approx 1.9231\]</div>
+<p>Because \(\rho_{wst} = -0.12 &lt; 0\), systematic sampling has nearly half the variance of equivalent stratified sampling (\(RE \approx 1.92 &gt; 1\)), so <b>systematic sampling is more precise</b>.</p></details></div>
+
+<div class="fc"><h3>Exercise 2: Linear trend variance comparison</h3>
+<p>A population follows the exact linear trend \(y_u = 5 + 3u\) for \(u = 1, \dots, 60\). We draw a sample of size \(n = 6\) using interval \(k = 10\). Compute exact \(\V(\yb_{SRS})\), \(\V(\yb_{sy})\), and \(\V(\yb_{st})\), and check how close their ratio is to \(\frac{1}{n} : 1 : n\).</p>
+<details class="ans"><summary>Show answer</summary>
+<p>Here \(a = 5\) drops out, \(b = 3\), so \(\frac{b^2}{12} = \frac{9}{12} = 0.75\):</p>
+<div class="f">\[\V(\yb_{SRS}) = 0.75(10 - 1)(60 + 1) = 0.75 \times 9 \times 61 = 411.75\]</div>
+<div class="f">\[\V(\yb_{sy}) = 0.75(10^2 - 1) = 0.75 \times 99 = 74.25\]</div>
+<div class="f">\[\V(\yb_{st}) = \frac{74.25}{6} = 12.375\]</div>
+<p>Exact ratio relative to \(\V(\yb_{sy})\): \(\frac{12.375}{74.25} : 1 : \frac{411.75}{74.25} = 0.1667 : 1 : 5.5455\), matching the large-\(k\) limit \(\frac{1}{6} : 1 : 6 \approx 0.1667 : 1 : 6\).</p></details></div>
+
+<div class="fc"><h3>Exercise 3: Variance approximations from one sample</h3>
+<p>From \(N = 24\) units with \(k = 4\), a single systematic sample of size \(n = 6\) gives ordered values \(8,\ 10,\ 15,\ 17,\ 22,\ 24\). Estimate \(\V(\yb_{sy})\) using: (a) SRS formula, (b) successive differences, (c) 3-point Yates balanced differences (slide divisor), and (d) interpenetrating subsamples with \(c = 2\) (odd vs even positions).</p>
+<details class="ans"><summary>Show answer</summary>
+<p>Sample mean \(\yb_{sy} = \frac{96}{6} = 16\), and \(\frac{1}{n} - \frac{1}{nk} = \frac{1}{6} - \frac{1}{24} = \frac{3}{24} = 0.125\).</p>
+<div class="f">\[\text{(a) } s_{wc}^2 = \frac{(-8)^2 + (-6)^2 + (-1)^2 + 1^2 + 6^2 + 8^2}{5} = \frac{202}{5} = 40.4 \;\Longrightarrow\; \vh_1 = 0.125(40.4) = 5.05\]</div>
+<div class="f">\[\text{(b) } \sum_{j=0}^{4}(y_{i+jk}-y_{i+(j+1)k})^2 = 4+25+4+25+4 = 62 \;\Longrightarrow\; \vh_2 = 0.125\cdot\frac{62}{2(5)} = 0.775\]</div>
+<div class="f">\[\text{(c) 3-pt contrasts: } (4-10+7.5)=1.5,\ (5-15+8.5)=-1.5,\ (7.5-17+11)=1.5,\ (8.5-22+12)=-1.5\]</div>
+<div class="f">\[\sum d_i^2 = 4(2.25) = 9.0 \;\Longrightarrow\; \vh_{3a} = 0.125\cdot\frac{9.0}{5(4)} = 0.05625 \quad (\text{or } 0.1875 \text{ using } 1.5(4))\]</div>
+<div class="f">\[\text{(d) } \yb_1 = \frac{8+15+22}{3} = 15,\quad \yb_2 = \frac{10+17+24}{3} = 17,\quad \yb = 16 \;\Longrightarrow\; \vh_4 = \frac{(15-16)^2 + (17-16)^2}{2(1)} = 1.00\]</div></details></div>
+
+<div class="fc"><h3>Exercise 4: Circular systematic sampling when \(N \ne nk\)</h3>
+<p>Suppose \(N = 17\) and we want a sample of size \(n = 5\) using circular systematic sampling. If the random start drawn from \(1\) to \(17\) is \(i = 12\), find the sampling interval \(k\) and list the \(5\) selected unit serial numbers.</p>
+<details class="ans"><summary>Show answer</summary>
+<div class="f">\[k = \text{nearest integer to } \frac{17}{5} = \text{nearest integer to } 3.4 = 3\]</div>
+<p>Start at \(i = 12\) and add \(3\) cyclically for \(j = 0, 1, 2, 3, 4\):</p>
+<div class="f">\[12,\quad 15,\quad 18 - 17 = 1,\quad 21 - 17 = 4,\quad 24 - 17 = 7\]</div>
+<p>The selected units are <b>\(12,\ 15,\ 1,\ 4,\ 7\)</b>. Every unit in the population appears in exactly \(5\) of the \(17\) possible circular starts, so \(\bar{y}\) is unbiased.</p></details></div>
+</section>
+
+<section id="calc"><h2>Calculator</h2>
+<div class="box"><div class="row"><label>Case <select id="cm"></select></label></div><div class="row" id="cf"></div><div class="out" id="co"></div><p class="mut">Prefilled with worked examples from the guide. Results update immediately as you type.</p></div></section>
+
+<section id="deriv"><h2>Derivations</h2><p class="mut">Tap a bar to open it. Every step from the lecture slides is shown.</p><div id="dl"></div></section>
+
+<section id="form"><h2>Formula sheet</h2><div id="fl"></div><h3>Meaning of symbols</h3><div id="sy"></div></section>
+</main>
+<script>
+const D=[
+["D1",String.raw`\(\V(\yb_{st}) = \frac{N-n}{Nn} S_{wst}^2\) (equivalent stratified variance)`,String.raw`<ol>
+<li><b>Arrange the \(N = nk\) population</b> into \(n\) rows (strata) of size \(k\) each. Draw \(1\) unit independently by SRSWOR from each row, so \(\yb_{st} = \frac{1}{nk}\sum_{j=1}^n k\yb_j = \frac{1}{n}\sum_{j=1}^n \yb_j\).</li>
+<li><b>Independence across rows:</b> \[\V(\yb_{st}) = \frac{1}{n^2}\sum_{j=1}^{n} \V(\yb_j).\]</li>
+<li><b>One SRSWOR draw of size \(1\) from row \(j\) (size \(k\)):</b> using \(\V(\yb_{SRS}) = \frac{N-n}{Nn}S^2\) with \(N \to k\) and \(n \to 1\), \[\V(\yb_j) = \frac{k-1}{k\cdot 1} S_j^2, \qquad S_j^2 = \frac{1}{k-1}\sum_{i=1}^{k}(y_{ij}-\yb_j)^2.\]</li>
+<li><b>Sum across rows</b> and recall \(S_{wst}^2 = \frac{1}{n}\sum_{j=1}^n S_j^2\): \[\V(\yb_{st}) = \frac{k-1}{kn^2}\sum_{j=1}^{n} S_j^2 = \frac{k-1}{nk} S_{wst}^2.\]</li>
+<li><b>Rewrite using \(N = nk\):</b> multiplying numerator and denominator by \(n\) gives \[\frac{k-1}{nk} = \frac{nk-n}{n^2 k} = \frac{N-n}{Nn}, \qquad\text{so}\qquad \V(\yb_{st}) = \frac{N-n}{Nn} S_{wst}^2.\]</li></ol>`],
+
+["D2",String.raw`\(\V(\yb_{sy}) = \frac{N-n}{Nn} S_{wst}^2[1 + (n-1)\rho_{wst}]\) and \(RE\)`,String.raw`<ol>
+<li><b>Start from the \(k\) possible column means:</b> \[\V(\yb_{sy}) = \frac{1}{k}\sum_{i=1}^{k}(\yb_i - \Yb)^2 = \frac{1}{k}\sum_{i=1}^{k}\left[\frac{1}{n}\sum_{j=1}^{n}y_{ij} - \frac{1}{n}\sum_{j=1}^{n}\yb_j\right]^2 = \frac{1}{n^2 k}\sum_{i=1}^{k}\left[\sum_{j=1}^{n}(y_{ij} - \yb_j)\right]^2.\]</li>
+<li><b>Expand the square inside the sum:</b> \[\V(\yb_{sy}) = \frac{1}{n^2 k}\left[\sum_{i=1}^{k}\sum_{j=1}^{n}(y_{ij} - \yb_j)^2 + \sum_{i=1}^{k}\sum_{\substack{j=1\\j\ne\ell}}^{n}\sum_{\ell=1}^{n}(y_{ij} - \yb_j)(y_{i\ell} - \yb_\ell)\right].\]</li>
+<li><b>First term:</b> from D1, \(\sum_{i=1}^k\sum_{j=1}^n (y_{ij}-\yb_j)^2 = n(k-1)S_{wst}^2 = (N-n)S_{wst}^2\).</li>
+<li><b>Second term via \(\rho_{wst}\):</b> by definition, \[\rho_{wst} = \frac{\frac{1}{nk(n-1)}\sum_{i=1}^k\sum_{j\ne\ell}(y_{ij}-\yb_j)(y_{i\ell}-\yb_\ell)}{\frac{1}{nk}\sum_{i=1}^k\sum_{j=1}^n (y_{ij}-\yb_j)^2} = \frac{\sum_{i=1}^k\sum_{j\ne\ell}(y_{ij}-\yb_j)(y_{i\ell}-\yb_\ell)}{(N-n)(n-1)S_{wst}^2}.\] Hence the cross-product sum equals \((N-n)(n-1)\rho_{wst}S_{wst}^2\).</li>
+<li><b>Substitute both terms</b> and use \(n^2 k = Nn\): \[\V(\yb_{sy}) = \frac{1}{n^2 k}\left[(N-n)S_{wst}^2 + (N-n)(n-1)\rho_{wst} S_{wst}^2\right] = \frac{N-n}{Nn} S_{wst}^2\big[1 + (n-1)\rho_{wst}\big].\]</li>
+<li><b>Difference and relative efficiency:</b> \[\V(\yb_{st}) - \V(\yb_{sy}) = -\frac{N-n}{Nn}(n-1)\rho_{wst}S_{wst}^2, \qquad RE = \frac{\V(\yb_{st})}{\V(\yb_{sy})} = \frac{1}{1 + (n-1)\rho_{wst}}.\]</li></ol>`],
+
+["D3",String.raw`Linear trend \(y_u = a + bu\): exact variances and \(\frac{1}{n}:1:n\)`,String.raw`<ol>
+<li><b>Population mean and variance:</b> for \(y_u = a+bu\) (\(u=1,\dots,N\)), \[\Yb = a + b\frac{1}{N}\sum_{u=1}^{N} u = a + b\frac{N+1}{2}.\] Using \(\sum_{u=1}^N u^2 = \frac{N(N+1)(2N+1)}{6}\), \[S^2 = \frac{b^2}{N-1}\left[\frac{N(N+1)(2N+1)}{6} - N\left(\frac{N+1}{2}\right)^2\right] = b^2\frac{N(N+1)}{12}.\]</li>
+<li><b>SRSWOR variance (\(N = nk\)):</b> \[\V(\yb_{SRS}) = \frac{nk-n}{nk\cdot n}\cdot b^2\frac{nk(nk+1)}{12} = \frac{b^2}{12}(k-1)(nk+1).\]</li>
+<li><b>Systematic variance:</b> since \(y_{ij} = a + b[i + (j-1)k]\), \[\yb_i = \frac{1}{n}\sum_{j=1}^{n}\big[a + b\{i + (j-1)k\}\big] = a + b\left(i + \frac{n-1}{2}k\right).\] Subtracting \(\Yb = a + b\frac{nk+1}{2}\) gives \(\yb_i - \Yb = b\big(i - \frac{k+1}{2}\big)\). Summing squares over \(i=1,\dots,k\) using \(\sum_{i=1}^k(i - \frac{k+1}{2})^2 = \frac{k(k^2-1)}{12}\): \[\V(\yb_{sy}) = \frac{1}{k}\cdot \frac{b^2}{12}k(k^2-1) = \frac{b^2}{12}(k^2-1).\]</li>
+<li><b>Stratified variance:</b> row \(j\) has mean \(\yb_j = a + b\big(\frac{k+1}{2} + (j-1)k\big)\), so \(y_{ij} - \yb_j = b\big(i - \frac{k+1}{2}\big)\) for every row \(j\): \[S_{wst}^2 = \frac{1}{n(k-1)}\sum_{j=1}^{n}\sum_{i=1}^{k} b^2\left(i - \frac{k+1}{2}\right)^2 = \frac{b^2}{n(k-1)}\cdot \frac{nk(k^2-1)}{12} = b^2\frac{k(k+1)}{12}.\] Multiply by \(\frac{k-1}{nk}\): \[\V(\yb_{st}) = \frac{k-1}{nk}\cdot b^2\frac{k(k+1)}{12} = \frac{b^2}{12}\left(\frac{k^2-1}{n}\right).\]</li>
+<li><b>Large-\(k\) comparison:</b> dividing \(\big(\frac{k^2-1}{n},\ k^2-1,\ (k-1)(nk+1)\big)\) by \(k^2-1\) gives \(\big(\frac{1}{n},\ 1,\ \frac{nk+1}{k+1}\big)\). When \(1/k\) is negligible, \(\frac{nk+1}{k+1} = \frac{n+1/k}{1+1/k} \approx n\), so \[\V(\yb_{st}) : \V(\yb_{sy}) : \V(\yb_{SRS}) \approx \frac{1}{n} : 1 : n.\]</li></ol>`],
+
+["D4",String.raw`Why Yates balanced differences annihilate a linear trend`,String.raw`<ol>
+<li><b>Suppose the ordered sample values follow a linear trend</b> \(y_t = \alpha + \beta t\) for \(t = 1, \dots, n\).</li>
+<li><b>Check the 3-point balanced contrast:</b> \[\frac{y_i}{2} - y_{i+1} + \frac{y_{i+2}}{2} = \alpha\left(\frac{1}{2} - 1 + \frac{1}{2}\right) + \beta\left(\frac{i}{2} - (i+1) + \frac{i+2}{2}\right) = 0 + \beta(0) = 0.\]</li>
+<li><b>Check the 5-point balanced contrast:</b> \[\frac{y_i}{2} - y_{i+1} + y_{i+2} - y_{i+3} + \frac{y_{i+4}}{2} = \alpha\left(\frac{1}{2}-1+1-1+\frac{1}{2}\right) + \beta\left(\frac{i}{2}-(i+1)+(i+2)-(i+3)+\frac{i+4}{2}\right) = 0.\]</li>
+<li><b>Why this helps:</b> halving the two endpoint coefficients makes both constant and linear components vanish identically, so only nonlinear fluctuations around the trend contribute to the variance estimate.</li></ol>`],
+
+["D5",String.raw`\(N = nk + p\): bias of \(\yb_{sy}\), unbiasedness and variance of \(\yb_{sy}^*\)`,String.raw`<ol>
+<li><b>Unequal column lengths:</b> with \(N = nk + p\) (\(0 &lt; p &lt; k\)), columns \(1,\dots,p\) contain \(n+1\) units and columns \(p+1,\dots,k\) contain \(n\) units.</li>
+<li><b>Expectation of ordinary \(\yb_{sy}\):</b> \[\E(\yb_{sy}) = \frac{1}{k}\left[\sum_{i=1}^{p}\frac{1}{n+1}\sum_{j=1}^{n+1}y_{ij} + \sum_{i=p+1}^{k}\frac{1}{n}\sum_{j=1}^{n}y_{ij}\right].\] Units in columns \(1,\dots,p\) carry weight \(\frac{1}{k(n+1)}\), while units in columns \(p+1,\dots,k\) carry weight \(\frac{1}{kn}\), instead of \(\frac{1}{N}\); hence \(\E(\yb_{sy}) \ne \Yb\).</li>
+<li><b>Fix with \(\yb_{sy}^* = \frac{k}{N} C_i\):</b> here \(C_i = \sum_j y_{ij}\) is the total of the \(i\)-th column, and \(\sum_{i=1}^k C_i = \sum_{u=1}^N y_u = N\Yb\). Since each column has probability \(1/k\): \[\E(\yb_{sy}^*) = \frac{k}{N}\E(C_i) = \frac{k}{N}\cdot\frac{1}{k}\sum_{i=1}^{k} C_i = \frac{N\Yb}{N} = \Yb.\]</li>
+<li><b>Variance of \(\yb_{sy}^*\):</b> the average column total is \(\bar{C} = \frac{N\Yb}{k}\), and \(\V(C_i) = \frac{1}{k}\sum_{i=1}^k (C_i - \bar{C})^2 = \frac{k-1}{k} S_c^{*2}\) where \(S_c^{*2} = \frac{1}{k-1}\sum_{i=1}^k \left(C_i - \frac{N\Yb}{k}\right)^2\). Therefore \[\V(\yb_{sy}^*) = \left(\frac{k}{N}\right)^2 \V(C_i) = \frac{k^2}{N^2}\left(\frac{k-1}{k}\right) S_c^{*2}.\]</li></ol>`],
+
+["D6",String.raw`Unbiasedness theorem in circular systematic sampling`,String.raw`<ol>
+<li><b>Sample space:</b> a starting number \(i\) is drawn uniformly from \(\{1, 2, \dots, N\}\), producing \(N\) circular systematic samples, each with selection probability \(\frac{1}{N}\).</li>
+<li><b>Estimator:</b> for start \(i\), let \(\big(\sum^n y\big)_i\) be the sum of the \(n\) selected \(y\)-values around the circle. Then \[\yb = \frac{1}{n}\left(\sum^{n} y\right)_i.\]</li>
+<li><b>Expectation over all \(N\) starts:</b> \[\E(\yb) = \sum_{i=1}^{N} \frac{1}{n}\left(\sum^{n} y\right)_i \times \frac{1}{N} = \frac{1}{Nn}\sum_{i=1}^{N}\left(\sum^{n} y\right)_i.\]</li>
+<li><b>Symmetry around the circle:</b> rotating the start \(i\) through \(1, 2, \dots, N\) shifts the entire \(n\)-unit selection pattern one step at a time around the \(N\)-unit ring. Provided the \(n\) indices in a single sample are distinct (satisfied whenever \(k \approx N/n\) does not revisit the start before \(n\) steps), every population unit \(Y_u\) appears in exactly \(n\) of the \(N\) possible samples.</li>
+<li><b>Sum across all \(N\) samples:</b> \[\sum_{i=1}^{N}\left(\sum^{n} y\right)_i = n\sum_{i=1}^{N} Y_i.\]</li>
+<li><b>Substitute back into \(\E(\yb)\):</b> \[\E(\yb) = \frac{1}{Nn}\cdot n\sum_{i=1}^{N} Y_i = \frac{1}{N}\sum_{i=1}^{N} Y_i = \Yb.\] Thus the circular systematic sample mean is an unbiased estimator of \(\Yb\).</li></ol>`]
+];
+const dl=document.getElementById('dl');dl.innerHTML=D.map(d=>`<details class="dv"><summary><span class="cd">${d[0]}</span><span class="tt">${d[1]}</span><svg class="ch" width="16" height="16" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary><div class="bd">${d[2]}</div></details>`).join('');
+dl.querySelectorAll('.dv').forEach(d=>{const sm=d.querySelector('summary'),b=d.querySelector('.bd'),T=matchMedia('(prefers-reduced-motion:reduce)').matches?0:320;
+sm.addEventListener('click',e=>{e.preventDefault();if(d._a)d._a.cancel();
+if(!d.classList.contains('op')){d.open=true;d.classList.add('op');const h=b.scrollHeight;d._a=b.animate({height:['0px',h+'px'],opacity:[0,1]},{duration:T,easing:'ease'});d._a.onfinish=()=>{d._a=null}}
+else{d.classList.remove('op');const h=b.offsetHeight;d._a=b.animate({height:[h+'px','0px'],opacity:[1,0]},{duration:T,easing:'ease'});d._a.onfinish=()=>{d.open=false;d._a=null}}})});
+
+const FT=[
+["Grid & Stratified Comparison (N = nk)",["Quantity","Formula"],[
+["Systematic sample mean",String.raw`\bar{y}_{sy}=\bar{y}_i=\dfrac{1}{n}\sum_{j=1}^{n}y_{ij}`],
+["Population mean",String.raw`\bar{Y}=\dfrac{1}{nk}\sum_{i=1}^{k}\sum_{j=1}^{n}y_{ij}=\dfrac{1}{k}\sum_{i=1}^{k}\bar{y}_i`],
+["Equivalent stratified mean",String.raw`\bar{y}_{st}=\dfrac{1}{nk}\sum_{j=1}^{n}k\bar{y}_j=\dfrac{1}{n}\sum_{j=1}^{n}\bar{y}_j`],
+["Row (stratum) variance",String.raw`S_j^2=\dfrac{1}{k-1}\sum_{i=1}^{k}(y_{ij}-\bar{y}_j)^2`],
+["Mean square within rows",String.raw`S_{wst}^2=\dfrac{1}{n}\sum_{j=1}^{n}S_j^2=\dfrac{1}{n(k-1)}\sum_{i=1}^{k}\sum_{j=1}^{n}(y_{ij}-\bar{y}_j)^2`],
+["Stratified variance (1/row)",String.raw`\V(\bar{y}_{st})=\dfrac{k-1}{nk}S_{wst}^2=\dfrac{N-n}{Nn}S_{wst}^2`],
+["Row-stratum intraclass corr.",String.raw`\rho_{wst}=\dfrac{\sum_{i=1}^{k}\sum_{j\ne\ell}(y_{ij}-\bar{y}_j)(y_{i\ell}-\bar{y}_\ell)}{(N-n)(n-1)S_{wst}^2}`],
+["Systematic variance via \(\rho_{wst}\)",String.raw`\V(\bar{y}_{sy})=\dfrac{N-n}{Nn}S_{wst}^2\big[1+(n-1)\rho_{wst}\big]`],
+["Variance difference",String.raw`\V(\bar{y}_{st})-\V(\bar{y}_{sy})=-\dfrac{N-n}{Nn}(n-1)\rho_{wst}S_{wst}^2`],
+["Relative efficiency",String.raw`RE=\dfrac{\V(\bar{y}_{st})}{\V(\bar{y}_{sy})}=\dfrac{1}{1+(n-1)\rho_{wst}}`]]],
+["Linear Trend Populations (y_u = a + b u, N = nk)",["Quantity","Formula"],[
+["SRSWOR variance",String.raw`\V(\bar{y}_{SRS})=\dfrac{b^2}{12}(k-1)(nk+1)`],
+["Systematic variance",String.raw`\V(\bar{y}_{sy})=\dfrac{b^2}{12}(k^2-1)`],
+["Stratified variance (1/row)",String.raw`\V(\bar{y}_{st})=\dfrac{b^2}{12}\left(\dfrac{k^2-1}{n}\right)`],
+["Large-k variance ratio",String.raw`\V(\bar{y}_{st}):\V(\bar{y}_{sy}):\V(\bar{y}_{SRS})\;\approx\;\dfrac{1}{n}:1:n`]]],
+["Approximate Variance Estimators (Single Sample)",["Method","Formula"],[
+["1. Treat as SRS",String.raw`\vh_1(\bar{y}_{sy})=\left(\dfrac{1}{n}-\dfrac{1}{nk}\right)s_{wc}^2,\qquad s_{wc}^2=\dfrac{1}{n-1}\sum_{j=0}^{n-1}(y_{i+jk}-\bar{y}_i)^2`],
+["2. Successive differences",String.raw`\vh_2(\bar{y}_{sy})=\left(\dfrac{1}{n}-\dfrac{1}{nk}\right)\dfrac{1}{2(n-1)}\sum_{j=0}^{n-2}\big(y_{i+jk}-y_{i+(j+1)k}\big)^2`],
+["3a. Yates balanced (3-point)",String.raw`\vh_{3a}(\bar{y}_{sy})=\left(\dfrac{1}{n}-\dfrac{1}{nk}\right)\dfrac{1}{5(n-2)}\sum_{i=1}^{n-2}\left[\dfrac{y_i}{2}-y_{i+1}+\dfrac{y_{i+2}}{2}\right]^2`],
+["3b. Yates balanced (5-point)",String.raw`\vh_{3b}(\bar{y}_{sy})=\left(\dfrac{1}{n}-\dfrac{1}{nk}\right)\dfrac{1}{15(n-4)}\sum_{i=1}^{n-4}\left[\dfrac{y_i}{2}-y_{i+1}+y_{i+2}-y_{i+3}+\dfrac{y_{i+4}}{2}\right]^2`],
+["4. Interpenetrating subsamples",String.raw`\bar{y}=\dfrac{1}{c}\sum_{t=1}^{c}\bar{y}_t,\qquad \vh_4(\bar{y}_{sy})=\dfrac{1}{c(c-1)}\sum_{t=1}^{c}(\bar{y}_t-\bar{y})^2`]]],
+["When N ≠ nk & Circular Systematic Sampling",["Quantity","Formula"],[
+["Unbiased linear estimator",String.raw`\bar{y}_{sy}^*=\dfrac{k}{N}\sum_{j}y_{ij}=\dfrac{k}{N}C_i,\qquad \E(\bar{y}_{sy}^*)=\bar{Y}`],
+["Variance of \(\bar{y}_{sy}^*\)",String.raw`\V(\bar{y}_{sy}^*)=\dfrac{k^2}{N^2}\left(\dfrac{k-1}{k}\right)S_c^{*2},\qquad S_c^{*2}=\dfrac{1}{k-1}\sum_{i=1}^{k}\left(C_i-\dfrac{N\bar{Y}}{k}\right)^2`],
+["Circular systematic interval",String.raw`k=\text{nearest integer to }\dfrac{N}{n},\qquad i\in\{1,2,\dots,N\}`],
+["Circular unit indices",String.raw`\text{unit}_j=\begin{cases}i+jk & i+jk\le N,\\ i+jk-N & i+jk>N,\end{cases}\quad j=0,\dots,n-1`],
+["Circular mean (unbiased)",String.raw`\bar{y}=\dfrac{1}{n}\left(\sum^{n}y\right)_i,\qquad \E(\bar{y})=\bar{Y}`]]]
+];
+document.getElementById('fl').innerHTML=FT.map(g=>`<h3>${g[0]}</h3><div style="overflow-x:auto"><table class="ft"><tr>${g[1].map(h=>`<th>${h}</th>`).join('')}</tr>`+g[2].map(r=>`<tr><td>${r[0]}</td><td>\\(\\displaystyle ${r[1]}\\)</td></tr>`).join('')+'</table></div>').join('');
+
+const SY=[
+[String.raw`N,\ n,\ k`,"population size, sample size, sampling interval"],
+[String.raw`p`,"remainder when \(N = nk + p\) with \(0 \\le p < k\)"],
+[String.raw`y_{ij}`,"observation on unit with serial number \(i + (j - 1)k\)"],
+[String.raw`\yb_i,\ \yb_{sy}`,"mean of the \(i\)-th systematic column (sample)"],
+[String.raw`\Yb`,"true population mean"],
+[String.raw`\yb_{st}`,"mean of equivalent stratified sample (1 unit per row)"],
+[String.raw`\yb_j\text{ (in }S_j^2\text{)}`,"population mean of row (stratum) \(j\)"],
+[String.raw`S_j^2,\ S_{wst}^2`,"within-row variance for row \(j\), pooled mean square within rows"],
+[String.raw`\rho_{wst}`,"intraclass correlation between row-centered deviations in the same column"],
+[String.raw`RE`,"relative efficiency \(\V(\yb_{st}) / \V(\yb_{sy})\)"],
+[String.raw`a,\ b`,"intercept and slope in the linear trend model \(y_u = a + bu\)"],
+[String.raw`s_{wc}^2`,"within-sample variance treating the systematic sample as SRS"],
+[String.raw`c,\ \yb_t`,"number of interpenetrating subsamples (size \(n/c\) each) and group mean \(t\)"],
+[String.raw`C_i,\ \yb_{sy}^*`,"total of column \(i\) and unbiased estimator \((k/N)C_i\) when \(N \\ne nk\)"],
+[String.raw`S_c^{*2}`,"variance among column totals \(C_i\) around \(N\Yb/k\)"],
+[String.raw`\big(\sum^n y\big)_i`,"sum of the \(n\) values in the \(i\)-th circular systematic sample"]
+];
+document.getElementById('sy').innerHTML='<div style="overflow-x:auto"><table class="ft"><tr><th>Symbol</th><th>Meaning</th></tr>'+SY.map(r=>`<tr><td>\\(${r[0]}\\)</td><td>${r[1]}</td></tr>`).join('')+'</table></div>';
+
+// theme (scroll position preserved)
+const th=document.getElementById('th'),R=document.documentElement;
+if(matchMedia('(prefers-color-scheme: dark)').matches){th.checked=true;R.dataset.theme='dark'}
+th.addEventListener('change',()=>{const y=scrollY;R.dataset.theme=th.checked?'dark':'light';scrollTo(0,y);requestAnimationFrame(()=>scrollTo(0,y))});
+
+// helpers
+const $=id=>document.getElementById(id),L=s=>String(s).split(/[\s,;]+/).filter(Boolean).map(Number),sum=a=>a.reduce((p,q)=>p+q,0),g=x=>isFinite(x)?String(+x.toFixed(4)):'—';
+const tab=(h,r)=>'<div style="overflow-x:auto"><table><tr>'+h.map(x=>`<th>${x}</th>`).join('')+'</tr>'+r.map(a=>'<tr>'+a.map(x=>`<td>${x}</td>`).join('')+'</tr>').join('')+'</table></div>';
+const bad='Check that all values are valid numbers.';
+
+// Widget 1: Systematic vs Stratified vs SRSWOR Comparator
+(function(){
+let curStart=1;
+function genPop(mod,N){
+  const y=[];
+  if(mod==='linear'){
+    for(let u=1;u<=N;u++)y.push(10+2*u);
+  }else if(mod==='auto'){
+    // Deterministic AR(1)-like autocorrelated drift (rho ~ 0.85)
+    let state=0;
+    for(let u=1;u<=N;u++){
+      const eps=Math.sin(u*1.73)*3.2+Math.cos(u*0.79)*2.1;
+      state=0.85*state+eps;
+      y.push(+(50+4*state).toFixed(2));
+    }
+  }else if(mod==='periodic'){
+    for(let u=1;u<=N;u++)y.push(+(50+20*Math.sin(2*Math.PI*(u-1)/6)).toFixed(2));
+  }else{
+    // Deterministic pseudo-random sequence
+    let q=42;
+    for(let u=1;u<=N;u++){
+      q=(q*1103515245+12345)%2147483648;
+      const u1=q/2147483648;
+      q=(q*1103515245+12345)%2147483648;
+      const u2=q/2147483648;
+      y.push(+(50+12*((u1+u2-1)*1.73)).toFixed(2));
+    }
+  }
+  return y;
+}
+function render(){
+  const mod=$('vMod').value,n=+$('vn').value,k=+$('vk').value;
+  $('vp').max=Math.max(0,k-1);
+  if(+$('vp').value>=k)$('vp').value=k-1;
+  const p=+$('vp').value;
+  $('vnv').textContent=n;$('vkv').textContent=k;$('vpv').textContent=p;
+  if(curStart>k)curStart=1;
+  const N=n*k+p,y=genPop(mod,N);
+  const Yb=sum(y)/N,S2=sum(y.map(v=>(v-Yb)**2))/(N-1);
+  const Vsrs=(N-n)/(N*n)*S2;
+
+  // Build columns 1..k
+  const cols=Array.from({length:k},()=>[]);
+  for(let idx=0;idx<N;idx++)cols[idx%k].push(y[idx]);
+  const colMeans=cols.map(c=>sum(c)/c.length);
+  const colTotals=cols.map(c=>sum(c));
+
+  // Visual dots grouped by row
+  let dotHtml='';
+  if(p===0){
+    for(let j=0;j<n;j++){
+      dotHtml+=`<div class="grp"><b>Row ${j+1}</b> <span class="mut">(stratum ${j+1})</span><div class="dots">`;
+      for(let i=0;i<k;i++){
+        const u=j*k+i+1;
+        const cl='c'+(j%3);
+        const sel=(i+1===curStart)?' s':'';
+        dotHtml+=`<i class="${cl}${sel}" title="Unit ${u}: y = ${y[u-1]}"></i>`;
+      }
+      dotHtml+=`</div></div>`;
+    }
+  }else{
+    for(let j=0;j<=n;j++){
+      const rowLen=j<n?k:p;
+      if(rowLen===0)continue;
+      dotHtml+=`<div class="grp"><b>${j<n?'Row '+(j+1):'Remainder row (p = '+p+')'}</b><div class="dots">`;
+      for(let i=0;i<rowLen;i++){
+        const u=j*k+i+1;
+        const cl=j<n?'c'+(j%3):'c2';
+        const sel=(i+1===curStart)?' s':'';
+        dotHtml+=`<i class="${cl}${sel}" title="Unit ${u}: y = ${y[u-1]}"></i>`;
+      }
+      dotHtml+=`</div></div>`;
+    }
+  }
+  $('vdots').innerHTML=dotHtml;
+
+  let out='';
+  if(p===0){
+    // Exact N = nk
+    const rowMeans=[],Sj2=[];
+    for(let j=0;j<n;j++){
+      const row=cols.map(c=>c[j]);
+      const rm=sum(row)/k;
+      rowMeans.push(rm);
+      Sj2.push(sum(row.map(v=>(v-rm)**2))/(k-1));
+    }
+    const Swst2=sum(Sj2)/n;
+    const Vst=(N-n)/(N*n)*Swst2;
+    const Vsy=sum(colMeans.map(m=>(m-Yb)**2))/k;
+    let cross=0;
+    for(let i=0;i<k;i++)for(let j=0;j<n;j++)for(let l=0;l<n;l++)if(j!==l)cross+=(cols[i][j]-rowMeans[j])*(cols[i][l]-rowMeans[l]);
+    const rho=Swst2>0?cross/((N-n)*(n-1)*Swst2):0;
+    const re=Vsy>0?Vst/Vsy:Infinity;
+    const mx=Math.max(Vsrs,Vst,Vsy,1e-9);
+    const barRow=(label,val,cls,extra='')=>`${label}: <b>${g(val)}</b>${extra}<div class="bar ${cls}" style="width:${Math.max(2,val/mx*100)}%"></div>`;
+    out+=`Population N = ${N} (${n} × ${k}), true mean Ȳ = ${g(Yb)}, S² = ${g(S2)}, S_wst² = ${g(Swst2)}, ρ_wst = <b>${g(rho)}</b><br>`;
+    out+=`Selected column i = <b>${curStart}</b> → ȳ_sy = ${g(colMeans[curStart-1])} &nbsp;|&nbsp; RE(sy vs st) = <b>${isFinite(re)?g(re):'∞'}</b><br><br>`;
+    out+=barRow('Stratified (1 per row)',Vst,Vst<=Vsy&&Vst<=Vsrs?'g':'');
+    out+=barRow('Systematic (ȳ_sy)',Vsy,Vsy<=Vst&&Vsy<=Vsrs?'g':Vsy>Vsrs?'r':'');
+    out+=barRow('SRSWOR (size n)',Vsrs,Vsrs<=Vsy&&Vsrs<=Vst?'g':'r');
+    out+=`<p class="mut">${rho<0?'ρ_wst < 0: systematic beats equivalent stratified sampling here.':rho>0?'ρ_wst > 0: equivalent stratified sampling beats systematic sampling here.':'ρ_wst = 0: systematic and stratified sampling tie.'}</p>`;
+
+    if($('vYates').checked){
+      const sam=cols[curStart-1],ym=sum(sam)/n,fpc=1/n-1/N;
+      const swc2=sum(sam.map(v=>(v-ym)**2))/(n-1);
+      const v1=fpc*swc2;
+      let sdiff=0;for(let j=0;j<n-1;j++)sdiff+=(sam[j]-sam[j+1])**2;
+      const v2=fpc*sdiff/(2*(n-1));
+      let bal3=0;for(let j=0;j<n-2;j++)bal3+=(sam[j]/2-sam[j+1]+sam[j+2]/2)**2;
+      const v3=n>=3?fpc*bal3/(5*(n-2)):NaN;
+      const v3iid=n>=3?fpc*bal3/(1.5*(n-2)):NaN;
+      out+=`<div class="mut"><b>Single-sample variance estimates on column ${curStart}</b> (true Var(ȳ_sy) = ${g(Vsy)}):<br>SRS s_wc²: ${g(v1)} &nbsp;|&nbsp; Successive diff: ${g(v2)} &nbsp;|&nbsp; Yates 3-pt balanced: ${g(v3)} (i.i.d. scale 1.5(n−2): ${g(v3iid)})</div>`;
+    }
+  }else{
+    // N = nk + p: show biased y_sy MSE, unbiased y*_sy, Circular systematic, Stratified, SRSWOR
+    const Eysy=sum(colMeans)/k;
+    const bias=Eysy-Yb;
+    const Vsy_var=sum(colMeans.map(m=>(m-Eysy)**2))/k;
+    const MSE_sy=Vsy_var+bias*bias;
+    const ystar=colTotals.map(c=>k/N*c);
+    const Vstar=sum(ystar.map(v=>(v-Yb)**2))/k;
+    // Equivalent stratified: p strata of size k+1 and n-p strata of size k (1 per stratum)
+    const stSizes=[];for(let j=0;j<n;j++)stSizes.push(j<p?k+1:k);
+    let pos=0,Vst=0;
+    for(let j=0;j<n;j++){
+      const sz=stSizes[j],sl=y.slice(pos,pos+sz);pos+=sz;
+      const m=sum(sl)/sz,sj2=sum(sl.map(v=>(v-m)**2))/(sz-1),wj=sz/N;
+      Vst+=wj*wj*((sz-1)/sz)*sj2;
+    }
+    // Circular systematic
+    const kCirc=Math.max(1,Math.round(N/n));
+    const circMeans=[];let hasDup=false;
+    for(let start=0;start<N;start++){
+      const seen=new Set();let ssum=0;
+      for(let j=0;j<n;j++){
+        const u=(start+j*kCirc)%N;
+        if(seen.has(u))hasDup=true;
+        seen.add(u);
+        ssum+=y[u];
+      }
+      circMeans.push(ssum/n);
+    }
+    const Vcirc=sum(circMeans.map(m=>(m-Yb)**2))/N;
+    const mx=Math.max(Vsrs,Vst,MSE_sy,Vstar,Vcirc,1e-9);
+    const barRow=(label,val,cls)=>`${label}: <b>${g(val)}</b><div class="bar ${cls}" style="width:${Math.max(2,val/mx*100)}%"></div>`;
+    out+=`Non-multiple population N = ${N} = ${n}×${k} + ${p} (cols 1..${p} have ${n+1} units; cols ${p+1}..${k} have ${n}), Ȳ = ${g(Yb)}<br>`;
+    out+=`Selected col i = <b>${curStart}</b> (length ${cols[curStart-1].length}): ordinary ȳ_sy = ${g(colMeans[curStart-1])} &nbsp;|&nbsp; unbiased ȳ*_sy = ${g(ystar[curStart-1])}<br><br>`;
+    out+=barRow('Stratified (n strata, 1 per stratum)',Vst,'g');
+    out+=barRow(`Circular systematic (k_circ = ${kCirc}${hasDup?' — overlap!':''})`,Vcirc,hasDup?'r':'g');
+    out+=barRow(`Ordinary linear ȳ_sy MSE (Var = ${g(Vsy_var)}, Bias = ${g(bias)})`,MSE_sy,'r');
+    out+=barRow('Unbiased linear ȳ*_sy = (k/N)C_i',Vstar,Vstar>Vsrs?'r':'');
+    out+=barRow('SRSWOR (size n)',Vsrs,'');
+    if($('vYates').checked){
+      const sam=cols[curStart-1],mLen=sam.length,ym=sum(sam)/mLen,fpc=1/mLen-1/N;
+      const swc2=sum(sam.map(v=>(v-ym)**2))/(mLen-1);
+      let sdiff=0;for(let j=0;j<mLen-1;j++)sdiff+=(sam[j]-sam[j+1])**2;
+      let bal3=0;for(let j=0;j<mLen-2;j++)bal3+=(sam[j]/2-sam[j+1]+sam[j+2]/2)**2;
+      out+=`<div class="mut"><b>Single-sample approximations on col ${curStart}:</b> SRS s_wc²: ${g(fpc*swc2)} &nbsp;|&nbsp; Successive diff: ${g(fpc*sdiff/(2*(mLen-1)))} &nbsp;|&nbsp; Yates 3-pt: ${mLen>=3?g(fpc*bal3/(5*(mLen-2))):'need ≥3'}</div>`;
+    }
+  }
+  $('vo').innerHTML=out;
+}
+['vMod','vn','vk','vp','vYates'].forEach(id=>{$(id).oninput=render;$(id).onchange=render});
+$('vNext').onclick=()=>{const k=+$('vk').value;curStart=(curStart%k)+1;render()};
+render();
+})();
+
+// Widget 2: Linear Trend Ratio Explorer
+(function(){
+function run(){
+  const a=+$('tA').value,b=+$('tB').value,n=+$('tn').value,k=+$('tk').value;
+  $('tnv').textContent=n;$('tkv').textContent=k;
+  if(!isFinite(a)||!isFinite(b)){$('tout').innerHTML=bad;return}
+  const N=n*k,Yb=a+b*(N+1)/2;
+  const vsrs=(b*b/12)*(k-1)*(n*k+1);
+  const vsy=(b*b/12)*(k*k-1);
+  const vst=vsy/n;
+  const rSt=vsy>0?vst/vsy:1/n,rSrs=vsy>0?vsrs/vsy:(n*k+1)/(k+1);
+  $('tout').innerHTML=tab(['Design','Variance formula (with b='+g(b)+')','Exact variance','Ratio to Var(ȳ_sy)','Large-k limit'],[
+    ['Stratified (1/row)','(b²/12)(k²−1)/n',g(vst),g(rSt),g(1/n)],
+    ['Systematic','(b²/12)(k²−1)',g(vsy),'1','1'],
+    ['SRSWOR','(b²/12)(k−1)(nk+1)',g(vsrs),g(rSrs),String(n)]
+  ])+`N = ${N}, Ȳ = ${g(Yb)}. Notice a = ${g(a)} disappears from all variances, and as k increases, (nk+1)/(k+1) approaches n = ${n}.`;
+}
+['tA','tB','tn','tk'].forEach(id=>{$(id).oninput=run;$(id).onchange=run});
+run();
+})();
+
+// Widget 3: Circular Systematic Explorer (SVG)
+(function(){
+function run(){
+  const N=+$('cN').value,n=+$('cn').value;
+  $('ci').max=N;
+  if(+$('ci').value>N)$('ci').value=N;
+  const start=+$('ci').value;
+  $('cNv').textContent=N;$('cnv').textContent=n;$('civ').textContent=start;
+  const k=Math.max(1,Math.round(N/n));
+  const steps=[],sel=new Set();
+  let dup=false;
+  for(let j=0;j<n;j++){
+    const raw=start+j*k;
+    const u=((raw-1)%N)+1;
+    if(sel.has(u))dup=true;
+    sel.add(u);
+    steps.push({j,raw,u});
+  }
+  // Count occurrences across all N starts
+  const counts=Array(N).fill(0);
+  for(let s=1;s<=N;s++){
+    for(let j=0;j<n;j++){
+      const u=((s+j*k-1)%N)+1;
+      counts[u-1]++;
+    }
+  }
+  const cx=210,cy=165,r=126;
+  const pts=[];
+  for(let u=1;u<=N;u++){
+    const ang=-Math.PI/2 + 2*Math.PI*(u-1)/N;
+    pts.push({u,x:cx+r*Math.cos(ang),y:cy+r*Math.sin(ang)});
+  }
+  let svg=`<svg class="sg" viewBox="0 0 420 330" role="img" aria-label="Circular systematic sampling ring">`;
+  svg+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--line)" stroke-width="2"/>`;
+  // Chords connecting selected units in sequence
+  for(let j=0;j<steps.length-1;j++){
+    const p1=pts[steps[j].u-1],p2=pts[steps[j+1].u-1];
+    svg+=`<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="var(--ac)" stroke-width="1.8" stroke-dasharray="4 3" opacity="0.7"/>`;
+  }
+  // Nodes
+  for(const pt of pts){
+    const isSel=sel.has(pt.u),isStart=pt.u===start;
+    const fill=isStart?'var(--ok)':isSel?'var(--ac)':'var(--card)';
+    const stroke=isStart?'var(--ok)':isSel?'var(--ac)':'var(--line)';
+    const txtFill=(isSel||isStart)?'var(--bg)':'var(--ink)';
+    svg+=`<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${isSel?15:12}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`;
+    svg+=`<text x="${pt.x.toFixed(1)}" y="${(pt.y+4).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="${isSel?'700':'400'}" fill="${txtFill}">${pt.u}</text>`;
+  }
+  svg+=`<text x="${cx}" y="${cy-6}" text-anchor="middle" font-size="14" fill="var(--ink)">N = ${N}, n = ${n}</text>`;
+  svg+=`<text x="${cx}" y="${cy+14}" text-anchor="middle" font-size="13" fill="var(--mut)">k = round(${N}/${n}) = ${k}</text>`;
+  svg+=`</svg>`;
+  $('csvg').innerHTML=svg;
+
+  const stepStr=steps.map(s=>s.raw<=N?String(s.u):`${s.raw} − ${N} = ${s.u}`).join(', &nbsp; ');
+  const minC=Math.min(...counts),maxC=Math.max(...counts);
+  $('cout').innerHTML=`N/n = ${g(N/n)} → nearest integer <b>k = ${k}</b><br>`
+    +`Selected units (start i = ${start}): <b>${stepStr}</b><br>`
+    +(dup?`<span style="color:var(--bad)">Warning: rounding N/n up to k = ${k} caused a wrap-around repeat before ${n} distinct units were collected.</span>`:`All ${n} selected units are distinct. Across all ${N} circular starts, each unit appears ${minC===maxC?minC:minC+' to '+maxC} times (inclusion probability = ${n}/${N} = ${g(n/N)}).`);
+}
+['cN','cn','ci'].forEach(id=>{$(id).oninput=run;$(id).onchange=run});
+$('crnd').onclick=()=>{const N=+$('cN').value;$('ci').value=1+Math.floor(Math.random()*N);run()};
+run();
+})();
+
+// Multi-case Calculator
+const CS={
+  cmp:{
+    t:'Variance comparison: SRSWOR vs Stratified vs Systematic',
+    f:[['Population values (comma-separated)','2,5,8,9,12,15,14,17,20,19,24,29'],['Interval k (integer ≥ 2)',3]],
+    r:a=>{
+      const y=L(a[0]),k=Math.round(+a[1]);
+      if(y.length<4||!(k>=2)||k>=y.length)return'Enter at least 4 numbers and an integer k between 2 and N − 1.';
+      const N=y.length,Yb=sum(y)/N,S2=sum(y.map(v=>(v-Yb)**2))/(N-1);
+      const n=Math.floor(N/k),p=N%k;
+      const cols=Array.from({length:k},()=>[]);
+      for(let idx=0;idx<N;idx++)cols[idx%k].push(y[idx]);
+      const colMeans=cols.map(c=>sum(c)/c.length),colTotals=cols.map(c=>sum(c));
+      if(p===0){
+        const Vsrs=(N-n)/(N*n)*S2;
+        const rowMeans=[],Sj2=[];
+        for(let j=0;j<n;j++){
+          const row=cols.map(c=>c[j]),rm=sum(row)/k;
+          rowMeans.push(rm);
+          Sj2.push(sum(row.map(v=>(v-rm)**2))/(k-1));
+        }
+        const Swst2=sum(Sj2)/n,Vst=(N-n)/(N*n)*Swst2;
+        const Vsy=sum(colMeans.map(m=>(m-Yb)**2))/k;
+        let cross=0;
+        for(let i=0;i<k;i++)for(let j=0;j<n;j++)for(let l=0;l<n;l++)if(j!==l)cross+=(cols[i][j]-rowMeans[j])*(cols[i][l]-rowMeans[l]);
+        const rho=Swst2>0?cross/((N-n)*(n-1)*Swst2):0;
+        const re=Vsy>0?Vst/Vsy:Infinity;
+        return`N = ${N} = ${n} × ${k} (exact multiple), Ȳ = ${g(Yb)}, S² = ${g(S2)}<br>`
+          +tab(['Column i','Values','Mean ȳ_i'],cols.map((c,i)=>[i+1,c.join(', '),g(colMeans[i])]))
+          +tab(['Row j','Row mean','S_j²'],rowMeans.map((m,j)=>[j+1,g(m),g(Sj2[j])]))
+          +`S_wst² = ${g(Swst2)}, &nbsp; ρ_wst = <b>${g(rho)}</b><br>`
+          +`Var(ȳ_SRS) = ${g(Vsrs)} &nbsp;|&nbsp; Var(ȳ_st) = ${g(Vst)} &nbsp;|&nbsp; Var(ȳ_sy) = ${g(Vsy)}<br>`
+          +`RE(systematic vs stratified) = ${isFinite(re)?g(re):'∞'} (${rho<0?'systematic is better':rho>0?'stratified is better':'tie'})`;
+      }else{
+        const Vsrs=(N-n)/(N*n)*S2;
+        const Eysy=sum(colMeans)/k,bias=Eysy-Yb;
+        const Vsy_var=sum(colMeans.map(m=>(m-Eysy)**2))/k;
+        const Cbar=N*Yb/k,Sc2=sum(colTotals.map(c=>(c-Cbar)**2))/(k-1);
+        const Vstar=(k*k/(N*N))*((k-1)/k)*Sc2;
+        return`N = ${N} = ${n} × ${k} + ${p} (non-multiple: p = ${p}), Ȳ = ${g(Yb)}, Var(ȳ_SRS, size ${n}) = ${g(Vsrs)}<br>`
+          +tab(['Column i','Values','Length','Total C_i','Mean ȳ_i','Unbiased ȳ*_i = (k/N)C_i'],cols.map((c,i)=>[i+1,c.join(', '),c.length,g(colTotals[i]),g(colMeans[i]),g(k/N*colTotals[i])]))
+          +`Ordinary E(ȳ_sy) = ${g(Eysy)} (bias = ${g(bias)}, MSE = ${g(Vsy_var+bias*bias)})<br>`
+          +`Unbiased E(ȳ*_sy) = ${g(Yb)}, &nbsp; S_c*² = ${g(Sc2)}, &nbsp; Var(ȳ*_sy) = <b>${g(Vstar)}</b>`;
+      }
+    }
+  },
+  trend:{
+    t:'Linear trend exact comparison (y_u = a + bu)',
+    f:[['Intercept a',10],['Slope b',2],['Sample size n',5],['Interval k',10]],
+    r:a=>{
+      const A=+a[0],B=+a[1],n=Math.round(+a[2]),k=Math.round(+a[3]);
+      if(!isFinite(A)||!isFinite(B)||!(n>=2)||!(k>=2))return'Enter finite a, b and integers n ≥ 2, k ≥ 2.';
+      const N=n*k,Yb=A+B*(N+1)/2,S2=B*B*N*(N+1)/12;
+      const Vsrs=(B*B/12)*(k-1)*(N+1),Vsy=(B*B/12)*(k*k-1),Vst=Vsy/n;
+      return`N = ${N}, &nbsp; Ȳ = ${g(Yb)}, &nbsp; S² = ${g(S2)}<br>`
+        +tab(['Design','Exact Variance','Ratio to Var(ȳ_sy)','Large-k limit'],[
+          ['Stratified (1/row)',g(Vst),Vsy>0?g(Vst/Vsy):'—',g(1/n)],
+          ['Systematic',g(Vsy),'1','1'],
+          ['SRSWOR',g(Vsrs),Vsy>0?g(Vsrs/Vsy):'—',String(n)]
+        ]);
+    }
+  },
+  varest:{
+    t:'Single-sample variance estimators (incl. Yates balanced)',
+    f:[['Ordered sample values y_1,...,y_n','12,14,19,21,25,29'],['Interval k',5],['Interpenetrating groups c',2]],
+    r:a=>{
+      const y=L(a[0]),k=Math.round(+a[1]),c=Math.round(+a[2]);
+      const n=y.length;
+      if(n<3||!(k>=2)||!(c>=2))return'Enter at least 3 sample values, interval k ≥ 2, and groups c ≥ 2.';
+      const N=n*k,ym=sum(y)/n,fpc=1/n-1/N;
+      const swc2=sum(y.map(v=>(v-ym)**2))/(n-1),v1=fpc*swc2;
+      let sdiff=0;for(let j=0;j<n-1;j++)sdiff+=(y[j]-y[j+1])**2;
+      const v2=fpc*sdiff/(2*(n-1));
+      let bal3=0;for(let i=0;i<n-2;i++)bal3+=(y[i]/2-y[i+1]+y[i+2]/2)**2;
+      const v3a=fpc*bal3/(5*(n-2)),v3a_iid=fpc*bal3/(1.5*(n-2));
+      let bal5=0;for(let i=0;i<n-4;i++)bal5+=(y[i]/2-y[i+1]+y[i+2]-y[i+3]+y[i+4]/2)**2;
+      const v3b=n>=5?fpc*bal5/(15*(n-4)):NaN,v3b_iid=n>=5?fpc*bal5/(3.5*(n-4)):NaN;
+      let v4Html='n must be divisible by c for equal group sizes n/c.';
+      if(n%c===0&&n/c>=1){
+        const gms=[];
+        for(let t=0;t<c;t++){
+          const grp=[];for(let idx=t;idx<n;idx+=c)grp.push(y[idx]);
+          gms.push(sum(grp)/grp.length);
+        }
+        const gm=sum(gms)/c,v4=sum(gms.map(m=>(m-gm)**2))/(c*(c-1));
+        v4Html=`${g(v4)} (group means: ${gms.map(g).join(', ')})`;
+      }
+      return`n = ${n}, &nbsp; k = ${k}, &nbsp; N = ${N}, &nbsp; ȳ_sy = ${g(ym)}, &nbsp; (1/n − 1/nk) = ${g(fpc)}<br>`
+        +tab(['Method','Estimate','Notes'],[
+          ['1. Treat as SRS',g(v1),`s_wc² = ${g(swc2)}`],
+          ['2. Successive differences',g(v2),`Σ(y_j − y_{j+1})² = ${g(sdiff)}`],
+          ['3a. Yates 3-pt balanced (slide)',g(v3a),`Σ d_i² = ${g(bal3)}; i.i.d. scale 1.5(n−2) gives ${g(v3a_iid)}`],
+          ['3b. Yates 5-pt balanced (slide)',n>=5?g(v3b):'Need n ≥ 5',n>=5?`Σ d_i² = ${g(bal5)}; i.i.d. scale 3.5(n−4) gives ${g(v3b_iid)}`:'Need at least 5 sample units'],
+          [`4. Interpenetrating (c = ${c})`,v4Html.split(' ')[0],v4Html]
+        ]);
+    }
+  },
+  circ:{
+    t:'Circular systematic index generator (N ≠ nk)',
+    f:[['Population size N',14],['Sample size n',5],['Random start i (1 to N)',7]],
+    r:a=>{
+      const N=Math.round(+a[0]),n=Math.round(+a[1]),start=Math.round(+a[2]);
+      if(!(N>=2)||!(n>=1)||n>N||!(start>=1&&start<=N))return'Enter integers N ≥ 2, 1 ≤ n ≤ N, and 1 ≤ i ≤ N.';
+      const k=Math.max(1,Math.round(N/n));
+      const rows=[],seen=new Set();let dup=false;
+      for(let j=0;j<n;j++){
+        const raw=start+j*k,u=((raw-1)%N)+1;
+        if(seen.has(u))dup=true;
+        seen.add(u);
+        rows.push([j,`${start} + ${j}×${k} = ${raw}`,raw<=N?'No wrap':`${raw} − ${N} = ${u}`,u]);
+      }
+      return`N/n = ${g(N/n)} → nearest integer k = <b>${k}</b><br>`
+        +tab(['j','i + jk','Wrap around N','Selected unit'],rows)
+        +`Sample indices: <b>${rows.map(r=>r[3]).join(', ')}</b>`
+        +(dup?`<br><span style="color:var(--bad)">Note: units repeat because cycle length divides before n steps; using floor(N/n) = ${Math.floor(N/n)} avoids repeats.</span>`:'');
+    }
+  }
+};
+const cm=$('cm'),cf=$('cf'),co=$('co');
+cm.innerHTML=Object.keys(CS).map(k=>`<option value="${k}">${CS[k].t}</option>`).join('');
+function cb(){const c=CS[cm.value];cf.innerHTML=c.f.map(x=>typeof x[1]==='string'?`<label>${x[0]} <input type="text" value="${x[1]}" style="width:min(320px,100%)"></label>`:`<label>${x[0]} <input type="number" step="any" value="${x[1]}"></label>`).join('');cr()}
+function cr(){const c=CS[cm.value];co.innerHTML=c.r([...cf.querySelectorAll('input,select')].map(e=>e.value))}
+cm.onchange=cb;cf.oninput=cr;cf.onchange=cr;cb();
+</script></body></html>

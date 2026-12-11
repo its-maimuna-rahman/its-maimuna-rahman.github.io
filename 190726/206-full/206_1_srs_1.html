@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simple Random Sampling – Part 1</title>
+<link href="https://fonts.googleapis.com/css2?family=Radley:ital@0;1&family=Carlito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F8EBDB;--card:#FCF3E9;--ink:#25050B;--mut:#7D5A55;--ac:#8A3026;--ac2:#E0C4B6;--line:#E0C4B6;--ok:#4F7A4A;--bad:#A4452F;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme="dark"]{--bg:#231A13;--card:#2E231A;--ink:#F8EBDB;--mut:#A18D76;--ac:#D9A56F;--ac2:#5A4632;--line:#4A3A2B;--ok:#8FBF88;--bad:#E08A70}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 56px);overflow-anchor:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 Carlito,Calibri,sans-serif}
+h1,h2,h3{font-family:Radley,Georgia,serif;font-weight:400;line-height:1.25}
+h1{font-size:clamp(2.2rem,7vw,3.4rem);margin:0 0 .5rem}h2{font-size:1.9rem;margin:0 0 1rem;color:var(--ac)}h3{font-size:1.3rem;margin:2.2rem 0 .6rem}
+main{max-width:880px;margin:0 auto;padding:0 18px 80px}section{padding:48px 0;border-top:1px solid var(--line)}
+p{margin:.9em 0}
+nav{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;padding:8px 12px;z-index:5;align-items:center}
+nav a,button{color:var(--ink);text-decoration:none;white-space:nowrap;padding:6px 12px;border:1px solid var(--line);background:var(--card);font:inherit;font-size:.95rem;cursor:pointer;border-radius:3px}
+nav a:hover,button:hover{border-color:var(--ac)}button.p{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.box{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ac);padding:14px 20px;margin:22px 0}
+.ex{border-left-color:var(--ok)}.nt{border-left-color:var(--bad)}
+.f{font-family:Radley,Georgia,serif;font-size:1.2rem;text-align:center;padding:16px 8px;margin:20px 0;background:var(--card);border:1px dashed var(--ac2);overflow-x:auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:700px){.two{grid-template-columns:1fr}}
+.two>div{background:var(--card);border:1px solid var(--line);padding:6px 16px}.two h3{margin-top:.8rem}
+.row{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin:14px 0}label{font-size:.95rem;color:var(--mut)}
+input,select{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:4px 8px;border-radius:3px;max-width:100%}input[type=number]{width:110px}
+.out{font-family:Radley,Georgia,serif;font-size:1.1rem;margin-top:14px;line-height:1.9}.mut{color:var(--mut);font-size:.95rem}
+table{border-collapse:collapse;font-size:.95rem;margin:14px 0;width:100%}td,th{border:1px solid var(--line);padding:6px 10px;text-align:left}
+ul,ol{padding-left:1.4rem}li{margin:.55em 0}
+.dv{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:12px 0}.dv summary{list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:16px 20px;cursor:pointer;color:var(--ink)}.dv summary::-webkit-details-marker{display:none}
+.dv .cd{color:var(--ac);font-weight:700}.dv .tt{font-family:Radley,Georgia,serif;font-size:1.2rem}.dv .bd{padding:6px 22px 20px;line-height:1.85}.dv .bd li{margin:1.1em 0}.dv .bd mjx-container[display=true]{margin:1em 0!important;overflow-x:auto;max-width:100%}
+.dv[open]{border-color:var(--ac)}
+.sw{display:inline-flex;align-items:center;gap:6px;cursor:pointer;flex:none;padding:0 6px;position:relative;margin-left:auto}.sw input{position:absolute;opacity:0;width:0;height:0}
+.sw i{position:relative;width:50px;height:26px;border:1px solid var(--line);border-radius:13px;background:var(--card);display:block}
+.sw i:before{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--ac);transition:transform .2s}.sw input:checked+i:before{transform:translateX(24px)}
+mjx-container{color:inherit}.f mjx-container{margin:0!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.ft td,.ft th{padding:16px;line-height:2.4;vertical-align:middle}.ft th{background:var(--card)}
+main p,main li{line-height:2.1}mjx-container:not([display]){margin:0 .15em}
+.dv .bd{overflow:hidden;box-sizing:border-box}.dv summary .tt{flex:1;min-width:0}.dv .ch{margin-left:auto;align-self:center;flex:none;color:var(--ac);transition:transform .3s ease}.dv.op .ch{transform:rotate(90deg)}
+.flow{display:flex;flex-direction:column;align-items:center;gap:8px;margin:22px 0}.flow .pop{background:var(--ac);color:var(--bg);padding:8px 28px;border-radius:4px}
+.flow .st{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.flow .st div{background:var(--card);border:1px solid var(--ac);padding:6px 16px;text-align:center;border-radius:4px}
+.stk{display:flex;height:36px;margin:6px 0 16px;border:1px solid var(--line)}.stk div{display:flex;align-items:center;justify-content:center;background:var(--ac);color:var(--bg);font-size:.85rem;border-right:2px solid var(--bg);overflow:hidden;min-width:0}
+.lad div.b{height:22px;background:var(--ac);margin:4px 0 14px;transition:width .2s}
+.dots{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}.dots i{width:13px;height:13px;border-radius:50%;display:block;box-sizing:border-box;border:2px solid var(--c);opacity:.3}.dots i.s{opacity:1;background:var(--c)}
+.c0{--c:var(--ac)}.c1{--c:var(--ok)}.c2{--c:var(--bad)}.grp{margin:12px 0}
+.hist{display:flex;align-items:flex-end;gap:2px;height:90px;border-bottom:1px solid var(--line);margin:6px 0 20px}.hist div{flex:1;background:var(--ac);min-width:2px}.hist.b2 div{background:var(--ok)}
+.sg{width:100%;height:auto;display:block}
+.fc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 26px 16px;margin:30px 0}.fc h3{margin:.9rem 0 .3rem;color:var(--ac)}
+.lbl{color:var(--mut);font-size:.9rem;margin:1.2rem 0 0}.fc .f{background:var(--bg)}
+.pts{list-style:none;padding:0}.pts li{padding-left:1.4rem;position:relative}.pts li:before{content:"";position:absolute;left:2px;top:1.15em;width:8px;height:8px;border-radius:50%;background:var(--ac)}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin:24px 0}.three>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 20px 14px}.three h3{margin-top:.9rem;color:var(--ac)}
+details.ans{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 22px;margin:14px 0}details.ans summary{cursor:pointer;color:var(--ac);font-weight:700}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;border:0;padding:0;height:18px;accent-color:var(--ac)}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--ac2)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;border:0;background:var(--ac)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--ac2)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--ac)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--ac)}
+.qa{margin:22px 0;border:1px solid var(--line);border-radius:6px;overflow:hidden}.qa .q{background:var(--card);border-left:4px solid var(--ac);padding:14px 20px}.qa .s{background:var(--card);border-left:4px solid var(--ok);border-top:1px dashed var(--line);padding:14px 20px}.qa .f{margin:14px 0}.box .f{margin:14px 0}section{padding:56px 0}main p,main li{line-height:2.1}
+.fc .qa .f{background:var(--card)}
+
+.bar{height:20px;background:var(--ac);margin:3px 0 10px;transition:width .2s;max-width:100%}.bar.g{background:var(--ok)}.bar.r{background:var(--bad)}
+</style>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],macros:{E:'\\operatorname{E}',V:'\\operatorname{Var}',Cov:'\\operatorname{Cov}',xb:'\\bar{x}',mux:'\\mu_{\\bar{x}}',sx:'\\sigma_{\\bar{x}}'}},svg:{fontCache:'local'}};</script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script></head>
+<body>
+<nav><a href="#viz">See it</a><a href="#srs">SRS idea</a><a href="#sel">Selection</a><a href="#prob">Draw prob</a><a href="#comb">Combinations</a><a href="#dist">Sampling dist</a><a href="#clt">CLT &amp; shape</a><a href="#sum">Recap</a><a href="#prac">Practice</a><a href="#calc">Calculator</a><a href="#deriv">Derivations</a><a href="#form">Formulas</a>
+<label class="sw" title="Light / dark mode"><span aria-hidden="true">&#9728;</span><input type="checkbox" id="th" role="switch" aria-label="Dark mode"><i></i><span aria-hidden="true">&#9790;</span></label></nav>
+<main>
+<header style="padding:40px 0 20px"><h1>Simple Random Sampling – Part 1</h1><h2>Concepts, SRSWR vs SRSWOR, selection &amp; inclusion probabilities, lottery and random number tables</h2><p class="mut">How we draw an unbiased sample with or without replacement, why every draw carries the same marginal chance, and how sample means behave across all possible samples up to the Central Limit Theorem.</p></header>
+
+<section id="viz"><h2>See it first</h2>
+<p>The grid below represents a finite population of \(N\) numbered units (unit \(i\) carries value \(x_i = i\)). Switch between <b>without replacement (SRSWOR)</b> and <b>with replacement (SRSWR)</b>, adjust \(N\) and \(n\), and draw samples. In SRSWR, units picked more than once show a repeat count (`×2`, `×3`).</p>
+<p>Then watch the two histograms from <b>1,000 repeated samples</b> of size \(n\): drawing without replacement cuts out repeats, which shrinks the spread of \(\bar{x}\) by the finite population correction.</p>
+<div class="box">
+<div class="row">
+<label>Method <select id="vM"><option value="wor">SRSWOR (without replacement)</option><option value="wr">SRSWR (with replacement)</option></select></label>
+<label>\(N\) <input type="range" id="vN" min="10" max="400" step="5" value="100"> <b id="vNv">100</b></label>
+<label>\(n\) <input type="range" id="vn" min="2" max="60" step="1" value="12"> <b id="vnv">12</b></label>
+</div>
+<div class="row">
+<button class="p" id="vd">Draw a new sample</button>
+<button id="vs">Re-run 1000 samples</button>
+<button id="v400">Load Figures 2.1–2.2 (N = 400, n = 40)</button>
+</div>
+<div id="vgrid"></div>
+<div class="out" id="vo" style="font-size:1rem"></div>
+<h3 style="margin-top:1.4rem">1,000 repeated samples of size \(n\)</h3>
+<div id="vh"></div>
+</div></section>
+
+<section id="srs"><h2>What is Simple Random Sampling?</h2>
+<p><b>Simple random sampling (SRS)</b> means drawing a sample of \(n\) units from a population of \(N\) units in a completely fair way: at every step of the selection, every available sampling unit has the exact same chance of being chosen.</p>
+<div class="three">
+<div><h3>SRS (general idea)</h3><p>Select \(n\) units out of \(N\) units so that no unit is favoured over another at any step.</p></div>
+<div><h3>SRSWOR (without replacement)</h3><p>Pick \(n\) <b>distinct</b> units from \(N\). Once picked, a unit leaves the pool, so every combination of \(n\) units out of \({}^{N}C_n\) has the exact same chance.</p></div>
+<div><h3>SRSWR (with replacement)</h3><p>Pick \(n\) units one by one, returning each picked unit to the pool before the next draw. At every stage each unit has probability \(1/N\).</p></div>
+</div>
+
+<div class="fc"><h3>Visualising SRS on a \(20\times 20\) frame (\(N=400, n=40\))</h3>
+<p>Figures 2.1 and 2.2 in the slides show two independent simple random samples of \(n=40\) units from a population grid of \(N=400\) cells. Every single cell has the same inclusion probability \(\pi_i = 40/400 = 0.10\), and every possible set of \(40\) cells out of \({}^{400}C_{40}\) has the exact same chance of being the chosen pattern—even though two separate draws land in completely different spots on the grid.</p>
+<div class="box nt"><b>Equal inclusion probability is NOT enough to define SRS.</b> Other sampling designs (such as systematic sampling) can also give every unit the same inclusion probability \(\pi_i = n/N\). What makes <b>simple random sampling</b> unique is that <em>every possible sample of \(n\) units</em> has the exact same selection probability \(P(s)\).</div></div>
+
+<div class="fc"><h3>Why all \({}^{N}C_n\) samples are equally likely under SRSWOR</h3>
+<p>Think of one specific set of \(n\) chosen units sitting inside the \(N\) units. To end up with that exact set in \(n\) draws without replacement:</p>
+<ul class="pts">
+<li>On draw 1, there are \(n\) target units out of \(N\), so the probability of picking one of them is \(n/N\).</li>
+<li>On draw 2, \(n-1\) target units remain among \(N-1\) units left, giving \((n-1)/(N-1)\).</li>
+<li>Continue until draw \(n\), where \(1\) target unit remains among \(N-n+1\) left, giving \(1/(N-n+1)\).</li>
+</ul>
+<p>Multiplying these conditional probabilities gives the exact chance of landing on that one set of \(n\) units:</p>
+<div class="f">\[\frac{n}{N}\cdot\frac{n-1}{N-1}\cdot\frac{n-2}{N-2}\cdots\frac{1}{N-n+1} = \frac{n!(N-n)!}{N!} = \frac{1}{{}^{N}C_n}\]</div>
+<p>In contrast, when we draw <b>with replacement (SRSWR)</b>, the pool never shrinks. Each draw keeps probability \(1/N\), so the probability of obtaining any specific ordered sequence of \(n\) units is:</p>
+<div class="f">\[\frac{1}{N}\cdot\frac{1}{N}\cdots\frac{1}{N} = \frac{1}{N^n}\]</div>
+<div class="qa"><div class="q"><b>Question.</b> From a class of \(N=6\) students, we select \(n=2\) students. What is the probability of getting a specific sample of size 2 under (a) SRSWOR and (b) SRSWR?</div>
+<div class="s"><b>Solution.</b>
+<div class="f">\[\text{(a) SRSWOR: }\frac{2}{6}\cdot\frac{1}{5} = \frac{2}{30} = \frac{1}{15} = \frac{1}{{}^{6}C_2}\]</div>
+<div class="f">\[\text{(b) SRSWR (ordered): }\frac{1}{6}\cdot\frac{1}{6} = \frac{1}{36} = \frac{1}{6^2}\]</div></div></div></div></section>
+
+<section id="sel"><h2>How to select a sample: lottery &amp; random number tables</h2>
+<p>Knowing the probability rules is half the job; we also need a practical, bias-free way to pick the \(n\) labels from \(1\) to \(N\).</p>
+
+<div class="two">
+<div><h3>1. The lottery (hat) method</h3>
+<ul class="pts">
+<li>Write labels \(1\) through \(N\) on \(N\) identical slips of paper.</li>
+<li>Put all slips in a hat or bowl and stir thoroughly.</li>
+<li>Without looking, pull out \(n\) slips (without returning them for SRSWOR; returning and re-stirring each time for SRSWR).</li>
+<li><b>Practical drawbacks:</b> very slow when \(N\) is large, and slips can stick together or settle unevenly.</li>
+</ul></div>
+<div><h3>2. Random number tables &amp; computers</h3>
+<ul class="pts">
+<li>Avoids paper-mixing flaws by using a printed table of random digits or a software generator.</li>
+<li>Statistical software like <b>R</b> (<code>sample()</code>) and <b>SAS</b> (<code>PROC SURVEYSELECT</code>) have built-in commands for both SRSWOR and SRSWR.</li>
+<li>Reference: Thompson, Chapter 2, Section 2.1.</li>
+</ul></div>
+</div>
+
+<div class="fc"><h3>Step-by-step random number table rule</h3>
+<p>To pick \(n\) units from a population of size \(N\) using a table of random digits:</p>
+<ol>
+<li><b>Pick a haphazard starting point</b> and read consistently down columns of digits.</li>
+<li><b>Choose how many columns to read:</b> use as many digit columns as the number \(N-1\) has digits. (For example, if \(N=400\), then \(N-1=399\) has <b>3 digits</b>; if \(N=1000\), then \(N-1=999\) also has <b>3 digits</b>.)</li>
+<li><b>Handle all zeros:</b> when reading three columns, the digits <code>000</code> are interpreted as unit <b>1000</b> (more generally, \(d\) zeros represent \(10^d\)).</li>
+<li><b>Filter invalid and duplicate numbers:</b> ignore any number greater than \(N\) (including <code>000</code> if \(10^d &gt; N\)). Under SRSWOR, also ignore any number already selected; under SRSWR, repeats are kept.</li>
+<li><b>Stop</b> as soon as \(n\) valid units (distinct for SRSWOR) have been collected.</li>
+</ol>
+<div class="qa"><div class="q"><b>Question.</b> Select an SRSWOR of \(n=4\) units from a population of \(N=650\) using the stream of 3-digit random numbers: <code>712, 048, 000, 319, 048, 500, 681, 125</code>.</div>
+<div class="s"><b>Solution.</b> Since \(N-1 = 649\) has 3 digits, we read 3 columns:
+<ul class="pts">
+<li><code>712</code>: exceeds \(650\) &#8594; ignore.</li>
+<li><code>048</code>: between \(1\) and \(650\) &#8594; <b>select unit 48</b>.</li>
+<li><code>000</code>: interpreted as \(1000 &gt; 650\) &#8594; ignore.</li>
+<li><code>319</code>: valid and not yet chosen &#8594; <b>select unit 319</b>.</li>
+<li><code>048</code>: repeat of unit 48 (SRSWOR) &#8594; ignore.</li>
+<li><code>500</code>: valid and new &#8594; <b>select unit 500</b>.</li>
+<li><code>681</code>: exceeds \(650\) &#8594; ignore.</li>
+<li><code>125</code>: valid and new &#8594; <b>select unit 125</b> (stop: 4 units reached).</li>
+</ul>
+<div class="f">\[\text{Selected sample} = \{48,\ 319,\ 500,\ 125\}\]</div></div></div></div>
+
+<div class="box"><b>Interactive random number table stepper.</b> Watch how a random stream of digits produces a sample of \(n\) units from \(N\), and compare Slide 8's direct \(d\)-digit rejection rule with the modulo remainder method (`R mod N`, where values beyond the largest multiple of \(N\) are skipped to avoid bias).
+<div class="row">
+<label>\(N\) <input type="number" id="rN" min="2" max="9999" value="400"></label>
+<label>\(n\) <input type="number" id="rn" min="1" max="30" value="5"></label>
+<label>Sampling <select id="rM"><option value="wor">SRSWOR</option><option value="wr">SRSWR</option></select></label>
+<label>Rule <select id="rR"><option value="direct">Slide 8 direct d-digit (00...0 → 10^d)</option><option value="mod">Modulo remainder (R mod N)</option></select></label>
+</div>
+<div class="row"><button class="p" id="rgo">New random stream</button><button id="rstep">Reveal next digit block</button></div>
+<div class="out" id="ro" style="font-size:.98rem"></div></div></section>
+
+<section id="prob"><h2>Selection probability at the \(k\)-th draw</h2>
+<p>In SRSWOR, once a unit is drawn it is removed, so the pool shrinks from \(N\) to \(N-1\), then \(N-2\), and so on. Yet if you have not peeked at the earlier draws, does unit \(u_j\) have a smaller or larger chance of appearing on the 2nd, 3rd, or \(k\)-th draw than on the 1st draw? No—it stays <b>exactly \(1/N\)</b>.</p>
+
+<div class="fc"><h3>Theorem: \(k\)-th draw probability in SRSWOR</h3>
+<p>In Simple Random Sampling Without Replacement, the probability that a specific population unit \(u_j\) is selected at the \(k\)-th draw is:</p>
+<div class="f">\[P(u_j\text{ selected at draw }k)=\frac{1}{N}\qquad\text{for all }j=1,2,\dots,N\text{ and }k=1,2,\dots,n\]</div>
+<p><b>Why this happens in plain words:</b> To land specifically at draw \(k\), unit \(u_j\) must survive (be missed on) draws \(1, 2, \dots, k-1\), and then get picked on draw \(k\). Although surviving earlier draws gets slightly harder in the numerator, the denominator shrinks by the exact same steps, so every intermediate fraction cancels out!</p>
+<p class="lbl">Setup and telescoping product (full steps in D1)</p>
+<p>Let \(A_d\) be the event that unit \(u_j\) is <b>not</b> selected at draw \(d\), and \(\overline{A_k}\) be the event that \(u_j\) <b>is</b> selected at draw \(k\). Using the chain rule of probability:</p>
+<div class="f">\[P(u_j\text{ at draw }k)=P(A_1\cap A_2\cap\cdots\cap A_{k-1}\cap\overline{A_k})\]</div>
+<div class="f">\[=P(A_1)\cdot P(A_2|A_1)\cdot P(A_3|A_1A_2)\cdots P(A_{k-1}|A_1\cdots A_{k-2})\cdot P(\overline{A_k}|A_1\cdots A_{k-1})\]</div>
+<div class="f">\[=\frac{N-1}{N}\cdot\frac{N-2}{N-1}\cdot\frac{N-3}{N-2}\cdots\frac{N-k+1}{N-k+2}\cdot\frac{1}{N-k+1}=\frac{1}{N}\]</div>
+<div class="qa"><div class="q"><b>Question.</b> From \(N=10\) numbered balls, 4 are drawn without replacement. Compute step by step the probability that ball #7 is picked specifically at the 3rd draw.</div>
+<div class="s"><b>Solution.</b> Not picked on draw 1 (\(9/10\)), not picked on draw 2 (\(8/9\)), then picked on draw 3 from the 8 balls left (\(1/8\)):
+<div class="f">\[P(u_7\text{ at draw }3)=\frac{9}{10}\cdot\frac{8}{9}\cdot\frac{1}{8}=\frac{1}{10}=0.10\]</div></div></div></div>
+
+<div class="fc"><h3>Draw probability in SRSWR and direct comparison</h3>
+<p>Under <b>SRSWR</b>, the pool size stays constant at \(N\) and every selection is independent of what happened earlier. Therefore:</p>
+<div class="f">\[P(u_j\text{ selected at draw }k)=\frac{1}{N}\]</div>
+<div style="overflow-x:auto"><table>
+<tr><th>Sampling Method</th><th>Probability \(u_j\) is selected at \(k\)-th draw</th><th>Dependence between draws</th></tr>
+<tr><td>SRSWOR</td><td>\(\dfrac{1}{N}\)</td><td>Dependent (without replacement; pool shrinks)</td></tr>
+<tr><td>SRSWR</td><td>\(\dfrac{1}{N}\)</td><td>Independent (with replacement; pool stays \(N\))</td></tr>
+</table></div>
+<p class="mut">Both methods give the exact same marginal probability \(1/N\) at every draw \(k\). The real difference lies in how draws relate to one another.</p></div></section>
+
+<section id="comb"><h2>Combinations, inclusion probabilities &amp; joint probability</h2>
+<p>Now move from a single draw \(k\) to the whole sample \(s\) of \(n\) units. Here SRSWOR and SRSWR behave differently.</p>
+
+<div class="fc"><h3>Under SRSWOR: combinations, \(P(s)\), \(\pi_i\), and \(\pi_{ij}\)</h3>
+<p>The number of distinct combinations of \(n\) units chosen from \(N\) units is the binomial coefficient \({}^{N}C_n\) (also written \(\binom{N}{n}\)). Because every combination is equally likely, each sample has probability \(1/{}^{N}C_n\):</p>
+<div class="f">\[\binom{N}{n}={}^{N}C_n=\frac{N!}{n!(N-n)!},\qquad P(s)=\frac{1}{\binom{N}{n}}\]</div>
+<p><b>First-order inclusion probability \(\pi_i\):</b> What is the chance that unit \(i\) ends up somewhere in the sample? Because under SRSWOR a unit can appear at draw 1, draw 2, ..., or draw \(n\)—and these \(n\) events cannot overlap—we simply add their probabilities (proof in D3):</p>
+<div class="f">\[\pi_i=P_1(i)+P_2(i)+\cdots+P_n(i)=\underbrace{\frac{1}{N}+\frac{1}{N}+\cdots+\frac{1}{N}}_{n\text{ times}}=\frac{n}{N}\]</div>
+<p><b>Second-order inclusion probability \(\pi_{ij}\):</b> For two distinct units \(i \neq j\), the probability that <em>both</em> appear in an SRSWOR sample is obtained by fixing those 2 units and choosing the remaining \(n-2\) units from \(N-2\):</p>
+<div class="f">\[\pi_{ij}=\frac{\binom{N-2}{n-2}}{\binom{N}{n}}=\frac{n(n-1)}{N(N-1)}\qquad(i\neq j)\]</div>
+<p class="mut">Wait: why does \(\pi_{ij}\) matter? While \(\pi_i = n/N\) tells us each unit's single-unit inclusion rate (enough for unbiased estimation of totals and means), \(\pi_{ij}\) captures the dependence between pairs of units and drives the variance of estimators.</p>
+<div class="qa"><div class="q"><b>Question.</b> In Figures 2.1–2.2, \(N=400\) and \(n=40\) under SRSWOR. Find \(\pi_i\) and \(\pi_{ij}\).</div>
+<div class="s"><b>Solution.</b>
+<div class="f">\[\pi_i=\frac{40}{400}=0.10\]</div>
+<div class="f">\[\pi_{ij}=\frac{40\times 39}{400\times 399}=\frac{1560}{159600}=\frac{13}{1330}\approx 0.009774\]</div></div></div></div>
+
+<div class="fc"><h3>Under SRSWR: ordered samples and joint probability</h3>
+<p>When \(n\) units are drawn one by one <b>with replacement</b>, there are always \(N\) choices at every draw, so the total number of possible ordered samples is \(N^n\). Because draws are independent, multiplying \(P(u_k) = 1/N\) across all \(n\) draws gives:</p>
+<div class="f">\[P(u_1,u_2,\dots,u_n)=P(u_1)\cdot P(u_2)\cdots P(u_n)=\frac{1}{N}\cdot\frac{1}{N}\cdots\frac{1}{N}=\frac{1}{N^n}\]</div>
+<div class="box"><b>Note on inclusion probability in SRSWR.</b> Because the same unit can be drawn more than once, its <em>expected number of selections</em> is \(n/N\), while the probability that unit \(i\) appears <em>at least once</em> in the sample is \(\pi_i = 1 - \big(1-\frac{1}{N}\big)^n\) (slightly less than \(n/N\) because repeats take up slots!).</div></div>
+
+<h3>Side-by-side comparison: SRSWOR vs SRSWR</h3>
+<div style="overflow-x:auto"><table>
+<tr><th>Characteristic</th><th>SRSWOR (Without Replacement)</th><th>SRSWR (With Replacement)</th></tr>
+<tr><td>Population size during draws</td><td>Decreases (\(N, N-1, \dots\))</td><td>Constant (\(N\) at every draw)</td></tr>
+<tr><td>Sample space size</td><td>\(\displaystyle \binom{N}{n} = {}^{N}C_n\) (unordered distinct sets)</td><td>\(\displaystyle N^n\) (ordered tuples)</td></tr>
+<tr><td>Probability per sample \(P(s)\)</td><td>\(\displaystyle \frac{1}{\binom{N}{n}}\)</td><td>\(\displaystyle \frac{1}{N^n}\)</td></tr>
+<tr><td>Unit repetition</td><td>Not allowed</td><td>Allowed</td></tr>
+<tr><td>Selection independence</td><td>Dependent</td><td>Independent</td></tr>
+<tr><td>Marginal draw prob at step \(k\)</td><td>\(\dfrac{1}{N}\)</td><td>\(\dfrac{1}{N}\)</td></tr>
+</table></div></section>
+
+<section id="dist"><h2>Building the sampling distribution of \(\bar{x}\)</h2>
+<p>Every sample gives its own sample mean \(\bar{x}\). If we list every possible sample mean and how often it occurs, we get the <b>sampling distribution of \(\bar{x}\)</b>.</p>
+
+<div class="fc"><h3>How to construct an empirical sampling distribution</h3>
+<ol>
+<li>From a finite population of size \(N\), list (or draw) <b>all possible samples</b> of size \(n\).</li>
+<li>Compute the statistic of interest (such as the sample mean \(\bar{x}\)) for each sample.</li>
+<li>Make a table listing each distinct value of \(\bar{x}\) in one column and its frequency (and relative frequency) of occurrence in the next column.</li>
+</ol>
+<p class="mut">For an infinite population, we cannot list all samples, so we approximate the sampling distribution by taking a large number of random samples of size \(n\).</p></div>
+
+<div class="fc"><h3>Running lecture example: ages of \(N=5\) children (\(n=2\))</h3>
+<p>Suppose a population of \(N=5\) outpatient children has ages \(x_1=6,\ x_2=8,\ x_3=10,\ x_4=12,\ x_5=14\). First find the population mean \(\mu\) and population variance \(\sigma^2\) (dividing by \(N\)):</p>
+<div class="f">\[\mu=\frac{\sum_{i=1}^{N}x_i}{N}=\frac{6+8+10+12+14}{5}=10,\qquad \sigma^2=\frac{\sum_{i=1}^{N}(x_i-\mu)^2}{N}=\frac{16+4+0+4+16}{5}=\frac{40}{5}=8\]</div>
+<p class="mut">Notation bridge: textbooks that divide population variance by \(N-1\) write \(S^2 = \frac{40}{4} = 10 = \frac{N}{N-1}\sigma^2\). Both conventions give the exact same variance for \(\bar{x}\) under SRSWOR once paired with their matching FPC.</p>
+
+<p class="lbl">Table 5.3.1: All \(N^n = 5^2 = 25\) SRSWR samples of size \(n=2\) (sample means \(\bar{x}\) in parentheses)</p>
+<div style="overflow-x:auto"><table>
+<tr><th>First Draw &#8595; \ Second Draw &#8594;</th><th>6</th><th>8</th><th>10</th><th>12</th><th>14</th></tr>
+<tr><th>6</th><td>6, 6 (<b>6</b>)</td><td>6, 8 (<b>7</b>)</td><td>6, 10 (<b>8</b>)</td><td>6, 12 (<b>9</b>)</td><td>6, 14 (<b>10</b>)</td></tr>
+<tr><th>8</th><td>8, 6 (<b>7</b>)</td><td>8, 8 (<b>8</b>)</td><td>8, 10 (<b>9</b>)</td><td>8, 12 (<b>10</b>)</td><td>8, 14 (<b>11</b>)</td></tr>
+<tr><th>10</th><td>10, 6 (<b>8</b>)</td><td>10, 8 (<b>9</b>)</td><td>10, 10 (<b>10</b>)</td><td>10, 12 (<b>11</b>)</td><td>10, 14 (<b>12</b>)</td></tr>
+<tr><th>12</th><td>12, 6 (<b>9</b>)</td><td>12, 8 (<b>10</b>)</td><td>12, 10 (<b>11</b>)</td><td>12, 12 (<b>12</b>)</td><td>12, 14 (<b>13</b>)</td></tr>
+<tr><th>14</th><td>14, 6 (<b>10</b>)</td><td>14, 8 (<b>11</b>)</td><td>14, 10 (<b>12</b>)</td><td>14, 12 (<b>13</b>)</td><td>14, 14 (<b>14</b>)</td></tr>
+</table></div>
+<p class="mut">Notice the structure of Table 5.3.1: the 5 cells on the main diagonal are repeated picks (`6,6` through `14,14`). The <b>10 cells strictly above the diagonal</b> (and identically the 10 below it) are the \({}^{5}C_2 = 10\) unordered samples under <b>SRSWOR</b>.</p>
+
+<p class="lbl">Table 5.3.2: Frequency and probability distribution of \(\bar{x}\) (SRSWR, 25 samples)</p>
+<div style="overflow-x:auto"><table>
+<tr><th>\(\bar{x}\)</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>11</th><th>12</th><th>13</th><th>14</th><th>Total</th></tr>
+<tr><td>Frequency</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>4</td><td>3</td><td>2</td><td>1</td><td><b>25</b></td></tr>
+<tr><td>Relative Frequency \(P(\bar{x})\)</td><td>\(1/25\)</td><td>\(2/25\)</td><td>\(3/25\)</td><td>\(4/25\)</td><td>\(5/25\)</td><td>\(4/25\)</td><td>\(3/25\)</td><td>\(2/25\)</td><td>\(1/25\)</td><td><b>\(25/25=1\)</b></td></tr>
+</table></div>
+<p class="mut">Table 5.3.2 satisfies the two requirements of a valid probability distribution: every probability is positive, and all probabilities sum to \(25/25 = 1\).</p>
+
+<p class="lbl">Figure 5.3.1: Uniform population vs bell-shaped sampling distribution of \(\bar{x}\)</p>
+<div class="two">
+<div><h3>Population of \(x\) (Uniform)</h3><p class="mut">Each value \(6, 8, 10, 12, 14\) occurs once (freq = 1).</p><div id="figPop"></div></div>
+<div><h3>Sampling dist. of \(\bar{x}\) (Symmetric bell)</h3><p class="mut">Counts peak at \(\mu=10\) (`1, 2, 3, 4, 5, 4, 3, 2, 1`).</p><div id="figMean"></div></div>
+</div>
+
+<h3>Three characteristics of the sampling distribution (SRSWR)</h3>
+<ul class="pts">
+<li><b>Mean \(\mu_{\bar{x}}\):</b> equals the population mean \(\mu\):
+<div class="f">\[\mux=\frac{\sum\xb_i}{N^n}=\frac{6+7+\cdots+14}{25}=\frac{250}{25}=10=\mu\]</div></li>
+<li><b>Variance \(\sigma_{\bar{x}}^2\) and Standard Error \(\sigma_{\bar{x}}\):</b> dividing the population variance by \(n\) gives the exact same variance as averaging all 25 squared errors:
+<div class="f">\[\sx^2=\frac{\sum(\xb_i-\mux)^2}{N^n}=\frac{(6-10)^2+\cdots+(14-10)^2}{25}=\frac{100}{25}=4,\qquad \sx^2=\frac{\sigma^2}{n}=\frac{8}{2}=4\]</div>
+<div class="f">\[SE(\xb)=\sx=\sqrt{\sx^2}=\frac{\sigma}{\sqrt{n}}=\frac{\sqrt{8}}{\sqrt{2}}=2\]</div></li>
+<li><b>Functional form:</b> the mathematical family describing the distribution (such as Normal or \(t\)), explored in the next section.</li>
+</ul></div>
+
+<div class="fc"><h3>Now without replacement (SRSWOR): the 10 samples &amp; FPC</h3>
+<p>In most real surveys we sample <b>without replacement</b> from a finite population. From the upper triangle of Table 5.3.1, there are \({}^{5}C_2 = 10\) distinct unordered samples:</p>
+<div style="overflow-x:auto"><table>
+<tr><th>Sample #</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th></tr>
+<tr><td>Data</td><td>6, 8</td><td>6, 10</td><td>6, 12</td><td>6, 14</td><td>8, 10</td><td>8, 12</td><td>8, 14</td><td>10, 12</td><td>10, 14</td><td>12, 14</td></tr>
+<tr><td>Mean \(\bar{x}\)</td><td><b>7</b></td><td><b>8</b></td><td><b>9</b></td><td><b>10</b></td><td><b>9</b></td><td><b>10</b></td><td><b>11</b></td><td><b>11</b></td><td><b>12</b></td><td><b>13</b></td></tr>
+</table></div>
+<p>Check the mean and variance across all 10 SRSWOR samples:</p>
+<div class="f">\[\mux=\frac{\sum\xb_i}{\binom{N}{n}}=\frac{7+8+9+10+9+10+11+11+12+13}{10}=\frac{100}{10}=10=\mu\]</div>
+<div class="f">\[\sx^2=\frac{\sum(\xb_i-\mux)^2}{\binom{N}{n}}=\frac{(-3)^2+(-2)^2+\cdots+3^2}{10}=\frac{30}{10}=3\]</div>
+<p>Notice that \(3\) is smaller than \(4\) (the SRSWR variance)! Connecting it back to the population variance \(\sigma^2=8\) requires multiplying \(\sigma^2/n\) by the <b>finite population correction (FPC)</b>:</p>
+<div class="f">\[\sx^2=\frac{\sigma^2}{n}\times\frac{N-n}{N-1}=\frac{8}{2}\times\frac{5-2}{5-1}=4\times\frac{3}{4}=3\]</div>
+<div class="box ex"><b>When can you ignore the FPC? (5% rule)</b> The factor \(\frac{N-n}{N-1}\) shrinks toward 1 when the population is huge compared to the sample. As a standard rule of thumb, if \(n/N \le 0.05\) (sampling at most 5% of the population), the FPC is at least ~0.95 and can safely be ignored.</div></div>
+
+<div class="box"><b>Exact small-population sampling distribution builder.</b> Type any tiny population (comma-separated numbers) and sample size \(n\). The page enumerates <b>every single sample</b> under SRSWR (\(N^n\)) and SRSWOR (\({}^{N}C_n\)), builds both frequency distributions, and checks every formula to the decimal.
+<div class="row"><label>Population values <input type="text" id="eP" value="6, 8, 10, 12, 14" style="width:min(280px,100%)"></label><label>\(n\) <input type="number" id="en" min="1" max="10" value="2"></label></div>
+<div class="out" id="eo" style="font-size:.98rem"></div></div></section>
+
+<section id="clt"><h2>Functional form &amp; the Central Limit Theorem</h2>
+<p>What shape does the sampling distribution of \(\bar{x}\) take when \(n\) grows? It depends on whether the population itself is Normal or non-Normal—yet for large \(n\), both lead to the same destination.</p>
+
+<div class="fc"><h3>Case 1: Population is Normal (Slide 33)</h3>
+<p>If the population follows a Normal distribution \(N(\mu, \sigma^2)\), then the sampling distribution of \(\bar{x}\) is <b>exactly Normal</b> for <b>every</b> sample size \(n\)—even tiny ones like \(n=5\). As \(n\) increases from \(5\) to \(16\), \(30\), and \(100\), the center stays at \(\mu\) while the spread \(\sigma/\sqrt{n}\) squeezes tighter and the peak rises taller.</p>
+<div id="cltN"></div></div>
+
+<div class="fc"><h3>Case 2: Population is non-Normal — Central Limit Theorem (Slides 34–35)</h3>
+<p><b>Central Limit Theorem (CLT):</b> Given a population of <em>any</em> non-normal functional form with mean \(\mu\) and finite variance \(\sigma^2\), the sampling distribution of \(\bar{x}\) computed from samples of size \(n\) becomes <b>approximately Normal</b> with mean \(\mu\) and variance \(\sigma^2/n\) (or \(\frac{\sigma^2}{n}\frac{N-n}{N-1}\) for finite SRSWOR) when the sample size \(n\) is large:</p>
+<div class="f">\[Z=\frac{\xb-\mu}{\sigma/\sqrt{n}}\xrightarrow{\ d\ }N(0,1)\qquad\text{as }n\to\infty\]</div>
+<div id="cltS"></div>
+<p><b>Practical rule from Slide 35:</b> Even for a clearly right-skewed population, at \(n=4\) some skewness remains and by \(n=15\) the curve looks fairly symmetric; from <b>\(n = 30\) onward</b> (\(n=30, n=80\)), the sampling distribution of \(\bar{x}\) is well-approximated by a Normal curve.</p>
+<div class="qa"><div class="q"><b>Question.</b> Hospital billing times in a large clinic (\(N=2000\)) are heavily right-skewed with mean \(\mu=20\) minutes and standard deviation \(\sigma=12\) minutes. For an SRSWOR of \(n=36\) visits, find the standard error of \(\bar{x}\) (checking the FPC rule) and compute the CLT \(Z\)-score for \(\bar{x}=23\) minutes.</div>
+<div class="s"><b>Solution.</b>
+<div class="f">\[\frac{n}{N}=\frac{36}{2000}=0.018\le 0.05\implies\text{FPC can be ignored}\]</div>
+<div class="f">\[\sx\approx\frac{\sigma}{\sqrt{n}}=\frac{12}{\sqrt{36}}=2\text{ min}\qquad(\text{with exact FPC: }2\sqrt{\tfrac{1964}{1999}}\approx 1.982\text{ min})\]</div>
+<div class="f">\[Z=\frac{23-20}{2}=1.50\]</div>
+<p class="mut">Because \(n=36 \ge 30\), \(Z\) follows approximately a standard Normal \(N(0,1)\) distribution despite the skewed population.</p></div></div></div></section>
+
+<section id="sum"><h2>Quick recap</h2>
+<div style="overflow-x:auto"><table class="ft">
+<tr><th>Concept</th><th>Formula</th><th>In plain words</th></tr>
+<tr><td>SRSWOR sample space</td><td>\({}^{N}C_n = \dfrac{N!}{n!(N-n)!},\quad P(s)=\dfrac{1}{{}^{N}C_n}\)</td><td>every distinct subset of \(n\) units has equal chance</td></tr>
+<tr><td>SRSWR sample space</td><td>\(N^n,\quad P(s)=\dfrac{1}{N^n}\)</td><td>ordered draws with repeats; pool stays \(N\)</td></tr>
+<tr><td>\(k\)-th draw prob</td><td>\(P(u_j\text{ at draw }k)=\dfrac{1}{N}\)</td><td>same marginal \(1/N\) at every draw for both SRSWOR &amp; SRSWR</td></tr>
+<tr><td>SRSWOR inclusion prob</td><td>\(\pi_i=\dfrac{n}{N},\quad \pi_{ij}=\dfrac{n(n-1)}{N(N-1)}\)</td><td>chance unit \(i\) (or pair \(i,j\)) enters the sample</td></tr>
+<tr><td>Random number table</td><td>\(d=\text{digits}(N-1),\ \text{“000”}\to 1000\)</td><td>skip \(&gt;N\) and repeats (SRSWOR) until \(n\) units found</td></tr>
+<tr><td>Mean of \(\bar{x}\)</td><td>\(\mux=\mu\)</td><td>sample mean hits the population mean on average</td></tr>
+<tr><td>Variance of \(\bar{x}\)</td><td>\(\text{SRSWR: }\dfrac{\sigma^2}{n};\quad\text{SRSWOR: }\dfrac{\sigma^2}{n}\cdot\dfrac{N-n}{N-1}\)</td><td>FPC \(\frac{N-n}{N-1}\) shrinks variance; ignore if \(n/N\le 0.05\)</td></tr>
+<tr><td>CLT standardization</td><td>\(Z=\dfrac{\xb-\mu}{\sigma/\sqrt{n}}\xrightarrow{d} N(0,1)\)</td><td>\(\bar{x}\) looks Normal for \(n\ge 30\) regardless of population shape</td></tr>
+</table></div></section>
+
+<section id="prac"><h2>Practice</h2>
+<div class="fc"><h3>Exercise 1: sample space and inclusion probabilities</h3>
+<p>A population has \(N=8\) units and we draw a sample of size \(n=3\). Find (a) the number of distinct SRSWOR samples and \(P(s)\), (b) \(\pi_i\) and \(\pi_{ij}\) under SRSWOR, and (c) the number of ordered SRSWR samples and \(P(s)\).</p>
+<details class="ans"><summary>Show answer</summary>
+<div class="f">\[\text{(a) }{}^{8}C_3=\frac{8\times 7\times 6}{3\times 2\times 1}=56,\qquad P(s)=\frac{1}{56}\approx 0.0179\]</div>
+<div class="f">\[\text{(b) }\pi_i=\frac{3}{8}=0.375,\qquad \pi_{ij}=\frac{3\times 2}{8\times 7}=\frac{6}{56}=\frac{3}{28}\approx 0.1071\]</div>
+<div class="f">\[\text{(c) }N^n=8^3=512,\qquad P(s)=\frac{1}{512}\approx 0.00195\]</div>
+<p class="mut">Bonus: under SRSWR, unit \(i\)'s probability of appearing at least once is \(1-(7/8)^3 = 169/512 \approx 0.3301\).</p>
+</details></div>
+
+<div class="fc"><h3>Exercise 2: random number table &amp; draw probability</h3>
+<p>From \(N=500\) households, we want an SRSWOR of \(n=4\). (a) How many columns of digits are needed, and how is <code>000</code> treated? (b) Which 4 households are chosen from the stream <code>712, 048, 000, 319, 048, 500, 125</code>? (c) What is the probability that household #319 is picked specifically on the 4th draw?</p>
+<details class="ans"><summary>Show answer</summary>
+<p><b>(a)</b> \(N-1=499\) has <b>3 digits</b>, so read 3 columns. <code>000</code> represents \(1000 &gt; 500\), so it is skipped.</p>
+<p><b>(b)</b> Skip <code>712</code> (&gt;500), keep <code>048</code>, skip <code>000</code>, keep <code>319</code>, skip <code>048</code> (repeat), keep <code>500</code>, keep <code>125</code>.</p>
+<div class="f">\[\text{Sample} = \{48,\ 319,\ 500,\ 125\}\]</div>
+<div class="f">\[\text{(c) }P(u_{319}\text{ at draw }4)=\frac{499}{500}\cdot\frac{498}{499}\cdot\frac{497}{498}\cdot\frac{1}{497}=\frac{1}{500}=0.002\]</div>
+</details></div>
+
+<div class="fc"><h3>Exercise 3: exact sampling distribution and FPC</h3>
+<p>Consider the tiny population \(\{2, 4, 6, 8\}\) (\(N=4\)) and sample size \(n=2\). Compute \(\mu\) and \(\sigma^2\) (divisor \(N\)), list all 6 SRSWOR samples with their means \(\bar{x}\), verify \(\mu_{\bar{x}}=\mu\), and verify \(\sigma_{\bar{x}}^2=\frac{\sigma^2}{n}\cdot\frac{N-n}{N-1}\).</p>
+<details class="ans"><summary>Show answer</summary>
+<div class="f">\[\mu=\frac{2+4+6+8}{4}=5,\qquad \sigma^2=\frac{(2-5)^2+(4-5)^2+(6-5)^2+(8-5)^2}{4}=\frac{20}{4}=5\]</div>
+<p>The 6 SRSWOR samples and means are: `(2,4)→3`, `(2,6)→4`, `(2,8)→5`, `(4,6)→5`, `(4,8)→6`, `(6,8)→7`.</p>
+<div class="f">\[\mux=\frac{3+4+5+5+6+7}{6}=\frac{30}{6}=5=\mu\]</div>
+<div class="f">\[\sx^2=\frac{(-2)^2+(-1)^2+0^2+0^2+1^2+2^2}{6}=\frac{10}{6}=\frac{5}{3}\approx 1.6667\]</div>
+<div class="f">\[\text{Formula: }\frac{\sigma^2}{n}\cdot\frac{N-n}{N-1}=\frac{5}{2}\cdot\frac{4-2}{4-1}=\frac{5}{2}\cdot\frac{2}{3}=\frac{5}{3}\]</div>
+</details></div>
+
+<div class="fc"><h3>Exercise 4: 5% FPC rule and CLT</h3>
+<p>A city registry of \(N=1200\) bank accounts has a skewed balance distribution with \(\mu=420\) and \(\sigma=90\). An SRSWOR of \(n=36\) accounts yields \(\bar{x}=450\). Can the FPC be ignored? What is the approximate \(Z\)-score of \(\bar{x}\)?</p>
+<details class="ans"><summary>Show answer</summary>
+<div class="f">\[\frac{n}{N}=\frac{36}{1200}=0.03\le 0.05\implies\text{yes, FPC }\Big(\frac{1164}{1199}\approx 0.971\Big)\text{ can be ignored}\]</div>
+<div class="f">\[\sx\approx\frac{90}{\sqrt{36}}=15,\qquad Z=\frac{450-420}{15}=2.00\]</div>
+<p class="mut">Since \(n=36\ge 30\), the CLT says \(\bar{x}\) is approximately \(N(420, 15^2)\).</p>
+</details></div>
+</section>
+
+<section id="calc"><h2>Calculator</h2>
+<div class="box"><div class="row"><label>Case <select id="cm"></select></label></div><div class="row" id="cf"></div><div class="out" id="co"></div><p class="mut">Pre-filled with numbers from the lecture. Updates automatically as you type.</p></div></section>
+
+<section id="deriv"><h2>Derivations</h2><p class="mut">Tap a bar to open it. Every step is shown.</p><div id="dl"></div></section>
+
+<section id="form"><h2>Formula sheet</h2><div id="fl"></div><h3>Meaning of symbols</h3><div id="sy"></div></section>
+</main>
+<script>
+const D=[
+["D1",String.raw`\(P(u_j\text{ selected at draw }k)=\frac{1}{N}\) in SRSWOR (telescoping proof)`,String.raw`<ol>
+<li><b>Define the complement events.</b> Let \(A_d\) be the event that specific unit \(u_j\) is <em>not</em> selected at draw \(d\). Then \(\overline{A_k}\) means \(u_j\) <em>is</em> selected at draw \(k\).</li>
+<li><b>Write the exact event.</b> To be selected specifically at draw \(k\), unit \(u_j\) must be missed at draws \(1,2,\dots,k-1\) and picked at draw \(k\):
+\[P(u_j\text{ at draw }k)=P(A_1\cap A_2\cap\cdots\cap A_{k-1}\cap\overline{A_k}).\]</li>
+<li><b>Apply the chain rule of probability:</b>
+\[=P(A_1)\cdot P(A_2|A_1)\cdot P(A_3|A_1A_2)\cdots P(A_{k-1}|A_1\cdots A_{k-2})\cdot P(\overline{A_k}|A_1\cdots A_{k-1}).\]</li>
+<li><b>Evaluate each factor.</b> At draw 1, \(N-1\) of \(N\) units are not \(u_j\). After removing one non-\(u_j\) unit, \(N-2\) of \(N-1\) remain, and so on down to draw \(k\) where 1 of \(N-k+1\) remaining units is \(u_j\):
+\[P(A_1)=\frac{N-1}{N},\quad P(A_2|A_1)=\frac{N-2}{N-1},\quad \dots,\quad P(A_{k-1}|A_1\cdots A_{k-2})=\frac{N-k+1}{N-k+2},\quad P(\overline{A_k}|A_1\cdots A_{k-1})=\frac{1}{N-k+1}.\]</li>
+<li><b>Telescoping product.</b> Every numerator cancels the next denominator:
+\[P(u_j\text{ at draw }k)=\frac{N-1}{N}\cdot\frac{N-2}{N-1}\cdot\frac{N-3}{N-2}\cdots\frac{N-k+1}{N-k+2}\cdot\frac{1}{N-k+1}=\frac{1}{N}.\]</li></ol>`],
+["D2",String.raw`Sample selection probabilities: \(P(s)=1/{}^{N}C_n\) (SRSWOR) and \(1/N^n\) (SRSWR)`,String.raw`<ol>
+<li><b>SRSWOR:</b> Fix one target subset of \(n\) distinct units \(\{u_1,u_2,\dots,u_n\}\). To end up with exactly this set in \(n\) draws, draw 1 must pick one of the \(n\) target units out of \(N\) (probability \(n/N\)).</li>
+<li><b>Conditional steps:</b> Given draw 1 picked a target unit, \(n-1\) target units remain among \(N-1\) units left, giving \((n-1)/(N-1)\). Continuing down to draw \(n\) gives \(1/(N-n+1)\).</li>
+<li><b>Multiply the chain:</b>
+\[P(u_1,\dots,u_n)=\frac{n}{N}\cdot\frac{n-1}{N-1}\cdots\frac{1}{N-n+1}=\frac{n(n-1)\cdots 1}{N(N-1)\cdots(N-n+1)}.\]</li>
+<li><b>Multiply numerator and denominator by \((N-n)!\):</b>
+\[P(s)=\frac{n!(N-n)!}{N!}=\frac{1}{\binom{N}{n}}=\frac{1}{{}^{N}C_n}.\]</li>
+<li><b>SRSWR:</b> With replacement, all \(N\) units stay in the pool and draws are independent, so \(P(u_k)=1/N\) at each step and
+\[P(u_1,\dots,u_n)=\underbrace{\frac{1}{N}\cdot\frac{1}{N}\cdots\frac{1}{N}}_{n\text{ times}}=\frac{1}{N^n}.\]</li></ol>`],
+["D3",String.raw`Inclusion probabilities: \(\pi_i=\frac{n}{N}\) and \(\pi_{ij}=\frac{n(n-1)}{N(N-1)}\) in SRSWOR`,String.raw`<ol>
+<li><b>First-order inclusion \(\pi_i\):</b> Under SRSWOR a unit \(u_i\) can enter the sample at most once—either at draw 1, or draw 2, ..., or draw \(n\). Those \(n\) events are mutually exclusive.</li>
+<li><b>Sum across draws</b> using D1 (\(P_d(i)=1/N\) for every draw \(d=1,\dots,n\)):
+\[\pi_i=P_1(i)+P_2(i)+\cdots+P_n(i)=\underbrace{\frac{1}{N}+\frac{1}{N}+\cdots+\frac{1}{N}}_{n\text{ times}}=\frac{n}{N}.\]</li>
+<li><b>Alternative combinatorial check:</b> Out of \(\binom{N}{n}\) equally likely samples, those containing unit \(i\) choose the other \(n-1\) units from \(N-1\), so
+\[\pi_i=\frac{\binom{N-1}{n-1}}{\binom{N}{n}}=\frac{(N-1)!}{(n-1)!(N-n)!}\cdot\frac{n!(N-n)!}{N!}=\frac{n}{N}.\]</li>
+<li><b>Second-order inclusion \(\pi_{ij}\) (\(i\neq j\)):</b> Fix both \(i\) and \(j\) in the sample and choose the remaining \(n-2\) units from \(N-2\):
+\[\pi_{ij}=\frac{\binom{N-2}{n-2}}{\binom{N}{n}}=\frac{(N-2)!}{(n-2)!(N-n)!}\cdot\frac{n!(N-n)!}{N!}=\frac{n(n-1)}{N(N-1)}.\]</li></ol>`],
+["D4",String.raw`Unbiasedness of the sample mean: \(\E(\xb)=\mu\)`,String.raw`<ol>
+<li><b>SRSWR:</b> Because each draw \(X_k\) picks uniformly from \(\{x_1,\dots,x_N\}\) with probability \(1/N\), \(\E(X_k)=\frac{1}{N}\sum_{i=1}^{N}x_i=\mu\). By linearity of expectation:
+\[\E(\xb)=\frac{1}{n}\sum_{k=1}^{n}\E(X_k)=\frac{1}{n}(n\mu)=\mu.\]</li>
+<li><b>SRSWOR (via draw order):</b> By D1, each draw \(k\) still puts probability \(1/N\) on every unit \(x_i\), so \(\E(X_k)=\mu\) for every \(k=1,\dots,n\), and again \(\E(\xb)=\mu\).</li>
+<li><b>SRSWOR (via indicator variables):</b> Let \(I_i=1\) if unit \(i\) is in the sample and \(0\) otherwise. Then \(\E(I_i)=\pi_i=n/N\) and \(\xb=\frac{1}{n}\sum_{i=1}^{N}I_i x_i\), so
+\[\E(\xb)=\frac{1}{n}\sum_{i=1}^{N}\E(I_i)x_i=\frac{1}{n}\sum_{i=1}^{N}\frac{n}{N}x_i=\frac{1}{N}\sum_{i=1}^{N}x_i=\mu.\]</li></ol>`],
+["D5",String.raw`Variance of \(\xb\) and the Finite Population Correction \(\frac{N-n}{N-1}\)`,String.raw`<ol>
+<li><b>SRSWR:</b> Draws \(X_1,\dots,X_n\) are independent, each with \(\V(X_k)=\sigma^2=\frac{1}{N}\sum_{i=1}^{N}(x_i-\mu)^2\). Thus
+\[\V(\xb)=\frac{1}{n^2}\sum_{k=1}^{n}\V(X_k)=\frac{n\sigma^2}{n^2}=\frac{\sigma^2}{n}.\]</li>
+<li><b>SRSWOR indicators:</b> Write \(\xb-\mu=\frac{1}{n}\sum_{i=1}^{N}(I_i-\frac{n}{N})(x_i-\mu)\), using \(\sum_{i=1}^{N}(x_i-\mu)=0\) and \(\sum_{i=1}^{N}I_i=n\).</li>
+<li><b>Indicator variance and covariance:</b> For any \(i\), \(\V(I_i)=\pi_i(1-\pi_i)=\frac{n}{N}\big(1-\frac{n}{N}\big)\). For \(i\neq j\):
+\[\Cov(I_i,I_j)=\pi_{ij}-\pi_i\pi_j=\frac{n(n-1)}{N(N-1)}-\frac{n^2}{N^2}=-\frac{n(N-n)}{N^2(N-1)}.\]</li>
+<li><b>Expand \(\V(\xb)\):</b>
+\[\V(\xb)=\frac{1}{n^2}\left[\sum_{i=1}^{N}\V(I_i)(x_i-\mu)^2+\sum_{i\neq j}\Cov(I_i,I_j)(x_i-\mu)(x_j-\mu)\right].\]</li>
+<li><b>Use \(\sum_{i\neq j}(x_i-\mu)(x_j-\mu)=-\sum_{i=1}^{N}(x_i-\mu)^2\)</b> (since \(\big[\sum(x_i-\mu)\big]^2=0\)):
+\[\V(\xb)=\frac{1}{n^2}\left[\frac{n(N-n)}{N^2}+\frac{n(N-n)}{N^2(N-1)}\right]\sum_{i=1}^{N}(x_i-\mu)^2=\frac{N-n}{n(N-1)}\cdot\frac{1}{N}\sum_{i=1}^{N}(x_i-\mu)^2.\]</li>
+<li><b>Final SRSWOR variance:</b> With \(\sigma^2=\frac{1}{N}\sum(x_i-\mu)^2\) (or \(S^2=\frac{N}{N-1}\sigma^2\)):
+\[\sx^2=\frac{\sigma^2}{n}\cdot\frac{N-n}{N-1}=\Big(1-\frac{n}{N}\Big)\frac{S^2}{n}.\]</li></ol>`]
+];
+const dl=document.getElementById('dl');dl.innerHTML=D.map(d=>`<details class="dv"><summary><span class="cd">${d[0]}</span><span class="tt">${d[1]}</span><svg class="ch" width="16" height="16" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary><div class="bd">${d[2]}</div></details>`).join('');
+dl.querySelectorAll('.dv').forEach(d=>{const sm=d.querySelector('summary'),b=d.querySelector('.bd'),T=matchMedia('(prefers-reduced-motion:reduce)').matches?0:320;
+sm.addEventListener('click',e=>{e.preventDefault();if(d._a)d._a.cancel();
+if(!d.classList.contains('op')){d.open=true;d.classList.add('op');const h=b.scrollHeight;d._a=b.animate({height:['0px',h+'px'],opacity:[0,1]},{duration:T,easing:'ease'});d._a.onfinish=()=>{d._a=null}}
+else{d.classList.remove('op');const h=b.offsetHeight;d._a=b.animate({height:[h+'px','0px'],opacity:[1,0]},{duration:T,easing:'ease'});d._a.onfinish=()=>{d.open=false;d._a=null}}})});
+
+const FT=[
+["Sample space &amp; selection",["Quantity","Formula"],[
+["Number of SRSWOR samples",String.raw`\binom{N}{n}={}^{N}C_n=\dfrac{N!}{n!(N-n)!}`],
+["SRSWOR sample probability",String.raw`P(s)=\dfrac{1}{{}^{N}C_n}=\dfrac{n!(N-n)!}{N!}`],
+["Number of SRSWR samples",String.raw`N^n`],
+["SRSWR sample probability",String.raw`P(u_1,\dots,u_n)=\dfrac{1}{N}\cdot\dfrac{1}{N}\cdots\dfrac{1}{N}=\dfrac{1}{N^n}`]]],
+["Draw &amp; inclusion probabilities",["Quantity","Formula"],[
+["Probability at draw k (SRSWOR)",String.raw`P(u_j\text{ at draw }k)=\dfrac{N-1}{N}\cdots\dfrac{N-k+1}{N-k+2}\cdot\dfrac{1}{N-k+1}=\dfrac{1}{N}`],
+["Probability at draw k (SRSWR)",String.raw`P(u_j\text{ at draw }k)=\dfrac{1}{N}`],
+["First-order inclusion (SRSWOR)",String.raw`\pi_i=\sum_{j=1}^{n}P_j(i)=\dfrac{n}{N}`],
+["Second-order inclusion (SRSWOR)",String.raw`\pi_{ij}=\dfrac{\binom{N-2}{n-2}}{\binom{N}{n}}=\dfrac{n(n-1)}{N(N-1)}\qquad(i\neq j)`],
+["Appears at least once (SRSWR)",String.raw`\pi_i=1-\left(1-\dfrac{1}{N}\right)^n`]]],
+["Sampling distribution &amp; CLT",["Quantity","Formula"],[
+["Population mean &amp; variance",String.raw`\mu=\dfrac{1}{N}\sum_{i=1}^{N}x_i,\qquad \sigma^2=\dfrac{1}{N}\sum_{i=1}^{N}(x_i-\mu)^2`],
+["Expected value of sample mean",String.raw`\mux=\E(\xb)=\mu`],
+["Variance of sample mean (SRSWR)",String.raw`\sx^2=\dfrac{\sigma^2}{n},\qquad SE(\xb)=\sx=\dfrac{\sigma}{\sqrt{n}}`],
+["Variance of sample mean (SRSWOR)",String.raw`\sx^2=\dfrac{\sigma^2}{n}\cdot\dfrac{N-n}{N-1}=\left(1-\dfrac{n}{N}\right)\dfrac{S^2}{n}`],
+["Finite population correction",String.raw`\text{FPC}=\dfrac{N-n}{N-1}\qquad(\text{ignore if }n/N\le 0.05)`],
+["Central Limit Theorem",String.raw`Z=\dfrac{\xb-\mu}{\sigma/\sqrt{n}}\xrightarrow{\ d\ }N(0,1)\quad\text{as }n\to\infty\ (\text{rule: }n\ge 30)`]]]];
+document.getElementById('fl').innerHTML=FT.map(g=>`<h3>${g[0]}</h3><div style="overflow-x:auto"><table class="ft"><tr>${g[1].map(h=>`<th>${h}</th>`).join('')}</tr>`+g[2].map(r=>`<tr><td>${r[0]}</td><td>\\(\\displaystyle ${r[1]}\\)</td></tr>`).join('')+'</table></div>').join('');
+
+const SY=[
+[String.raw`N,\ n`,"population size, sample size"],
+[String.raw`u_j,\ u_i`,"specific unit j or i in the population"],
+[String.raw`{}^{N}C_n,\ \binom{N}{n}`,"number of distinct combinations of n units from N"],
+[String.raw`P(s)`,"probability of selecting sample s"],
+[String.raw`A_d,\ \overline{A_k}`,"event unit u_j is not selected at draw d; event it is selected at draw k"],
+[String.raw`\pi_i,\ \pi_{ij}`,"first-order inclusion probability of unit i; second-order of pair (i, j)"],
+[String.raw`x_i,\ \xb`,"value of unit i, sample mean"],
+[String.raw`\mu,\ \mux`,"population mean, mean of the sampling distribution of x̄"],
+[String.raw`\sigma^2,\ S^2`,"population variance with divisor N, population variance with divisor N−1"],
+[String.raw`\sx^2,\ \sx`,"variance and standard error of the sample mean"],
+[String.raw`(N-n)/(N-1)`,"finite population correction (FPC); negligible if n/N ≤ 0.05"],
+[String.raw`Z`,"standardized sample mean in the Central Limit Theorem"]
+];
+document.getElementById('sy').innerHTML='<div style="overflow-x:auto"><table class="ft"><tr><th>Symbol</th><th>Meaning</th></tr>'+SY.map(r=>`<tr><td>\\(${r[0]}\\)</td><td>${r[1]}</td></tr>`).join('')+'</table></div>';
+
+// theme (scroll position preserved)
+const th=document.getElementById('th'),R=document.documentElement;
+if(matchMedia('(prefers-color-scheme: dark)').matches){th.checked=true;R.dataset.theme='dark'}
+th.addEventListener('change',()=>{const y=scrollY;R.dataset.theme=th.checked?'dark':'light';scrollTo(0,y);requestAnimationFrame(()=>scrollTo(0,y))});
+
+// helpers
+const $=id=>document.getElementById(id),L=s=>String(s).split(/[\s,;]+/).filter(Boolean).map(Number),sum=a=>a.reduce((p,q)=>p+q,0),g=x=>isFinite(x)?String(+x.toFixed(4)):'—';
+const tab=(h,r)=>'<div style="overflow-x:auto"><table><tr>'+h.map(x=>`<th>${x}</th>`).join('')+'</tr>'+r.map(a=>'<tr>'+a.map(x=>`<td>${x}</td>`).join('')+'</tr>').join('')+'</table></div>';
+const bnBig=(N,n)=>{if(n<0||n>N)return 0n;n=Math.min(n,N-n);let r=1n;for(let i=1;i<=n;i++)r=r*BigInt(N-n+i)/BigInt(i);return r};
+const powBig=(b,e)=>{let r=1n,x=BigInt(b);for(let i=0;i<e;i++)r*=x;return r};
+const fmtBig=b=>{const s=b.toString();if(s.length<=12)return s.replace(/\B(?=(\d{3})+(?!\d))/g,',');const e=s.length-1;return `${s[0]}.${s.slice(1,5)} × 10<sup>${e}</sup>`};
+const fmtInvBig=b=>{if(b<=0n)return '—';if(b===1n)return '1';if(b<=2000n)return String(+(1/Number(b)).toPrecision(4));const s=b.toString(),k=Math.min(8,s.length),m=Number(s.slice(0,k))/10**(k-1);let c=1/m,ex=-(s.length-1);if(c<1){c*=10;ex-=1}return `${c.toFixed(4)} × 10<sup>${ex}</sup>`};
+
+// 1. Overview sampler widget (#viz)
+(function(){
+const pickWOR=(N,n)=>{const a=[...Array(N).keys()];for(let i=0;i<n;i++){const j=i+Math.floor(Math.random()*(N-i));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,n).map(x=>x+1)};
+const pickWR=(N,n)=>Array.from({length:n},()=>1+Math.floor(Math.random()*N));
+let seq=[];
+function syncBounds(){
+  const N=+$('vN').value,M=$('vM').value,sn=$('vn');
+  $('vNv').textContent=N;
+  const mx=M==='wor'?N:Math.min(80,N);
+  sn.max=mx;
+  if(+sn.value>mx)sn.value=mx;
+  $('vnv').textContent=sn.value;
+}
+function draw(){
+  syncBounds();
+  const N=+$('vN').value,n=+$('vn').value,M=$('vM').value;
+  seq=M==='wor'?pickWOR(N,n):pickWR(N,n);
+  render();
+  sim();
+}
+function render(){
+  const N=+$('vN').value,n=+$('vn').value,M=$('vM').value;
+  const cnt=new Map();seq.forEach(u=>cnt.set(u,(cnt.get(u)||0)+1));
+  const cols=N<=25?5:N<=100?10:20;
+  const pad=N>150?'2px 0':'4px 0',fs=N>150?'clamp(9px,1.5vw,11px)':'clamp(10px,1.9vw,13px)';
+  let html=`<div style="display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));gap:${N>150?2:4}px;margin:12px 0">`;
+  for(let i=1;i<=N;i++){
+    const c=cnt.get(i)||0;
+    const bg=c>1?'var(--ok)':c===1?'var(--ac)':'var(--card)';
+    const fg=c>0?'var(--bg)':'var(--mut)';
+    const bd=c>0?(c>1?'var(--ok)':'var(--ac)'):'var(--line)';
+    const lbl=c>1?`${i}×${c}`:String(i);
+    html+=`<div title="Unit ${i} (value = ${i}${c?`, picked ${c}×`:''})" style="text-align:center;padding:${pad};font-size:${fs};line-height:1.25;border:1px solid ${bd};border-radius:3px;background:${bg};color:${fg};font-weight:${c?700:400}">${lbl}</div>`;
+  }
+  html+='</div>';
+  $('vgrid').innerHTML=html;
+
+  const mu=(N+1)/2,sig2=(N*N-1)/12,xb=sum(seq)/seq.length;
+  const distCount=cnt.size,reps=n-distCount;
+  const space=M==='wor'?bnBig(N,n):powBig(N,n);
+  const piWOR=n/N,piWR=1-Math.pow(1-1/N,n);
+  const seqShow=seq.length<=24?seq.join(', '):seq.slice(0,20).join(', ')+`, … (${seq.length} total)`;
+  $('vo').innerHTML=
+    `Draw sequence: <b>${seqShow}</b>${M==='wr'&&reps?` <span class="mut">(${distCount} distinct, ${reps} repeat${reps>1?'s':''})</span>`:''}<br>`+
+    `Sample space size: ${M==='wor'?`C(${N}, ${n})`:`${N}<sup>${n}</sup>`} = <b>${fmtBig(space)}</b> &nbsp;|&nbsp; Selection prob P(s) = <b>${fmtInvBig(space)}</b><br>`+
+    (M==='wor'
+      ?`Inclusion probability π_i = n/N = ${n}/${N} = <b>${g(piWOR)}</b> &nbsp;|&nbsp; Pair inclusion π_ij = <b>${N>1?g(n*(n-1)/(N*(N-1))):'—'}</b><br>`
+      :`Single-draw prob = 1/${N} = <b>${g(1/N)}</b> &nbsp;|&nbsp; Appears ≥1 time: 1 − (1 − 1/${N})<sup>${n}</sup> = <b>${g(piWR)}</b> (expected count n/N = ${g(piWOR)})<br>`)+
+    `This sample mean x̄ = <b>${g(xb)}</b> &nbsp;|&nbsp; True population mean μ = <b>${g(mu)}</b> &nbsp;|&nbsp; Pop variance σ² = ${g(sig2)}`;
+}
+function sim(){
+  const N=+$('vN').value,n=+$('vn').value,mu=(N+1)/2,sig2=(N*N-1)/12;
+  const A=[],B=[];
+  for(let r=0;r<1000;r++){
+    A.push(sum(pickWOR(N,n))/n);
+    B.push(sum(pickWR(N,n))/n);
+  }
+  const lo=Math.min(...A,...B),hi=Math.max(...A,...B),K=24;
+  const bin=v=>Math.min(K-1,Math.floor((v-lo)/(hi-lo||1)*K));
+  const cA=Array(K).fill(0),cB=Array(K).fill(0);
+  A.forEach(v=>cA[bin(v)]++);B.forEach(v=>cB[bin(v)]++);
+  const mx=Math.max(...cA,...cB,1);
+  const sdv=a=>{const m=sum(a)/a.length;return Math.sqrt(sum(a.map(x=>(x-m)**2))/a.length)};
+  const sdA=sdv(A),sdB=sdv(B);
+  const thA=N>1?Math.sqrt((sig2/n)*((N-n)/(N-1))):0,thB=Math.sqrt(sig2/n);
+  const h=(c,k)=>`<div class="hist${k}">${c.map(x=>`<div style="height:${x/mx*100}%"></div>`).join('')}</div>`;
+  $('vh').innerHTML=
+    `<div>SRSWOR (without replacement): empirical SE = <b>${g(sdA)}</b> (theory = ${g(thA)})</div>${h(cA,'')}`+
+    `<div>SRSWR (with replacement): empirical SE = <b>${g(sdB)}</b> (theory = ${g(thB)})</div>${h(cB,' b2')}`+
+    `<p class="mut">Both histograms share horizontal range ${g(lo)} to ${g(hi)} around μ = ${g(mu)}. Because n/N = ${g(n/N)}, the FPC √((N−n)/(N−1)) = ${N>1?g(Math.sqrt((N-n)/(N-1))):'—'} makes SRSWOR tighter than SRSWR.</p>`;
+}
+$('vM').onchange=$('vN').oninput=$('vn').oninput=draw;
+$('vd').onclick=draw;$('vs').onclick=sim;
+$('v400').onclick=()=>{ $('vM').value='wor';$('vN').value=400;syncBounds();$('vn').value=40;draw() };
+draw();
+})();
+
+// 2. Random number table stepper (#sel)
+(function(){
+let stream=[],shown=0;
+function buildStream(){
+  const N=Math.max(2,Math.min(9999,Math.floor(+$('rN').value||400)));
+  const n=Math.max(1,Math.min(30,Math.floor(+$('rn').value||5)));
+  const M=$('rM').value,rule=$('rR').value;
+  const d=String(N-1).length,base=10**d;
+  stream=[];
+  const seen=new Set();let count=0,guard=0;
+  while(count<n&&guard<80){
+    guard++;
+    const raw=Math.floor(Math.random()*base);
+    const txt=String(raw).padStart(d,'0');
+    let cand,note,ok=false;
+    if(rule==='direct'){
+      cand=raw===0?base:raw;
+      if(cand>N)note=`${cand} > ${N}: ignore`;
+      else if(M==='wor'&&seen.has(cand))note=`repeat of ${cand}: ignore`;
+      else{ok=true;seen.add(cand);count++;note=`select unit ${cand}`}
+    }else{
+      const lim=Math.floor(base/N)*N;
+      cand=raw>=lim?null:((raw%N)||N);
+      if(cand===null)note=`${txt} ≥ ${lim} (cutoff): ignore`;
+      else if(M==='wor'&&seen.has(cand))note=`${raw} mod ${N} → ${cand}, repeat: ignore`;
+      else{ok=true;seen.add(cand);count++;note=`${raw} mod ${N} → ${cand}: select`}
+    }
+    stream.push({txt,cand,note,ok});
+  }
+  shown=stream.length;
+  show();
+}
+function show(){
+  const N=Math.max(2,Math.min(9999,Math.floor(+$('rN').value||400)));
+  const n=Math.max(1,Math.min(30,Math.floor(+$('rn').value||5)));
+  const M=$('rM').value,rule=$('rR').value;
+  const d=String(N-1).length,base=10**d,lim=Math.floor(base/N)*N;
+  const slice=stream.slice(0,shown);
+  const picked=slice.filter(x=>x.ok).map(x=>x.cand);
+  const pills=slice.map(x=>`<span style="display:inline-block;padding:2px 7px;margin:2px;border-radius:3px;border:1px solid ${x.ok?'var(--ok)':'var(--line)'};background:${x.ok?'var(--ok)':'var(--bg)'};color:${x.ok?'var(--bg)':'var(--mut)'};font-family:monospace">${x.txt}</span>`).join(' ');
+  const rows=slice.map((x,i)=>[i+1,`<code>${x.txt}</code>`,x.ok?`<b>${x.cand}</b>`:'—',x.note]);
+  $('ro').innerHTML=
+    `N − 1 = ${N-1} has <b>${d} digit${d>1?'s':''}</b>`+
+    (rule==='direct'?` (all-zeros <code>${'0'.repeat(d)}</code> → ${base}).`:` (valid range 0 to ${lim-1} maps uniformly via R mod ${N}, with 0 → ${N}).`)+
+    `<div style="margin:8px 0">${pills}</div>`+
+    `Selected (${picked.length}/${n} requested, ${M.toUpperCase()}): <b>{${picked.join(', ')}}</b>`+
+    tab(['Step','Digits','Unit','Decision'],rows);
+}
+$('rgo').onclick=buildStream;
+$('rstep').onclick=()=>{if(shown<stream.length)shown++;else shown=1;show()};
+['rN','rn','rM','rR'].forEach(id=>$(id).onchange=buildStream);
+buildStream();
+})();
+
+// 3. Figure 5.3.1 static bars + exact small-population enumerator (#dist)
+(function(){
+const vals=[6,7,8,9,10,11,12,13,14],pop=[1,0,1,0,1,0,1,0,1],sm=[1,2,3,4,5,4,3,2,1];
+const mk=(arr,cls)=>`<div class="hist${cls}" style="height:82px;margin-bottom:6px">${arr.map(v=>`<div style="height:${v/5*100}%"></div>`).join('')}</div><div style="display:flex;justify-content:space-between;font-size:.82rem;color:var(--mut)">${vals.map(v=>`<span>${v}</span>`).join('')}</div>`;
+$('figPop').innerHTML=mk(pop,'');
+$('figMean').innerHTML=mk(sm,' b2');
+
+const comb=(a,m)=>{const r=[],c=[];(function f(s){if(c.length===m){r.push(c.slice());return}for(let i=s;i<a.length;i++){c.push(a[i]);f(i+1);c.pop()}})(0);return r};
+const tuples=(a,m)=>{const r=[],c=[];(function f(){if(c.length===m){r.push(c.slice());return}for(let i=0;i<a.length;i++){c.push(a[i]);f();c.pop()}})();return r};
+function run(){
+  const P=L($('eP').value).filter(isFinite),n=Math.floor(+$('en').value);
+  const N=P.length;
+  if(N<2||!(n>=1&&n<=N)){$('eo').innerHTML='<p class="mut">Provide at least 2 numbers and set 1 ≤ n ≤ N.</p>';return}
+  if(Math.pow(N,n)>4096){$('eo').innerHTML=`<p class="mut">N<sup>n</sup> = ${N}<sup>${n}</sup> exceeds 4,096 samples; use smaller N or n for exact enumeration.</p>`;return}
+  const mu=sum(P)/N,sig2=sum(P.map(v=>(v-mu)**2))/N,S2=sum(P.map(v=>(v-mu)**2))/(N-1);
+  const wrSamples=tuples(P,n).map(s=>sum(s)/n);
+  const worSamples=comb(P,n).map(s=>sum(s)/n);
+  const mWR=sum(wrSamples)/wrSamples.length,vWR=sum(wrSamples.map(x=>(x-mWR)**2))/wrSamples.length;
+  const mWOR=sum(worSamples)/worSamples.length,vWOR=sum(worSamples.map(x=>(x-mWOR)**2))/worSamples.length;
+  const fpc=(N-n)/(N-1);
+
+  const mapF=arr=>{const m=new Map();arr.forEach(v=>{const k=g(v);m.set(k,(m.get(k)||0)+1)});return m};
+  const fWR=mapF(wrSamples),fWOR=mapF(worSamples);
+  const keys=[...new Set([...fWR.keys(),...fWOR.keys()])].sort((a,b)=>Number(a)-Number(b));
+  const mxF=Math.max(...keys.map(k=>Math.max((fWR.get(k)||0)/wrSamples.length,(fWOR.get(k)||0)/worSamples.length)),0.01);
+  const mkH=(fMap,tot,cls)=>`<div class="hist${cls}" style="height:76px;margin-bottom:4px">${keys.map(k=>`<div title="x̄ = ${k}: ${(fMap.get(k)||0)}/${tot}" style="height:${((fMap.get(k)||0)/tot)/mxF*100}%"></div>`).join('')}</div>`;
+
+  $('eo').innerHTML=
+    `Population: N = ${N}, μ = <b>${g(mu)}</b>, σ² (÷N) = <b>${g(sig2)}</b>, S² (÷(N−1)) = <b>${g(S2)}</b><br>`+
+    tab(['Quantity','SRSWR (all ordered)','SRSWOR (distinct subsets)'],[
+      ['Sample space size',`${wrSamples.length} (= ${N}^${n})`,`${worSamples.length} (= C(${N},${n}))`],
+      ['Mean of x̄ (μ_x̄)',`${g(mWR)} (matches μ = ${g(mu)})`,`${g(mWOR)} (matches μ = ${g(mu)})`],
+      ['Exact variance of x̄',`${g(vWR)}`,`${g(vWOR)}`],
+      ['Variance formula',`σ²/n = ${g(sig2/n)}`,`(σ²/n)·(N−n)/(N−1) = ${g((sig2/n)*fpc)}`],
+      ['Standard error SE(x̄)',`${g(Math.sqrt(vWR))}`,`${g(Math.sqrt(vWOR))}`]
+    ])+
+    `<div class="two"><div><b>SRSWR distribution of x̄</b>${mkH(fWR,wrSamples.length,'')}<span class="mut">From ${keys[0]} to ${keys[keys.length-1]}</span></div><div><b>SRSWOR distribution of x̄</b>${mkH(fWOR,worSamples.length,' b2')}<span class="mut">Tighter by FPC = ${g(fpc)}</span></div></div>`+
+    (keys.length<=20?tab(['Distinct x̄', ...keys],[['SRSWR freq',...keys.map(k=>fWR.get(k)||0)],['SRSWOR freq',...keys.map(k=>fWOR.get(k)||0)]]):'');
+}
+$('eP').oninput=$('en').oninput=run;run();
+})();
+
+// 4. Slide 33 & Slide 35 SVG density progression (#clt)
+(function(){
+function drawCurves(targetId,rows){
+  const W=640,rowH=58,padL=200,padR=24,plotW=W-padL-padR,H=rows.length*rowH+26;
+  let svg=`<svg class="sg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Sampling distribution shapes as n grows">`;
+  rows.forEach((r,idx)=>{
+    const y0=(idx+1)*rowH-10;
+    svg+=`<text x="8" y="${y0-10}" fill="var(--ink)" font-size="13.5" font-family="Carlito,sans-serif">${r.label}</text>`;
+    svg+=`<line x1="${padL}" y1="${y0}" x2="${padL+plotW}" y2="${y0}" stroke="var(--line)" stroke-width="1.2"/>`;
+    const pts=[];
+    for(let i=0;i<=80;i++){
+      const x=i/80,val=r.fn(x);
+      pts.push([padL+x*plotW,y0-val*38]);
+    }
+    const dFill=`M ${padL} ${y0} `+pts.map(p=>`L ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ')+` L ${padL+plotW} ${y0} Z`;
+    const dLine=`M `+pts.map(p=>`${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' L ');
+    svg+=`<path d="${dFill}" fill="${r.color}" fill-opacity="0.16"/>`;
+    svg+=`<path d="${dLine}" fill="none" stroke="${r.color}" stroke-width="2.2"/>`;
+    const mx=padL+r.mu*plotW;
+    svg+=`<line x1="${mx.toFixed(1)}" y1="${y0-40}" x2="${mx.toFixed(1)}" y2="${y0}" stroke="var(--mut)" stroke-dasharray="3 3" stroke-width="1.2"/>`;
+    if(r.tag)svg+=`<text x="${padL+plotW-4}" y="${y0-25}" text-anchor="end" fill="${r.color}" font-size="12" font-family="Carlito,sans-serif" font-weight="700">${r.tag}</text>`;
+  });
+  svg+=`<text x="${padL+plotW/2}" y="${H-6}" text-anchor="middle" fill="var(--mut)" font-size="12">Centered at population mean μ (dashed line)</text></svg>`;
+  $(targetId).innerHTML=svg;
+}
+const gauss=(sd)=>x=>Math.exp(-0.5*((x-0.5)/sd)**2);
+drawCurves('cltN',[
+  {label:'(a) Normal population',mu:0.5,color:'var(--ac)',fn:gauss(0.16),tag:'Normal'},
+  {label:'(b) Sample mean, n = 5',mu:0.5,color:'var(--ac)',fn:gauss(0.115),tag:'Normal'},
+  {label:'(c) Sample mean, n = 16',mu:0.5,color:'var(--ok)',fn:gauss(0.08),tag:'Normal'},
+  {label:'(d) Sample mean, n = 30',mu:0.5,color:'var(--ok)',fn:gauss(0.058),tag:'Normal'},
+  {label:'(e) Sample mean, n = 100',mu:0.5,color:'var(--ok)',fn:gauss(0.036),tag:'Normal'}
+]);
+const skew=(k,sc,mu)=>{
+  // Gamma-like density centered around mean mu = k*sc on [0,1], normalized to max 1
+  const mode=Math.max(0.02,(k-1)*sc);
+  const raw=x=>{if(x<=0.001)return 0;const z=x/sc;return Math.pow(z,k-1)*Math.exp(-z)};
+  const peak=raw(mode)||1;
+  return x=>raw(x)/peak;
+};
+drawCurves('cltS',[
+  {label:'(a) Skewed population',mu:0.35,color:'var(--bad)',fn:skew(2.1,0.167,0.35),tag:'Right-skewed'},
+  {label:'(b) Sample mean, n = 4',mu:0.35,color:'var(--bad)',fn:skew(4.5,0.078,0.35),tag:'Slightly skewed'},
+  {label:'(c) Sample mean, n = 15',mu:0.35,color:'var(--ac)',fn:skew(14,0.025,0.35),tag:'Nearly symmetric'},
+  {label:'(d) Sample mean, n = 30',mu:0.35,color:'var(--ok)',fn:skew(30,0.0117,0.35),tag:'Approx. Normal'},
+  {label:'(e) Sample mean, n = 80',mu:0.35,color:'var(--ok)',fn:skew(75,0.00467,0.35),tag:'Approx. Normal'}
+]);
+})();
+
+// 5. Multi-case Calculator (#calc)
+const CS={
+  space:{
+    t:'1. Sample space size & selection probability (SRSWOR vs SRSWR)',
+    f:[['Population size N',5],['Sample size n',2],['Design','both',[['both','Compare SRSWOR and SRSWR'],['wor','SRSWOR only'],['wr','SRSWR only']]]],
+    r:a=>{
+      const N=Math.floor(+a[0]),n=Math.floor(+a[1]),m=a[2];
+      if(!(N>=1&&n>=1))return 'Enter whole numbers N ≥ 1 and n ≥ 1.';
+      if(m!=='wr'&&n>N)return 'For SRSWOR, sample size n cannot exceed population size N.';
+      if(n>500||N>5000)return 'Keep N ≤ 5,000 and n ≤ 500 for instantaneous exact calculation.';
+      const worC=n<=N?bnBig(N,n):0n,wrC=powBig(N,n);
+      let out=`At any single draw k = 1, …, ${n}, marginal selection probability P(u_j at draw k) = 1/${N} = <b>${g(1/N)}</b>.<br>`;
+      if(m==='wor'||m==='both'){
+        const prod=n<=6?Array.from({length:n},(_,i)=>`${n-i}/${N-i}`).join(' × ')+' = ':'';
+        out+=`<br><b>SRSWOR (without replacement):</b><br>Possible samples C(${N}, ${n}) = <b>${fmtBig(worC)}</b><br>Sample selection prob P(s) = ${prod}1 / C(${N}, ${n}) = <b>${fmtInvBig(worC)}</b><br>`;
+      }
+      if(m==='wr'||m==='both'){
+        const prod=n<=6?Array.from({length:n},()=>`1/${N}`).join(' × ')+' = ':'';
+        out+=`<br><b>SRSWR (with replacement):</b><br>Possible ordered samples ${N}<sup>${n}</sup> = <b>${fmtBig(wrC)}</b><br>Sample selection prob P(s) = ${prod}1 / ${N}<sup>${n}</sup> = <b>${fmtInvBig(wrC)}</b>`;
+      }
+      return out;
+    }
+  },
+  incl:{
+    t:'2. First- and second-order inclusion probabilities (π_i, π_ij)',
+    f:[['Population size N',400],['Sample size n',40]],
+    r:a=>{
+      const N=Math.floor(+a[0]),n=Math.floor(+a[1]);
+      if(!(N>=2&&n>=1&&n<=N))return 'Enter whole numbers N ≥ 2 and 1 ≤ n ≤ N.';
+      const f=n/N,pi_ij=n>=2?n*(n-1)/(N*(N-1)):0,fpc=(N-n)/(N-1);
+      const wr_pi=1-Math.pow(1-1/N,n),wr_pij=1-2*Math.pow(1-1/N,n)+Math.pow(1-2/N,n);
+      return tab(['Quantity','SRSWOR (exact)','SRSWR (at least once)'],[
+        ['First-order π_i',`n/N = ${n}/${N} = ${g(f)}`,`1 − (1 − 1/N)^n = ${g(wr_pi)}`],
+        ['Second-order π_ij (i ≠ j)',`${n*(n-1)}/${N*(N-1)} = ${g(pi_ij)}`,g(wr_pij)],
+        ['Unit i without unit j (π_i − π_ij)',g(f-pi_ij),g(wr_pi-wr_pij)],
+        ['Neither unit i nor j',g(1-2*f+pi_ij),g(Math.pow(1-2/N,n))]
+      ])+
+      `Sampling fraction n/N = <b>${g(f)}</b> &nbsp;|&nbsp; FPC (N−n)/(N−1) = <b>${g(fpc)}</b><br>`+
+      `<span class="mut">${f<=0.05?'n/N ≤ 0.05: sampling fraction is ≤ 5%, so FPC can safely be ignored.':'n/N > 0.05: sampling fraction exceeds 5%, so keep the FPC in variance calculations.'}</span>`;
+    }
+  },
+  rnt:{
+    t:'3. Random-number-table / modulo remainder draw from N units',
+    f:[
+      ['Population size N',400],
+      ['Target sample size n',5],
+      ['Selection mode','wor',[['wor','SRSWOR (ignore repeats)'],['wr','SRSWR (allow repeats)']]],
+      ['Table rule','direct',[['direct','Slide 8 direct d-digit (00...0 → 10^d)'],['mod','Modulo remainder (R mod N)']]],
+      ['Random digits stream (comma or space separated)','012, 405, 000, 128, 012, 399, 250, 007, 184']
+    ],
+    r:a=>{
+      const N=Math.floor(+a[0]),n=Math.floor(+a[1]),mode=a[2],rule=a[3],toks=String(a[4]).split(/[\s,;]+/).filter(Boolean);
+      if(!(N>=2&&n>=1))return 'Enter N ≥ 2 and n ≥ 1.';
+      if(!toks.length)return 'Provide at least one random number or digit block.';
+      const d=String(N-1).length,base=10**d,lim=Math.floor(base/N)*N;
+      const sel=[],seen=new Set(),rows=[];
+      let done=false;
+      for(let i=0;i<toks.length;i++){
+        const rawStr=toks[i],raw=Number(rawStr);
+        if(!Number.isInteger(raw)||raw<0){rows.push([rawStr,'—','Invalid token']);continue}
+        if(done){rows.push([rawStr,'—','Stopped (n units reached)']);continue}
+        if(rule==='direct'){
+          const val=raw===0?base:raw;
+          if(val>N){rows.push([rawStr,String(val),`Ignored (${val} > ${N})`]);continue}
+          if(mode==='wor'&&seen.has(val)){rows.push([rawStr,String(val),`Ignored (repeat of ${val})`]);continue}
+          seen.add(val);sel.push(val);
+          if(sel.length===n)done=true;
+          rows.push([rawStr,String(val),`Selected (#${sel.length})`]);
+        }else{
+          if(raw>=lim){rows.push([rawStr,'—',`Ignored (${raw} ≥ multiple cutoff ${lim})`]);continue}
+          const val=(raw%N)||N;
+          if(mode==='wor'&&seen.has(val)){rows.push([rawStr,String(val),`Ignored (repeat of ${val})`]);continue}
+          seen.add(val);sel.push(val);
+          if(sel.length===n)done=true;
+          rows.push([rawStr,`${val} (${raw} mod ${N}${raw%N===0?' → '+N:''})`,`Selected (#${sel.length})`]);
+        }
+      }
+      return `N − 1 = ${N-1} requires <b>${d} digit${d>1?'s':''}</b>`+
+        (rule==='direct'?` (<code>${'0'.repeat(d)}</code> → ${base}).`:` (valid cutoff &lt; ${lim}, mapping R mod ${N} with 0 → ${N}).`)+
+        `<br>Selected sample (${sel.length}/${n}): <b>{${sel.join(', ')}}</b>`+
+        (sel.length<n?' <span class="mut">(Stream ended before n units were found; append more digits.)</span>':'')+
+        tab(['Stream token','Interpreted unit','Result'],rows);
+    }
+  }
+};
+const cm=$('cm'),cf=$('cf'),co=$('co');
+cm.innerHTML=Object.keys(CS).map(k=>`<option value="${k}">${CS[k].t}</option>`).join('');
+function cb(){const c=CS[cm.value];cf.innerHTML=c.f.map(x=>x[2]?`<label>${x[0]} <select>${x[2].map(o=>`<option value="${o[0]}"${o[0]==x[1]?' selected':''}>${o[1]}</option>`).join('')}</select></label>`:typeof x[1]==='string'?`<label>${x[0]} <input type="text" value="${x[1]}" style="width:min(380px,100%)"></label>`:`<label>${x[0]} <input type="number" step="any" value="${x[1]}"></label>`).join('');cr()}
+function cr(){const c=CS[cm.value];co.innerHTML=c.r([...cf.querySelectorAll('input,select')].map(e=>e.value))}
+cm.onchange=cb;cf.oninput=cr;cf.onchange=cr;cb();
+</script></body></html>

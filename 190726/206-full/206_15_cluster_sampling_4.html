@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cluster Sampling – Part 4: Unequal Cluster Sizes</title>
+<link href="https://fonts.googleapis.com/css2?family=Radley:ital@0;1&family=Carlito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F8EBDB;--card:#FCF3E9;--ink:#25050B;--mut:#7D5A55;--ac:#8A3026;--ac2:#E0C4B6;--line:#E0C4B6;--ok:#4F7A4A;--bad:#A4452F;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme="dark"]{--bg:#231A13;--card:#2E231A;--ink:#F8EBDB;--mut:#A18D76;--ac:#D9A56F;--ac2:#5A4632;--line:#4A3A2B;--ok:#8FBF88;--bad:#E08A70}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 56px);overflow-anchor:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 Carlito,Calibri,sans-serif}
+h1,h2,h3{font-family:Radley,Georgia,serif;font-weight:400;line-height:1.25}
+h1{font-size:clamp(2.2rem,7vw,3.4rem);margin:0 0 .5rem}h2{font-size:1.9rem;margin:0 0 1rem;color:var(--ac)}h3{font-size:1.3rem;margin:2.2rem 0 .6rem}
+main{max-width:880px;margin:0 auto;padding:0 18px 80px}section{padding:48px 0;border-top:1px solid var(--line)}
+p{margin:.9em 0}
+nav{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;padding:8px 12px;z-index:5;align-items:center}
+nav a,button{color:var(--ink);text-decoration:none;white-space:nowrap;padding:6px 12px;border:1px solid var(--line);background:var(--card);font:inherit;font-size:.95rem;cursor:pointer;border-radius:3px}
+nav a:hover,button:hover{border-color:var(--ac)}button.p{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.box{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ac);padding:14px 20px;margin:22px 0}
+.ex{border-left-color:var(--ok)}.nt{border-left-color:var(--bad)}
+.f{font-family:Radley,Georgia,serif;font-size:1.2rem;text-align:center;padding:16px 8px;margin:20px 0;background:var(--card);border:1px dashed var(--ac2);overflow-x:auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:700px){.two{grid-template-columns:1fr}}
+.two>div{background:var(--card);border:1px solid var(--line);padding:6px 16px}.two h3{margin-top:.8rem}
+.row{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin:14px 0}label{font-size:.95rem;color:var(--mut)}
+input,select{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:4px 8px;border-radius:3px;max-width:100%}input[type=number]{width:110px}
+.out{font-family:Radley,Georgia,serif;font-size:1.1rem;margin-top:14px;line-height:1.9}.mut{color:var(--mut);font-size:.95rem}
+table{border-collapse:collapse;font-size:.95rem;margin:14px 0;width:100%}td,th{border:1px solid var(--line);padding:6px 10px;text-align:left}
+ul,ol{padding-left:1.4rem}li{margin:.55em 0}
+.dv{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:12px 0}.dv summary{list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:16px 20px;cursor:pointer;color:var(--ink)}.dv summary::-webkit-details-marker{display:none}
+.dv .cd{color:var(--ac);font-weight:700}.dv .tt{font-family:Radley,Georgia,serif;font-size:1.2rem}.dv .bd{padding:6px 22px 20px;line-height:1.85}.dv .bd li{margin:1.1em 0}.dv .bd mjx-container[display=true]{margin:1em 0!important;overflow-x:auto;max-width:100%}
+.dv[open]{border-color:var(--ac)}
+.sw{display:inline-flex;align-items:center;gap:6px;cursor:pointer;flex:none;padding:0 6px;position:relative;margin-left:auto}.sw input{position:absolute;opacity:0;width:0;height:0}
+.sw i{position:relative;width:50px;height:26px;border:1px solid var(--line);border-radius:13px;background:var(--card);display:block}
+.sw i:before{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--ac);transition:transform .2s}.sw input:checked+i:before{transform:translateX(24px)}
+mjx-container{color:inherit}.f mjx-container{margin:0!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.ft td,.ft th{padding:16px;line-height:2.4;vertical-align:middle}.ft th{background:var(--card)}
+main p,main li{line-height:2.1}mjx-container:not([display]){margin:0 .15em}
+.dv .bd{overflow:hidden;box-sizing:border-box}.dv summary .tt{flex:1;min-width:0}.dv .ch{margin-left:auto;align-self:center;flex:none;color:var(--ac);transition:transform .3s ease}.dv.op .ch{transform:rotate(90deg)}
+.flow{display:flex;flex-direction:column;align-items:center;gap:8px;margin:22px 0}.flow .pop{background:var(--ac);color:var(--bg);padding:8px 28px;border-radius:4px}
+.flow .st{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.flow .st div{background:var(--card);border:1px solid var(--ac);padding:6px 16px;text-align:center;border-radius:4px}
+.stk{display:flex;height:36px;margin:6px 0 16px;border:1px solid var(--line)}.stk div{display:flex;align-items:center;justify-content:center;background:var(--ac);color:var(--bg);font-size:.85rem;border-right:2px solid var(--bg);overflow:hidden;min-width:0}
+.lad div.b{height:22px;background:var(--ac);margin:4px 0 14px;transition:width .2s}
+.dots{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}.dots i{width:13px;height:13px;border-radius:50%;display:block;box-sizing:border-box;border:2px solid var(--c);opacity:.3}.dots i.s{opacity:1;background:var(--c)}
+.c0{--c:var(--ac)}.c1{--c:var(--ok)}.c2{--c:var(--bad)}.grp{margin:12px 0}
+.hist{display:flex;align-items:flex-end;gap:2px;height:90px;border-bottom:1px solid var(--line);margin:6px 0 20px}.hist div{flex:1;background:var(--ac);min-width:2px}.hist.b2 div{background:var(--ok)}
+.sg{width:100%;height:auto;display:block}
+.fc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 26px 16px;margin:30px 0}.fc h3{margin:.9rem 0 .3rem;color:var(--ac)}
+.lbl{color:var(--mut);font-size:.9rem;margin:1.2rem 0 0}.fc .f{background:var(--bg)}
+.pts{list-style:none;padding:0}.pts li{padding-left:1.4rem;position:relative}.pts li:before{content:"";position:absolute;left:2px;top:1.15em;width:8px;height:8px;border-radius:50%;background:var(--ac)}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin:24px 0}.three>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 20px 14px}.three h3{margin-top:.9rem;color:var(--ac)}
+details.ans{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 22px;margin:14px 0}details.ans summary{cursor:pointer;color:var(--ac);font-weight:700}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;border:0;padding:0;height:18px;accent-color:var(--ac)}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--ac2)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;border:0;background:var(--ac)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--ac2)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--ac)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--ac)}
+.qa{margin:22px 0;border:1px solid var(--line);border-radius:6px;overflow:hidden}.qa .q{background:var(--card);border-left:4px solid var(--ac);padding:14px 20px}.qa .s{background:var(--card);border-left:4px solid var(--ok);border-top:1px dashed var(--line);padding:14px 20px}.qa .f{margin:14px 0}.box .f{margin:14px 0}section{padding:56px 0}main p,main li{line-height:2.1}
+.fc .qa .f{background:var(--card)}
+
+.bar{height:20px;background:var(--ac);margin:3px 0 10px;transition:width .2s;max-width:100%}.bar.g{background:var(--ok)}.bar.r{background:var(--bad)}
+</style>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],macros:{yb:'\\bar{y}',Yb:'\\bar{Y}',Mb:'\\bar{M}',ybb:'\\bar{\\bar{y}}',V:'\\operatorname{Var}',E:'\\operatorname{E}',vh:'\\widehat{\\operatorname{Var}}',mse:'\\operatorname{MSE}',mseh:'\\widehat{\\operatorname{MSE}}',B:'\\operatorname{Bias}',Cov:'\\operatorname{Cov}'}},svg:{fontCache:'local'}};</script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script></head>
+<body>
+<nav><a href="#viz">See it</a><a href="#setup">Setup</a><a href="#e1">Simple mean</a><a href="#e2">Unbiased</a><a href="#e3">Ratio</a><a href="#e4">Unbiased ratio</a><a href="#srs">vs SRS</a><a href="#pps">PPS</a><a href="#sum">Recap</a><a href="#prac">Practice</a><a href="#calc">Calculator</a><a href="#deriv">Derivations</a><a href="#form">Formulas</a>
+<label class="sw" title="Light / dark mode"><span aria-hidden="true">&#9728;</span><input type="checkbox" id="th" role="switch" aria-label="Dark mode"><i></i><span aria-hidden="true">&#9790;</span></label></nav>
+<main>
+<header style="padding:40px 0 20px"><h1>Cluster Sampling – Part 4: Unequal Cluster Sizes</h1><h2>Simple mean (biased), unbiased estimator, ratio-to-size estimator &amp; PPS cluster sampling</h2><p class="mut">Real clusters rarely have the same size. When cluster sizes \(M_i\) differ, averaging cluster means treats a 2-person household the same as a 20-person block. This guide covers all four estimators under SRSWOR of clusters, compares cluster sampling with an equivalent SRS, and shows how PPS selection eliminates both bias and size-driven variance.</p></header>
+
+<section id="viz"><h2>See it first</h2>
+<p>Below are \(N=12\) clusters of unequal sizes \(M_i\) (each dot is one element; filled dots are drawn clusters). Draw \(n\) clusters under <b>SRSWOR</b> or <b>PPS (with replacement)</b> and watch how the simple mean \(\ybb_c\) (also written \(\yb_{cl}\)), the unbiased estimator \(\yb_c^*\), the ratio-to-size estimator \(\yb_c^{**}\) (\(\hat{\Yb}_R\)), and the PPS estimator \(\hat{\Yb}_{PPS}\) behave across <b>1000 repeated draws</b>.</p>
+<div class="box">
+<div class="row">
+<label>Population <select id="vSc">
+<option value="tie">Size tied to mean (big clusters score higher)</option>
+<option value="flat">Varying sizes, similar cluster means</option>
+<option value="ind">Sizes and means unrelated</option>
+</select></label>
+<label>Sampling <select id="vMd">
+<option value="srswor">SRSWOR (equal probability 1/N)</option>
+<option value="pps">PPSWR (probability ∝ M_i)</option>
+</select></label>
+<label>Clusters \(n\) <input type="range" id="vn" min="2" max="8" value="4"> <b id="vnv">4</b></label>
+</div>
+<div class="row">
+<button class="p" id="vd">Draw a new sample</button>
+<button id="vs">Re-run 1000 samples</button>
+</div>
+<div id="vdots"></div>
+<div class="out" id="vo" style="font-size:1rem"></div>
+<h3 style="margin-top:1.4rem">1000 repeated samples</h3>
+<div id="vh"></div>
+</div></section>
+
+<section id="setup"><h2>Unequal clusters: setup and running example</h2>
+<p>In Lecture 35, the population consists of \(N\) clusters whose sizes \(M_1, M_2, \dots, M_N\) are <b>known in advance</b> and need not be equal. We draw \(n\) clusters by <b>SRSWOR</b> and measure <em>every</em> element inside each selected cluster.</p>
+<div class="flow">
+<div class="pop">Population of \(N\) clusters (\(M_0=\sum_{i=1}^{N}M_i\) elements)</div>
+<div>&#8595; draw \(n\) clusters by SRSWOR (each cluster has size \(M_i\) known)</div>
+<div class="st"><div>Cluster \(i_1\)<br>\(M_{i_1}\) elements</div><div>Cluster \(i_2\)<br>\(M_{i_2}\) elements</div><div>&#8943;</div><div>Cluster \(i_n\)<br>\(M_{i_n}\) elements</div></div>
+<div>&#8595; survey all elements inside the \(n\) chosen clusters</div>
+</div>
+
+<div class="fc"><h3>Population totals, cluster means, and the true mean \(\Yb\)</h3>
+<p>First count the total number of elements \(M_0\) and the average cluster size \(\Mb\). Because clusters have different sizes, the overall population mean \(\Yb\) is a <b>size-weighted</b> average of the cluster means \(\yb_i\), not a plain average.</p>
+<div class="f">\[M_0=\sum_{i=1}^{N}M_i,\qquad \Mb=\frac{1}{N}\sum_{i=1}^{N}M_i=\frac{M_0}{N}\]</div>
+<div class="f">\[\yb_i=\frac{1}{M_i}\sum_{j=1}^{M_i}y_{ij},\qquad \Yb=\frac{1}{M_0}\sum_{i=1}^{N}\sum_{j=1}^{M_i}y_{ij}=\sum_{i=1}^{N}\frac{M_i}{M_0}\yb_i=\frac{1}{N}\sum_{i=1}^{N}\frac{M_i}{\Mb}\yb_i\]</div>
+<p class="mut">Note on Slide 2 of the PDF: the rightmost expression prints \(\frac{1}{N}\sum_{i=1}^{N}\frac{M_i}{M_0}\yb_i\) by a minor typo where \(\Mb\) is intended (since \(M_0=N\Mb\)), as confirmed on Slides 6–8.</p>
+</div>
+
+<div class="box ex"><b>Running population (\(N=6\) clusters, \(M_0=30\) elements, \(\Mb=5\)):</b>
+<p>We will reuse this small population through every section so you can verify every formula by hand. Notice larger clusters here also have higher means.</p>
+<div style="overflow-x:auto"><table>
+<tr><th>Cluster \(i\)</th><th>\(M_i\)</th><th>Element values \(y_{ij}\)</th><th>Cluster mean \(\yb_i\)</th><th>Cluster total \(Y_i=M_i\yb_i\)</th><th>\(z_i=\frac{M_i}{\Mb}\yb_i\)</th></tr>
+<tr><td>1</td><td>2</td><td>3, 5</td><td>4</td><td>8</td><td>1.6</td></tr>
+<tr><td>2</td><td>4</td><td>5, 7, 9, 11</td><td>8</td><td>32</td><td>6.4</td></tr>
+<tr><td>3</td><td>4</td><td>8, 10, 10, 12</td><td>10</td><td>40</td><td>8.0</td></tr>
+<tr><td>4</td><td>6</td><td>10, 12, 14, 14, 16, 18</td><td>14</td><td>84</td><td>16.8</td></tr>
+<tr><td>5</td><td>6</td><td>12, 14, 16, 16, 18, 20</td><td>16</td><td>96</td><td>19.2</td></tr>
+<tr><td>6</td><td>8</td><td>16, 18, 19, 20, 20, 21, 22, 24</td><td>20</td><td>160</td><td>32.0</td></tr>
+</table></div>
+<div class="f">\[M_0=2+4+4+6+6+8=30,\qquad \Mb=\frac{30}{6}=5,\qquad \Yb=\frac{8+32+40+84+96+160}{30}=\frac{420}{30}=14\]</div>
+<p class="mut"><b>Running sample (\(n=3\) clusters):</b> suppose SRSWOR picks clusters <b>{1, 4, 6}</b>, with sizes \((2,6,8)\), cluster means \((4,14,20)\), and cluster totals \((8,84,160)\).</p>
+</div></section>
+
+<section id="e1"><h2>1. Simple mean of cluster means \(\ybb_c\) (biased)</h2>
+<p>The simplest idea is to ignore cluster sizes completely and average the \(n\) sample cluster means. (Many textbooks also write this as \(\yb_{cl}\).) Under SRSWOR of clusters, every cluster has the same \(1/N\) chance of being picked, so this estimator tracks the unweighted average of cluster means—which misses \(\Yb\) whenever cluster size is linked to cluster mean.</p>
+
+<div class="fc"><h3>Formula, expectation, and bias</h3>
+<p>Take the plain arithmetic average of the \(n\) sampled cluster means:</p>
+<div class="f">\[\ybb_c=\frac{1}{n}\sum_{i=1}^{n}\yb_i\]</div>
+<p>Its expected value averages all \(N\) cluster means equally, which differs from the size-weighted \(\Yb\). The gap depends on the covariance \(S_{m\yb}\) between cluster size \(M_i\) and cluster mean \(\yb_i\) (proof in D2):</p>
+<div class="f">\[\E(\ybb_c)=\frac{1}{N}\sum_{i=1}^{N}\yb_i\neq\Yb\]</div>
+<div class="f">\[\B(\ybb_c)=\E(\ybb_c)-\Yb=-\frac{1}{M_0}\sum_{i=1}^{N}(M_i-\Mb)(\yb_i-\Yb)=-\left(\frac{N-1}{M_0}\right)S_{m\yb}\]</div>
+<div class="f">\[S_{m\yb}=\frac{1}{N-1}\sum_{i=1}^{N}(M_i-\Mb)(\yb_i-\Yb)\]</div>
+<p><b>What the sign tells you:</b> when bigger clusters have higher means (\(S_{m\yb}\gt 0\)), giving all clusters equal weight under-represents big clusters and pulls \(\ybb_c\) <em>below</em> \(\Yb\) (negative bias). The bias vanishes only when all \(M_i\) are equal or \(S_{m\yb}=0\).</p>
+
+<div class="qa"><div class="q"><b>Example (running population).</b> Find \(\E(\ybb_c)\), \(S_{m\yb}\), and \(\B(\ybb_c)\), and compute \(\ybb_c\) for the sample {1, 4, 6}.</div>
+<div class="s"><b>Solution.</b>
+<p>Unweighted expectation across the 6 cluster means:</p>
+<div class="f">\[\E(\ybb_c)=\frac{4+8+10+14+16+20}{6}=\frac{72}{6}=12\neq 14\]</div>
+<p>Covariance between \(M_i\) and \(\yb_i\):</p>
+<div class="f">\[\sum_{i=1}^{6}(M_i-5)(\yb_i-14)=(-3)(-10)+(-1)(-6)+(-1)(-4)+(1)(0)+(1)(2)+(3)(6)=60\]</div>
+<div class="f">\[S_{m\yb}=\frac{60}{6-1}=12,\qquad \B(\ybb_c)=-\frac{6-1}{30}(12)=-2\]</div>
+<p>Check: \(12-14=-2\), an exact match. On the sample {1, 4, 6}, the point estimate is:</p>
+<div class="f">\[\ybb_c=\frac{4+14+20}{3}=12.6667\]</div></div></div>
+</div>
+
+<div class="fc"><h3>Mean squared error and variance estimate</h3>
+<p>Because \(\ybb_c\) is biased, total error is measured by MSE = variance + bias\(^2\):</p>
+<div class="f">\[\mse(\ybb_c)=\V(\ybb_c)+\big[\B(\ybb_c)\big]^2=\frac{N-n}{Nn}S_b^2+\left(\frac{N-1}{M_0}\right)^2 S_{m\yb}^2\]</div>
+<p>On Slide 5, the between-cluster dispersion is written with \(\Yb\) as \(S_b^2=\frac{1}{N-1}\sum_{i=1}^{N}(\yb_i-\Yb)^2\), and the sample variance estimator replaces population deviations by sample deviations around \(\ybb_c\):</p>
+<div class="f">\[\vh(\ybb_c)=\frac{N-n}{Nn}s_b^2,\qquad s_b^2=\frac{1}{n-1}\sum_{i=1}^{n}(\yb_i-\ybb_c)^2\]</div>
+<p class="mut">Two quick precision notes on Slide 5: (1) inside \(s_b^2\), Slide 5 has a typo printing \(\yb_c\) instead of \(\yb_i\); (2) exact SRSWOR variance of \(\ybb_c\) centers \(S_b^2\) around \(\E(\ybb_c)=\frac{1}{N}\sum\yb_i\) rather than \(\Yb\) (on our population, centering around 12 gives \(S_{bc}^2=33.6\) and exact \(\mse=9.6\), whereas centering around \(\Yb=14\) gives \(S_b^2=38.4\) and \(10.4\); see D2).</p>
+
+<div class="qa"><div class="q"><b>Example (sample {1, 4, 6}).</b> Compute \(s_b^2\) and \(\vh(\ybb_c)\).</div>
+<div class="s"><b>Solution.</b>
+<div class="f">\[s_b^2=\frac{(4-12.6667)^2+(14-12.6667)^2+(20-12.6667)^2}{3-1}=\frac{75.1111+1.7778+53.7778}{2}=65.3333\]</div>
+<div class="f">\[\vh(\ybb_c)=\frac{6-3}{6\times 3}(65.3333)=\frac{1}{6}(65.3333)=10.8889,\qquad SE=\sqrt{10.8889}=3.2998\]</div></div></div>
+</div></section>
+
+<section id="e2"><h2>2. Weighted mean of cluster means \(\yb_c^*\) (unbiased)</h2>
+<p>How do we fix the bias of \(\ybb_c\)? Weight each sampled cluster by its relative size \(M_i/\Mb\). Equivalently, use each cluster's <b>total</b> \(Y_i=M_i\yb_i\), expand by \(N/n\) to estimate the population total, and divide by the known \(M_0=N\Mb\).</p>
+
+<div class="fc"><h3>The estimator and why it is unbiased</h3>
+<p>Define the scaled cluster total \(z_i=\frac{M_i}{\Mb}\yb_i=\frac{Y_i}{\Mb}\). Then \(\yb_c^*\) is just the plain sample mean \(\bar{z}\) of those \(z_i\) values (proof in D3):</p>
+<div class="f">\[\yb_c^*=\frac{1}{n\Mb}\sum_{i=1}^{n}M_i\yb_i=\frac{1}{n}\sum_{i=1}^{n}\frac{M_i}{\Mb}\yb_i=\frac{1}{n}\sum_{i=1}^{n}z_i\]</div>
+<div class="f">\[\E(\yb_c^*)=\frac{1}{n}\sum_{i=1}^{n}\frac{1}{\Mb}\E(M_i\yb_i)=\frac{1}{M_0}\sum_{i=1}^{N}M_i\yb_i=\frac{1}{M_0}\sum_{i=1}^{N}\sum_{j=1}^{M_i}y_{ij}=\Yb\]</div>
+<p>Because each cluster is sampled with probability \(n/N\) under SRSWOR, scaling each cluster total \(M_i\yb_i\) by \(1/(n\Mb)=N/(nM_0)\) makes \(\yb_c^*\) strictly unbiased for \(\Yb\)—without needing any approximation.</p>
+</div>
+
+<div class="fc"><h3>Variance and unbiased variance estimator</h3>
+<p>Since \(\yb_c^*=\bar{z}\) is simply the SRSWOR sample mean of the numbers \(z_1,\dots,z_N\) (whose population mean is \(\bar{Z}=\Yb\)), ordinary SRSWOR theory immediately gives its exact variance and an unbiased variance estimator (proof in D4):</p>
+<div class="f">\[\V(\yb_c^*)=\frac{N-n}{Nn}S_b^{*2},\qquad S_b^{*2}=\frac{1}{N-1}\sum_{i=1}^{N}\left(\frac{M_i}{\Mb}\yb_i-\Yb\right)^2\]</div>
+<div class="f">\[\vh(\yb_c^*)=\frac{N-n}{Nn}s_b^{*2},\qquad s_b^{*2}=\frac{1}{n-1}\sum_{i=1}^{n}\left(\frac{M_i}{\Mb}\yb_i-\yb_c^*\right)^2,\qquad \E(s_b^{*2})=S_b^{*2}\]</div>
+
+<div class="qa"><div class="q"><b>Example (running population &amp; sample {1, 4, 6}).</b> Compute the true variance \(\V(\yb_c^*)\), and from sample {1, 4, 6} find \(\yb_c^*\), \(s_b^{*2}\), \(\vh(\yb_c^*)\), and \(SE(\yb_c^*)\).</div>
+<div class="s"><b>Solution.</b>
+<p>From the setup table, \(z_i=(1.6, 6.4, 8.0, 16.8, 19.2, 32.0)\) around \(\Yb=14\):</p>
+<div class="f">\[S_b^{*2}=\frac{(1.6-14)^2+(6.4-14)^2+(8-14)^2+(16.8-14)^2+(19.2-14)^2+(32-14)^2}{5}=\frac{606.4}{5}=121.28\]</div>
+<div class="f">\[\V(\yb_c^*)=\frac{6-3}{6\times 3}(121.28)=\frac{121.28}{6}=20.2133\]</div>
+<p>For sample {1, 4, 6}, the sampled \(z_i\) values are \(1.6, 16.8, 32.0\):</p>
+<div class="f">\[\yb_c^*=\frac{1.6+16.8+32.0}{3}=\frac{50.4}{3}=16.8\]</div>
+<div class="f">\[s_b^{*2}=\frac{(1.6-16.8)^2+(16.8-16.8)^2+(32.0-16.8)^2}{3-1}=\frac{231.04+0+231.04}{2}=231.04\]</div>
+<div class="f">\[\vh(\yb_c^*)=\frac{1}{6}(231.04)=38.5067,\qquad SE(\yb_c^*)=\sqrt{38.5067}=6.2054\]</div></div></div>
+</div>
+
+<div class="box nt"><b>Why \(\V(\yb_c^*)\) is so large (\(20.21\)):</b> look at the formula for \(S_b^{*2}\): it squares \(\big(\frac{M_i}{\Mb}\yb_i - \Yb\big)^2\). Even if every single cluster had the exact same mean \(\yb_i=\Yb\), \(z_i\) would still jump up and down with \(M_i/\Mb\). When we picked {1, 4, 6}, the sample happened to grab big clusters (\(\sum M_i=16 \gt n\Mb=15\)), pushing \(\yb_c^*=16.8\) up. Dividing by the <em>actual</em> sampled elements \(\sum M_i\) instead of \(n\Mb\) fixes this!</div>
+</section>
+
+<section id="e3"><h2>3. Ratio-to-size estimator \(\yb_c^{**}\) (\(\hat{\Yb}_R\))</h2>
+<p>Instead of dividing the total of the sampled elements by the <em>expected</em> sample element count \(n\Mb\), divide by the <em>actual</em> number of elements sampled \(\sum_{i=1}^{n}M_i\). You don't even need \(\Mb\) to calculate the point estimate—and it uses cluster sizes as a ratio auxiliary variable to crush variance.</p>
+
+<div class="fc"><h3>The estimator as a ratio estimator</h3>
+<p>Define the study and auxiliary cluster variables \(U_i\) and \(V_i\) (for \(i=1,\dots,N\)):</p>
+<div class="f">\[U_i=\frac{M_i\yb_i}{\Mb},\qquad V_i=\frac{M_i}{\Mb},\qquad \bar{V}=\frac{1}{N}\sum_{i=1}^{N}V_i=1,\qquad \bar{U}=\frac{1}{N\Mb}\sum_{i=1}^{N}M_i\yb_i=\Yb\]</div>
+<p>With sample means \(\bar{u}=\frac{1}{n}\sum_{i=1}^{n}u_i\) and \(\bar{v}=\frac{1}{n}\sum_{i=1}^{n}v_i\), the ratio estimator \(\hat{\Yb}_R=\frac{\bar{u}}{\bar{v}}\bar{V}\) equals:</p>
+<div class="f">\[\yb_c^{**}=\hat{\Yb}_R=\frac{\bar{u}}{\bar{v}}\bar{V}=\frac{\sum_{i=1}^{n}\frac{M_i\yb_i}{\Mb}}{\sum_{i=1}^{n}\frac{M_i}{\Mb}}=\frac{\sum_{i=1}^{n}M_i\yb_i}{\sum_{i=1}^{n}M_i}\]</div>
+<p>Because \(\yb_c^{**}\) is a ratio of two random averages, it is <b>biased in finite samples, but consistent</b> (the bias shrinks at rate \(1/n\)).</p>
+</div>
+
+<div class="fc"><h3>Approximate bias and MSE (to second order)</h3>
+<p>Applying standard ratio-estimator expansions to \((U_i,V_i)\) with \(\bar{V}=1\) and \(R_{uv}=\bar{U}/\bar{V}=\bar{U}=\Yb\) gives the second-order bias and MSE (derivations D5 and D6):</p>
+<div class="f">\[\B(\yb_c^{**})\approx\frac{N-n}{Nn}\left(\frac{S_v^2}{\bar{V}^2}-\frac{S_{uv}}{\bar{U}\bar{V}}\right)\bar{U}=\frac{N-n}{Nn}\left(S_v^2-\frac{S_{uv}}{\bar{U}}\right)\bar{U}\]</div>
+<p>where the population variance of relative cluster sizes and covariance with scaled totals are:</p>
+<div class="f">\[S_v^2=\frac{1}{N-1}\sum_{i=1}^{N}\left(\frac{M_i}{\Mb}-1\right)^2,\qquad S_{uv}=\frac{1}{N-1}\sum_{i=1}^{N}\left(\frac{M_i\yb_i}{\Mb}-\bar{U}\right)\left(\frac{M_i}{\Mb}-1\right)\]</div>
+<p>The second-order approximate MSE simplifies remarkably cleanly:</p>
+<div class="f">\[\mse(\yb_c^{**})\approx\frac{N-n}{Nn}\big(S_u^2+R_{uv}^2S_v^2-2R_{uv}S_{uv}\big)=\frac{N-n}{Nn}\frac{1}{N-1}\sum_{i=1}^{N}\left(\frac{M_i}{\Mb}\right)^2(\yb_i-\Yb)^2\]</div>
+<p>where \(S_u^2=S_b^{*2}=\frac{1}{N-1}\sum_{i=1}^{N}\big(\frac{M_i\yb_i}{\Mb}-\bar{U}\big)^2\). And the sample estimator of MSE is:</p>
+<div class="f">\[\mseh(\yb_c^{**})=\frac{N-n}{Nn}\frac{1}{n-1}\sum_{i=1}^{n}\left(\frac{M_i}{\Mb}\right)^2(\yb_i-\yb_c^{**})^2\]</div>
+<p><b>Look at the big gain:</b> in \(S_b^{*2}\), the term \(M_i/\Mb\) multiplies \(\yb_i\) directly; in \(\mse(\yb_c^{**})\), \(M_i/\Mb\) multiplies only the deviation \((\yb_i-\Yb)\). If cluster means \(\yb_i\) stay close to \(\Yb\), \(\yb_c^{**}\) stays tight even when cluster sizes \(M_i\) vary wildly.</p>
+
+<div class="qa"><div class="q"><b>Example (running population &amp; sample {1, 4, 6}).</b> Compute the approximate bias and MSE of \(\yb_c^{**}\), and from sample {1, 4, 6} find \(\yb_c^{**}\), \(\mseh(\yb_c^{**})\), and its SE.</div>
+<div class="s"><b>Solution.</b>
+<p>For the population, \(V_i=(0.4, 0.8, 0.8, 1.2, 1.2, 1.6)\) and \(\bar{U}=R_{uv}=\Yb=14\):</p>
+<div class="f">\[S_v^2=\frac{0.36+0.04+0.04+0.04+0.04+0.36}{5}=\frac{0.88}{5}=0.176\]</div>
+<div class="f">\[S_{uv}=\frac{(-12.4)(-0.6)+(-7.6)(-0.2)+(-6)(-0.2)+(2.8)(0.2)+(5.2)(0.2)+(18)(0.6)}{5}=4.512\]</div>
+<div class="f">\[\B(\yb_c^{**})\approx\frac{1}{6}\left(0.176-\frac{4.512}{14}\right)(14)=\frac{1}{6}(2.464-4.512)=-0.3413\]</div>
+<div class="f">\[\mse(\yb_c^{**})\approx\frac{1}{6}\cdot\frac{0.16(100)+0.64(36)+0.64(16)+1.44(0)+1.44(4)+2.56(36)}{5}=\frac{147.20}{30}=4.9067\]</div>
+<p>Look at that drop: from \(\V(\yb_c^*)=20.2133\) down to \(\mse(\yb_c^{**})\approx 4.9067\) (over 4× smaller!). On sample {1, 4, 6}:</p>
+<div class="f">\[\yb_c^{**}=\frac{2(4)+6(14)+8(20)}{2+6+8}=\frac{252}{16}=15.75\]</div>
+<div class="f">\[\mseh(\yb_c^{**})=\frac{1}{6}\cdot\frac{0.4^2(4-15.75)^2+1.2^2(14-15.75)^2+1.6^2(20-15.75)^2}{2}=\frac{22.09+4.41+46.24}{12}=6.0617\]</div>
+<div class="f">\[\sqrt{\mseh(\yb_c^{**})}=\sqrt{6.0617}=2.4620\]</div></div></div>
+</div></section>
+
+<section id="e4"><h2>4. Unbiased ratio-type estimator \(\ybb_c^{**}\)</h2>
+<p>Can we keep the ratio spirit while getting <b>exact zero bias</b>? Recall from Estimator 1 that \(\B(\ybb_c)=-\left(\frac{N-1}{N\Mb}\right)S_{m\yb}\). Under SRSWOR, the sample covariance \(s_{m\yb}\) estimates \(S_{m\yb}\) unbiasedly—so we can simply add that estimated bias right back!</p>
+
+<div class="fc"><h3>Removing the bias of \(\ybb_c\)</h3>
+<p>Let \(\bar{m}=\frac{1}{n}\sum_{i=1}^{n}M_i\) be the sample mean cluster size, and compute the sample covariance between \(M_i\) and \(\yb_i\):</p>
+<div class="f">\[s_{m\yb}=\frac{1}{n-1}\sum_{i=1}^{n}(M_i-\bar{m})(\yb_i-\ybb_c)\]</div>
+<p>Under SRSWOR, \(\E(s_{m\yb})=S_{m\yb}\). Adding \(\frac{N-1}{N\Mb}s_{m\yb}\) cancels the bias term completely (proof in D7):</p>
+<div class="f">\[\ybb_c^{**}=\ybb_c+\left(\frac{N-1}{N\Mb}\right)s_{m\yb},\qquad \E(\ybb_c^{**})=\Yb\]</div>
+<p class="mut">Note on Slide 17 of the PDF: the displayed definitions of \(S_{m\yb}\) and \(s_{m\yb}\) accidentally swapped their letter symbols and divisors; Slide 4 and Slide 18 give the correct pairing shown above with \(\E(s_{m\yb})=S_{m\yb}\). Slide 18 also notes this is the Hartley–Ross unbiased ratio-type estimator obtained by replacing the study variable \(y_i\) with \(\frac{M_i}{\Mb}\yb_i\) and auxiliary variable \(x_i\) with \(\frac{M_i}{\Mb}\).</p>
+</div>
+
+<div class="fc"><h3>Approximate variance and comparison with \(\yb_c^{**}\)</h3>
+<p>The exact variance of \(\ybb_c^{**}\) has no simple closed form. To first order (for large \(N\), omitting the FPC \(\frac{N-n}{N}\)), Slide 19 gives the approximate variance and a consistent estimator:</p>
+<div class="f">\[\V(\ybb_c^{**})\approx\frac{1}{n(N-1)}\sum_{i=1}^{N}\left[\left(\frac{M_i}{\Mb}\yb_i-\Yb\right)-\left(\frac{1}{N\Mb}\sum_{i=1}^{N}\yb_i\right)(M_i-\Mb)\right]^2\]</div>
+<div class="f">\[\vh(\ybb_c^{**})=\frac{1}{n(n-1)}\sum_{i=1}^{n}\left[\left(\frac{M_i}{\Mb}\yb_i-\ybb_c\right)-\left(\frac{1}{n\Mb}\sum_{i=1}^{n}\yb_i\right)\left(M_i-\frac{1}{n}\sum_{i=1}^{n}M_i\right)\right]^2\]</div>
+<p class="mut">Note: when \(N\) is small (as in our \(N=6\) example), multiplying both formulas by the FPC \((N-n)/N\) restores finite-population shrinkage (e.g., \(12.7787 \times \frac{6-3}{6}=6.3893\) vs exact \(7.1481\)).</p>
+<p><b>When does \(\ybb_c^{**}\) beat \(\yb_c^{**}\) (Slide 20)?</b> \(\V(\ybb_c^{**}) \lt \mse(\yb_c^{**})\) whenever the regression coefficient \(B_{uv}=S_{uv}/S_v^2\) of \(\frac{M_i\yb_i}{\Mb}\) on \(\frac{M_i}{\Mb}\) is nearer to \(\frac{1}{N}\sum_{i=1}^{N}\yb_i\) than to \(\frac{1}{M_0}\sum_{i=1}^{N}M_i\yb_i=\Yb\) (derivation D8).</p>
+
+<div class="qa"><div class="q"><b>Example (sample {1, 4, 6}).</b> Compute \(s_{m\yb}\), \(\ybb_c^{**}\), and \(\vh(\ybb_c^{**})\), and check Slide 20's variance comparison on the running population.</div>
+<div class="s"><b>Solution.</b>
+<p>Sample {1, 4, 6} has \(M=(2,6,8)\), \(\bar{m}=16/3=5.3333\), \(\yb=(4,14,20)\), \(\ybb_c=38/3=12.6667\):</p>
+<div class="f">\[s_{m\yb}=\frac{(2-\frac{16}{3})(4-\frac{38}{3})+(6-\frac{16}{3})(14-\frac{38}{3})+(8-\frac{16}{3})(20-\frac{38}{3})}{3-1}=\frac{\frac{260}{9}+\frac{8}{9}+\frac{176}{9}}{2}=\frac{74}{3}=24.6667\]</div>
+<div class="f">\[\ybb_c^{**}=\frac{38}{3}+\frac{6-1}{6\times 5}\left(\frac{74}{3}\right)=12.6667+4.1111=16.7778\]</div>
+<p>For the Slide 19 variance estimate, \(\frac{1}{n\Mb}\sum\yb_i=\frac{12.6667}{5}=2.5333\), and the three bracketed terms are \((1.6-12.6667)-2.5333(-3.3333)=-2.6222\), \((16.8-12.6667)-2.5333(0.6667)=2.4444\), and \((32-12.6667)-2.5333(2.6667)=12.5778\):</p>
+<div class="f">\[\vh(\ybb_c^{**})=\frac{(-2.6222)^2+2.4444^2+12.5778^2}{3\times 2}=28.5086\quad (\times\tfrac{6-3}{6}=14.2543\text{ with FPC})\]</div>
+<p><b>Which wins on this population?</b> Here \(B_{uv}=S_{uv}/S_v^2=4.512/0.176=25.6364\), which is nearer to \(\Yb=14\) than to \(\frac{1}{6}\sum\yb_i=12\). So Slide 20 predicts \(\mse(\yb_c^{**}) \lt \V(\ybb_c^{**})\), which holds true (\(5.85 \lt 7.15\) exactly).</p></div></div>
+</div>
+
+<div class="box"><b>Exact small-population enumerator (check every SRSWOR sample &amp; PPSWR):</b> edit cluster sizes \(M_i\), cluster means \(\yb_i\), and sample size \(n\). The page enumerates <em>every</em> \(\binom{N}{n}\) SRSWOR sample and checks all four estimators plus PPSWR directly against the formulas!
+<div class="row">
+<label>\(M_i\) <input type="text" id="xM" value="2,4,4,6,6,8" style="width:170px"></label>
+<label>\(\yb_i\) <input type="text" id="xy" value="4,8,10,14,16,20" style="width:180px"></label>
+<label>\(n\) <input type="number" id="xn" min="2" max="10" value="3"></label>
+</div>
+<div class="out" id="xo"></div></div>
+</section>
+
+<section id="srs"><h2>Comparison between SRS and cluster sampling</h2>
+<p>How does cluster sampling compare against taking an ordinary simple random sample of individual elements? Under unequal clusters, the total number of elements you end up surveying, \(\sum_{i=1}^{n}M_i\), is random—with expected sample size \(n\Mb\).</p>
+
+<div class="fc"><h3>Equivalent SRSWOR and relative efficiency</h3>
+<p>Suppose instead we drew an SRSWOR of \(n\Mb\) individual elements directly from the population of \(M_0=N\Mb\) elements. Its variance would be:</p>
+<div class="f">\[\V(\yb_{SRS})=\frac{N\Mb-n\Mb}{N\Mb}\frac{S^2}{n\Mb}=\frac{N-n}{Nn}\frac{S^2}{\Mb}\]</div>
+<p>where \(S^2=\frac{1}{M_0-1}\sum_{i=1}^{N}\sum_{j=1}^{M_i}(y_{ij}-\Yb)^2\) is the element-level population variance. Comparing this with the unbiased estimator \(\yb_c^*\) gives the relative efficiency (Slide 22; note Slide 22 text writes \(\yb_c^{**}\) once by typo where \(\yb_c^*\) is shown in the formula):</p>
+<div class="f">\[E=\frac{\V(\yb_{SRS})}{\V(\yb_c^*)}=\frac{S^2}{\Mb S_b^{*2}}\]</div>
+<p><b>Design rule:</b> \(\V(\yb_c^*) \lt \V(\yb_{SRS})\) when \(S_b^{*2} \lt S^2/\Mb\). So clusters should be formed so that the variation <b>between</b> cluster weighted means \(S_b^{*2}\) is as small as possible—meaning each cluster should contain a broad, mixed cross-section of elements (and ideally similar cluster totals).</p>
+
+<div class="qa"><div class="q"><b>Example (running population, \(n=3\)).</b> Across all 30 elements, \(\sum_{i,j}(y_{ij}-14)^2=872\), so \(S^2=872/29=30.0690\). Find \(\V(\yb_{SRS})\) and the relative efficiency of \(\yb_c^*\).</div>
+<div class="s"><b>Solution.</b>
+<div class="f">\[\V(\yb_{SRS})=\frac{6-3}{6\times 3}\cdot\frac{30.0690}{5}=\frac{30.0690}{30}=1.0023\]</div>
+<div class="f">\[E=\frac{\V(\yb_{SRS})}{\V(\yb_c^*)}=\frac{1.0023}{20.2133}=0.0496\quad\Big(\text{check: }\frac{30.0690}{5\times 121.28}=0.0496\Big)\]</div>
+<p class="mut">Why is \(E\) so small here? Because clusters 1–6 have very different sizes (2 to 8) AND very different means (4 to 20), giving huge between-cluster variation \(S_b^{*2}=121.28\). Notice \(\yb_c^{**}\) improves MSE over 4-fold, and PPS avoids the \(M_i/\Mb\) penalty completely.</p></div></div>
+</div>
+
+<div class="box"><b>Efficiency explorer:</b> slide \(S^2/\Mb\) and \(S_b^{*2}\) to see when unequal-cluster SRSWOR (\(\yb_c^*\)) beats an equivalent SRS of \(n\Mb\) elements.
+<div class="row">
+<label>\(N\) <input type="number" id="eN" min="4" max="500" value="25"></label>
+<label>\(n\) <input type="number" id="en" min="2" max="100" value="5"></label>
+<label>\(\Mb\) <input type="number" id="eM" min="2" max="200" value="12"></label>
+</div>
+<div class="row">
+<label>\(S^2\) <input type="range" id="eS" min="20" max="400" step="2" value="144"> <b id="eSv">144</b></label>
+<label>\(S_b^{*2}\) <input type="range" id="eb" min="2" max="150" step="1" value="18"> <b id="ebv">18</b></label>
+</div>
+<div class="out" id="eo"></div></div>
+</section>
+
+<section id="pps"><h2>PPS cluster sampling: Probability Proportional to Size</h2>
+<p>Why did \(\yb_c^*\) struggle in the running example? Because SRSWOR picked every cluster with equal probability \(1/N\), forcing the estimator to inflate each cluster mean by \(M_i/\Mb\). What if we shift the cluster sizes \(M_i\) out of the estimator and into the <b>selection probabilities</b>?</p>
+
+<div class="fc"><h3>Sampling with probability proportional to size (PPSWR)</h3>
+<p>Draw \(n\) clusters independently <b>with replacement</b>, giving cluster \(i\) selection probability \(p_i\) proportional to its size (or known size measure \(X_i\)):</p>
+<div class="f">\[p_i=\frac{M_i}{M_0},\qquad \sum_{i=1}^{N}p_i=1\]</div>
+<p>If cluster \(i_r\) is chosen on draw \(r\in\{1,\dots,n\}\), its Hansen–Hurwitz term is \(z_{(r)}=\frac{Y_{i_r}}{M_0 p_{i_r}}=\frac{M_{i_r}\yb_{i_r}}{M_0 p_{i_r}}\). When \(p_i=M_i/M_0\) exactly, the \(M_i/M_0\) cancels completely and \(z_{(r)}\) is simply the cluster mean \(\yb_{i_r}\):</p>
+<div class="f">\[\hat{\Yb}_{PPS}=\frac{1}{n}\sum_{r=1}^{n}z_{(r)}=\frac{1}{n M_0}\sum_{r=1}^{n}\frac{Y_{i_r}}{p_{i_r}}\;\overset{p_i=M_i/M_0}{=}\;\frac{1}{n}\sum_{r=1}^{n}\yb_{i_r}\]</div>
+<p><b>The magic punchline (proof in D10):</b> under SRSWOR, \(\frac{1}{n}\sum\yb_i\) was <em>biased</em>. Under PPSWR with \(p_i=M_i/M_0\), the exact same unweighted average of the \(n\) drawn cluster means is <b>strictly unbiased</b> because large clusters are sampled more often in exact proportion to \(M_i\):</p>
+<div class="f">\[\E(\hat{\Yb}_{PPS})=\sum_{i=1}^{N}p_i\,\frac{Y_i}{M_0 p_i}=\frac{1}{M_0}\sum_{i=1}^{N}M_i\yb_i=\Yb\]</div>
+</div>
+
+<div class="fc"><h3>Variance and unbiased variance estimator</h3>
+<p>Because the \(n\) draws are independent and identically distributed, the variance and its unbiased sample estimator take a clean with-replacement form (no FPC):</p>
+<div class="f">\[\V(\hat{\Yb}_{PPS})=\frac{1}{n}\sum_{i=1}^{N}p_i(z_i-\Yb)^2\;\overset{p_i=M_i/M_0}{=}\;\frac{1}{n}\sum_{i=1}^{N}\frac{M_i}{M_0}(\yb_i-\Yb)^2\]</div>
+<div class="f">\[\vh(\hat{\Yb}_{PPS})=\frac{1}{n(n-1)}\sum_{r=1}^{n}\big(z_{(r)}-\hat{\Yb}_{PPS}\big)^2\;\overset{p_i=M_i/M_0}{=}\;\frac{1}{n(n-1)}\sum_{r=1}^{n}\big(\yb_{i_r}-\hat{\Yb}_{PPS}\big)^2\]</div>
+<p>Notice what happens if all cluster means \(\yb_i\) are close to \(\Yb\) while sizes \(M_i\) vary 10-fold: \(\V(\yb_c^*)\) explodes, whereas \(\V(\hat{\Yb}_{PPS})\) collapses toward zero!</p>
+
+<div class="qa"><div class="q"><b>Example (running population, \(n=3\) PPSWR draws).</b> Compute the theoretical variance \(\V(\hat{\Yb}_{PPS})\) on our \(N=6\) population, and suppose a PPSWR sample draws clusters <b>{4, 6, 6}</b> (cluster 6 selected twice, with means 14, 20, 20). Estimate \(\Yb\) and its SE.</div>
+<div class="s"><b>Solution.</b>
+<p>Theoretical PPSWR variance (\(p_i=M_i/30\), \(\Yb=14\)):</p>
+<div class="f">\[\V(\hat{\Yb}_{PPS})=\frac{1}{3}\cdot\frac{2(4-14)^2+4(8-14)^2+4(10-14)^2+6(14-14)^2+6(16-14)^2+8(20-14)^2}{30}=\frac{720}{90}=8.0\]</div>
+<p>Compare that with SRSWOR's \(\V(\yb_c^*)=20.2133\)—even on a small population with repeated draws allowed, PPS cuts the unbiased estimator's variance by 60%! For the sample {4, 6, 6} (keeping both draws of cluster 6):</p>
+<div class="f">\[\hat{\Yb}_{PPS}=\frac{14+20+20}{3}=18\]</div>
+<div class="f">\[\vh(\hat{\Yb}_{PPS})=\frac{(14-18)^2+(20-18)^2+(20-18)^2}{3(3-1)}=\frac{16+4+4}{6}=4,\qquad SE=\sqrt{4}=2\]</div></div></div>
+</div></section>
+
+<section id="sum"><h2>Quick recap</h2>
+<div style="overflow-x:auto"><table class="ft">
+<tr><th>Estimator / Concept</th><th>Formula</th><th>In one line</th></tr>
+<tr><td>True population mean</td><td>\(\Yb=\sum_{i=1}^{N}\frac{M_i}{M_0}\yb_i=\frac{1}{N}\sum_{i=1}^{N}\frac{M_i}{\Mb}\yb_i\)</td><td>size-weighted average of cluster means</td></tr>
+<tr><td>1. Simple mean (SRSWOR)</td><td>\(\ybb_c=\frac{1}{n}\sum_{i=1}^{n}\yb_i\)</td><td>biased unless \(S_{m\yb}=0\); ignores cluster size</td></tr>
+<tr><td>2. Unbiased cluster-total mean</td><td>\(\yb_c^*=\frac{1}{n\Mb}\sum_{i=1}^{n}M_i\yb_i\)</td><td>unbiased; can vary widely when \(M_i\) varies</td></tr>
+<tr><td>3. Ratio-to-size estimator</td><td>\(\yb_c^{**}=\hat{\Yb}_R=\frac{\sum_{i=1}^{n}M_i\yb_i}{\sum_{i=1}^{n}M_i}\)</td><td>biased (\(O(1/n)\)) but consistent; small MSE</td></tr>
+<tr><td>4. Unbiased ratio-type</td><td>\(\ybb_c^{**}=\ybb_c+\frac{N-1}{N\Mb}s_{m\yb}\)</td><td>cancels bias of \(\ybb_c\) using \(s_{m\yb}\)</td></tr>
+<tr><td>Relative efficiency vs SRS</td><td>\(E=\frac{\V(\yb_{SRS})}{\V(\yb_c^*)}=\frac{S^2}{\Mb S_b^{*2}}\)</td><td>beat SRS by keeping between-cluster spread small</td></tr>
+<tr><td>PPSWR (with \(p_i=M_i/M_0\))</td><td>\(\hat{\Yb}_{PPS}=\frac{1}{n}\sum_{r=1}^{n}\yb_{i_r}\)</td><td>unbiased unweighted mean via size-proportional draws</td></tr>
+</table></div>
+<div class="box"><b>Which estimator should you choose?</b> Never trust \(\ybb_c\) unless cluster sizes are nearly equal or uncorrelated with cluster means. If cluster sizes vary widely under SRSWOR, \(\yb_c^{**}\) (\(\hat{\Yb}_R\)) is usually far sharper than \(\yb_c^*\), while \(\ybb_c^{**}\) offers exact unbiasedness. Better still, if you can choose the sampling design and sizes \(M_i\) are known beforehand, select clusters by <b>PPS</b>!</div></section>
+
+<section id="prac"><h2>Practice</h2>
+<div class="fc"><h3>Exercise 1: simple mean vs unbiased estimator \(\yb_c^*\)</h3>
+<p>A town has \(N=10\) neighborhoods with mean size \(\Mb=20\) (\(M_0=200\)). An SRSWOR of \(n=4\) neighborhoods yields \((M_i,\yb_i)=(12,18),\ (16,22),\ (24,30),\ (32,34)\). (a) Find \(\ybb_c\) and \(\yb_c^*\). (b) Compute \(\vh(\yb_c^*)\) and \(SE(\yb_c^*)\).</p>
+<details class="ans"><summary>Show answer</summary>
+<p><b>(a) Point estimates:</b></p>
+<div class="f">\[\ybb_c=\frac{18+22+30+34}{4}=26\]</div>
+<div class="f">\[z_i=\frac{M_i}{\Mb}\yb_i=\left(\frac{12}{20}(18),\ \frac{16}{20}(22),\ \frac{24}{20}(30),\ \frac{32}{20}(34)\right)=(10.8,\ 17.6,\ 36.0,\ 54.4)\]</div>
+<div class="f">\[\yb_c^*=\frac{10.8+17.6+36.0+54.4}{4}=\frac{118.8}{4}=29.7\]</div>
+<p class="mut">Notice \(\yb_c^* \gt \ybb_c\) because larger neighborhoods both scored higher and totaled \(12+16+24+32=84 \gt 4(20)=80\) elements.</p>
+<p><b>(b) Variance and SE of \(\yb_c^*\):</b></p>
+<div class="f">\[s_b^{*2}=\frac{(10.8-29.7)^2+(17.6-29.7)^2+(36.0-29.7)^2+(54.4-29.7)^2}{4-1}=\frac{1153.4}{3}=384.4667\]</div>
+<div class="f">\[\vh(\yb_c^*)=\frac{10-4}{10\times 4}(384.4667)=0.15(384.4667)=57.67,\qquad SE(\yb_c^*)=\sqrt{57.67}=7.5941\]</div>
+</details></div>
+
+<div class="fc"><h3>Exercise 2: ratio-to-size \(\yb_c^{**}\) and unbiased ratio-type \(\ybb_c^{**}\)</h3>
+<p>Using the same sample from Exercise 1 (\(N=10,\ \Mb=20,\ n=4,\ (M_i,\yb_i)=(12,18),(16,22),(24,30),(32,34)\)): (a) Compute \(\yb_c^{**}\), \(\mseh(\yb_c^{**})\), and its SE. (b) Compute \(s_{m\yb}\) and the unbiased ratio-type estimator \(\ybb_c^{**}\).</p>
+<details class="ans"><summary>Show answer</summary>
+<p><b>(a) Ratio-to-size estimator:</b></p>
+<div class="f">\[\sum_{i=1}^{4}M_i\yb_i=12(18)+16(22)+24(30)+32(34)=216+352+720+1088=2376,\qquad \sum_{i=1}^{4}M_i=84\]</div>
+<div class="f">\[\yb_c^{**}=\frac{2376}{84}=28.2857\]</div>
+<div class="f">\[\mseh(\yb_c^{**})=0.15\cdot\frac{0.6^2(18-28.2857)^2+0.8^2(22-28.2857)^2+1.2^2(30-28.2857)^2+1.6^2(34-28.2857)^2}{3}\]</div>
+<div class="f">\[\mseh(\yb_c^{**})=0.15\cdot\frac{38.0865+25.2865+4.2318+83.5918}{3}=0.15(50.3989)=7.5598,\qquad SE=2.7495\]</div>
+<p class="mut">Dividing by \(\sum M_i=84\) instead of \(n\Mb=80\) stabilized both the estimate and the error (SE dropped from \(7.59\) to \(2.75\)).</p>
+<p><b>(b) Unbiased ratio-type estimator:</b> here \(\bar{m}=84/4=21\) and \(\ybb_c=26\):</p>
+<div class="f">\[s_{m\yb}=\frac{(-9)(-8)+(-5)(-4)+(3)(4)+(11)(8)}{4-1}=\frac{72+20+12+88}{3}=\frac{192}{3}=64\]</div>
+<div class="f">\[\ybb_c^{**}=26+\frac{10-1}{10\times 20}(64)=26+0.045(64)=26+2.88=28.88\]</div>
+</details></div>
+
+<div class="fc"><h3>Exercise 3: cluster sampling vs equivalent SRS</h3>
+<p>A survey takes an SRSWOR of \(n=5\) clusters from \(N=25\) clusters whose average size is \(\Mb=12\). Across the population, the element variance is \(S^2=144\) and \(S_b^{*2}=18\). Find \(\V(\yb_c^*)\), \(\V(\yb_{SRS})\) for \(n\Mb=60\) elements, and the relative efficiency \(E\).</p>
+<details class="ans"><summary>Show answer</summary>
+<div class="f">\[\frac{N-n}{Nn}=\frac{25-5}{25\times 5}=\frac{20}{125}=0.16\]</div>
+<div class="f">\[\V(\yb_c^*)=0.16(18)=2.88,\qquad \V(\yb_{SRS})=0.16\left(\frac{144}{12}\right)=0.16(12)=1.92\]</div>
+<div class="f">\[E=\frac{\V(\yb_{SRS})}{\V(\yb_c^*)}=\frac{1.92}{2.88}=\frac{2}{3}\approx 0.6667\quad\Big(\text{or }\frac{S^2}{\Mb S_b^{*2}}=\frac{144}{12\times 18}=\frac{2}{3}\Big)\]</div>
+<p class="mut">Because \(E \lt 1\), cluster sampling has 50% larger variance than SRS of 60 elements here; to beat SRS, \(S_b^{*2}\) would need to be below \(144/12=12\).</p>
+</details></div>
+
+<div class="fc"><h3>Exercise 4: PPS cluster sampling</h3>
+<p>From a population of clusters with \(M_0=400\) total elements, \(n=4\) clusters are drawn with PPSWR (\(p_i=M_i/M_0\)). The drawn clusters have sizes \((20, 40, 40, 60)\) and cluster means \(\yb=(50, 56, 52, 58)\). Compute \(\hat{\Yb}_{PPS}\), \(\vh(\hat{\Yb}_{PPS})\), and its SE.</p>
+<details class="ans"><summary>Show answer</summary>
+<p>Because \(p_i=M_i/M_0\), each Hansen–Hurwitz term simplifies to \(z_{(r)}=\yb_{i_r}\):</p>
+<div class="f">\[\hat{\Yb}_{PPS}=\frac{50+56+52+58}{4}=\frac{216}{4}=54\]</div>
+<div class="f">\[\vh(\hat{\Yb}_{PPS})=\frac{(50-54)^2+(56-54)^2+(52-54)^2+(58-54)^2}{4(4-1)}=\frac{16+4+4+16}{12}=\frac{40}{12}=3.3333\]</div>
+<div class="f">\[SE(\hat{\Yb}_{PPS})=\sqrt{3.3333}=1.8257\]</div>
+<p class="mut">No \(M_i/\Mb\) weighting is needed in the estimator because size was already accounted for in the selection probabilities \(p_i=M_i/M_0\).</p>
+</details></div>
+</section>
+
+<section id="calc"><h2>Calculator</h2>
+<div class="box"><div class="row"><label>Case <select id="cm"></select></label></div><div class="row" id="cf"></div><div class="out" id="co"></div><p class="mut">Enter comma-separated numbers for lists. Results update immediately as you type or switch cases.</p></div></section>
+
+<section id="deriv"><h2>Derivations</h2><p class="mut">Tap a bar to open it. Every step is shown.</p><div id="dl"></div></section>
+
+<section id="form"><h2>Formula sheet</h2><div id="fl"></div><h3>Meaning of symbols</h3><div id="sy"></div></section>
+</main>
+<script>
+const D=[
+["D1",String.raw`True population mean \(\Yb\) in terms of cluster sizes \(M_i\) and means \(\yb_i\)`,String.raw`<ol>
+<li><b>Start from every element in the population.</b> There are \(N\) clusters, cluster \(i\) has \(M_i\) elements, and \(M_0=\sum_{i=1}^{N}M_i\) elements in total:
+\[\Yb=\frac{1}{M_0}\sum_{i=1}^{N}\sum_{j=1}^{M_i}y_{ij}.\]</li>
+<li><b>Write each cluster total using its mean \(\yb_i\).</b> Since \(\yb_i=\frac{1}{M_i}\sum_{j=1}^{M_i}y_{ij}\), we have \(\sum_{j=1}^{M_i}y_{ij}=M_i\yb_i\):
+\[\Yb=\frac{1}{M_0}\sum_{i=1}^{N}M_i\yb_i=\sum_{i=1}^{N}\frac{M_i}{M_0}\yb_i.\]</li>
+<li><b>Use \(M_0=N\Mb\)</b> where \(\Mb=\frac{1}{N}\sum_{i=1}^{N}M_i\):
+\[\Yb=\frac{1}{N}\sum_{i=1}^{N}\frac{M_i}{\Mb}\yb_i.\]</li>
+<li>This shows \(\Yb\) is a size-weighted average of the cluster means \(\yb_i\), not their simple average \(\frac{1}{N}\sum\yb_i\).</li>
+</ol>`],
+["D2",String.raw`Expectation, exact bias, and MSE of \(\ybb_c\) (Estimator 1)`,String.raw`<ol>
+<li><b>Expectation under SRSWOR of \(n\) clusters.</b> Every cluster enters the sample with probability \(n/N\), so each \(\yb_i\) has expectation \(\frac{1}{N}\sum_{k=1}^{N}\yb_k\):
+\[\E(\ybb_c)=\frac{1}{n}\sum_{i=1}^{n}\E(\yb_i)=\frac{1}{N}\sum_{i=1}^{N}\yb_i.\]</li>
+<li><b>Subtract \(\Yb\) to get the bias.</b> Substitute \(M_0=N\Mb\) so \(\frac{1}{N}=\frac{\Mb}{M_0}\):
+\[\B(\ybb_c)=\frac{1}{N}\sum_{i=1}^{N}\yb_i-\sum_{i=1}^{N}\frac{M_i}{M_0}\yb_i=-\frac{1}{M_0}\sum_{i=1}^{N}(M_i-\Mb)\yb_i.\]</li>
+<li><b>Insert \(\Yb\) cleanly.</b> Since \(\sum_{i=1}^{N}(M_i-\Mb)=0\), subtracting \(\Yb\sum_{i=1}^{N}(M_i-\Mb)=0\) changes nothing:
+\[\B(\ybb_c)=-\frac{1}{M_0}\sum_{i=1}^{N}(M_i-\Mb)(\yb_i-\Yb)=-\left(\frac{N-1}{M_0}\right)S_{m\yb},\]
+where \(S_{m\yb}=\frac{1}{N-1}\sum_{i=1}^{N}(M_i-\Mb)(\yb_i-\Yb)\).</li>
+<li><b>MSE decomposition.</b> By definition \(\mse(\ybb_c)=\V(\ybb_c)+[\B(\ybb_c)]^2\). Under SRSWOR of cluster means \(\yb_i\), the exact variance is \(\frac{N-n}{Nn}\frac{1}{N-1}\sum_{i=1}^{N}(\yb_i-\bar{\bar{Y}}_c)^2\) around \(\bar{\bar{Y}}_c=\frac{1}{N}\sum\yb_i\). Slide 5 writes \(S_b^2=\frac{1}{N-1}\sum_{i=1}^{N}(\yb_i-\Yb)^2\) around \(\Yb\) instead, giving \(\frac{N-n}{Nn}S_b^2+\big(\frac{N-1}{M_0}\big)^2S_{m\yb}^2\); the two differ by \(\frac{N-n}{Nn}\frac{N}{N-1}[\B(\ybb_c)]^2\).</li>
+</ol>`],
+["D3",String.raw`Unbiasedness of \(\yb_c^*=\frac{1}{n\Mb}\sum_{i=1}^{n}M_i\yb_i\) (Estimator 2)`,String.raw`<ol>
+<li><b>Write as an average of \(z_i=\frac{M_i}{\Mb}\yb_i\).</b>
+\[\yb_c^*=\frac{1}{n}\sum_{i=1}^{n}\frac{M_i}{\Mb}\yb_i=\frac{1}{n}\sum_{i=1}^{n}z_i.\]</li>
+<li><b>Take expectations under SRSWOR.</b> On each of the \(n\) draws, the cluster chosen is uniformly distributed over \(\{1,\dots,N\}\), so
+\[\E(M_i\yb_i)=\frac{1}{N}\sum_{k=1}^{N}M_k\yb_k.\]</li>
+<li><b>Substitute into \(\E(\yb_c^*)\):</b>
+\[\E(\yb_c^*)=\frac{1}{n}\sum_{i=1}^{n}\frac{1}{\Mb}\left(\frac{1}{N}\sum_{k=1}^{N}M_k\yb_k\right)=\frac{n}{n}\frac{1}{N\Mb}\sum_{k=1}^{N}M_k\yb_k.\]</li>
+<li><b>Use \(N\Mb=M_0\) and \(M_k\yb_k=\sum_{j=1}^{M_k}y_{kj}\):</b>
+\[\E(\yb_c^*)=\frac{1}{M_0}\sum_{k=1}^{N}\sum_{j=1}^{M_k}y_{kj}=\Yb.\]</li>
+</ol>`],
+["D4",String.raw`Variance of \(\yb_c^*\) and unbiasedness of \(\vh(\yb_c^*)\) via \(z_i\)`,String.raw`<ol>
+<li><b>Relabel cluster values as \(z_i=\frac{M_i}{\Mb}\yb_i\).</b> Then the sample mean is \(\bar{z}=\frac{1}{n}\sum_{i=1}^{n}z_i=\yb_c^*\), and the population mean of \(z_1,\dots,z_N\) is \(\bar{Z}=\frac{1}{N}\sum_{i=1}^{N}\frac{M_i}{\Mb}\yb_i=\Yb\) by D1.</li>
+<li><b>Apply standard SRSWOR variance directly to \(\bar{z}\):</b>
+\[\V(\yb_c^*)=\V(\bar{z})=\frac{N-n}{Nn}\frac{1}{N-1}\sum_{i=1}^{N}(z_i-\Yb)^2=\frac{N-n}{Nn}\frac{1}{N-1}\sum_{i=1}^{N}\left(\frac{M_i}{\Mb}\yb_i-\Yb\right)^2=\frac{N-n}{Nn}S_b^{*2}.\]</li>
+<li><b>Unbiased variance estimator.</b> For any SRSWOR sample of size \(n\) from \(N\) numbers \(z_1,\dots,z_N\), the sample variance \(s_b^{*2}=\frac{1}{n-1}\sum_{i=1}^{n}(z_i-\bar{z})^2\) satisfies \(\E(s_b^{*2})=S_b^{*2}\).</li>
+<li><b>Multiply by the fixed factor \(\frac{N-n}{Nn}\):</b>
+\[\E\big[\vh(\yb_c^*)\big]=\frac{N-n}{Nn}\E(s_b^{*2})=\frac{N-n}{Nn}S_b^{*2}=\V(\yb_c^*).\]</li>
+</ol>`],
+["D5",String.raw`Ratio formulation and second-order bias of \(\yb_c^{**}\) (Estimator 3)`,String.raw`<ol>
+<li><b>Define cluster variables</b> for \(i=1,\dots,N\):
+\[U_i=\frac{M_i\yb_i}{\Mb},\qquad V_i=\frac{M_i}{\Mb}.\]</li>
+<li><b>Population means:</b> \(\bar{V}=\frac{1}{N\Mb}\sum_{i=1}^{N}M_i=1\) and \(\bar{U}=\frac{1}{N\Mb}\sum_{i=1}^{N}M_i\yb_i=\Yb\). Thus \(R_{uv}=\frac{\bar{U}}{\bar{V}}=\bar{U}=\Yb\).</li>
+<li><b>Ratio estimator of \(\bar{U}\):</b>
+\[\hat{\Yb}_R=\frac{\bar{u}}{\bar{v}}\bar{V}=\frac{\frac{1}{n}\sum_{i=1}^{n}\frac{M_i\yb_i}{\Mb}}{\frac{1}{n}\sum_{i=1}^{n}\frac{M_i}{\Mb}}\cdot 1=\frac{\sum_{i=1}^{n}M_i\yb_i}{\sum_{i=1}^{n}M_i}=\yb_c^{**}.\]</li>
+<li><b>Second-order ratio bias.</b> Recall for a ratio estimator \(\hat{\Yb}_R=\frac{\bar{u}}{\bar{v}}\bar{V}\) under SRSWOR, \(\B(\hat{\Yb}_R)\approx\frac{N-n}{Nn}\big(\frac{S_v^2}{\bar{V}^2}-\frac{S_{uv}}{\bar{U}\bar{V}}\big)\bar{U}\).</li>
+<li><b>Substitute \(\bar{V}=1\):</b>
+\[\B(\yb_c^{**})\approx\frac{N-n}{Nn}\left(S_v^2-\frac{S_{uv}}{\bar{U}}\right)\bar{U},\]
+where \(S_v^2=\frac{1}{N-1}\sum_{i=1}^{N}\big(\frac{M_i}{\Mb}-1\big)^2\) and \(S_{uv}=\frac{1}{N-1}\sum_{i=1}^{N}\big(\frac{M_i\yb_i}{\Mb}-\bar{U}\big)\big(\frac{M_i}{\Mb}-1\big)\).</li>
+</ol>`],
+["D6",String.raw`Second-order MSE of \(\yb_c^{**}\) and simplified residual form`,String.raw`<ol>
+<li><b>Start from the second-order MSE of a ratio estimator</b> (with \(R=R_{uv}=\bar{U}=\Yb\)):
+\[\mse(\yb_c^{**})\approx\frac{N-n}{Nn}\big(S_u^2+R_{uv}^2S_v^2-2R_{uv}S_{uv}\big).\]</li>
+<li><b>Combine into one square.</b> Since \(\bar{U}-R_{uv}\bar{V}=0\),
+\[S_u^2+R_{uv}^2S_v^2-2R_{uv}S_{uv}=\frac{1}{N-1}\sum_{i=1}^{N}\big[(U_i-\bar{U})-R_{uv}(V_i-\bar{V})\big]^2=\frac{1}{N-1}\sum_{i=1}^{N}(U_i-R_{uv}V_i)^2.\]</li>
+<li><b>Substitute \(U_i=\frac{M_i}{\Mb}\yb_i\), \(V_i=\frac{M_i}{\Mb}\), and \(R_{uv}=\frac{1}{N\Mb}\sum_{k=1}^{N}M_k\yb_k=\Yb\):</b>
+\[U_i-R_{uv}V_i=\frac{M_i}{\Mb}\yb_i-\Yb\frac{M_i}{\Mb}=\frac{M_i}{\Mb}(\yb_i-\Yb).\]</li>
+<li><b>Square and insert into MSE:</b>
+\[\mse(\yb_c^{**})\approx\frac{N-n}{Nn}\frac{1}{N-1}\sum_{i=1}^{N}\left(\frac{M_i}{\Mb}\right)^2(\yb_i-\Yb)^2.\]</li>
+<li><b>Sample MSE estimator.</b> Replace \(N-1\) by \(n-1\) over the sample, and replace \(\Yb\) by \(\yb_c^{**}\):
+\[\mseh(\yb_c^{**})=\frac{N-n}{Nn}\frac{1}{n-1}\sum_{i=1}^{n}\left(\frac{M_i}{\Mb}\right)^2(\yb_i-\yb_c^{**})^2.\]</li>
+</ol>`],
+["D7",String.raw`Unbiasedness of \(\ybb_c^{**}\) and its Hartley–Ross connection (Estimator 4)`,String.raw`<ol>
+<li><b>Recall from D2:</b>
+\[\E(\ybb_c)-\Yb=-\left(\frac{N-1}{M_0}\right)S_{m\yb}=-\left(\frac{N-1}{N\Mb}\right)S_{m\yb}.\]</li>
+<li><b>Sample covariance is unbiased under SRSWOR.</b> Let \(\bar{m}=\frac{1}{n}\sum_{i=1}^{n}M_i\) and \(s_{m\yb}=\frac{1}{n-1}\sum_{i=1}^{n}(M_i-\bar{m})(\yb_i-\ybb_c)\). Because \((M_i,\yb_i)\) is an SRSWOR of pairs from the \(N\) clusters, \(\E(s_{m\yb})=S_{m\yb}\).</li>
+<li><b>Move the bias term inside the expectation:</b>
+\[\E(\ybb_c)-\Yb=-\left(\frac{N-1}{N\Mb}\right)\E(s_{m\yb})\implies\E\!\left[\ybb_c+\left(\frac{N-1}{N\Mb}\right)s_{m\yb}\right]=\Yb.\]</li>
+<li><b>Hence</b> \(\ybb_c^{**}=\ybb_c+\big(\frac{N-1}{N\Mb}\big)s_{m\yb}\) is strictly unbiased for \(\Yb\).</li>
+<li><b>Hartley–Ross equivalence (Slide 18).</b> The Hartley–Ross unbiased ratio-type estimator is \(\yb_{HR}=\bar{r}\bar{X}+\frac{N-1}{N}\frac{n}{n-1}(\yb-\bar{r}\bar{x})\) where \(r_i=y_i/x_i\). Replace \(y_i\) by \(U_i=\frac{M_i}{\Mb}\yb_i\) and \(x_i\) by \(V_i=\frac{M_i}{\Mb}\): then \(r_i=\yb_i\), \(\bar{r}=\ybb_c\), \(\bar{V}=1\), and
+\[\bar{u}-\bar{r}\bar{v}=\frac{1}{n\Mb}\sum_{i=1}^{n}(M_i\yb_i-\ybb_c M_i)=\frac{1}{n\Mb}\sum_{i=1}^{n}(M_i-\bar{m})(\yb_i-\ybb_c)=\frac{n-1}{n\Mb}s_{m\yb}.\]
+Multiplying by \(\frac{N-1}{N}\frac{n}{n-1}\) cancels \(n\) and \(n-1\), giving \(\ybb_c+\frac{N-1}{N\Mb}s_{m\yb}=\ybb_c^{**}\).</li>
+</ol>`],
+["D8",String.raw`When \(\V(\ybb_c^{**}) \lt \mse(\yb_c^{**})\) (Slide 20 condition)`,String.raw`<ol>
+<li><b>Compare the two residual variances</b> (ignoring the \(O(1/n)\) bias\(^2\) and FPC for large \(N\)):
+\[\mse(\yb_c^{**})\approx\frac{1}{n(N-1)}\sum_{i=1}^{N}\big[(U_i-\Yb)-R_{uv}(V_i-1)\big]^2,\qquad R_{uv}=\Yb=\frac{1}{M_0}\sum_{i=1}^{N}M_i\yb_i,\]
+\[\V(\ybb_c^{**})\approx\frac{1}{n(N-1)}\sum_{i=1}^{N}\big[(U_i-\Yb)-\bar{\bar{Y}}_c(V_i-1)\big]^2,\qquad \bar{\bar{Y}}_c=\frac{1}{N}\sum_{i=1}^{N}\yb_i,\]
+since \(\big(\frac{1}{N\Mb}\sum_{i=1}^{N}\yb_i\big)(M_i-\Mb)=\bar{\bar{Y}}_c(V_i-1)\).</li>
+<li><b>Both have the form \(\frac{1}{n}S_{U-cV}^2\)</b> for a constant \(c\):
+\[S_{U-cV}^2=S_u^2+c^2 S_v^2-2c S_{uv}=S_u^2-B_{uv}^2 S_v^2+S_v^2(c-B_{uv})^2,\]
+where \(B_{uv}=S_{uv}/S_v^2\) is the population regression slope of \(U_i=\frac{M_i\yb_i}{\Mb}\) on \(V_i=\frac{M_i}{\Mb}\).</li>
+<li><b>Compare distances to \(B_{uv}\).</b> The quadratic in \(c\) is minimized at \(c=B_{uv}\). Therefore \(c=\bar{\bar{Y}}_c\) gives a smaller variance than \(c=R_{uv}\) whenever
+\[|\bar{\bar{Y}}_c-B_{uv}| \lt |R_{uv}-B_{uv}|,\]
+i.e. when the regression coefficient of \(\frac{M_i\yb_i}{\Mb}\) on \(\frac{M_i}{\Mb}\) is nearer to \(\frac{1}{N}\sum_{i=1}^{N}\yb_i\) than to \(\frac{1}{M_0}\sum_{i=1}^{N}M_i\yb_i\).</li>
+</ol>`],
+["D9",String.raw`Comparison with equivalent SRSWOR and relative efficiency \(E\)`,String.raw`<ol>
+<li><b>Expected number of surveyed elements.</b> Under SRSWOR of \(n\) clusters, each cluster has probability \(n/N\) of entering the sample, so
+\[\E\!\left(\sum_{i=1}^{n}M_i\right)=\frac{n}{N}\sum_{i=1}^{N}M_i=n\Mb.\]</li>
+<li><b>Variance of an equivalent SRSWOR.</b> Drawing \(n\Mb\) individual elements from all \(M_0=N\Mb\) elements by SRSWOR gives
+\[\V(\yb_{SRS})=\frac{N\Mb-n\Mb}{N\Mb}\frac{S^2}{n\Mb}=\frac{N-n}{Nn}\frac{S^2}{\Mb}.\]</li>
+<li><b>Divide by \(\V(\yb_c^*)=\frac{N-n}{Nn}S_b^{*2}\):</b> the factor \(\frac{N-n}{Nn}\) cancels cleanly, leaving
+\[E=\frac{\V(\yb_{SRS})}{\V(\yb_c^*)}=\frac{S^2}{\Mb S_b^{*2}}.\]</li>
+<li><b>Condition to beat SRS:</b> \(E \gt 1 \iff S_b^{*2} \lt S^2/\Mb\). Thus cluster sampling beats SRS when clusters are internally diverse so that their weighted cluster means \(\frac{M_i}{\Mb}\yb_i\) differ as little as possible from one cluster to another.</li>
+</ol>`],
+["D10",String.raw`PPSWR cluster sampling: unbiasedness, variance, and variance estimate`,String.raw`<ol>
+<li><b>Single draw under PPS.</b> Assign cluster \(i\) selection probability \(p_i \gt 0\) with \(\sum_{i=1}^{N}p_i=1\). On a single draw \(I\), let \(Z=\frac{Y_I}{M_0 p_I}=\frac{M_I\yb_I}{M_0 p_I}\).</li>
+<li><b>Expectation of one draw:</b>
+\[\E(Z)=\sum_{i=1}^{N}p_i\frac{Y_i}{M_0 p_i}=\frac{1}{M_0}\sum_{i=1}^{N}Y_i=\Yb.\]
+When \(p_i=M_i/M_0\) exactly, \(Z=\frac{M_I\yb_I}{M_0(M_I/M_0)}=\yb_I\), so \(\E(\yb_I)=\Yb\).</li>
+<li><b>Variance of one draw:</b>
+\[\V(Z)=\sum_{i=1}^{N}p_i\left(\frac{Y_i}{M_0 p_i}-\Yb\right)^2\;\overset{p_i=M_i/M_0}{=}\;\sum_{i=1}^{N}\frac{M_i}{M_0}(\yb_i-\Yb)^2.\]</li>
+<li><b>Average \(n\) i.i.d. draws with replacement.</b> Let \(\hat{\Yb}_{PPS}=\frac{1}{n}\sum_{r=1}^{n}Z_{(r)}\):
+\[\E(\hat{\Yb}_{PPS})=\Yb,\qquad \V(\hat{\Yb}_{PPS})=\frac{\V(Z)}{n}=\frac{1}{n}\sum_{i=1}^{N}p_i(z_i-\Yb)^2.\]</li>
+<li><b>Unbiased variance estimator.</b> Since \(Z_{(1)},\dots,Z_{(n)}\) are i.i.d. with variance \(\V(Z)\), the sample variance \(s_Z^2=\frac{1}{n-1}\sum_{r=1}^{n}(Z_{(r)}-\hat{\Yb}_{PPS})^2\) satisfies \(\E(s_Z^2)=\V(Z)\). Hence
+\[\vh(\hat{\Yb}_{PPS})=\frac{s_Z^2}{n}=\frac{1}{n(n-1)}\sum_{r=1}^{n}\big(Z_{(r)}-\hat{\Yb}_{PPS}\big)^2\]
+is strictly unbiased for \(\V(\hat{\Yb}_{PPS})\).</li>
+</ol>`]];
+
+const dl=document.getElementById('dl');
+dl.innerHTML=D.map(d=>`<details class="dv"><summary><span class="cd">${d[0]}</span><span class="tt">${d[1]}</span><svg class="ch" width="16" height="16" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary><div class="bd">${d[2]}</div></details>`).join('');
+dl.querySelectorAll('.dv').forEach(d=>{const sm=d.querySelector('summary'),b=d.querySelector('.bd'),T=matchMedia('(prefers-reduced-motion:reduce)').matches?0:320;
+sm.addEventListener('click',e=>{e.preventDefault();if(d._a)d._a.cancel();
+if(!d.classList.contains('op')){d.open=true;d.classList.add('op');const h=b.scrollHeight;d._a=b.animate({height:['0px',h+'px'],opacity:[0,1]},{duration:T,easing:'ease'});d._a.onfinish=()=>{d._a=null}}
+else{d.classList.remove('op');const h=b.offsetHeight;d._a=b.animate({height:[h+'px','0px'],opacity:[1,0]},{duration:T,easing:'ease'});d._a.onfinish=()=>{d.open=false;d._a=null}}})});
+
+const FT=[
+["Population Setup (Unequal Clusters)",["Quantity","Formula"],[
+["Total population elements",String.raw`M_0=\sum_{i=1}^{N}M_i`],
+["Mean cluster size",String.raw`\Mb=\dfrac{1}{N}\sum_{i=1}^{N}M_i=\dfrac{M_0}{N}`],
+["Mean of \(i\)-th cluster",String.raw`\yb_i=\dfrac{1}{M_i}\sum_{j=1}^{M_i}y_{ij}`],
+["Population mean",String.raw`\Yb=\dfrac{1}{M_0}\sum_{i=1}^{N}\sum_{j=1}^{M_i}y_{ij}=\sum_{i=1}^{N}\dfrac{M_i}{M_0}\yb_i=\dfrac{1}{N}\sum_{i=1}^{N}\dfrac{M_i}{\Mb}\yb_i`]
+]],
+["1. Simple Mean of Cluster Means (SRSWOR)",["Quantity","Formula"],[
+["Estimator",String.raw`\ybb_c=\dfrac{1}{n}\sum_{i=1}^{n}\yb_i`],
+["Expectation & Bias",String.raw`\E(\ybb_c)=\dfrac{1}{N}\sum_{i=1}^{N}\yb_i,\qquad \B(\ybb_c)=-\dfrac{1}{M_0}\sum_{i=1}^{N}(M_i-\Mb)(\yb_i-\Yb)=-\left(\dfrac{N-1}{M_0}\right)S_{m\yb}`],
+["Covariance \(S_{m\yb}\)",String.raw`S_{m\yb}=\dfrac{1}{N-1}\sum_{i=1}^{N}(M_i-\Mb)(\yb_i-\Yb)`],
+["Mean squared error (Slide 5)",String.raw`\mse(\ybb_c)=\dfrac{N-n}{Nn}S_b^2+\left(\dfrac{N-1}{M_0}\right)^2 S_{m\yb}^2,\qquad S_b^2=\dfrac{1}{N-1}\sum_{i=1}^{N}(\yb_i-\Yb)^2`],
+["Variance estimator",String.raw`\vh(\ybb_c)=\dfrac{N-n}{Nn}s_b^2,\qquad s_b^2=\dfrac{1}{n-1}\sum_{i=1}^{n}(\yb_i-\ybb_c)^2`]
+]],
+["2. Weighted Mean of Cluster Means (SRSWOR)",["Quantity","Formula"],[
+["Unbiased estimator",String.raw`\yb_c^*=\dfrac{1}{n\Mb}\sum_{i=1}^{n}M_i\yb_i=\dfrac{1}{n}\sum_{i=1}^{n}z_i,\qquad z_i=\dfrac{M_i}{\Mb}\yb_i`],
+["Unbiasedness",String.raw`\E(\yb_c^*)=\Yb`],
+["Exact variance",String.raw`\V(\yb_c^*)=\dfrac{N-n}{Nn}S_b^{*2},\qquad S_b^{*2}=\dfrac{1}{N-1}\sum_{i=1}^{N}\left(\dfrac{M_i}{\Mb}\yb_i-\Yb\right)^2`],
+["Unbiased variance estimator",String.raw`\vh(\yb_c^*)=\dfrac{N-n}{Nn}s_b^{*2},\qquad s_b^{*2}=\dfrac{1}{n-1}\sum_{i=1}^{n}\left(\dfrac{M_i}{\Mb}\yb_i-\yb_c^*\right)^2`]
+]],
+["3. Ratio-to-Size Estimator (SRSWOR)",["Quantity","Formula"],[
+["Estimator",String.raw`\yb_c^{**}=\hat{\Yb}_R=\dfrac{\bar{u}}{\bar{v}}\bar{V}=\dfrac{\sum_{i=1}^{n}M_i\yb_i}{\sum_{i=1}^{n}M_i}\qquad \left(U_i=\dfrac{M_i\yb_i}{\Mb},\ V_i=\dfrac{M_i}{\Mb},\ \bar{V}=1,\ \bar{U}=R_{uv}=\Yb\right)`],
+["2nd-order bias",String.raw`\B(\yb_c^{**})\approx\dfrac{N-n}{Nn}\left(\dfrac{S_v^2}{\bar{V}^2}-\dfrac{S_{uv}}{\bar{U}\bar{V}}\right)\bar{U}=\dfrac{N-n}{Nn}\left(S_v^2-\dfrac{S_{uv}}{\bar{U}}\right)\bar{U}`],
+["Variance & covariance components",String.raw`S_v^2=\dfrac{1}{N-1}\sum_{i=1}^{N}\left(\dfrac{M_i}{\Mb}-1\right)^2,\qquad S_{uv}=\dfrac{1}{N-1}\sum_{i=1}^{N}\left(\dfrac{M_i\yb_i}{\Mb}-\bar{U}\right)\left(\dfrac{M_i}{\Mb}-1\right)`],
+["2nd-order MSE",String.raw`\mse(\yb_c^{**})\approx\dfrac{N-n}{Nn}(S_u^2+R_{uv}^2S_v^2-2R_{uv}S_{uv})=\dfrac{N-n}{Nn}\dfrac{1}{N-1}\sum_{i=1}^{N}\left(\dfrac{M_i}{\Mb}\right)^2(\yb_i-\Yb)^2`],
+["Sample MSE estimator",String.raw`\mseh(\yb_c^{**})=\dfrac{N-n}{Nn}\dfrac{1}{n-1}\sum_{i=1}^{n}\left(\dfrac{M_i}{\Mb}\right)^2(\yb_i-\yb_c^{**})^2`]
+]],
+["4. Unbiased Ratio-Type Estimator (SRSWOR)",["Quantity","Formula"],[
+["Estimator",String.raw`\ybb_c^{**}=\ybb_c+\left(\dfrac{N-1}{N\Mb}\right)s_{m\yb},\qquad s_{m\yb}=\dfrac{1}{n-1}\sum_{i=1}^{n}(M_i-\bar{m})(\yb_i-\ybb_c),\qquad \E(\ybb_c^{**})=\Yb`],
+["1st-order variance (Slide 19)",String.raw`\V(\ybb_c^{**})\approx\dfrac{1}{n(N-1)}\sum_{i=1}^{N}\left[\left(\dfrac{M_i}{\Mb}\yb_i-\Yb\right)-\left(\dfrac{1}{N\Mb}\sum_{i=1}^{N}\yb_i\right)(M_i-\Mb)\right]^2`],
+["Consistent variance estimator",String.raw`\vh(\ybb_c^{**})=\dfrac{1}{n(n-1)}\sum_{i=1}^{n}\left[\left(\dfrac{M_i}{\Mb}\yb_i-\ybb_c\right)-\left(\dfrac{1}{n\Mb}\sum_{i=1}^{n}\yb_i\right)\left(M_i-\dfrac{1}{n}\sum_{i=1}^{n}M_i\right)\right]^2`]
+]],
+["Comparison with SRS & PPSWR Cluster Sampling",["Quantity","Formula"],[
+["Equivalent SRSWOR (\(n\Mb\) units)",String.raw`\E\!\left(\sum_{i=1}^{n}M_i\right)=n\Mb,\qquad \V(\yb_{SRS})=\dfrac{N\Mb-n\Mb}{N\Mb}\dfrac{S^2}{n\Mb}=\dfrac{N-n}{Nn}\dfrac{S^2}{\Mb}`],
+["Relative efficiency of \(\yb_c^*\)",String.raw`E=\dfrac{\V(\yb_{SRS})}{\V(\yb_c^*)}=\dfrac{S^2}{\Mb S_b^{*2}}`],
+["PPSWR estimator (\(p_i=M_i/M_0\))",String.raw`\hat{\Yb}_{PPS}=\dfrac{1}{n M_0}\sum_{r=1}^{n}\dfrac{M_{i_r}\yb_{i_r}}{p_{i_r}}\;\overset{p_i=M_i/M_0}{=}\;\dfrac{1}{n}\sum_{r=1}^{n}\yb_{i_r}`],
+["PPSWR variance & estimate",String.raw`\V(\hat{\Yb}_{PPS})=\dfrac{1}{n}\sum_{i=1}^{N}p_i(z_i-\Yb)^2,\qquad \vh(\hat{\Yb}_{PPS})=\dfrac{1}{n(n-1)}\sum_{r=1}^{n}\big(z_{(r)}-\hat{\Yb}_{PPS}\big)^2`]
+]]];
+document.getElementById('fl').innerHTML=FT.map(g=>`<h3>${g[0]}</h3><div style="overflow-x:auto"><table class="ft"><tr>${g[1].map(h=>`<th>${h}</th>`).join('')}</tr>`+g[2].map(r=>`<tr><td>${r[0]}</td><td>\\(\\displaystyle ${r[1]}\\)</td></tr>`).join('')+'</table></div>').join('');
+
+const SY=[
+[String.raw`N,\ n`,"total number of clusters in the population, number of sampled clusters"],
+[String.raw`M_i,\ M_0,\ \Mb`,String.raw`size of cluster \(i\), total population elements \(\sum_{i=1}^N M_i\), mean cluster size \(M_0/N\)`],
+[String.raw`\bar{m}`,String.raw`sample mean cluster size \(\frac{1}{n}\sum_{i=1}^n M_i\)`],
+[String.raw`y_{ij},\ \yb_i,\ Y_i`,String.raw`value of \(j\)-th unit in cluster \(i\), cluster mean \(\frac{1}{M_i}\sum_j y_{ij}\), cluster total \(M_i\yb_i\)`],
+[String.raw`\Yb`,"true population mean per element across all \(M_0\) elements"],
+[String.raw`\ybb_c\ (\text{or }\yb_{cl})`,String.raw`Estimator 1: unweighted sample mean of cluster means \(\frac{1}{n}\sum_{i=1}^n \yb_i\) (biased)`],
+[String.raw`\yb_c^*`,String.raw`Estimator 2: weighted mean using \(\Mb\), \(\frac{1}{n\Mb}\sum_{i=1}^n M_i\yb_i\) (unbiased)`],
+[String.raw`\yb_c^{**}\ (\text{or }\hat{\Yb}_R)`,String.raw`Estimator 3: ratio-to-size estimator \(\sum M_i\yb_i / \sum M_i\) (biased, consistent)`],
+[String.raw`\ybb_c^{**}`,String.raw`Estimator 4: unbiased ratio-type estimator \(\ybb_c + \frac{N-1}{N\Mb}s_{m\yb}\)`],
+[String.raw`S_{m\yb},\ s_{m\yb}`,String.raw`population and sample covariance between cluster size \(M_i\) and cluster mean \(\yb_i\)`],
+[String.raw`U_i,\ V_i`,String.raw`ratio variables \(U_i=z_i=\frac{M_i}{\Mb}\yb_i\) and \(V_i=\frac{M_i}{\Mb}\) (with \(\bar{V}=1,\ \bar{U}=R_{uv}=\Yb\))`],
+[String.raw`S_b^2,\ S_b^{*2}`,String.raw`between-cluster mean square of \(\yb_i\) and of scaled totals \(z_i=\frac{M_i}{\Mb}\yb_i\)`],
+[String.raw`S^2`,String.raw`element-level population variance over all \(M_0\) units`],
+[String.raw`p_i,\ \hat{\Yb}_{PPS}`,String.raw`PPS selection probability \(M_i/M_0\), Hansen–Hurwitz PPSWR estimator`]
+];
+document.getElementById('sy').innerHTML='<div style="overflow-x:auto"><table class="ft"><tr><th>Symbol</th><th>Meaning</th></tr>'+SY.map(r=>`<tr><td>\\(${r[0]}\\)</td><td>${r[1]}</td></tr>`).join('')+'</table></div>';
+
+// theme (scroll position preserved)
+const th=document.getElementById('th'),R=document.documentElement;
+if(matchMedia('(prefers-color-scheme: dark)').matches){th.checked=true;R.dataset.theme='dark'}
+th.addEventListener('change',()=>{const y=scrollY;R.dataset.theme=th.checked?'dark':'light';scrollTo(0,y);requestAnimationFrame(()=>scrollTo(0,y))});
+
+// helpers
+const L=s=>String(s).split(/[\s,;]+/).filter(Boolean).map(Number),sum=a=>a.reduce((p,q)=>p+q,0),g=x=>isFinite(x)?String(+x.toFixed(4)):'—';
+const tab=(h,r)=>'<div style="overflow-x:auto"><table><tr>'+h.map(x=>`<th>${x}</th>`).join('')+'</tr>'+r.map(a=>'<tr>'+a.map(x=>`<td>${x}</td>`).join('')+'</tr>').join('')+'</table></div>';
+const bad='Check that all lists have the same length and the numbers are valid.';
+
+// Calculator (#cm)
+const CS={
+  srswor:{
+    t:'SRSWOR of unequal clusters: all 4 estimators, variances & SEs',
+    f:[
+      ['Total clusters N',6],
+      ['Mean cluster size M̄',5],
+      ['Sampled M_i','2, 6, 8'],
+      ['Input values are','mean',[['mean','Cluster means ȳ_i'],['total','Cluster totals Y_i = M_i ȳ_i']]],
+      ['Sampled values','4, 14, 20']
+    ],
+    r:a=>{
+      const N=+a[0],Mb=+a[1],M=L(a[2]),mode=a[3],V=L(a[4]),n=M.length;
+      if(!(N>=n)||!(n>=2)||!(Mb>0)||M.some(x=>!(x>0))||V.length!=n||V.some(x=>!isFinite(x)))return'Need N ≥ n ≥ 2, M̄ &gt; 0, all M_i &gt; 0, and equal-length lists.';
+      const yb=mode=='mean'?V:V.map((v,i)=>v/M[i]);
+      const Y=mode=='mean'?V.map((v,i)=>v*M[i]):V;
+      const z=M.map((m,i)=>m/Mb*yb[i]);
+      const M0=N*Mb,fpc=(N-n)/(N*n),mb=sum(M)/n;
+      const yc1=sum(yb)/n,sb2=sum(yb.map(v=>(v-yc1)**2))/(n-1),vh1=fpc*sb2;
+      const ycs=sum(z)/n,sbs2=sum(z.map(v=>(v-ycs)**2))/(n-1),vh2=fpc*sbs2;
+      const ycd=sum(Y)/sum(M),mseh3=fpc*sum(M.map((m,i)=>(m/Mb)**2*(yb[i]-ycd)**2))/(n-1);
+      const smy=sum(M.map((m,i)=>(m-mb)*(yb[i]-yc1)))/(n-1);
+      const estBias=-(N-1)/M0*smy;
+      const yccd=yc1+(N-1)/M0*smy;
+      const vh4=sum(M.map((m,i)=>((z[i]-yc1)-(yc1/Mb)*(m-mb))**2))/(n*(n-1));
+      const vh4fpc=((N-n)/N)*vh4;
+      return`N = ${N}, n = ${n}, M̄ = ${g(Mb)} (M₀ = ${g(M0)}), sample m̄ = ${g(mb)}, ΣM_i = ${g(sum(M))}<br>`
+      +tab(['Cluster','M_i','ȳ_i','Y_i = M_iȳ_i','z_i = (M_i/M̄)ȳ_i'],M.map((m,i)=>[i+1,m,g(yb[i]),g(Y[i]),g(z[i])]))
+      +tab(['Estimator','Estimate','Est. Variance / MSE','SE','Notes'],[
+        ['1. Simple mean ȳ_cl (ȳ̄_c)',g(yc1),g(vh1),g(Math.sqrt(vh1)),'Biased unless S_mȳ = 0 (est. bias '+g(estBias)+')'],
+        ['2. Unbiased cluster-total ȳ_c*',g(ycs),g(vh2),g(Math.sqrt(vh2)),'Unbiased (s_b*² = '+g(sbs2)+')'],
+        ['3. Ratio-to-size ȳ_R (ȳ_c**)',g(ycd),g(mseh3),g(Math.sqrt(mseh3)),'Biased O(1/n), consistent (MSÊ)'],
+        ['4. Unbiased ratio-type ȳ̄_c**',g(yccd),g(vh4),g(Math.sqrt(vh4)),'With FPC (N−n)/N: Var̂ = '+g(vh4fpc)+', SE = '+g(Math.sqrt(vh4fpc))]
+      ])+`<span class="mut">Sample covariance s_mȳ = ${g(smy)}. Note how ȳ_R divides ΣY_i = ${g(sum(Y))} by actual ΣM_i = ${g(sum(M))}, while ȳ_c* divides by nM̄ = ${g(n*Mb)}.</span>`;
+    }
+  },
+  pps:{
+    t:'PPSWR cluster selection: Hansen–Hurwitz estimator, variance & SE',
+    f:[
+      ['Selection mode','exact',[['exact','Exact size probs p_i = M_i / M₀'],['gen','General PPS probs p_i']]],
+      ['Total population elements M₀',30],
+      ['Drawn M_i','2, 6, 8'],
+      ['Input values are','mean',[['mean','Cluster means ȳ_i'],['total','Cluster totals Y_i = M_i ȳ_i']]],
+      ['Drawn values','4, 14, 20'],
+      ['p_i list (used only for General mode)','0.0667, 0.2, 0.2667']
+    ],
+    r:a=>{
+      const mode=a[0],M0=+a[1],M=L(a[2]),vmode=a[3],V=L(a[4]),P=L(a[5]),n=M.length;
+      if(!(n>=2)||!(M0>0)||M.some(x=>!(x>0))||V.length!=n||V.some(x=>!isFinite(x)))return'Need n ≥ 2 draws, M₀ &gt; 0, all M_i &gt; 0, and matching lists.';
+      if(mode=='gen'&&(P.length!=n||P.some(x=>!(x>0)||x>1)))return'In General mode, provide n valid probabilities 0 &lt; p_i ≤ 1.';
+      const yb=vmode=='mean'?V:V.map((v,i)=>v/M[i]);
+      const Y=vmode=='mean'?V.map((v,i)=>v*M[i]):V;
+      const pr=mode=='exact'?M.map(m=>m/M0):P;
+      const z=Y.map((t,i)=>t/(M0*pr[i]));
+      const est=sum(z)/n,vh=sum(z.map(v=>(v-est)**2))/(n*(n-1)),se=Math.sqrt(vh);
+      return`n = ${n} PPSWR draws, M₀ = ${g(M0)}<br>`
+      +tab(['Draw r','M_(r)','ȳ_(r)','Y_(r)','p_(r)','z_(r) = Y_(r)/(M₀ p_(r))'],M.map((m,i)=>[i+1,m,g(yb[i]),g(Y[i]),g(pr[i]),g(z[i])]))
+      +`Ŷ_PPS = (1/n) Σ z_(r) = <b>${g(est)}</b><br>Unbiased Var̂(Ŷ_PPS) = <b>${g(vh)}</b><br>SE(Ŷ_PPS) = <b>${g(se)}</b><br>95% normal CI ≈ (${g(est-1.96*se)}, ${g(est+1.96*se)})`
+      +`<br><span class="mut">${mode=='exact'?'With p_i = M_i/M₀, z_(r) equals the cluster mean ȳ_(r) identically, and no FPC applies under with-replacement sampling.':'With general p_i, each cluster total is weighted inversely by M₀ p_i so Ŷ_PPS remains strictly unbiased.'}</span>`;
+    }
+  },
+  eff:{
+    t:'Compare unequal-cluster SRSWOR vs equivalent SRS',
+    f:[
+      ['N',6],['n',3],['M̄',5],['Element variance S²',30.069],['S_b*² (weighted cluster var)',121.28]
+    ],
+    r:a=>{
+      const N=+a[0],n=+a[1],Mb=+a[2],S2=+a[3],Sbs=+a[4];
+      if(!(N>n)||!(n>=1)||!(Mb>0)||!(S2>=0)||!(Sbs>0))return'Need N &gt; n ≥ 1, M̄ &gt; 0, S² ≥ 0, S_b*² &gt; 0.';
+      const fpc=(N-n)/(N*n),vsrs=fpc*S2/Mb,vc=fpc*Sbs,E=S2/(Mb*Sbs);
+      return`Expected surveyed elements nM̄ = ${g(n*Mb)} out of M₀ = ${g(N*Mb)}<br>`
+      +`Var(ȳ_SRS) = ${g(vsrs)} (SE = ${g(Math.sqrt(vsrs))})<br>`
+      +`Var(ȳ_c*) = ${g(vc)} (SE = ${g(Math.sqrt(vc))})<br>`
+      +`Relative efficiency E = S² / (M̄ S_b*²) = <b>${g(E)}</b><br>`
+      +`<span class="mut">${E>1?'Cluster sampling is more efficient than SRS (S_b*² < S²/M̄).':'Equivalent SRS is more efficient here because S_b*² exceeds S²/M̄ = '+g(S2/Mb)+'.'}</span>`;
+    }
+  }
+};
+const cm=document.getElementById('cm'),cf=document.getElementById('cf'),co=document.getElementById('co');
+cm.innerHTML=Object.keys(CS).map(k=>`<option value="${k}">${CS[k].t}</option>`).join('');
+function cb(){const c=CS[cm.value];cf.innerHTML=c.f.map(x=>x[2]?`<label>${x[0]} <select>${x[2].map(o=>`<option value="${o[0]}"${o[0]==x[1]?' selected':''}>${o[1]}</option>`).join('')}</select></label>`:typeof x[1]=='string'?`<label>${x[0]} <input type="text" value="${x[1]}" style="width:min(320px,100%)"></label>`:`<label>${x[0]} <input type="number" step="any" value="${x[1]}"></label>`).join('');cr()}
+function cr(){const c=CS[cm.value];co.innerHTML=c.r([...cf.querySelectorAll('input,select')].map(e=>e.value))}
+cm.onchange=cb;cf.oninput=cr;cf.onchange=cr;cb();
+
+// Widget 1: Interactive Unequal Clusters Lab (#viz)
+(function(){
+  const e=id=>document.getElementById(id);
+  const SC={
+    tie:{M:[2,3,3,4,5,5,6,7,8,9,10,10],y:[10,12,13,15,17,18,20,21,24,25,28,29]},
+    flat:{M:[2,2,3,4,4,6,6,8,9,12,16,24],y:[19,21,20,18,22,18,21,20,22,19,20,20]},
+    ind:{M:[2,3,4,5,6,8,3,4,5,6,10,16],y:[27,14,26,18,16,23,14,20,24,18,20,20]}
+  };
+  const pickSRSWOR=(N,n)=>{const a=[...Array(N).keys()];for(let i=0;i<n;i++){const j=i+Math.floor(Math.random()*(N-i));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,n)};
+  const pickPPS=(M,M0,n)=>{
+    const cdf=[];let acc=0;for(const m of M){acc+=m/M0;cdf.push(acc)}
+    const res=[];for(let r=0;r<n;r++){const u=Math.random();let k=cdf.findIndex(c=>u<=c);if(k<0)k=M.length-1;res.push(k)}return res;
+  };
+  const estSRSWOR=(idx,M,y,Mb)=>{
+    const n=idx.length,N=M.length,Ms=idx.map(i=>M[i]),ys=idx.map(i=>y[i]);
+    const ycl=sum(ys)/n;
+    const ycs=sum(Ms.map((m,k)=>m*ys[k]))/(n*Mb);
+    const yR=sum(Ms.map((m,k)=>m*ys[k]))/sum(Ms);
+    const mb=sum(Ms)/n,smy=sum(Ms.map((m,k)=>(m-mb)*(ys[k]-ycl)))/(n-1);
+    const yccd=ycl+(N-1)/(N*Mb)*smy;
+    return{ycl,ycs,yR,yccd};
+  };
+  const estPPS=(idx,y)=>sum(idx.map(i=>y[i]))/idx.length;
+  let lastDraw=[];
+  function draw(){
+    const sc=SC[e('vSc').value],md=e('vMd').value,n=+e('vn').value;
+    e('vnv').textContent=n;
+    lastDraw=md=='srswor'?pickSRSWOR(sc.M.length,n):pickPPS(sc.M,sum(sc.M),n);
+    render();
+  }
+  function render(){
+    const sc=SC[e('vSc').value],md=e('vMd').value,n=+e('vn').value;
+    const M=sc.M,y=sc.y,N=M.length,M0=sum(M),Mb=M0/N,Yb=sum(M.map((m,i)=>m*y[i]))/M0;
+    const cnt={};lastDraw.forEach(i=>cnt[i]=(cnt[i]||0)+1);
+    e('vdots').innerHTML='<div class="row" style="gap:8px 18px;align-items:flex-start">'+M.map((m,i)=>{
+      const c=cnt[i]||0,cls=c?(md=='pps'?'c1':'c0'):'c2';
+      return`<div class="grp" style="min-width:120px;margin:4px 0"><b>Cluster ${i+1}</b>${c>1?` <span style="color:var(--ok);font-weight:700">×${c}</span>`:''} <span class="mut">M=${m}, ȳ=${y[i]}</span><div class="dots">${Array.from({length:m},()=>`<i class="${cls}${c?' s':''}"></i>`).join('')}</div></div>`;
+    }).join('')+'</div>';
+    if(md=='srswor'){
+      const r=estSRSWOR(lastDraw,M,y,Mb);
+      e('vo').innerHTML=`True population mean Ȳ = <b>${g(Yb)}</b> (N=${N}, M₀=${M0}, M̄=${g(Mb)})<br>`
+      +tab(['Estimator (this sample)','Value','Error vs Ȳ'],[
+        ['1. Simple mean ȳ_cl (ȳ̄_c) — biased',g(r.ycl),g(r.ycl-Yb)],
+        ['2. Unbiased cluster-total ȳ_c*',g(r.ycs),g(r.ycs-Yb)],
+        ['3. Ratio-to-size ȳ_R (ȳ_c**)',g(r.yR),g(r.yR-Yb)],
+        ['4. Unbiased ratio-type ȳ̄_c**',g(r.yccd),g(r.yccd-Yb)]
+      ]);
+    }else{
+      const pps=estPPS(lastDraw,y);
+      e('vo').innerHTML=`True population mean Ȳ = <b>${g(Yb)}</b> (M₀=${M0}; drawn clusters: ${lastDraw.map(i=>'C'+(i+1)).join(', ')})<br>`
+      +`PPSWR estimator Ŷ_PPS = (1/n) Σ ȳ_(r) = <b>${g(pps)}</b> (error ${g(pps-Yb)})<br>`
+      +`<span class="mut">Every element has equal chance via p_i = M_i/M₀, so unweighted averaging of the n drawn cluster means is strictly unbiased.</span>`;
+    }
+    sim();
+  }
+  function sim(){
+    const sc=SC[e('vSc').value],md=e('vMd').value,n=+e('vn').value;
+    const M=sc.M,y=sc.y,N=M.length,M0=sum(M),Mb=M0/N,Yb=sum(M.map((m,i)=>m*y[i]))/M0;
+    const mean=a=>sum(a)/a.length,sd=a=>{const m=mean(a);return Math.sqrt(sum(a.map(x=>(x-m)**2))/a.length)};
+    const rmse=a=>Math.sqrt(sum(a.map(x=>(x-Yb)**2))/a.length);
+    const K=28,mk=(arr,lo,hi,col,cls)=>{
+      const c=Array(K).fill(0);arr.forEach(v=>c[Math.min(K-1,Math.max(0,Math.floor((v-lo)/(hi-lo||1)*K)))]++);
+      const mx=Math.max(...c,1);
+      return`<div class="hist${cls}">${c.map(x=>`<div style="height:${x/mx*100}%${col?';background:'+col:''}"></div>`).join('')}</div>`;
+    };
+    if(md=='srswor'){
+      const A=[],B=[],C=[],D4=[];
+      for(let t=0;t<1000;t++){
+        const d=estSRSWOR(pickSRSWOR(N,n),M,y,Mb);
+        A.push(d.ycl);B.push(d.ycs);C.push(d.yR);D4.push(d.yccd);
+      }
+      const lo=Math.min(...A,...B,...C),hi=Math.max(...A,...B,...C);
+      e('vh').innerHTML=tab(['1000 SRSWOR draws (true Ȳ = '+g(Yb)+')','Avg','Bias','SD','RMSE'],[
+        ['1. Simple mean ȳ_cl (red)',g(mean(A)),g(mean(A)-Yb),g(sd(A)),g(rmse(A))],
+        ['2. Unbiased ȳ_c* (rust)',g(mean(B)),g(mean(B)-Yb),g(sd(B)),g(rmse(B))],
+        ['3. Ratio-to-size ȳ_R (green)',g(mean(C)),g(mean(C)-Yb),g(sd(C)),g(rmse(C))],
+        ['4. Unbiased ratio-type ȳ̄_c**',g(mean(D4)),g(mean(D4)-Yb),g(sd(D4)),g(rmse(D4))]
+      ])
+      +`<div>Simple mean ȳ_cl (often biased when size relates to mean)</div>${mk(A,lo,hi,'var(--bad)','')}`
+      +`<div>Unbiased ȳ_c* (centered at Ȳ, wide when M_i varies)</div>${mk(B,lo,hi,'','')}`
+      +`<div>Ratio-to-size ȳ_R (ȳ_c** — tightly clustered)</div>${mk(C,lo,hi,'',' b2')}`
+      +`<p class="mut">All three histograms share the same horizontal range [${g(lo)}, ${g(hi)}]; true Ȳ = ${g(Yb)}.</p>`;
+    }else{
+      const P=[],R=[];
+      for(let t=0;t<1000;t++){
+        P.push(estPPS(pickPPS(M,M0,n),y));
+        R.push(estSRSWOR(pickSRSWOR(N,n),M,y,Mb).yR);
+      }
+      const lo=Math.min(...P,...R),hi=Math.max(...P,...R);
+      e('vh').innerHTML=tab(['1000 draws (true Ȳ = '+g(Yb)+')','Avg','Bias','SD','RMSE'],[
+        ['PPSWR Ŷ_PPS (green)',g(mean(P)),g(mean(P)-Yb),g(sd(P)),g(rmse(P))],
+        ['SRSWOR ratio-to-size ȳ_R (rust)',g(mean(R)),g(mean(R)-Yb),g(sd(R)),g(rmse(R))]
+      ])
+      +`<div>PPSWR Ŷ_PPS (unbiased, no size-inflation penalty)</div>${mk(P,lo,hi,'',' b2')}`
+      +`<div>SRSWOR ratio-to-size ȳ_R (same sample size n)</div>${mk(R,lo,hi,'','')}`
+      +`<p class="mut">Both histograms share the range [${g(lo)}, ${g(hi)}]; true Ȳ = ${g(Yb)}.</p>`;
+    }
+  }
+  e('vSc').onchange=draw;e('vMd').onchange=draw;e('vn').oninput=draw;e('vd').onclick=draw;e('vs').onclick=sim;
+  draw();
+})();
+
+// Widget 2: Exact Small-Population Enumerator (#xM, #xy, #xn, #xo)
+(function(){
+  const e=id=>document.getElementById(id);
+  const comb=(N,m)=>{const r=[],c=[];(function f(s){if(c.length==m){r.push(c.slice());return}for(let i=s;i<N;i++){c.push(i);f(i+1);c.pop()}})(0);return r};
+  const bn=(a,b)=>{let r=1;for(let i=1;i<=b;i++)r=r*(a-b+i)/i;return Math.round(r)};
+  function run(){
+    const M=L(e('xM').value),y=L(e('xy').value),n=+e('xn').value,N=M.length;
+    if(N<3||N!=y.length||M.some(v=>!(v>0))||y.some(v=>!isFinite(v))||!(n>=2&&n<N)){
+      e('xo').innerHTML='<p class="mut">Enter equal-length lists (N ≥ 3), all M_i &gt; 0, and 2 ≤ n &lt; N.</p>';return;
+    }
+    const cnt=bn(N,n);
+    if(cnt>5000){e('xo').innerHTML=`<p class="mut">C(${N},${n}) = ${cnt} samples is too large to enumerate live (keep ≤ 5000).</p>`;return}
+    const M0=sum(M),Mb=M0/N,Yb=sum(M.map((m,i)=>m*y[i]))/M0,Ybbc=sum(y)/N;
+    const Smy=sum(M.map((m,i)=>(m-Mb)*(y[i]-Yb)))/(N-1);
+    const fpc=(N-n)/(N*n);
+    const Sbs2=sum(M.map((m,i)=>(m/Mb*y[i]-Yb)**2))/(N-1);
+    const Sr2=sum(M.map((m,i)=>((m/Mb)*(y[i]-Yb))**2))/(N-1);
+    const Sv2=sum(M.map(m=>(m/Mb-1)**2))/(N-1);
+    const Suv=sum(M.map((m,i)=>(m/Mb*y[i]-Yb)*(m/Mb-1)))/(N-1);
+    const Vpps=sum(M.map((m,i)=>(m/M0)*(y[i]-Yb)**2))/n;
+
+    const samples=comb(N,n);
+    const e1=[],e2=[],e3=[],e4=[];
+    for(const s of samples){
+      const Ms=s.map(i=>M[i]),ys=s.map(i=>y[i]),mb=sum(Ms)/n;
+      const y1=sum(ys)/n;
+      const y2=sum(Ms.map((m,k)=>m*ys[k]))/(n*Mb);
+      const y3=sum(Ms.map((m,k)=>m*ys[k]))/sum(Ms);
+      const smy=sum(Ms.map((m,k)=>(m-mb)*(ys[k]-y1)))/(n-1);
+      const y4=y1+(N-1)/M0*smy;
+      e1.push(y1);e2.push(y2);e3.push(y3);e4.push(y4);
+    }
+    const avg=a=>sum(a)/a.length,vr=a=>{const m=avg(a);return sum(a.map(x=>(x-m)**2))/a.length},mse=a=>sum(a.map(x=>(x-Yb)**2))/a.length;
+    const b1=-(N-1)/M0*Smy,b3_approx=fpc*(Sv2-Suv/Yb)*Yb;
+    e('xo').innerHTML=`C(${N},${n}) = <b>${cnt}</b> possible SRSWOR samples &nbsp;|&nbsp; True Ȳ = <b>${g(Yb)}</b>, M̄ = ${g(Mb)}<br>`
+    +tab(['Estimator','Exact Mean','Exact Bias','Formula Bias','Exact MSE','Formula Var / Approx MSE'],[
+      ['1. Simple mean ȳ_cl (ȳ̄_c)',g(avg(e1)),g(avg(e1)-Yb),g(b1),g(mse(e1)),g(fpc*(sum(y.map(v=>(v-Ybbc)**2))/(N-1))+b1*b1)],
+      ['2. Unbiased ȳ_c*',g(avg(e2)),g(avg(e2)-Yb),'0 (exact)',g(mse(e2)),g(fpc*Sbs2)],
+      ['3. Ratio-to-size ȳ_R (ȳ_c**)',g(avg(e3)),g(avg(e3)-Yb),g(b3_approx)+' (2nd ord)',g(mse(e3)),g(fpc*Sr2)+' (2nd ord)'],
+      ['4. Unbiased ratio-type ȳ̄_c**',g(avg(e4)),g(avg(e4)-Yb),'0 (exact)',g(mse(e4)),'— (exact messy)'],
+      ['PPSWR (n draws, p_i=M_i/M₀)',g(Yb),'0 (exact)','0 (exact)',g(Vpps),g(Vpps)]
+    ])+`<span class="mut">Notice ȳ_c* and ȳ̄_c** hit Ȳ = ${g(Yb)} with zero bias across all ${cnt} samples, while ȳ_cl misses by ${g(b1)}.</span>`;
+  }
+  ['xM','xy','xn'].forEach(i=>e(i).oninput=run);
+  run();
+})();
+
+// Widget 3: Efficiency Explorer (#srs)
+(function(){
+  const e=id=>document.getElementById(id);
+  function run(){
+    const N=+e('eN').value,n=+e('en').value,Mb=+e('eM').value,S2=+e('eS').value,Sb=+e('eb').value;
+    e('eSv').textContent=S2;e('ebv').textContent=Sb;
+    if(!(N>n)||!(n>=1)||!(Mb>0)){e('eo').innerHTML='<p class="mut">Need N &gt; n ≥ 1 and M̄ &gt; 0.</p>';return}
+    const fpc=(N-n)/(N*n),vs=fpc*S2/Mb,vc=fpc*Sb,E=S2/(Mb*Sb),mx=Math.max(vs,vc,1e-6);
+    e('eo').innerHTML=`Var(ȳ_SRS for nM̄=${g(n*Mb)} units) = <b>${g(vs)}</b><div class="bar g" style="width:${vs/mx*100}%"></div>`
+    +`Var(ȳ_c* for n=${n} clusters) = <b>${g(vc)}</b><div class="bar ${vc<vs?'g':'r'}" style="width:${vc/mx*100}%"></div>`
+    +`Relative efficiency E = S²/(M̄ S_b*²) = <b>${g(E)}</b> — `
+    +(E>1?'cluster sampling beats equivalent SRS!':'equivalent SRS beats cluster sampling here; keep S_b*² below '+g(S2/Mb)+' to win.');
+  }
+  ['eN','en','eM','eS','eb'].forEach(i=>e(i).oninput=run);
+  run();
+})();
+</script></body></html>

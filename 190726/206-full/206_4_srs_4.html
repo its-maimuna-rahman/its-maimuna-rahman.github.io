@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simple Random Sampling – Part 4: Population Proportion</title>
+<link href="https://fonts.googleapis.com/css2?family=Radley:ital@0;1&family=Carlito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F8EBDB;--card:#FCF3E9;--ink:#25050B;--mut:#7D5A55;--ac:#8A3026;--ac2:#E0C4B6;--line:#E0C4B6;--ok:#4F7A4A;--bad:#A4452F;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme="dark"]{--bg:#231A13;--card:#2E231A;--ink:#F8EBDB;--mut:#A18D76;--ac:#D9A56F;--ac2:#5A4632;--line:#4A3A2B;--ok:#8FBF88;--bad:#E08A70}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 56px);overflow-anchor:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 Carlito,Calibri,sans-serif}
+h1,h2,h3{font-family:Radley,Georgia,serif;font-weight:400;line-height:1.25}
+h1{font-size:clamp(2.2rem,7vw,3.4rem);margin:0 0 .5rem}h2{font-size:1.9rem;margin:0 0 1rem;color:var(--ac)}h3{font-size:1.3rem;margin:2.2rem 0 .6rem}
+main{max-width:880px;margin:0 auto;padding:0 18px 80px}section{padding:48px 0;border-top:1px solid var(--line)}
+p{margin:.9em 0}
+nav{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;padding:8px 12px;z-index:5;align-items:center}
+nav a,button{color:var(--ink);text-decoration:none;white-space:nowrap;padding:6px 12px;border:1px solid var(--line);background:var(--card);font:inherit;font-size:.95rem;cursor:pointer;border-radius:3px}
+nav a:hover,button:hover{border-color:var(--ac)}button.p{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.box{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ac);padding:14px 20px;margin:22px 0}
+.ex{border-left-color:var(--ok)}.nt{border-left-color:var(--bad)}
+.f{font-family:Radley,Georgia,serif;font-size:1.2rem;text-align:center;padding:16px 8px;margin:20px 0;background:var(--card);border:1px dashed var(--ac2);overflow-x:auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:700px){.two{grid-template-columns:1fr}}
+.two>div{background:var(--card);border:1px solid var(--line);padding:6px 16px}.two h3{margin-top:.8rem}
+.row{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin:14px 0}label{font-size:.95rem;color:var(--mut)}
+input,select{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:4px 8px;border-radius:3px;max-width:100%}input[type=number]{width:110px}
+.out{font-family:Radley,Georgia,serif;font-size:1.1rem;margin-top:14px;line-height:1.9}.mut{color:var(--mut);font-size:.95rem}
+table{border-collapse:collapse;font-size:.95rem;margin:14px 0;width:100%}td,th{border:1px solid var(--line);padding:6px 10px;text-align:left}
+ul,ol{padding-left:1.4rem}li{margin:.55em 0}
+.dv{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:12px 0}.dv summary{list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:16px 20px;cursor:pointer;color:var(--ink)}.dv summary::-webkit-details-marker{display:none}
+.dv .cd{color:var(--ac);font-weight:700}.dv .tt{font-family:Radley,Georgia,serif;font-size:1.2rem}.dv .bd{padding:6px 22px 20px;line-height:1.85}.dv .bd li{margin:1.1em 0}.dv .bd mjx-container[display=true]{margin:1em 0!important;overflow-x:auto;max-width:100%}
+.dv[open]{border-color:var(--ac)}
+.sw{display:inline-flex;align-items:center;gap:6px;cursor:pointer;flex:none;padding:0 6px;position:relative;margin-left:auto}.sw input{position:absolute;opacity:0;width:0;height:0}
+.sw i{position:relative;width:50px;height:26px;border:1px solid var(--line);border-radius:13px;background:var(--card);display:block}
+.sw i:before{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--ac);transition:transform .2s}.sw input:checked+i:before{transform:translateX(24px)}
+mjx-container{color:inherit}.f mjx-container{margin:0!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.ft td,.ft th{padding:16px;line-height:2.4;vertical-align:middle}.ft th{background:var(--card)}
+main p,main li{line-height:2.1}mjx-container:not([display]){margin:0 .15em}
+.dv .bd{overflow:hidden;box-sizing:border-box}.dv summary .tt{flex:1;min-width:0}.dv .ch{margin-left:auto;align-self:center;flex:none;color:var(--ac);transition:transform .3s ease}.dv.op .ch{transform:rotate(90deg)}
+.flow{display:flex;flex-direction:column;align-items:center;gap:8px;margin:22px 0}.flow .pop{background:var(--ac);color:var(--bg);padding:8px 28px;border-radius:4px}
+.flow .st{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.flow .st div{background:var(--card);border:1px solid var(--ac);padding:6px 16px;text-align:center;border-radius:4px}
+.stk{display:flex;height:36px;margin:6px 0 16px;border:1px solid var(--line)}.stk div{display:flex;align-items:center;justify-content:center;background:var(--ac);color:var(--bg);font-size:.85rem;border-right:2px solid var(--bg);overflow:hidden;min-width:0}
+.lad div.b{height:22px;background:var(--ac);margin:4px 0 14px;transition:width .2s}
+.dots{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}.dots i{width:13px;height:13px;border-radius:50%;display:block;box-sizing:border-box;border:2px solid var(--c);opacity:.3}.dots i.s{opacity:1;background:var(--c)}
+.c0{--c:var(--ac)}.c1{--c:var(--ok)}.c2{--c:var(--bad)}.grp{margin:12px 0}
+.hist{display:flex;align-items:flex-end;gap:2px;height:90px;border-bottom:1px solid var(--line);margin:6px 0 20px}.hist div{flex:1;background:var(--ac);min-width:2px}.hist.b2 div{background:var(--ok)}
+.sg{width:100%;height:auto;display:block}
+.fc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 26px 16px;margin:30px 0}.fc h3{margin:.9rem 0 .3rem;color:var(--ac)}
+.lbl{color:var(--mut);font-size:.9rem;margin:1.2rem 0 0}.fc .f{background:var(--bg)}
+.pts{list-style:none;padding:0}.pts li{padding-left:1.4rem;position:relative}.pts li:before{content:"";position:absolute;left:2px;top:1.15em;width:8px;height:8px;border-radius:50%;background:var(--ac)}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin:24px 0}.three>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 20px 14px}.three h3{margin-top:.9rem;color:var(--ac)}
+details.ans{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 22px;margin:14px 0}details.ans summary{cursor:pointer;color:var(--ac);font-weight:700}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;border:0;padding:0;height:18px;accent-color:var(--ac)}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--ac2)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;border:0;background:var(--ac)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--ac2)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--ac)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--ac)}
+.qa{margin:22px 0;border:1px solid var(--line);border-radius:6px;overflow:hidden}.qa .q{background:var(--card);border-left:4px solid var(--ac);padding:14px 20px}.qa .s{background:var(--card);border-left:4px solid var(--ok);border-top:1px dashed var(--line);padding:14px 20px}.qa .f{margin:14px 0}.box .f{margin:14px 0}section{padding:56px 0}main p,main li{line-height:2.1}
+.fc .qa .f{background:var(--card)}
+
+.bar{height:20px;background:var(--ac);margin:3px 0 10px;transition:width .2s;max-width:100%}.bar.g{background:var(--ok)}.bar.r{background:var(--bad)}
+</style>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],macros:{yb:'\\bar{y}',Yb:'\\bar{Y}',V:'\\operatorname{Var}',E:'\\operatorname{E}',Cov:'\\operatorname{Cov}',vh:'\\widehat{\\operatorname{Var}}',covh:'\\widehat{\\operatorname{Cov}}'}},svg:{fontCache:'local'}};</script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script></head>
+<body>
+<nav><a href="#viz">See it</a><a href="#idea">Idea</a><a href="#ind">Indicator</a><a href="#wor">SRSWOR</a><a href="#wr">SRSWR</a><a href="#tot">Total</a><a href="#ci">CI</a><a href="#multi">Multi-class</a><a href="#inv">Inverse</a><a href="#sum">Recap</a><a href="#prac">Practice</a><a href="#calc">Calculator</a><a href="#deriv">Derivations</a><a href="#form">Formulas</a>
+<label class="sw" title="Light / dark mode"><span aria-hidden="true">&#9728;</span><input type="checkbox" id="th" role="switch" aria-label="Dark mode"><i></i><span aria-hidden="true">&#9790;</span></label></nav>
+<main>
+<header style="padding:40px 0 20px"><h1>Simple Random Sampling – Part 4: Population Proportion</h1><h2>Estimating proportions, totals, confidence intervals with continuity correction, multi-class &amp; inverse sampling</h2><p class="mut">Many surveys ask "yes or no" or "which category?" instead of measuring a number. By coding categories as 0s and 1s, every tool for the sample mean gives us clean formulas for proportions, totals, confidence intervals, multi-class surveys, and rare-trait inverse sampling.</p></header>
+
+<section id="viz"><h2>See it first</h2>
+<p>The 100 dots below form a population of size \(N=100\). Red-brown dots belong to class \(C\) (the trait we want to measure, true share \(P\)), and green dots belong to the rest \(C^*\). <b>Filled dots</b> are the units picked into your sample.</p>
+<p>Switch between <b>SRSWOR</b> (fixed \(n\), without replacement), <b>SRSWR</b> (fixed \(n\), with replacement), and <b>Inverse sampling</b> (draw one-by-one without replacement until \(m=3\) positives appear). Then re-run 1,000 repeated samples to watch how the distribution behaves.</p>
+<div class="box">
+<div class="row">
+<label>Method <select id="vM"><option value="wor">SRSWOR (without replacement)</option><option value="wr">SRSWR (with replacement)</option><option value="inv">Inverse sampling (until m = 3 positives)</option></select></label>
+<label>True proportion \(P\) <input type="range" id="vP" min="0.05" max="0.90" step="0.05" value="0.30"> <b id="vPv">0.30 (A = 30)</b></label>
+<label id="vnw">Sample size \(n\) <input type="range" id="vn" min="10" max="60" step="5" value="25"> <b id="vnv">25</b></label>
+</div>
+<div class="row">
+<button class="p" id="vd">Draw a new sample</button>
+<button id="vs">Re-run 1000 samples</button>
+</div>
+<div id="vdots"></div>
+<div class="out" id="vo" style="font-size:1rem"></div>
+<h3 style="margin-top:1.4rem">1,000 repeated samples</h3>
+<div id="vh"></div>
+</div></section>
+
+<section id="idea"><h2>Why proportions? Qualitative surveys</h2>
+<p>So far in Simple Random Sampling, each unit gave us a number such as income, yield, or height. Yet many real surveys ask <b>qualitative</b> (yes/no or category) questions instead of measuring a number.</p>
+<div class="three">
+<div><h3>Customer responses</h3><p>Did the customer say <b>yes</b> or <b>no</b>, <b>agree</b> or <b>disagree</b>?</p></div>
+<div><h3>Population traits</h3><p>What share of people have <b>brown eyes</b> or are currently <b>unemployed</b>?</p></div>
+<div><h3>Same sampling designs</h3><p>Both <b>SRSWOR</b> and <b>SRSWR</b> (plus stratified and two-stage sampling) work for categories just as they do for numbers.</p></div>
+</div>
+<div class="box"><b>Two guiding questions.</b> (1) How do we draw the sample? Just like quantitative surveys—by SRSWOR or SRSWR. (2) Once we observe the sample counts, how do we estimate the true population proportion \(P\) and measure how accurate our estimate is?</div>
+
+<div class="fc"><h3>Splitting a population into two classes</h3>
+<p>Suppose a qualitative trait splits a population of \(N\) units into exactly two groups: class \(C\) (units that have the trait) and class \(C^*\) (units that do not). Let \(A\) be the count in class \(C\), and in a sample of size \(n\), let \(a\) be the count falling in \(C\) (leaving \(n-a\) in \(C^*\)).</p>
+<div class="f">\[P=\frac{A}{N},\qquad Q=1-P=\frac{N-A}{N}\]</div>
+<div class="f">\[p=\frac{a}{n},\qquad q=1-p=\frac{n-a}{n}\]</div>
+<p>Read \(P\) as the true share of the population in class \(C\), and \(p\) as our sample share estimating \(P\). Capital \(P,Q\) always belong to the population; lowercase \(p,q\) belong to the sample.</p>
+<div class="qa"><div class="q"><b>Question.</b> In a town of \(N=1{,}000\) voters, a simple random sample of \(n=100\) people finds \(a=62\) who agree with a policy. Find \(p\) and \(q\).</div>
+<div class="s"><b>Solution.</b>
+<div class="f">\[p=\frac{62}{100}=0.62,\qquad q=1-0.62=0.38\]</div>
+<p class="mut">We estimate that 62% of the town agrees and 38% disagrees.</p></div></div></div></section>
+
+<section id="ind"><h2>The indicator trick: turning categories into 0s and 1s</h2>
+<p>Here is the clever move that unlocks every formula in this lecture without starting from scratch: attach a simple <b>0–1 indicator variable</b> \(Y_i\) to every unit in the population.</p>
+
+<div class="fc"><h3>Population total and population mean of \(Y_i\)</h3>
+<p>Define \(Y_i\) as \(1\) when unit \(i\) is in class \(C\), and \(0\) when it is in \(C^*\). Adding up \(Y_i\) simply counts how many units are in \(C\), and averaging \(Y_i\) simply gives the proportion \(P\)!</p>
+<div class="f">\[Y_i=\begin{cases}1 &amp; \text{if the }i\text{th unit belongs to }C\\0 &amp; \text{if the }i\text{th unit belongs to }C^*\end{cases}\]</div>
+<div class="f">\[Y_{\text{TOTAL}}=\sum_{i=1}^{N}Y_i=A,\qquad \Yb=\frac{1}{N}\sum_{i=1}^{N}Y_i=\frac{A}{N}=P\]</div>
+<p>In plain words: <b>the population proportion \(P\) is just the population mean \(\Yb\) of a 0–1 variable.</b></p></div>
+
+<div class="fc"><h3>Sample proportion equals sample mean</h3>
+<p>In the sample of size \(n\), let \(y_i\) be the 0–1 value of the \(i\)-th sampled unit. There are \(a\) ones and \((n-a)\) zeros, so adding the sample values gives \(a\) and dividing by \(n\) gives \(p\).</p>
+<div class="f">\[p=\frac{a}{n}=\frac{1}{n}\sum_{i=1}^{n}y_i=\yb\]</div>
+<p>Because \(p=\yb\) under simple random sampling, every property we already proved for the sample mean \(\yb\) carries straight over to \(p\).</p></div>
+
+<div class="fc"><h3>Simplifying sample variance \(s^2\) and population variance \(S^2\)</h3>
+<p>Because every indicator value is either \(0\) or \(1\), squaring it changes nothing: \(0^2=0\) and \(1^2=1\), so \(y_i^2=y_i\) and \(Y_i^2=Y_i\). That single fact collapses the usual sum-of-squares variance formulas into tiny products:</p>
+<div class="two">
+<div><h3>Sample variance \(s^2\)</h3>
+<p>Since \(\sum_{i=1}^{n}y_i^2=a=np\) and \(\yb=p\):</p>
+<div class="f">\[s^2=\frac{1}{n-1}\sum_{i=1}^{n}(y_i-\yb)^2=\frac{1}{n-1}\left(\sum_{i=1}^{n}y_i^2-n\yb^2\right)\]</div>
+<div class="f">\[s^2=\frac{1}{n-1}(np-np^2)=\frac{npq}{n-1}\]</div>
+</div>
+<div><h3>Population variance \(S^2\)</h3>
+<p>Since \(\sum_{i=1}^{N}Y_i^2=A=NP\) and \(\sum_{i=1}^{N}Y_i=NP\):</p>
+<div class="f">\[S^2=\frac{1}{N-1}\sum_{i=1}^{N}(Y_i-\Yb)^2=\frac{1}{N-1}\left(\sum_{i=1}^{N}Y_i^2-\frac{(\sum_{i=1}^{N}Y_i)^2}{N}\right)\]</div>
+<div class="f">\[S^2=\frac{1}{N-1}(NP-NP^2)=\frac{NPQ}{N-1}\]</div>
+</div></div>
+<p class="mut">Notation check: \(S^2\) (divisor \(N-1\)) is the population variance and \(s^2\) (divisor \(n-1\)) is the sample variance. Full algebra in <b>D1</b>.</p>
+<div class="qa"><div class="q"><b>Question.</b> A tiny population of \(N=5\) units has indicator values \(1,0,1,1,0\), and we draw a sample of \(n=4\) units giving \(1,0,1,0\). Verify both \(S^2=NPQ/(N-1)\) and \(s^2=npq/(n-1)\) directly from deviations.</div>
+<div class="s"><b>Solution.</b>
+<p>For the population: \(A=3\), \(P=3/5=0.6\), \(Q=0.4\). Deviations from \(0.6\) are \(0.4,-0.6,0.4,0.4,-0.6\).</p>
+<div class="f">\[S^2=\frac{3(0.4)^2+2(-0.6)^2}{5-1}=\frac{0.48+0.72}{4}=0.30,\qquad \frac{NPQ}{N-1}=\frac{5(0.6)(0.4)}{4}=0.30\]</div>
+<p>For the sample: \(a=2\), \(p=2/4=0.5\), \(q=0.5\). Deviations from \(0.5\) are \(\pm 0.5\).</p>
+<div class="f">\[s^2=\frac{4(0.5)^2}{4-1}=\frac{1}{3},\qquad \frac{npq}{n-1}=\frac{4(0.5)(0.5)}{3}=\frac{1}{3}\]</div>
+</div></div></div>
+
+<div class="box ex"><b>The bridge in one sentence.</b> Because \(\yb=p\), \(\Yb=P\), \(s^2=\frac{npq}{n-1}\), and \(S^2=\frac{NPQ}{N-1}\), we can plug directly into the SRSWOR and SRSWR sample-mean theorems!</div></section>
+
+<section id="wor"><h2>Sampling without replacement (SRSWOR)</h2>
+<p>In SRSWOR, we draw \(n\) distinct units from the \(N\) units without putting any unit back. Because \(p=\yb\) and \(P=\Yb\), all three properties come straight from the SRSWOR mean formulas.</p>
+
+<div class="fc"><h3>1. Sample proportion \(p\) is unbiased</h3>
+<p>On average across all possible samples, \(p\) lands right on the true population proportion \(P\)—never systematically too high or too low.</p>
+<div class="f">\[\E(p)=\E(\yb)=\Yb=P\]</div>
+</div>
+
+<div class="fc"><h3>2. True variance of \(p\) under SRSWOR</h3>
+<p>Plug \(S^2=\frac{NPQ}{N-1}\) into \(\V(\yb)=\frac{N-n}{N}\cdot\frac{S^2}{n}\). Notice how the \(N\) in the numerator of \(S^2\) cancels the \(N\) in the denominator of the finite population factor:</p>
+<div class="f">\[\V(p)=\V(\yb)=\frac{N-n}{N}\cdot\frac{S^2}{n}=\frac{N-n}{N}\cdot\frac{NPQ}{N-1}\cdot\frac{1}{n}=\frac{N-n}{N-1}\cdot\frac{PQ}{n}\]</div>
+<p>Look at the pieces: \(PQ\) measures diversity in the population (largest when \(P=0.5\), zero when \(P=0\) or \(1\)), dividing by \(n\) shrinks error as the sample grows, and \(\frac{N-n}{N-1}\) shrinks variance toward zero as \(n\) approaches \(N\).</p>
+</div>
+
+<div class="fc"><h3>3. Estimating the variance from the sample</h3>
+<p>In practice \(P\) is unknown, so we cannot compute \(\V(p)\) directly. Instead we replace \(S^2\) with the sample variance \(s^2=\frac{npq}{n-1}\). Now \(n\) cancels!</p>
+<div class="f">\[\vh(p)=\frac{N-n}{N}\cdot\frac{s^2}{n}=\frac{N-n}{N}\cdot\frac{npq}{n(n-1)}=\frac{N-n}{N}\cdot\frac{pq}{n-1}\]</div>
+<div class="f">\[SE(p)=\sqrt{\vh(p)}=\sqrt{\frac{N-n}{N}\cdot\frac{pq}{n-1}}\]</div>
+<p>Even better, \(\E[\vh(p)]=\V(p)\) (proof in <b>D3</b>): replacing \(S^2\) by \(s^2\) keeps the variance estimate unbiased!</p>
+<div class="qa"><div class="q"><b>Question.</b> From a college of \(N=500\) students, an SRSWOR of \(n=50\) finds \(a=15\) students wearing glasses. Estimate \(P\), the variance of \(p\), and the standard error.</div>
+<div class="s"><b>Solution.</b>
+<div class="f">\[p=\frac{15}{50}=0.30,\qquad q=1-0.30=0.70\]</div>
+<div class="f">\[\vh(p)=\frac{500-50}{500}\cdot\frac{0.30\times 0.70}{50-1}=0.90\times\frac{0.21}{49}=0.003857\]</div>
+<div class="f">\[SE(p)=\sqrt{0.003857}\approx 0.0621\]</div>
+<p class="mut">We estimate 30% of students wear glasses, with a typical sampling error of about 6.2 percentage points.</p></div></div></div></section>
+
+<section id="wr"><h2>Sampling with replacement (SRSWR) &amp; comparison</h2>
+<p>In SRSWR, each drawn unit is recorded and placed back before the next draw, so the same unit could be drawn more than once and each draw is independent with success probability \(P\).</p>
+
+<div class="fc"><h3>Unbiasedness, variance, and estimated variance in SRSWR</h3>
+<p>Because each draw has mean \(P\), the average \(p=\yb\) is still unbiased:</p>
+<div class="f">\[\E(p)=\E(\yb)=\Yb=P\]</div>
+<p>With replacement, there is no finite population correction. Each independent 0–1 draw has variance \(\sigma^2=\frac{N-1}{N}S^2=PQ\) (roughly \(S^2\) when \(N\) is large), so averaging \(n\) independent draws gives:</p>
+<div class="f">\[\V(p)=\frac{PQ}{n}\]</div>
+<p>To estimate \(\V(p)\) from the sample, plug \(s^2=\frac{npq}{n-1}\) into \(\vh(p)=\frac{s^2}{n}\):</p>
+<div class="f">\[\vh(p)=\frac{s^2}{n}=\frac{npq}{n(n-1)}=\frac{pq}{n-1},\qquad SE(p)=\sqrt{\frac{pq}{n-1}}\]</div>
+<p class="mut">Why \(n-1\) in the denominator? Because \(p\) and \(q=1-p\) are computed from the same sample, \(\E(pq)=\frac{n-1}{n}PQ\); dividing by \(n-1\) corrects that downward bias and makes \(\E[\vh(p)]=\frac{PQ}{n}\) exact! (Proof in <b>D4</b>.)</p>
+<div class="qa"><div class="q"><b>Question.</b> Repeat the \(n=50\), \(a=15\) glasses example assuming the sample was drawn with replacement (SRSWR). Compare the standard error with SRSWOR (\(N=500\)).</div>
+<div class="s"><b>Solution.</b>
+<div class="f">\[\vh(p)=\frac{0.30\times 0.70}{50-1}=\frac{0.21}{49}=0.004286,\qquad SE(p)=\sqrt{0.004286}\approx 0.0655\]</div>
+<p class="mut">Without replacement gave \(0.003857\) (10% smaller variance because \(1-n/N=0.90\)).</p></div></div></div>
+
+<div class="two">
+<div><h3>SRSWOR (without replacement)</h3><ul class="pts"><li>Every sampled unit is distinct.</li><li>\(\E(p)=P\) (unbiased).</li><li>\(\V(p)=\dfrac{N-n}{N-1}\cdot\dfrac{PQ}{n}\).</li><li>\(\vh(p)=\dfrac{N-n}{N}\cdot\dfrac{pq}{n-1}\).</li><li>More precise because no unit is wasted twice.</li></ul></div>
+<div><h3>SRSWR (with replacement)</h3><ul class="pts"><li>Same unit can be drawn again.</li><li>\(\E(p)=P\) (unbiased).</li><li>\(\V(p)=\dfrac{PQ}{n}\).</li><li>\(\vh(p)=\dfrac{pq}{n-1}\).</li><li>Matches SRSWOR closely when \(n/N\) is tiny.</li></ul></div>
+</div>
+
+<div class="box"><b>Check every possible sample by hand (Exact Enumerator).</b> Pick a tiny population of size \(N\) with \(A\) units in class \(C\) and sample size \(n\). The page counts every possible sample under SRSWOR and SRSWR to verify \(\E(p)=P\), \(\V(p)\), and \(\E[\vh(p)]=\V(p)\) with zero approximations.
+<div class="row">
+<label>\(N\) <input type="number" id="xN" min="2" max="50" value="6"></label>
+<label>\(A\) (in class \(C\)) <input type="number" id="xA" min="0" max="50" value="2"></label>
+<label>\(n\) <input type="number" id="xn" min="2" max="50" value="3"></label>
+</div>
+<div class="out" id="xo"></div></div></section>
+
+<section id="tot"><h2>Estimating the population total count \(A\)</h2>
+<p>Often we do not just want the percentage of units in class \(C\)—we want the <b>total count</b> \(A\) in the population (how many households need a service, how many trees are diseased). Since \(A=NP\), simply multiply our estimate \(p\) by the known population size \(N\).</p>
+
+<div class="fc"><h3>Point estimate, variance, and standard error of \(\hat{A}\)</h3>
+<p>The estimator scales \(p\) up by \(N\):</p>
+<div class="f">\[\hat{A}=Np=\frac{Na}{n},\qquad \E(\hat{A})=N\E(p)=NP=A\]</div>
+<p>Because multiplying a random variable by a constant \(N\) multiplies its variance by \(N^2\):</p>
+<div class="f">\[\V(\hat{A})=N^2\cdot\V(p),\qquad \vh(\hat{A})=N^2\cdot\vh(p),\qquad SE(\hat{A})=N\cdot SE(p)\]</div>
+<div class="two">
+<div><h3>Expanded for SRSWOR</h3>
+<div class="f">\[\V(\hat{A})=N^2\frac{N-n}{N-1}\frac{PQ}{n}\]</div>
+<div class="f">\[\vh(\hat{A})=\frac{N(N-n)pq}{n-1}\]</div>
+</div>
+<div><h3>Expanded for SRSWR</h3>
+<div class="f">\[\V(\hat{A})=N^2\frac{PQ}{n}\]</div>
+<div class="f">\[\vh(\hat{A})=N^2\frac{pq}{n-1}\]</div>
+</div></div>
+<div class="qa"><div class="q"><b>Question.</b> A university has \(N=4{,}000\) students. An SRSWOR of \(n=200\) students finds \(a=50\) who commute by bus. Estimate the total number of bus commuters \(A\), its variance, and its standard error.</div>
+<div class="s"><b>Solution.</b>
+<div class="f">\[p=\frac{50}{200}=0.25,\qquad q=0.75,\qquad \hat{A}=4000(0.25)=1{,}000\text{ students}\]</div>
+<div class="f">\[\vh(p)=\frac{4000-200}{4000}\cdot\frac{0.25\times 0.75}{199}=0.95\times\frac{0.1875}{199}=0.0008951\]</div>
+<div class="f">\[\vh(\hat{A})=4000^2\times 0.0008951=14{,}321.61,\qquad SE(\hat{A})=\sqrt{14{,}321.61}\approx 119.67\text{ students}\]</div>
+<p class="mut">Or directly: \(\frac{4000(3800)(0.25)(0.75)}{199}=14{,}321.61\). Note how \(SE(\hat{A})=4000\times 0.02992\approx 119.67\).</p></div></div></div></section>
+
+<section id="ci"><h2>Confidence interval for \(P\) &amp; continuity correction</h2>
+<p>A single number \(p\) rarely hits \(P\) on the nose. A <b>confidence interval</b> surrounds \(p\) with a margin of error so we have a plausible range for \(P\).</p>
+
+<div class="fc"><h3>1. Large-sample normal confidence interval</h3>
+<p>When both \(N\) and \(n\) are large (a standard rule of thumb is \(np\ge 5\) and \(nq\ge 5\)), the standardized sample proportion approximately follows a standard normal distribution \(N(0,1)\):</p>
+<div class="f">\[\frac{p-P}{\sqrt{\V(p)}}\;\dot\sim\; N(0,1)\quad\Longrightarrow\quad P\!\left(-Z_{\alpha/2}\le \frac{p-P}{\sqrt{\V(p)}}\le Z_{\alpha/2}\right)=1-\alpha\]</div>
+<p>Rearranging for \(P\) gives the \(100(1-\alpha)\%\) confidence interval for \(P\):</p>
+<div class="f">\[\left(p - Z_{\alpha/2}\sqrt{\V(p)},\;\; p + Z_{\alpha/2}\sqrt{\V(p)}\right)\]</div>
+<p>Because \(\V(p)\) depends on the unknown \(P\), in real calculations we substitute \(\vh(p)\) (i.e. \(SE(p)=\sqrt{\vh(p)}\)), giving \(p \pm Z_{\alpha/2}\,SE(p)\).</p>
+<table><tr><th>Confidence level \(100(1-\alpha)\%\)</th><th>90%</th><th>95%</th><th>99%</th></tr>
+<tr><td>Two-sided critical value \(Z_{\alpha/2}\)</td><td>1.645</td><td>1.960</td><td>2.576</td></tr></table>
+</div>
+
+<div class="fc"><h3>2. Continuity correction \(\frac{1}{2n}\)</h3>
+<p>The count \(a\) only takes whole-number steps (\(0,1,2,\dots\)), so \(p=a/n\) jumps in discrete steps of \(\frac{1}{n}\), whereas the normal curve is completely smooth. To bridge the gap between a discrete step and a continuous curve, we apply a half-step continuity correction of \(\frac{1}{2n}\).</p>
+<p>In the lecture slides (Slide 20), the continuity-corrected limits are written as:</p>
+<div class="f">\[\left(p - Z_{\alpha/2}\sqrt{\V(p)} + \frac{1}{2n},\;\; p + Z_{\alpha/2}\sqrt{\V(p)} - \frac{1}{2n}\right)\]</div>
+<div class="box nt"><b>Important note on the sign of \(\frac{1}{2n}\).</b>
+<p>Notice what happens to the interval width above: adding \(+\frac{1}{2n}\) to the lower bound and subtracting \(-\frac{1}{2n}\) from the upper bound pulls both endpoints <em>inward</em>. In standard survey-sampling references (such as Cochran), solving the continuity-corrected normal probability moves the bounds <em>outward</em> to cover the discrete edge, giving:</p>
+<div class="f">\[\left(p - Z_{\alpha/2}\sqrt{\vh(p)} - \frac{1}{2n},\;\; p + Z_{\alpha/2}\sqrt{\vh(p)} + \frac{1}{2n}\right)\quad\text{i.e.,}\quad p\pm\left(Z_{\alpha/2}SE(p)+\frac{1}{2n}\right)\]</div>
+<p class="mut">Both versions adjust by the exact same step \(\frac{1}{2n}\), which matters most when \(n\) is small or \(p\) is near \(0\) or \(1\), and vanishes as \(n\) becomes large. Always follow your course's sign convention on exams while keeping Cochran's outward form in mind.</p></div>
+
+<div class="qa"><div class="q"><b>Question.</b> From \(N=500\) accounts, an SRSWOR of \(n=40\) finds \(a=6\) overdue accounts. Compute the 95% confidence interval for \(P\) (uncorrected, Cochran outward continuity-corrected, and Slide 20 formula).</div>
+<div class="s"><b>Solution.</b>
+<div class="f">\[p=\frac{6}{40}=0.15,\qquad q=0.85,\qquad \vh(p)=\frac{500-40}{500}\cdot\frac{0.15\times 0.85}{39}=0.003008\]</div>
+<div class="f">\[SE(p)=\sqrt{0.003008}=0.05484,\qquad Z_{0.025}\,SE(p)=1.96(0.05484)=0.1075\]</div>
+<div class="f">\[\text{Standard 95\% CI: }(0.15-0.1075,\; 0.15+0.1075)=(0.0425,\; 0.2575)\]</div>
+<p>The continuity adjustment is \(\frac{1}{2n}=\frac{1}{80}=0.0125\):</p>
+<div class="f">\[\text{Outward (Cochran): }(0.0425-0.0125,\; 0.2575+0.0125)=(0.0300,\; 0.2700)\]</div>
+<div class="f">\[\text{Slide 20 limits: }(0.0425+0.0125,\; 0.2575-0.0125)=(0.0550,\; 0.2450)\]</div>
+</div></div></div>
+
+<div class="box"><b>CI &amp; continuity correction explorer.</b> Watch how quickly \(\frac{1}{2n}\) shrinks as \(n\) grows.
+<div class="row">
+<label>Sample \(n\) <input type="range" id="ciN" min="15" max="200" step="5" value="40"> <b id="ciNv">40</b></label>
+<label>Proportion \(p\) <input type="range" id="ciP" min="0.05" max="0.95" step="0.05" value="0.15"> <b id="ciPv">0.15</b></label>
+<label>Pop \(N\) <input type="number" id="ciPop" min="50" max="100000" value="500"></label>
+</div>
+<div class="out" id="cio"></div></div></section>
+
+<section id="multi"><h2>More than two classes (multi-class proportions)</h2>
+<p>Real surveys often offer three or more choices—for example, rating the <b>taste of coffee</b> as (1) Very Strong, (2) Strong, (3) Mild, or (4) Very Mild, or classifying crop damage levels.</p>
+
+<div class="fc"><h3>Population setup and multivariate hypergeometric probability</h3>
+<p>Split the population of size \(N\) into \(k\) mutually exclusive classes \(C_1,C_2,\dots,C_k\), where \(C_i\) also denotes the population count in class \(i\) (so \(\sum_{i=1}^{k}C_i=N\)). The true class proportions are:</p>
+<div class="f">\[P_1=\frac{C_1}{N},\quad P_2=\frac{C_2}{N},\quad\dots,\quad P_k=\frac{C_k}{N},\qquad \sum_{i=1}^{k}P_i=1\]</div>
+<p>Draw an SRSWOR of size \(n\) and observe sample counts \(c_1,c_2,\dots,c_k\) summing to \(n\). Because every subset of \(n\) units is equally likely, the joint probability of observing those exact counts is:</p>
+<div class="f">\[P(c_1,c_2,\dots,c_k)=\frac{\binom{C_1}{c_1}\binom{C_2}{c_2}\cdots\binom{C_k}{c_k}}{\binom{N}{n}}\]</div>
+</div>
+
+<div class="fc"><h3>Estimators, variances, covariances, and class counts</h3>
+<p>To study any single class \(i\), just imagine merging all other \(k-1\) classes into one "not class \(i\)" bucket! That immediately drops us right back into the two-class formulas:</p>
+<div class="f">\[p_i=\frac{c_i}{n},\qquad \E(p_i)=P_i,\qquad i=1,2,\dots,k\]</div>
+<div class="f">\[\V(p_i)=\frac{N-n}{N-1}\cdot\frac{P_i Q_i}{n},\qquad \vh(p_i)=\frac{N-n}{N}\cdot\frac{p_i q_i}{n-1},\qquad q_i=1-p_i\]</div>
+<p class="mut">Note on Slide 26: the slide writes the sample formula \(\frac{N-n}{N}\frac{p_i q_i}{n-1}\) as \(\V(p_i)\); strictly speaking, using sample \(p_i, q_i\) gives the <em>estimated</em> variance \(\vh(p_i)\).</p>
+
+<h3>Why different classes are negatively correlated</h3>
+<p>Because \(c_1+c_2+\dots+c_k=n\) is fixed, any extra sampled unit landing in class \(i\) leaves one fewer slot for class \(j\). Thus \(p_i\) and \(p_j\) (\(i\ne j\)) move in opposite directions (derived in <b>D6</b>):</p>
+<div class="f">\[\Cov(p_i,p_j)=-\frac{N-n}{N-1}\cdot\frac{P_i P_j}{n},\qquad \covh(p_i,p_j)=-\frac{N-n}{N}\cdot\frac{p_i p_j}{n-1}\quad (i\neq j)\]</div>
+<p>You need this covariance whenever you combine or compare classes, such as \(\V(p_1+p_2)=\V(p_1)+\V(p_2)+2\Cov(p_1,p_2)\) or \(\V(p_1-p_2)=\V(p_1)+\V(p_2)-2\Cov(p_1,p_2)\).</p>
+
+<h3>Estimating the count in class \(i\)</h3>
+<p>Multiply \(p_i\) by \(N\) to estimate the population count \(C_i\), and scale its variance by \(N^2\):</p>
+<div class="f">\[\hat{C}_i=Np_i,\qquad \V(\hat{C}_i)=N^2\cdot\V(p_i),\qquad \vh(\hat{C}_i)=N^2\cdot\vh(p_i)\]</div>
+<p class="mut">Note on Slide 27: the first line of Slide 27 prints \(N\cdot\V(p_i)\) instead of \(N^2\cdot\V(p_i)\), whereas the second line gives \(\vh(\hat{C}_i)=N^2\cdot\vh(p_i)\). Since \(\hat{C}_i=Np_i\), pulling out the constant \(N\) always squares to \(N^2\).</p>
+
+<div class="qa"><div class="q"><b>Question (Coffee taste survey).</b> Out of \(N=2{,}000\) coffee tasters, an SRSWOR of \(n=100\) rates taste across 4 classes: Very Strong (\(c_1=18\)), Strong (\(c_2=42\)), Mild (\(c_3=28\)), Very Mild (\(c_4=12\)). Find \(p_2\), \(\vh(p_2)\), \(\hat{C}_2\), \(SE(\hat{C}_2)\), and \(\covh(p_1,p_2)\).</div>
+<div class="s"><b>Solution.</b>
+<div class="f">\[p_1=0.18,\quad p_2=0.42,\quad p_3=0.28,\quad p_4=0.12\]</div>
+<div class="f">\[\vh(p_2)=\frac{2000-100}{2000}\cdot\frac{0.42\times 0.58}{99}=0.95\times\frac{0.2436}{99}=0.002338,\qquad SE(p_2)=0.0483\]</div>
+<div class="f">\[\hat{C}_2=2000(0.42)=840\text{ tasters},\qquad \vh(\hat{C}_2)=2000^2(0.002338)=9{,}350.30,\qquad SE(\hat{C}_2)\approx 96.70\]</div>
+<div class="f">\[\covh(p_1,p_2)=-0.95\cdot\frac{0.18\times 0.42}{99}=-0.0007255\]</div>
+<p class="mut">Check: for "Strong or Very Strong" (\(p_1+p_2=0.60\)), \(\vh(p_1+p_2)=0.95\cdot\frac{0.60\times 0.40}{99}=0.002303\), which matches \(\vh(p_1)+\vh(p_2)+2\covh(p_1,p_2)=0.001417+0.002338-0.001451=0.002303\).</p></div></div></div></section>
+
+<section id="inv"><h2>Inverse sampling for rare attributes</h2>
+<p>Fixed-sample SRS assumes the attribute is common enough that a reasonable sample size \(n\) catches plenty of positive units. For <b>rare attributes</b>, fixed-\(n\) SRS can fall flat.</p>
+
+<div class="three">
+<div><h3>Rare genes</h3><p>Measuring the frequency of a rare genetic variant across a large cohort.</p></div>
+<div><h3>Cancer cells</h3><p>Estimating the tiny proportion of abnormal cancer cells in a tissue biopsy.</p></div>
+<div><h3>Rare blood cells</h3><p>Estimating the share of rare abnormal blood cells among red blood cells.</p></div>
+</div>
+
+<div class="box nt"><b>Why fixed-size SRS struggles.</b> Suppose a biopsy has only \(P=0.02\) (2%) abnormal cells and you fix \(n=25\). The chance of seeing <em>zero</em> positive cells is \((1-0.02)^{25}\approx 60.3\%\)! You get \(a=0\), \(p=0\), and \(\vh(p)=0\)—telling you nothing useful about how rare the trait actually is.</div>
+
+<div class="fc"><h3>How inverse sampling works (Slide 29)</h3>
+<ol><li>Fix a target count \(m\) of attribute-positive units in advance (for example, \(m=3\) or \(m=5\)).</li>
+<li>Draw units <b>one by one</b> with equal probability and <b>without replacement</b>.</li>
+<li><b>Stop immediately</b> as soon as the \(m\)-th unit with the trait is observed.</li></ol>
+<p>Notice how the roles flip: in ordinary SRS, \(n\) is fixed and \(a\) is random; in inverse sampling, <b>\(m\) is fixed and the required sample size \(n\) becomes a random variable</b> (\(m \le n \le N-A+m\)).</p></div>
+
+<div class="fc"><h3>Unbiased estimation in inverse sampling</h3>
+<p>Slide 29 introduces the stopping rule and random sample size \(n\). To turn that stopping count \(n\) into an estimate of \(P\), why can't we just use \(m/n\)? Because we always stop right on a success! That stopping rule forces the last draw to be a \(1\), nudging \(m/n\) upward.</p>
+<p>Dropping the forced final success leaves \((m-1)\) successes in the first \((n-1)\) draws. That gives <b>Haldane's unbiased estimator</b> (valid for \(m\ge 2\) under both SRSWOR and SRSWR, proved in <b>D7</b>):</p>
+<div class="f">\[\hat{P}=\frac{m-1}{n-1},\qquad \E(\hat{P})=P\quad (m\ge 2)\]</div>
+<p>And for \(m\ge 3\), the exact unbiased variance estimator under finite-population SRSWOR (proved in <b>D8</b>) is:</p>
+<div class="f">\[\vh_{\text{WOR}}(\hat{P})=\left(1-\frac{n-1}{N}\right)\frac{\hat{P}(1-\hat{P})}{n-2}=\frac{N-n+1}{N}\cdot\frac{\hat{P}(1-\hat{P})}{n-2}\]</div>
+<p>When \(N\) is huge (or sampling is with replacement), \(\frac{N-n+1}{N}\to 1\), giving Finney's formula \(\vh_{\text{WR}}(\hat{P})=\frac{\hat{P}(1-\hat{P})}{n-2}\).</p>
+<div class="qa"><div class="q"><b>Question.</b> In a biopsy slide of \(N=5{,}000\) cells, a technician examines cells one by one without replacement until \(m=5\) abnormal cells are seen, stopping at cell \(n=201\). Find the unbiased estimate \(\hat{P}\) (compare with naive \(m/n\)) and its standard error.</div>
+<div class="s"><b>Solution.</b>
+<div class="f">\[\hat{P}=\frac{5-1}{201-1}=\frac{4}{200}=0.0200\quad\text{(whereas naive } \frac{m}{n}=\frac{5}{201}\approx 0.0249\text{ is 24\% too high)}\]</div>
+<div class="f">\[\vh_{\text{WOR}}(\hat{P})=\frac{5000-201+1}{5000}\cdot\frac{0.02\times 0.98}{201-2}=0.96\times\frac{0.0196}{199}=0.00009455\]</div>
+<div class="f">\[SE(\hat{P})=\sqrt{0.00009455}\approx 0.00972\]</div>
+<p class="mut">We estimate 2.00% abnormal cells (about 100 cells out of 5,000), with standard error roughly 0.97 percentage points.</p></div></div></div></section>
+
+<section id="sum"><h2>Quick recap</h2>
+<div style="overflow-x:auto"><table class="ft"><tr><th>What</th><th>Formula</th><th>In one line</th></tr>
+<tr><td>Population &amp; sample proportion</td><td>\(P=\dfrac{A}{N},\quad p=\dfrac{a}{n}\)</td><td>share of units in class \(C\)</td></tr>
+<tr><td>Indicator equivalence</td><td>\(\Yb=P,\ \yb=p,\ S^2=\dfrac{NPQ}{N-1},\ s^2=\dfrac{npq}{n-1}\)</td><td>coding \(C\) as \(1\) and \(C^*\) as \(0\)</td></tr>
+<tr><td>SRSWOR variance &amp; estimate</td><td>\(\V(p)=\dfrac{N-n}{N-1}\dfrac{PQ}{n},\quad \vh(p)=\dfrac{N-n}{N}\dfrac{pq}{n-1}\)</td><td>unbiased with finite-population correction</td></tr>
+<tr><td>SRSWR variance &amp; estimate</td><td>\(\V(p)=\dfrac{PQ}{n},\quad \vh(p)=\dfrac{pq}{n-1}\)</td><td>independent draws; \(n-1\) keeps \(\vh\) unbiased</td></tr>
+<tr><td>Population total count</td><td>\(\hat{A}=Np,\quad \V(\hat{A})=N^2\V(p)\)</td><td>scale \(p\) by \(N\) and variance by \(N^2\)</td></tr>
+<tr><td>Confidence interval</td><td>\(p\pm Z_{\alpha/2}\sqrt{\vh(p)}\quad\text{(correction }\pm\tfrac{1}{2n}\text{)}\)</td><td>large-sample normal bounds for \(P\)</td></tr>
+<tr><td>Multi-class (\(k&gt;2\))</td><td>\(p_i=\dfrac{c_i}{n},\quad \Cov(p_i,p_j)=-\dfrac{N-n}{N-1}\dfrac{P_i P_j}{n}\)</td><td>per-class binomial + negative cross-covariance</td></tr>
+<tr><td>Inverse sampling (\(m\) fixed)</td><td>\(\hat{P}=\dfrac{m-1}{n-1},\quad \vh_{\text{WOR}}(\hat{P})=\dfrac{N-n+1}{N}\dfrac{\hat{P}(1-\hat{P})}{n-2}\)</td><td>drop the final forced hit so \(\hat{P}\) is unbiased</td></tr>
+</table></div></section>
+
+<section id="prac"><h2>Practice</h2>
+<div class="fc"><h3>Exercise 1: SRSWOR proportion, total, and confidence intervals</h3>
+<p>In a town of \(N=800\) households, an SRSWOR of \(n=80\) finds \(a=20\) households with solar panels. Find (a) \(p\), \(\vh(p)\), and \(SE(p)\); (b) the estimated total \(\hat{A}\) and \(SE(\hat{A})\); (c) the 95% CI for \(P\) without continuity correction, with Cochran's outward continuity correction, and using Slide 20's expression.</p>
+<details class="ans"><summary>Show answer</summary>
+<div class="f">\[p=\frac{20}{80}=0.25,\qquad q=0.75\]</div>
+<div class="f">\[\vh(p)=\frac{800-80}{800}\cdot\frac{0.25\times 0.75}{79}=0.90\times\frac{0.1875}{79}=0.002136,\qquad SE(p)\approx 0.0462\]</div>
+<div class="f">\[\hat{A}=800(0.25)=200\text{ households},\qquad SE(\hat{A})=800(0.04622)\approx 36.97\]</div>
+<div class="f">\[\text{Standard 95\% CI: }0.25\pm 1.96(0.04622)=(0.1594,\; 0.3406)\]</div>
+<div class="f">\[\frac{1}{2n}=\frac{1}{160}=0.00625\implies\text{Outward: }(0.1532,\; 0.3468),\quad\text{Slide 20: }(0.1657,\; 0.3343)\]</div>
+</details></div>
+
+<div class="fc"><h3>Exercise 2: SRSWOR vs SRSWR</h3>
+<p>A school has \(N=200\) students. A sample of \(n=50\) finds \(a=15\) left-handed students. Compare \(\vh(p)\) and \(SE(p)\) under SRSWR vs SRSWOR, and find the percentage reduction in variance due to sampling without replacement.</p>
+<details class="ans"><summary>Show answer</summary>
+<div class="f">\[p=0.30,\qquad q=0.70\]</div>
+<div class="f">\[\vh_{\text{WR}}(p)=\frac{0.30\times 0.70}{49}=0.004286,\qquad SE_{\text{WR}}(p)\approx 0.0655\]</div>
+<div class="f">\[\vh_{\text{WOR}}(p)=\frac{200-50}{200}\cdot\frac{0.30\times 0.70}{49}=0.75(0.004286)=0.003214,\qquad SE_{\text{WOR}}(p)\approx 0.0567\]</div>
+<p>The finite population factor \(\frac{N-n}{N}=0.75\) reduces variance by \(25\%\).</p>
+</details></div>
+
+<div class="fc"><h3>Exercise 3: Multi-class coffee survey &amp; covariance</h3>
+<p>From \(N=1{,}000\) customers, an SRSWOR of \(n=100\) rates coffee taste: Very Strong (\(c_1=15\)), Strong (\(c_2=45\)), Mild (\(c_3=30\)), Very Mild (\(c_4=10\)). Find \(p_2\), \(\vh(p_2)\), \(\hat{C}_2\), \(SE(\hat{C}_2)\), and \(\covh(p_1,p_2)\). Then verify \(\vh(p_1+p_2)\) for "Strong or Very Strong" both directly and via \(\vh(p_1)+\vh(p_2)+2\covh(p_1,p_2)\).</p>
+<details class="ans"><summary>Show answer</summary>
+<div class="f">\[p=(0.15,\; 0.45,\; 0.30,\; 0.10),\qquad \frac{N-n}{N}=0.90\]</div>
+<div class="f">\[\vh(p_2)=0.90\cdot\frac{0.45\times 0.55}{99}=0.002250,\qquad \hat{C}_2=450,\qquad SE(\hat{C}_2)=1000\sqrt{0.002250}\approx 47.43\]</div>
+<div class="f">\[\covh(p_1,p_2)=-0.90\cdot\frac{0.15\times 0.45}{99}=-0.0006136\]</div>
+<div class="f">\[\text{Direct: }\vh(p_1+p_2)=0.90\cdot\frac{0.60\times 0.40}{99}=0.002182\]</div>
+<div class="f">\[\text{Via cov: }\vh(p_1)+\vh(p_2)+2\covh(p_1,p_2)=0.001159+0.002250-0.001227=0.002182\]</div>
+</details></div>
+
+<div class="fc"><h3>Exercise 4: Inverse sampling for a rare trait</h3>
+<p>A blood smear of \(N=2{,}000\) red blood cells is scanned one-by-one without replacement until \(m=4\) abnormal cells are found, which happens on cell \(n=121\). Find the unbiased estimate \(\hat{P}\) (compare with \(m/n\)), \(\vh_{\text{WOR}}(\hat{P})\), and \(SE(\hat{P})\).</p>
+<details class="ans"><summary>Show answer</summary>
+<div class="f">\[\hat{P}=\frac{4-1}{121-1}=\frac{3}{120}=0.0250\qquad \Big(\text{naive } \frac{m}{n}=\frac{4}{121}\approx 0.0331\Big)\]</div>
+<div class="f">\[\vh_{\text{WOR}}(\hat{P})=\frac{2000-121+1}{2000}\cdot\frac{0.025\times 0.975}{121-2}=0.94\times\frac{0.024375}{119}=0.0001925\]</div>
+<div class="f">\[SE(\hat{P})=\sqrt{0.0001925}\approx 0.0139\]</div>
+</details></div></section>
+
+<section id="calc"><h2>Calculator</h2>
+<div class="box"><div class="row"><label>Case <select id="cm"></select></label></div><div class="row" id="cf"></div><div class="out" id="co"></div><p class="mut">Pre-filled with lecture examples. Results update immediately as you edit any number.</p></div></section>
+
+<section id="deriv"><h2>Derivations</h2><p class="mut">Tap a bar to open it. Every step is shown.</p><div id="dl"></div></section>
+
+<section id="form"><h2>Formula sheet</h2><div id="fl"></div><h3>Meaning of symbols</h3><div id="sy"></div></section>
+</main>
+<script>
+const D=[
+["D1",String.raw`Simplifying \(S^2\) and \(s^2\) for 0–1 indicators`,String.raw`<ol>
+<li><b>Key property of 0 and 1.</b> Because \(Y_i\in\{0,1\}\), we have \(Y_i^2=Y_i\) for every unit:
+\[\sum_{i=1}^{N}Y_i^2=\sum_{i=1}^{N}Y_i=A=NP.\]</li>
+<li><b>Expand population variance \(S^2\):</b>
+\[S^2=\frac{1}{N-1}\sum_{i=1}^{N}(Y_i-\Yb)^2=\frac{1}{N-1}\left(\sum_{i=1}^{N}Y_i^2-\frac{\left(\sum_{i=1}^{N}Y_i\right)^2}{N}\right).\]</li>
+<li><b>Substitute \(\sum Y_i^2=NP\) and \(\sum Y_i=NP\):</b>
+\[S^2=\frac{1}{N-1}\left(NP-\frac{N^2P^2}{N}\right)=\frac{NP(1-P)}{N-1}=\frac{NPQ}{N-1}.\]</li>
+<li><b>Exact same steps for sample variance \(s^2\).</b> With \(y_i^2=y_i\), \(\sum_{i=1}^{n}y_i^2=a=np\) and \(\yb=p\):
+\[s^2=\frac{1}{n-1}\left(\sum_{i=1}^{n}y_i^2-n\yb^2\right)=\frac{1}{n-1}(np-np^2)=\frac{np(1-p)}{n-1}=\frac{npq}{n-1}.\]</li></ol>`],
+["D2",String.raw`Unbiasedness and variance of \(p\) under SRSWOR`,String.raw`<ol>
+<li><b>Unbiasedness.</b> Under SRSWOR, each sampled unit has \(P(y_i=1)=P\), or directly from the sample mean theorem \(\E(\yb)=\Yb\):
+\[\E(p)=\E(\yb)=\Yb=P.\]</li>
+<li><b>Variance from \(\V(\yb)\).</b> Recall that under SRSWOR of size \(n\) from \(N\):
+\[\V(\yb)=\frac{N-n}{N}\cdot\frac{S^2}{n}.\]</li>
+<li><b>Substitute \(S^2=\dfrac{NPQ}{N-1}\) from D1:</b>
+\[\V(p)=\frac{N-n}{N}\cdot\frac{NPQ}{N-1}\cdot\frac{1}{n}.\]</li>
+<li><b>Cancel \(N\):</b>
+\[\V(p)=\frac{N-n}{N-1}\cdot\frac{PQ}{n}.\]</li></ol>`],
+["D3",String.raw`Unbiasedness of \(\vh(p)=\frac{N-n}{N}\frac{pq}{n-1}\) under SRSWOR`,String.raw`<ol>
+<li><b>Substitute \(s^2=\dfrac{npq}{n-1}\)</b> into \(\vh(\yb)=\frac{N-n}{N}\cdot\frac{s^2}{n}\):
+\[\vh(p)=\frac{N-n}{N}\cdot\frac{npq}{n(n-1)}=\frac{N-n}{N}\cdot\frac{pq}{n-1}.\]</li>
+<li><b>Why is it unbiased?</b> Under SRSWOR, we know \(\E(s^2)=S^2\). Taking expectations:
+\[\E[\vh(p)]=\frac{N-n}{N}\cdot\frac{\E(s^2)}{n}=\frac{N-n}{N}\cdot\frac{S^2}{n}=\V(p).\]</li>
+<li><b>Direct check via \(\E(p^2)\):</b>
+\[\E(pq)=\E(p)-\E(p^2)=P-\big(P^2+\V(p)\big)=PQ-\frac{N-n}{N-1}\frac{PQ}{n}=PQ\left(\frac{n(N-1)-(N-n)}{n(N-1)}\right)=PQ\frac{N(n-1)}{n(N-1)}.\]</li>
+<li>Multiply by \(\frac{N-n}{N(n-1)}\) and both \(N\) and \((n-1)\) cancel, leaving \(\frac{N-n}{N-1}\frac{PQ}{n}=\V(p)\).</li></ol>`],
+["D4",String.raw`Variance and unbiased variance estimate under SRSWR`,String.raw`<ol>
+<li><b>Independent draws.</b> Under SRSWR, \(y_1,\dots,y_n\) are independent \(\text{Bernoulli}(P)\) trials, each with mean \(P\) and variance \(\sigma^2=\frac{1}{N}\sum_{i=1}^{N}(Y_i-P)^2=\frac{N-1}{N}S^2=PQ\).</li>
+<li><b>Unbiasedness and variance of \(p\):</b>
+\[\E(p)=\frac{1}{n}\sum_{i=1}^{n}\E(y_i)=P,\qquad \V(p)=\frac{1}{n^2}\sum_{i=1}^{n}\V(y_i)=\frac{nPQ}{n^2}=\frac{PQ}{n}.\]</li>
+<li><b>Estimated variance:</b> plug \(s^2=\frac{npq}{n-1}\) into \(\vh(p)=\frac{s^2}{n}\):
+\[\vh(p)=\frac{npq}{n(n-1)}=\frac{pq}{n-1}.\]</li>
+<li><b>Why \(n-1\) makes it unbiased:</b>
+\[\E(pq)=\E(p)-\E(p^2)=P-\left(P^2+\frac{PQ}{n}\right)=PQ\left(1-\frac{1}{n}\right)=\frac{n-1}{n}PQ.\]
+Dividing by \(n-1\) gives \(\E\left[\frac{pq}{n-1}\right]=\frac{PQ}{n}=\V(p)\).</li></ol>`],
+["D5",String.raw`Estimator and variance of the population total \(\hat{A}=Np\)`,String.raw`<ol>
+<li><b>Unbiasedness:</b> since \(N\) is a known constant and \(\E(p)=P\),
+\[\E(\hat{A})=\E(Np)=N\E(p)=NP=A.\]</li>
+<li><b>Variance scaling law:</b> for any constant \(c\), \(\V(cX)=c^2\V(X)\). Setting \(c=N\):
+\[\V(\hat{A})=\V(Np)=N^2\V(p).\]</li>
+<li><b>Estimated variance under SRSWOR:</b>
+\[\vh(\hat{A})=N^2\vh(p)=N^2\cdot\frac{N-n}{N}\cdot\frac{pq}{n-1}=\frac{N(N-n)pq}{n-1}.\]</li>
+<li><b>Standard error:</b> taking square roots gives \(SE(\hat{A})=N\cdot SE(p)\).</li></ol>`],
+["D6",String.raw`Multi-class covariance \(\Cov(p_i,p_j)=-\frac{N-n}{N-1}\frac{P_i P_j}{n}\)`,String.raw`<ol>
+<li><b>Consider the merged class \(C_i\cup C_j\)</b> (for \(i\neq j\)). Because \(C_i\) and \(C_j\) are disjoint, its sample proportion is \(p_i+p_j\) and its population proportion is \(P_i+P_j\).</li>
+<li><b>Apply the two-class SRSWOR variance formula to the merged class:</b>
+\[\V(p_i+p_j)=\frac{N-n}{N-1}\cdot\frac{(P_i+P_j)(1-P_i-P_j)}{n}.\]</li>
+<li><b>Also expand \(\V(p_i+p_j)=\V(p_i)+\V(p_j)+2\Cov(p_i,p_j)\):</b>
+\[(P_i+P_j)(1-P_i-P_j)=P_i(1-P_i)+P_j(1-P_j)-2P_i P_j=P_i Q_i+P_j Q_j-2P_i P_j.\]</li>
+<li><b>Compare the two expressions:</b> the \(P_i Q_i\) and \(P_j Q_j\) terms match \(\V(p_i)+\V(p_j)\), leaving:
+\[2\Cov(p_i,p_j)=-\frac{N-n}{N-1}\cdot\frac{2P_i P_j}{n}\;\Longrightarrow\;\Cov(p_i,p_j)=-\frac{N-n}{N-1}\cdot\frac{P_i P_j}{n}.\]</li>
+<li><b>Unbiased sample estimator.</b> Since \(\vh(p_i+p_j)\), \(\vh(p_i)\), and \(\vh(p_j)\) are all unbiased by D3, subtracting gives:
+\[\covh(p_i,p_j)=-\frac{N-n}{N}\cdot\frac{p_i p_j}{n-1}.\]</li></ol>`],
+["D7",String.raw`Inverse sampling: why \(\hat{P}=\frac{m-1}{n-1}\) is unbiased under SRSWOR`,String.raw`<ol>
+<li><b>Exact distribution of stopping time \(n\).</b> To hit the \(m\)-th positive unit on draw \(n\) (\(m\le n\le N-A+m\)), the first \(n-1\) draws must contain \(m-1\) positives, the \(n\)-th draw must be positive, and the remaining \(N-n\) units contain \(A-m\) positives:
+\[P(n)=\frac{\binom{n-1}{m-1}\binom{N-n}{A-m}}{\binom{N}{A}}.\]</li>
+<li><b>Notice the factorial identity</b> for \(m\ge 2\):
+\[\frac{m-1}{n-1}\binom{n-1}{m-1}=\frac{m-1}{n-1}\cdot\frac{(n-1)!}{(m-1)!(n-m)!}=\frac{(n-2)!}{(m-2)!(n-m)!}=\binom{n-2}{m-2}.\]</li>
+<li><b>Take the expectation of \(\hat{P}=\dfrac{m-1}{n-1}\):</b>
+\[\E(\hat{P})=\sum_{n=m}^{N-A+m}\frac{m-1}{n-1}P(n)=\frac{1}{\binom{N}{A}}\sum_{n=m}^{N-A+m}\binom{n-2}{m-2}\binom{N-n}{A-m}.\]</li>
+<li><b>Combinatorial sum:</b> choosing \(A-1\) positions out of \(N-1\) positions (ignoring the single element that shifts index) partitioned by the \((m-1)\)-th smallest gives \(\binom{N-1}{A-1}\). Hence:
+\[\E(\hat{P})=\frac{\binom{N-1}{A-1}}{\binom{N}{A}}=\frac{A}{N}=P.\]</li></ol>`],
+["D8",String.raw`Inverse sampling: unbiased variance estimator \(\vh_{\text{WOR}}(\hat{P})\)`,String.raw`<ol>
+<li><b>Second falling factorial moment</b> for \(m\ge 3\): applying the same identity twice,
+\[\frac{(m-1)(m-2)}{(n-1)(n-2)}\binom{n-1}{m-1}=\binom{n-3}{m-3}\;\Longrightarrow\;\E\!\left[\frac{(m-1)(m-2)}{(n-1)(n-2)}\right]=\frac{\binom{N-2}{A-2}}{\binom{N}{A}}=\frac{A(A-1)}{N(N-1)}.\]</li>
+<li><b>Express \(P^2\) in terms of expectations.</b> Since \(A=NP\):
+\[\frac{N-1}{N}\cdot\frac{A(A-1)}{N(N-1)}+\frac{1}{N}\cdot\frac{A}{N}=\frac{A^2-A+A}{N^2}=P^2.\]
+Therefore,
+\[P^2=\E\!\left[\frac{N-1}{N}\frac{(m-1)(m-2)}{(n-1)(n-2)}+\frac{\hat{P}}{N}\right].\]</li>
+<li><b>Recall \(\V(\hat{P})=\E(\hat{P}^2)-P^2\).</b> Subtracting gives an exact unbiased estimator of \(\V(\hat{P})\):
+\[\vh_{\text{WOR}}(\hat{P})=\hat{P}^2-\frac{N-1}{N}\frac{(m-1)(m-2)}{(n-1)(n-2)}-\frac{\hat{P}}{N}.\]</li>
+<li><b>Simplify algebraically.</b> Using \(\frac{m-1}{n-1}-\frac{m-2}{n-2}=\frac{n-m}{(n-1)(n-2)}=\frac{1-\hat{P}}{n-2}\):
+\[\vh_{\text{WOR}}(\hat{P})=\frac{N-1}{N}\cdot\frac{\hat{P}(1-\hat{P})}{n-2}-\frac{\hat{P}(1-\hat{P})}{N}=\frac{N-n+1}{N}\cdot\frac{\hat{P}(1-\hat{P})}{n-2}.\]</li>
+<li><b>Large-\(N\) / SRSWR limit:</b> as \(N\to\infty\), \(\frac{N-n+1}{N}\to 1\), yielding Finney's formula \(\vh_{\text{WR}}(\hat{P})=\frac{\hat{P}(1-\hat{P})}{n-2}\).</li></ol>`],
+["D9",String.raw`Confidence interval and the \(\frac{1}{2n}\) continuity correction`,String.raw`<ol>
+<li><b>Normal pivot.</b> For large \(n\) and \(N\) with \(np\ge 5\) and \(nq\ge 5\), the Central Limit Theorem gives
+\[Z=\frac{p-P}{\sqrt{\V(p)}}\;\dot\sim\; N(0,1),\]
+so \(P(|p-P|\le Z_{\alpha/2}\sqrt{\V(p)})\approx 1-\alpha\), yielding \(p\pm Z_{\alpha/2}\sqrt{\V(p)}\).</li>
+<li><b>Why \(\frac{1}{2n}\) appears.</b> The count \(a=np\) only takes integer values, so \(p=a/n\) changes in steps of \(\frac{1}{n}\). Shifting by half of one discrete unit \(\frac{1}{2}\) on the count scale equals \(\frac{1}{2n}\) on the proportion scale.</li>
+<li><b>Standard outward correction (Cochran):</b> replacing \(|p-P|\) by \(|p-P|-\frac{1}{2n}\) in the normal tail probability enlarges the interval to prevent under-coverage:
+\[\left(p-Z_{\alpha/2}\sqrt{\vh(p)}-\frac{1}{2n},\;\; p+Z_{\alpha/2}\sqrt{\vh(p)}+\frac{1}{2n}\right).\]</li>
+<li><b>Slide 20 form:</b> Slide 20 writes \(\left(p-Z_{\alpha/2}\sqrt{\V(p)}+\frac{1}{2n},\; p+Z_{\alpha/2}\sqrt{\V(p)}-\frac{1}{2n}\right)\), which shifts bounds inward by \(\frac{1}{2n}\). As \(n\) grows large, \(\frac{1}{2n}\to 0\) and both converge to the uncorrected interval.</li></ol>`]
+];
+const dl=document.getElementById('dl');dl.innerHTML=D.map(d=>`<details class="dv"><summary><span class="cd">${d[0]}</span><span class="tt">${d[1]}</span><svg class="ch" width="16" height="16" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary><div class="bd">${d[2]}</div></details>`).join('');
+dl.querySelectorAll('.dv').forEach(d=>{const sm=d.querySelector('summary'),b=d.querySelector('.bd'),T=matchMedia('(prefers-reduced-motion:reduce)').matches?0:320;
+sm.addEventListener('click',e=>{e.preventDefault();if(d._a)d._a.cancel();
+if(!d.classList.contains('op')){d.open=true;d.classList.add('op');const h=b.scrollHeight;d._a=b.animate({height:['0px',h+'px'],opacity:[0,1]},{duration:T,easing:'ease'});d._a.onfinish=()=>{d._a=null}}
+else{d.classList.remove('op');const h=b.offsetHeight;d._a=b.animate({height:[h+'px','0px'],opacity:[1,0]},{duration:T,easing:'ease'});d._a.onfinish=()=>{d.open=false;d._a=null}}})});
+
+const FT=[
+["Binary setup and indicator equivalence",["Quantity","Formula"],[
+["Population proportion",String.raw`P=\dfrac{A}{N},\qquad Q=1-P`],
+["Sample proportion",String.raw`p=\dfrac{a}{n},\qquad q=1-p`],
+["Indicator variable",String.raw`Y_i=1\text{ if }i\in C,\quad 0\text{ if }i\in C^*`],
+["Total and mean",String.raw`\sum_{i=1}^{N}Y_i=A,\qquad \Yb=P,\qquad \yb=p`],
+["Population variance",String.raw`S^2=\dfrac{1}{N-1}\sum_{i=1}^{N}(Y_i-\Yb)^2=\dfrac{NPQ}{N-1}`],
+["Sample variance",String.raw`s^2=\dfrac{1}{n-1}\sum_{i=1}^{n}(y_i-\yb)^2=\dfrac{npq}{n-1}`]
+]],
+["SRSWOR (without replacement)",["Quantity","Formula"],[
+["Unbiasedness",String.raw`\E(p)=P`],
+["True variance of \(p\)",String.raw`\V(p)=\dfrac{N-n}{N}\cdot\dfrac{S^2}{n}=\dfrac{N-n}{N-1}\cdot\dfrac{PQ}{n}`],
+["Estimated variance of \(p\)",String.raw`\vh(p)=\dfrac{N-n}{N}\cdot\dfrac{s^2}{n}=\dfrac{N-n}{N}\cdot\dfrac{pq}{n-1}`],
+["Estimated total",String.raw`\hat{A}=Np=\dfrac{Na}{n}`],
+["Variance of total",String.raw`\V(\hat{A})=N^2\V(p),\qquad \vh(\hat{A})=N^2\vh(p)=\dfrac{N(N-n)pq}{n-1}`]
+]],
+["SRSWR (with replacement)",["Quantity","Formula"],[
+["Unbiasedness",String.raw`\E(p)=P`],
+["True variance of \(p\)",String.raw`\V(p)=\dfrac{PQ}{n}`],
+["Estimated variance of \(p\)",String.raw`\vh(p)=\dfrac{s^2}{n}=\dfrac{pq}{n-1}`],
+["Total variance",String.raw`\V(\hat{A})=N^2\dfrac{PQ}{n},\qquad \vh(\hat{A})=N^2\dfrac{pq}{n-1}`]
+]],
+["Confidence intervals for \(P\)",["Quantity","Formula"],[
+["Standard large-sample CI",String.raw`p\pm Z_{\alpha/2}\sqrt{\vh(p)}`],
+["Outward continuity correction (Cochran)",String.raw`\left(p-Z_{\alpha/2}\sqrt{\vh(p)}-\dfrac{1}{2n},\;\; p+Z_{\alpha/2}\sqrt{\vh(p)}+\dfrac{1}{2n}\right)`],
+["Slide 20 continuity-corrected limits",String.raw`\left(p-Z_{\alpha/2}\sqrt{\V(p)}+\dfrac{1}{2n},\;\; p+Z_{\alpha/2}\sqrt{\V(p)}-\dfrac{1}{2n}\right)`]
+]],
+["Multi-class proportions (\(k>2\) classes)",["Quantity","Formula"],[
+["Class proportions",String.raw`P_i=\dfrac{C_i}{N},\qquad p_i=\dfrac{c_i}{n},\qquad \E(p_i)=P_i`],
+["Multivariate hypergeometric",String.raw`P(c_1,\dots,c_k)=\dfrac{\binom{C_1}{c_1}\binom{C_2}{c_2}\cdots\binom{C_k}{c_k}}{\binom{N}{n}}`],
+["Class variance (SRSWOR)",String.raw`\V(p_i)=\dfrac{N-n}{N-1}\dfrac{P_i Q_i}{n},\qquad \vh(p_i)=\dfrac{N-n}{N}\dfrac{p_i q_i}{n-1}`],
+["Between-class covariance (\(i\neq j\))",String.raw`\Cov(p_i,p_j)=-\dfrac{N-n}{N-1}\dfrac{P_i P_j}{n},\qquad \covh(p_i,p_j)=-\dfrac{N-n}{N}\dfrac{p_i p_j}{n-1}`],
+["Estimated class count",String.raw`\hat{C}_i=Np_i,\qquad \V(\hat{C}_i)=N^2\V(p_i),\qquad \vh(\hat{C}_i)=N^2\vh(p_i)`]
+]],
+["Inverse sampling for rare traits",["Quantity","Formula"],[
+["Unbiased proportion (\(m\ge 2\))",String.raw`\hat{P}=\dfrac{m-1}{n-1},\qquad \E(\hat{P})=P`],
+["Unbiased variance (SRSWOR, \(m\ge 3\))",String.raw`\vh_{\text{WOR}}(\hat{P})=\dfrac{N-n+1}{N}\cdot\dfrac{\hat{P}(1-\hat{P})}{n-2}`],
+["Unbiased variance (SRSWR / large \(N\))",String.raw`\vh_{\text{WR}}(\hat{P})=\dfrac{\hat{P}(1-\hat{P})}{n-2}`]
+]]
+];
+document.getElementById('fl').innerHTML=FT.map(gr=>`<h3>${gr[0]}</h3><div style="overflow-x:auto"><table class="ft"><tr>${gr[1].map(h=>`<th>${h}</th>`).join('')}</tr>`+gr[2].map(r=>`<tr><td>${r[0]}</td><td>\\(\\displaystyle ${r[1]}\\)</td></tr>`).join('')+'</table></div>').join('');
+
+const SY=[
+[String.raw`N,\ n`,"population size, sample size (fixed in SRS; random in inverse sampling)"],
+[String.raw`C,\ C^*`,"class of interest (has the attribute), complementary class (does not)"],
+[String.raw`A,\ a`,"count in class C in the population, count in class C in the sample"],
+[String.raw`P,\ Q`,"population proportion A/N, complement 1 − P"],
+[String.raw`p,\ q`,"sample proportion a/n, complement 1 − p"],
+[String.raw`Y_i,\ y_i`,"0–1 indicator variable (1 if unit belongs to C, 0 otherwise)"],
+[String.raw`\Yb,\ \yb`,"population mean (= P) and sample mean (= p) of the indicator variable"],
+[String.raw`S^2,\ s^2`,"population variance NPQ/(N−1) and sample variance npq/(n−1)"],
+[String.raw`\hat{A}`,"estimated population total count Np = Na/n"],
+[String.raw`Z_{\alpha/2}`,"standard normal critical value for 100(1 − α)% confidence"],
+[String.raw`\tfrac{1}{2n}`,"continuity correction for approximating discrete p = a/n by a normal curve"],
+[String.raw`k,\ C_i,\ c_i`,"number of classes, population count in class i, sample count in class i"],
+[String.raw`P_i,\ p_i,\ \hat{C}_i`,"population proportion C_i/N, sample proportion c_i/n, estimated count Np_i"],
+[String.raw`m`,"predetermined number of positive units at which inverse sampling stops"],
+[String.raw`\V,\ \vh,\ \Cov,\ \covh`,"true variance, estimated variance, true covariance, estimated covariance"],
+[String.raw`SE`,"standard error: square root of the estimated variance"]
+];
+document.getElementById('sy').innerHTML='<div style="overflow-x:auto"><table class="ft"><tr><th>Symbol</th><th>Meaning</th></tr>'+SY.map(r=>`<tr><td>\\(${r[0]}\\)</td><td>${r[1]}</td></tr>`).join('')+'</table></div>';
+
+// theme (scroll position preserved)
+const th=document.getElementById('th'),R=document.documentElement;
+if(matchMedia('(prefers-color-scheme: dark)').matches){th.checked=true;R.dataset.theme='dark'}
+th.addEventListener('change',()=>{const y=scrollY;R.dataset.theme=th.checked?'dark':'light';scrollTo(0,y);requestAnimationFrame(()=>scrollTo(0,y))});
+
+// shared helpers
+const $=id=>document.getElementById(id),L=s=>String(s).split(/[\s,;]+/).filter(Boolean).map(Number),sum=a=>a.reduce((p,q)=>p+q,0),g=x=>isFinite(x)?String(+x.toFixed(4)):'—',g6=x=>isFinite(x)?String(+x.toFixed(6)):'—';
+const nz=p=>{const q=p<.5?p:1-p,t=Math.sqrt(-2*Math.log(q)),z=t-(2.515517+.802853*t+.010328*t*t)/(1+1.432788*t+.189269*t*t+.001308*t*t*t);return p<.5?-z:z};
+const tab=(h,r)=>'<div style="overflow-x:auto"><table><tr>'+h.map(x=>`<th>${x}</th>`).join('')+'</tr>'+r.map(a=>'<tr>'+a.map(x=>`<td>${x}</td>`).join('')+'</tr>').join('')+'</table></div>';
+const sdv=a=>{const m=sum(a)/a.length;return Math.sqrt(sum(a.map(x=>(x-m)**2))/(a.length-1))};
+const bn=(n,k)=>{if(k<0||k>n)return 0;k=Math.min(k,n-k);let r=1;for(let i=1;i<=k;i++)r=r*(n-k+i)/i;return Math.round(r)};
+
+// 1. Overview interactive simulator (#viz)
+(function(){
+const N=100,M_INV=3;
+const shufflePick=(n)=>{const idx=[...Array(N).keys()];for(let i=0;i<n;i++){const j=i+Math.floor(Math.random()*(N-i));[idx[i],idx[j]]=[idx[j],idx[i]]}return idx.slice(0,n)};
+const wrPick=(n)=>{const out=[];for(let i=0;i<n;i++)out.push(Math.floor(Math.random()*N));return out};
+const invPick=(A)=>{const idx=[...Array(N).keys()];let hits=0,i=0;while(hits<M_INV&&i<N){const j=i+Math.floor(Math.random()*(N-i));[idx[i],idx[j]]=[idx[j],idx[i]];if(idx[i]<A)hits++;i++}return idx.slice(0,i)};
+
+let lastDrawn=[],lastMode='wor',lastA=30,lastN=25;
+
+function draw(){
+  const mode=$('vM').value,P=+$('vP').value,A=Math.round(N*P),n=+$('vn').value;
+  $('vPv').textContent=`${P.toFixed(2)} (A = ${A})`;
+  $('vn').disabled=(mode==='inv');
+  $('vnv').textContent=mode==='inv'?`random (m = ${M_INV} hits)`:n;
+  lastMode=mode;lastA=A;lastN=n;
+  if(mode==='wor')lastDrawn=shufflePick(n);
+  else if(mode==='wr')lastDrawn=wrPick(n);
+  else lastDrawn=invPick(A);
+  render();
+  sim();
+}
+
+function render(){
+  const A=lastA,P=A/N,Q=1-P,mode=lastMode;
+  const counts=Array(N).fill(0);
+  lastDrawn.forEach(idx=>counts[idx]++);
+  let dotsHtml='<div class="grp"><b>Population (N = 100)</b> <span class="mut">Red-brown = class C ('+A+'), Green = class C* ('+(N-A)+'), Filled = sampled</span><div class="dots">';
+  for(let i=0;i<N;i++){
+    const cls=i<A?'c0':'c1',sel=counts[i]>0?' s':'',mult=counts[i]>1?` style="transform:scale(1.22)" title="Unit #${i+1} (${i<A?'C':'C*'}), picked ${counts[i]}×"`:` title="Unit #${i+1} (${i<A?'C':'C*'})${counts[i]?', sampled':''}"`;
+    dotsHtml+=`<i class="${cls}${sel}"${mult}></i>`;
+  }
+  dotsHtml+='</div></div>';
+  $('vdots').innerHTML=dotsHtml;
+
+  if(mode==='inv'){
+    const nStop=lastDrawn.length,ph=(M_INV-1)/(nStop-1),naive=M_INV/nStop;
+    const vh=((N-nStop+1)/N)*ph*(1-ph)/(nStop-2),se=Math.sqrt(Math.max(0,vh));
+    const L95=Math.max(0,ph-1.96*se),U95=Math.min(1,ph+1.96*se);
+    const hit=P>=L95&&P<=U95;
+    $('vo').innerHTML=
+      `Stopped after <b>n = ${nStop}</b> draws to reach m = ${M_INV} positives (true P = ${P.toFixed(2)}).<br>`+
+      `Haldane unbiased p̂ = (m−1)/(n−1) = ${M_INV-1}/${nStop-1} = <b>${g(ph)}</b> &nbsp; (naive m/n = ${g(naive)}, upward biased)<br>`+
+      `Estimated Var_WOR(p̂) = ${g6(vh)}, &nbsp; SE = ${g(se)} &nbsp;|&nbsp; Approx. 95% CI: (${g(L95)}, ${g(U95)}) &nbsp; ${hit?'✓ captures P':'✗ misses P'}<br>`+
+      `<span class="mut">Estimated total Â = N·p̂ = ${g(N*ph)} (true A = ${A}), &nbsp; SE(Â) = ${g(N*se)}</span>`;
+  }else{
+    const n=lastN,a=lastDrawn.filter(idx=>idx<A).length,p=a/n,q=1-p;
+    const vh=mode==='wor'?((N-n)/N)*(p*q/(n-1)):(p*q/(n-1));
+    const se=Math.sqrt(vh),z=1.96,cc=1/(2*n);
+    const L0=p-z*se,U0=p+z*se;
+    const Lout=Math.max(0,L0-cc),Uout=Math.min(1,U0+cc);
+    const hit0=P>=L0&&P<=U0,hitOut=P>=Lout&&P<=Uout;
+    const reps=mode==='wr'?` (unique units: ${counts.filter(c=>c>0).length}/${n})`:'';
+    $('vo').innerHTML=
+      `Sample: <b>a = ${a}</b> out of n = ${n}${reps} &rarr; p̂ = <b>${g(p)}</b> (true P = ${P.toFixed(2)}, error = ${g(p-P)})<br>`+
+      `Estimated Var(p̂) = ${g6(vh)}, &nbsp; SE(p̂) = <b>${g(se)}</b> &nbsp;|&nbsp; Â = ${g(N*p)} (SE = ${g(N*se)})<br>`+
+      `Standard 95% CI: (${g(Math.max(0,L0))}, ${g(Math.min(1,U0))}) ${hit0?'✓':'✗'} &nbsp;|&nbsp; Outward continuity-corrected (±1/(2n) = ±${g(cc)}): (${g(Lout)}, ${g(Uout)}) ${hitOut?'✓':'✗'}`;
+  }
+}
+
+function sim(){
+  const mode=lastMode,A=lastA,P=A/N,Q=1-P,n=lastN,R=1000,K=24;
+  const arr1=[],arr2=[];
+  if(mode==='inv'){
+    for(let r=0;r<R;r++){
+      const s=invPick(A).length;
+      arr1.push((M_INV-1)/(s-1));
+      arr2.push(M_INV/s);
+    }
+    const lo=Math.min(...arr1,...arr2,P),hi=Math.max(...arr1,...arr2,P);
+    const bin=v=>Math.min(K-1,Math.max(0,Math.floor((v-lo)/(hi-lo||1)*K)));
+    const c1=Array(K).fill(0),c2=Array(K).fill(0);
+    arr1.forEach(v=>c1[bin(v)]++);arr2.forEach(v=>c2[bin(v)]++);
+    const mx=Math.max(...c1,...c2);
+    const h=(c,cls)=>`<div class="hist${cls}">${c.map(x=>`<div style="height:${x/mx*100}%"></div>`).join('')}</div>`;
+    $('vh').innerHTML=
+      `<div>Haldane unbiased p̂ = (m−1)/(n−1): mean = <b>${g(sum(arr1)/R)}</b>, SD = ${g(sdv(arr1))}</div>${h(c1,'')}`+
+      `<div>Naive biased m/n: mean = <b>${g(sum(arr2)/R)}</b>, SD = ${g(sdv(arr2))}</div>${h(c2,' b2')}`+
+      `<p class="mut">Axes run from ${g(lo)} to ${g(hi)}; true P = ${P.toFixed(2)}. Notice how naive m/n shifts noticeably right of P, while (m−1)/(n−1) centers directly on P.</p>`;
+  }else{
+    for(let r=0;r<R;r++){
+      const aW=shufflePick(n).filter(i=>i<A).length/n;
+      const aR=wrPick(n).filter(i=>i<A).length/n;
+      if(mode==='wor'){arr1.push(aW);arr2.push(aR)}
+      else{arr1.push(aR);arr2.push(aW)}
+    }
+    const lo=Math.min(...arr1,...arr2),hi=Math.max(...arr1,...arr2);
+    const bin=v=>Math.min(K-1,Math.max(0,Math.floor((v-lo)/(hi-lo||1)*K)));
+    const c1=Array(K).fill(0),c2=Array(K).fill(0);
+    arr1.forEach(v=>c1[bin(v)]++);arr2.forEach(v=>c2[bin(v)]++);
+    const mx=Math.max(...c1,...c2);
+    const h=(c,cls)=>`<div class="hist${cls}">${c.map(x=>`<div style="height:${x/mx*100}%"></div>`).join('')}</div>`;
+    const thWor=Math.sqrt((N-n)/(N-1)*P*Q/n),thWr=Math.sqrt(P*Q/n);
+    const l1=mode==='wor'?`Selected — SRSWOR: mean = ${g(sum(arr1)/R)}, sim SD = ${g(sdv(arr1))} (theory ${g(thWor)})`:`Selected — SRSWR: mean = ${g(sum(arr1)/R)}, sim SD = ${g(sdv(arr1))} (theory ${g(thWr)})`;
+    const l2=mode==='wor'?`Comparison — SRSWR: mean = ${g(sum(arr2)/R)}, sim SD = ${g(sdv(arr2))} (theory ${g(thWr)})`:`Comparison — SRSWOR: mean = ${g(sum(arr2)/R)}, sim SD = ${g(sdv(arr2))} (theory ${g(thWor)})`;
+    $('vh').innerHTML=`<div>${l1}</div>${h(c1,'')}<div>${l2}</div>${h(c2,' b2')}<p class="mut">Both axes run from ${g(lo)} to ${g(hi)}; true P = ${P.toFixed(2)}. SRSWOR always beats SRSWR in precision by the finite population factor √((N−n)/(N−1)).</p>`;
+  }
+}
+
+$('vM').onchange=draw;$('vP').oninput=draw;$('vn').oninput=draw;$('vd').onclick=draw;$('vs').onclick=sim;
+draw();
+})();
+
+// 2. Exact small-population enumerator (#wr)
+(function(){
+function run(){
+  const N=Math.floor(+$('xN').value),A=Math.floor(+$('xA').value),n=Math.floor(+$('xn').value),out=$('xo');
+  if(!(N>=2&&N<=50&&A>=0&&A<=N&&n>=2&&n<=N)){
+    out.innerHTML='<p class="mut">Require 2 ≤ N ≤ 50, 0 ≤ A ≤ N, and 2 ≤ n ≤ N.</p>';return;
+  }
+  const P=A/N,Q=1-P,totW=bn(N,n);
+  let ew=0,ew2=0,evw=0;
+  for(let a=Math.max(0,n-(N-A));a<=Math.min(n,A);a++){
+    const pr=(bn(A,a)*bn(N-A,n-a))/totW,p=a/n,q=1-p;
+    ew+=pr*p;ew2+=pr*p*p;evw+=pr*((N-n)/N)*(p*q/(n-1));
+  }
+  const vw=ew2-ew*ew,thWor=((N-n)/(N-1))*(P*Q/n);
+
+  let er=0,er2=0,evr=0;
+  for(let a=0;a<=n;a++){
+    const pr=bn(n,a)*(P**a)*(Q**(n-a)),p=a/n,q=1-p;
+    er+=pr*p;er2+=pr*p*p;evr+=pr*(p*q/(n-1));
+  }
+  const vr=er2-er*er,thWr=P*Q/n;
+
+  out.innerHTML=tab(
+    ['Quantity','SRSWOR (all C('+N+','+n+') = '+totW+')','SRSWOR formula','SRSWR (all '+N+'^'+n+' draws)','SRSWR formula'],
+    [
+      ['Average of p̂ = a/n',g6(ew),'P = '+g6(P),g6(er),'P = '+g6(P)],
+      ['True Var(p̂)',g6(vw),g6(thWor),g6(vr),g6(thWr)],
+      ['Average of Var̂(p̂)',g6(evw),'matches Var(p̂): '+g6(thWor),g6(evr),'matches Var(p̂): '+g6(thWr)]
+    ]
+  )+`<span class="mut">Row 1 proves E(p̂) = P. Row 2 matches the exact variance formulas. Row 3 confirms both Var̂(p̂) formulas are exactly unbiased!</span>`;
+}
+['xN','xA','xn'].forEach(i=>$(i).oninput=run);run();
+})();
+
+// 3. Continuity correction explorer (#ci)
+(function(){
+function run(){
+  const n=+$('ciN').value,p=+$('ciP').value,N=Math.max(n,+$('ciPop').value||500);
+  $('ciNv').textContent=n;$('ciPv').textContent=p.toFixed(2);
+  const q=1-p,vh=((N-n)/N)*(p*q/(n-1)),se=Math.sqrt(vh),z=1.96,half=z*se,cc=1/(2*n);
+  const L0=p-half,U0=p+half,Lo=L0-cc,Uo=U0+cc,Li=L0+cc,Ui=U0-cc;
+  const pct=x=>Math.max(0,Math.min(100,x*100));
+  $('cio').innerHTML=
+    `p = ${p.toFixed(2)}, &nbsp; SE(p) = ${g(se)}, &nbsp; Z·SE = ${g(half)}, &nbsp; Continuity step 1/(2n) = <b>${g(cc)}</b><br>`+
+    `Standard 95% CI: (${g(L0)}, ${g(U0)}) — width ${g(2*half)}<br>`+
+    `Outward (Cochran): (${g(Lo)}, ${g(Uo)}) — width ${g(2*(half+cc))} (+${g(2*cc)})<br>`+
+    `Slide 20 expression: (${g(Li)}, ${g(Ui)}) — width ${g(2*(half-cc))} (−${g(2*cc)})<br>`+
+    `<div class="lad" style="margin-top:8px"><div>1/(2n) as % of half-width: ${g(half>0?cc/half*100:0)}%</div><div class="b" style="width:${Math.min(100,half>0?cc/half*100:0)}%"></div></div>`+
+    `<span class="mut">As n increases, 1/(2n) shrinks rapidly toward zero so all three intervals merge.</span>`;
+}
+['ciN','ciP','ciPop'].forEach(i=>$(i).oninput=run);run();
+})();
+
+// 4. Multi-case calculator (#calc)
+(function(){
+const bad='Please enter valid numbers (N ≥ n ≥ 2, 0 ≤ a ≤ n, 0 < confidence < 100).';
+const CS={
+  bin:{
+    t:'1. Binary proportion, SE & CI (with continuity correction)',
+    f:[
+      ['Scheme','wor',[['wor','SRSWOR (without replacement)'],['wr','SRSWR (with replacement)']]],
+      ['Population size N',500],
+      ['Sample size n',50],
+      ['Count in class C (a)',15],
+      ['Confidence %',95]
+    ],
+    r:a=>{
+      const sc=a[0],N=+a[1],n=+a[2],cnt=+a[3],cf=+a[4];
+      if(!(n>=2&&cnt>=0&&cnt<=n&&cf>0&&cf<100&&(sc==='wr'||N>=n)))return bad;
+      const p=cnt/n,q=1-p,s2=n*p*q/(n-1),fpc=sc==='wor'?(N-n)/N:1;
+      const vh=fpc*(p*q/(n-1)),se=Math.sqrt(vh),z=nz(1-(1-cf/100)/2),me=z*se,cc=1/(2*n);
+      const L0=p-me,U0=p+me,Lo=L0-cc,Uo=U0+cc,Li=L0+cc,Ui=U0-cc;
+      const warn=(n*p<5||n*q<5)?`<br><span class="mut">Caution: np = ${g(n*p)}, nq = ${g(n*q)}. Since one is below 5, the normal approximation may be rough.</span>`:'';
+      return `p̂ = ${cnt}/${n} = <b>${g(p)}</b>, &nbsp; q̂ = ${g(q)}, &nbsp; s² = ${g(s2)}<br>`+
+        `Estimated variance Var̂(p̂) = ${g6(vh)}, &nbsp; SE(p̂) = <b>${g(se)}</b><br>`+
+        `Critical value Z = ${g(z)}, &nbsp; Margin Z·SE = ${g(me)}, &nbsp; Continuity step 1/(2n) = ${g(cc)}<br>`+
+        `${cf}% CI (standard): <b>(${g(L0)}, ${g(U0)})</b><br>`+
+        `${cf}% CI (outward Cochran ±1/(2n)): <b>(${g(Lo)}, ${g(Uo)})</b><br>`+
+        `${cf}% CI (Slide 20 inward ∓1/(2n)): (${g(Li)}, ${g(Ui)})`+warn;
+    }
+  },
+  tot:{
+    t:'2. Population total count Â = N·p̂ & SE',
+    f:[
+      ['Scheme','wor',[['wor','SRSWOR (without replacement)'],['wr','SRSWR (with replacement)']]],
+      ['Population size N',4000],
+      ['Sample size n',200],
+      ['Count in class C (a)',50],
+      ['Confidence %',95]
+    ],
+    r:a=>{
+      const sc=a[0],N=+a[1],n=+a[2],cnt=+a[3],cf=+a[4];
+      if(!(N>=1&&(sc==='wr'||N>=n)&&n>=2&&cnt>=0&&cnt<=n&&cf>0&&cf<100))return bad;
+      const p=cnt/n,q=1-p,fpc=sc==='wor'?(N-n)/N:1,vp=fpc*(p*q/(n-1));
+      const Ah=N*p,vA=N*N*vp,seA=Math.sqrt(vA),z=nz(1-(1-cf/100)/2);
+      return `p̂ = <b>${g(p)}</b>, &nbsp; q̂ = ${g(q)}<br>`+
+        `Estimated total Â = N·p̂ = <b>${g(Ah)}</b> units<br>`+
+        `Var̂(p̂) = ${g6(vp)} &rarr; Var̂(Â) = N²·Var̂(p̂) = <b>${g(vA)}</b><br>`+
+        `SE(Â) = N·SE(p̂) = <b>${g(seA)}</b> units<br>`+
+        `${cf}% CI for total A: <b>(${g(Ah-z*seA)}, ${g(Ah+z*seA)})</b>`;
+    }
+  },
+  mul:{
+    t:'3. Multi-class (k > 2) proportions, counts & covariance',
+    f:[
+      ['Population size N',2000],
+      ['Sample counts c₁, c₂, …, c_k','18,42,28,12']
+    ],
+    r:a=>{
+      const N=+a[0],c=L(a[1]),k=c.length,n=sum(c);
+      if(!(k>=2&&n>=2&&N>=n&&c.every(x=>x>=0)))return 'Enter at least 2 non-negative class counts and N ≥ n ≥ 2.';
+      const fpc=(N-n)/N,p=c.map(x=>x/n);
+      const rows=c.map((ci,i)=>{
+        const pi=p[i],qi=1-pi,vi=fpc*(pi*qi/(n-1)),sei=Math.sqrt(vi),Ci=N*pi,seCi=N*sei;
+        return ['Class '+(i+1),ci,g(pi),g(qi),g6(vi),g(sei),g(Ci),g(seCi)];
+      });
+      const hdr=[''].concat(c.map((_,i)=>'p'+(i+1)));
+      const mat=c.map((_,i)=>['p'+(i+1)].concat(c.map((__,j)=>i===j?g6(fpc*(p[i]*(1-p[i])/(n-1))):g6(-fpc*(p[i]*p[j]/(n-1))))));
+      return `n = Σ c_i = <b>${n}</b>, &nbsp; k = ${k} classes, &nbsp; FPC (N−n)/N = ${g(fpc)}`+
+        tab(['Class','c_i','p_i','q_i','Var̂(p_i)','SE(p_i)','Ĉ_i = Np_i','SE(Ĉ_i)'],rows)+
+        `<span class="mut">Estimated variance–covariance matrix (diagonal = Var̂(p_i), off-diagonal = Cov̂(p_i,p_j)):</span>`+
+        tab(hdr,mat);
+    }
+  },
+  inv:{
+    t:'4. Inverse sampling for rare traits',
+    f:[
+      ['Scheme','wor',[['wor','SRSWOR (finite N)'],['wr','SRSWR / very large N']]],
+      ['Population size N (for SRSWOR)',5000],
+      ['Target hits m (m ≥ 2)',5],
+      ['Observed stopping n (n ≥ m)',201]
+    ],
+    r:a=>{
+      const sc=a[0],N=+a[1],m=Math.floor(+a[2]),n=Math.floor(+a[3]);
+      if(!(m>=2&&n>=m&&(sc==='wr'||N>=n)))return 'Require m ≥ 2, n ≥ m, and N ≥ n for SRSWOR.';
+      const ph=(m-1)/(n-1),naive=m/n;
+      let varStr='';
+      if(m<3||n<3){
+        varStr='Unbiased variance estimator requires m ≥ 3 (and n ≥ 3).';
+      }else{
+        const fpc=sc==='wor'?(N-n+1)/N:1;
+        const vh=fpc*(ph*(1-ph)/(n-2)),se=Math.sqrt(vh);
+        varStr=`Estimated variance Var̂(p̂) = ${g6(vh)}, &nbsp; SE(p̂) = <b>${g(se)}</b><br>`+
+          (sc==='wor'?`Estimated total Â = N·p̂ = ${g(N*ph)}, &nbsp; SE(Â) = ${g(N*se)}<br>`:'')+
+          `Approx. 95% CI: (${g(Math.max(0,ph-1.96*se))}, ${g(Math.min(1,ph+1.96*se))})`;
+      }
+      return `Unbiased proportion p̂ = (m−1)/(n−1) = ${m-1}/${n-1} = <b>${g(ph)}</b><br>`+
+        `Naive m/n = ${g(naive)} <span class="mut">(biased upward by stopping on a hit)</span><br>`+varStr;
+    }
+  }
+};
+const cm=$('cm'),cf=$('cf'),co=$('co');
+cm.innerHTML=Object.keys(CS).map(k=>`<option value="${k}">${CS[k].t}</option>`).join('');
+function cb(){
+  const c=CS[cm.value];
+  cf.innerHTML=c.f.map(x=>x[2]?`<label>${x[0]} <select>${x[2].map(o=>`<option value="${o[0]}"${o[0]===x[1]?' selected':''}>${o[1]}</option>`).join('')}</select></label>`:typeof x[1]==='string'?`<label>${x[0]} <input type="text" value="${x[1]}" style="width:min(360px,100%)"></label>`:`<label>${x[0]} <input type="number" step="any" value="${x[1]}"></label>`).join('');
+  cr();
+}
+function cr(){const c=CS[cm.value];co.innerHTML=c.r([...cf.querySelectorAll('input,select')].map(e=>e.value))}
+cm.onchange=cb;cf.oninput=cr;cf.onchange=cr;cb();
+})();
+</script></body></html>
