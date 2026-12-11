@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Latin Square Design (LSD) &ndash; AST204</title>
+<link href="https://fonts.googleapis.com/css2?family=Radley:ital@0;1&family=Carlito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F8EBDB;--card:#FCF3E9;--ink:#25050B;--mut:#7D5A55;--ac:#8A3026;--ac2:#E0C4B6;--line:#E0C4B6;--ok:#4F7A4A;--bad:#A4452F;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme="dark"]{--bg:#231A13;--card:#2E231A;--ink:#F0E4D0;--mut:#B9A68E;--ac:#D9A56F;--ac2:#5A4632;--line:#4A3A2B;--ok:#8FBF88;--bad:#E08A70}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 56px);overflow-anchor:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 Carlito,Calibri,sans-serif}
+h1,h2,h3{font-family:Radley,Georgia,serif;font-weight:400;line-height:1.25}
+h1{font-size:clamp(2.2rem,7vw,3.4rem);margin:0 0 .5rem}h2{font-size:1.9rem;margin:0 0 1rem;color:var(--ac)}h3{font-size:1.3rem;margin:2.2rem 0 .6rem}
+main{max-width:880px;margin:0 auto;padding:0 18px 80px}section{padding:48px 0;border-top:1px solid var(--line)}
+p{margin:.9em 0}
+nav{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;padding:8px 12px;z-index:5;align-items:center}
+nav a,button{color:var(--ink);text-decoration:none;white-space:nowrap;padding:6px 12px;border:1px solid var(--line);background:var(--card);font:inherit;font-size:.95rem;cursor:pointer;border-radius:3px}
+nav a:hover,button:hover{border-color:var(--ac)}button.p{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.box{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ac);padding:14px 20px;margin:22px 0}
+.ex{border-left-color:var(--ok)}.nt{border-left-color:var(--bad)}
+.box p{margin:.85em 0}
+.f{font-family:Radley,Georgia,serif;font-size:1.2rem;text-align:center;padding:20px 16px;margin:24px 0;line-height:1.9;background:var(--card);border:1px dashed var(--ac2);overflow-x:auto}
+.row{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin:14px 0}label{font-size:.95rem;color:var(--mut)}
+input,select,textarea{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:4px 8px;border-radius:3px;max-width:100%}
+input[type=number]{width:90px}input[type=range],input[type=checkbox]{accent-color:var(--ac)}
+.out{font-family:Radley,Georgia,serif;font-size:1.1rem;margin-top:14px;line-height:1.9}.mut{color:var(--mut);font-size:.95rem}
+table{border-collapse:collapse;font-size:.95rem;margin:14px 0;width:100%}td,th{border:1px solid var(--line);padding:6px 10px;text-align:left}
+.sq td,.sq th{text-align:center}.hl{background:var(--ac);color:var(--bg);font-weight:700}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:16px 0}
+.grid3 table{margin:0}
+ul,ol{padding-left:1.4rem}li{margin:.55em 0}
+.dv{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:12px 0}.dv summary{list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:16px 20px;cursor:pointer}.dv summary::-webkit-details-marker{display:none}
+.dv .cd{color:var(--ac);font-weight:700}.dv .tt{font-family:Radley,Georgia,serif;font-size:1.2rem;flex:1;min-width:0}.dv .bd{padding:6px 22px 20px;line-height:1.85;overflow:hidden;font-size:1.08em}
+.dv .bd p{margin:1.1em 0 .4em}.dv .bd mjx-container[display]{font-size:125%;margin:1em 0!important;padding:8px 0;overflow-x:auto;overflow-y:hidden;max-width:100%}
+.dv[open]{border-color:var(--ac)}.dv .ch{margin-left:auto;align-self:center;flex:none;color:var(--ac);transition:transform .3s ease}.dv.op .ch{transform:rotate(90deg)}
+.sw{display:inline-flex;align-items:center;gap:6px;cursor:pointer;flex:none;padding:0 6px;position:relative;margin-left:auto}.sw input{position:absolute;opacity:0;width:0;height:0}
+.sw i{position:relative;width:50px;height:26px;border:1px solid var(--line);border-radius:13px;background:var(--card);display:block}
+.sw i:before{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--ac);transition:transform .2s}.sw input:checked+i:before{transform:translateX(24px)}
+mjx-container{color:inherit}.f mjx-container{margin:0!important}mjx-container:not([display]){margin:0 .15em}
+.box mjx-container[display]{margin:1em 0!important;padding:6px 0;overflow-x:auto;overflow-y:hidden;max-width:100%}
+main p,main li{line-height:2.1}.ft td,.ft th{padding:18px 16px;line-height:2.5;vertical-align:middle}.ft th{background:var(--card)}
+.tw{overflow-x:auto}.tw table{min-width:520px}
+.stk{display:flex;height:40px;margin:6px 0 16px;border:1px solid var(--line)}.stk div{display:flex;align-items:center;justify-content:center;background:var(--ac);color:var(--bg);font-size:.85rem;border-right:2px solid var(--bg);overflow:hidden;min-width:0}.stk div.g{background:var(--ok)}.stk div.r{background:var(--bad)}.stk div.b{background:var(--mut)}
+.flow{display:flex;flex-direction:column;align-items:center;gap:8px;margin:22px 0}.flow .pop{background:var(--ac);color:var(--bg);padding:8px 28px;border-radius:4px}
+.flow .st{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.flow .st div{background:var(--card);border:1px solid var(--ac);padding:6px 16px;text-align:center;border-radius:4px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],macros:{yi:'y_{i\\cdot\\cdot}',yj:'y_{\\cdot j\\cdot}',yk:'y_{\\cdot\\cdot k}',yy:'y_{\\cdot\\cdot\\cdot}',ybi:'\\bar{y}_{i\\cdot\\cdot}',ybj:'\\bar{y}_{\\cdot j\\cdot}',ybk:'\\bar{y}_{\\cdot\\cdot k}',ybb:'\\bar{y}_{\\cdot\\cdot\\cdot}',SS:['SS_{\\mathrm{#1}}',1],MS:['MS_{\\mathrm{#1}}',1]}},svg:{fontCache:'local'}};</script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script></head>
+<body>
+<nav><a href="#rcbd-ls">Normal Equations</a><a href="#lsd">The LSD</a><a href="#apps">Layouts</a><a href="#rand">Randomization</a><a href="#model">Model</a><a href="#ss">Totals &amp; SS</a><a href="#an">F-tests &amp; ANOVA</a><a href="#rp">Rocket Propellant</a><a href="#hw">Maize Homework</a><a href="#calc">Calculator</a><a href="#deriv">Derivations</a><a href="#form">Formulas</a>
+<label class="sw" title="Light / dark mode"><span aria-hidden="true">&#9728;</span><input type="checkbox" id="th" role="switch" aria-label="Dark mode"><i></i><span aria-hidden="true">&#9790;</span></label></nav>
+<main>
+<header style="padding:48px 0 8px"><h1>The Latin Square Design (LSD)</h1>
+<p class="mut">AST204 Design and Analysis of Experiments I &middot; Lectures 21 and 22. <b>Part 1</b> (Lecture 21): closing the RCBD with least squares normal equations and fitted values, introducing the Latin square design for two blocking factors, standard Latin squares, and three real-world layouts (cutting methods, milk testing, and wheat field plots). <b>Part 2</b> (Lecture 22): 3-step randomization, the three-index statistical model, partitioning sums of squares, degrees of freedom, F-tests for treatments, rows, and columns, computing formulas, the worked rocket propellant experiment (with data coding), and the maize hybrids homework.</p></header>
+
+<section id="rcbd-ls"><h2>Bridge from RCBD: Least Squares Normal Equations</h2>
+<p>Before introducing a second blocking factor, we wrap up parameter estimation in the randomized complete block design (RCBD). If both treatments and blocks are <b>fixed</b>, we estimate the parameters in the RCBD model by ordinary least squares:</p>
+<div class="f">\[y_{ij} = \mu + \tau_i + \beta_j + \epsilon_{ij},\qquad \begin{cases} i = 1, 2, \dots, a \\ j = 1, 2, \dots, b \end{cases}\]</div>
+<p>Minimizing the residual sum of squares \(L = \sum_{i=1}^{a}\sum_{j=1}^{b}(y_{ij} - \mu - \tau_i - \beta_j)^2\) with respect to \(\mu\), each \(\tau_i\), and each \(\beta_j\) produces the \(1 + a + b\) <b>least squares normal equations</b>:</p>
+<div class="f">\[\begin{aligned}
+\mu:\quad &amp; ab\,\hat\mu + b\,\hat\tau_1 + b\,\hat\tau_2 + \cdots + b\,\hat\tau_a + a\,\hat\beta_1 + a\,\hat\beta_2 + \cdots + a\,\hat\beta_b = y_{\cdot\cdot} \\[10pt]
+\tau_1:\quad &amp; b\,\hat\mu + b\,\hat\tau_1 + \hat\beta_1 + \hat\beta_2 + \cdots + \hat\beta_b = y_{1\cdot} \\
+\tau_2:\quad &amp; b\,\hat\mu + b\,\hat\tau_2 + \hat\beta_1 + \hat\beta_2 + \cdots + \hat\beta_b = y_{2\cdot} \\
+&amp; \vdots \\
+\tau_a:\quad &amp; b\,\hat\mu + b\,\hat\tau_a + \hat\beta_1 + \hat\beta_2 + \cdots + \hat\beta_b = y_{a\cdot} \\[10pt]
+\beta_1:\quad &amp; a\,\hat\mu + \hat\tau_1 + \hat\tau_2 + \cdots + \hat\tau_a + a\,\hat\beta_1 = y_{\cdot 1} \\
+\beta_2:\quad &amp; a\,\hat\mu + \hat\tau_1 + \hat\tau_2 + \cdots + \hat\tau_a + a\,\hat\beta_2 = y_{\cdot 2} \\
+&amp; \vdots \\
+\beta_b:\quad &amp; a\,\hat\mu + \hat\tau_1 + \hat\tau_2 + \cdots + \hat\tau_a + a\,\hat\beta_b = y_{\cdot b}
+\end{aligned}\]</div>
+<p>Because adding a constant to \(\hat\mu\) while subtracting it from every \(\hat\tau_i\) leaves the predictions unchanged, the normal equations do not have a unique solution until we impose the usual zero-sum constraints:</p>
+<div class="f">\[\sum_{i=1}^{a}\hat\tau_i = 0,\qquad \sum_{j=1}^{b}\hat\beta_j = 0\]</div>
+<p>These constraints simplify the normal equations dramatically. Every sum of \(\hat\tau_i\) and every sum of \(\hat\beta_j\) drops out, leaving:</p>
+<div class="f">\[\begin{aligned}
+ab\,\hat\mu &amp;= y_{\cdot\cdot} \\[4pt]
+b\,\hat\mu + b\,\hat\tau_i &amp;= y_{i\cdot}, \qquad i = 1, 2, \dots, a \\[4pt]
+a\,\hat\mu + a\,\hat\beta_j &amp;= y_{\cdot j}, \qquad j = 1, 2, \dots, b
+\end{aligned}\]</div>
+<p>Hence the <b>least squares estimates</b> and <b>fitted values</b> are</p>
+<div class="f">\[\hat\mu = \bar y_{\cdot\cdot},\qquad \hat\tau_i = \bar y_{i\cdot} - \bar y_{\cdot\cdot},\qquad \hat\beta_j = \bar y_{\cdot j} - \bar y_{\cdot\cdot}\]</div>
+<div class="f">\[\begin{aligned}
+\hat y_{ij} &amp;= \hat\mu + \hat\tau_i + \hat\beta_j \\[4pt]
+&amp;= \bar y_{\cdot\cdot} + (\bar y_{i\cdot} - \bar y_{\cdot\cdot}) + (\bar y_{\cdot j} - \bar y_{\cdot\cdot}) \\[4pt]
+&amp;= \bar y_{i\cdot} + \bar y_{\cdot j} - \bar y_{\cdot\cdot}
+\end{aligned}\]</div>
+
+<div class="box ex"><b>Numeric check (2 treatments, 3 blocks).</b>
+<p>Suppose \(y\) takes values \((10, 12, 14)\) in row 1 (\(y_{1\cdot}=36,\ \bar y_{1\cdot}=12\)) and \((14, 16, 18)\) in row 2 (\(y_{2\cdot}=48,\ \bar y_{2\cdot}=16\)), so column totals are \((24, 28, 32)\) and \(y_{\cdot\cdot}=84\). With \(a=2,\ b=3\): the first normal equation simplifies to \(6\hat\mu = 84 \implies \hat\mu = 14\); the \(\tau_1\) equation gives \(3(14) + 3\hat\tau_1 = 36 \implies \hat\tau_1 = -2\) (and \(\hat\tau_2 = +2\)); the \(\beta_1\) equation gives \(2(14) + 2\hat\beta_1 = 24 \implies \hat\beta_1 = -2\) (with \(\hat\beta_2 = 0,\ \hat\beta_3 = +2\)). Then \(\hat y_{11} = 12 + 12 - 14 = 10\), matching the observation exactly. Next we generalize this same additive idea from one blocking factor to two.</p></div>
+</section>
+
+<section id="lsd"><h2>Two Blocking Factors: The Latin Square Design</h2>
+<p>The randomized complete block design reduces experimental error by removing variability due to <b>one</b> known and controllable nuisance variable. Often, however, an experiment faces <b>two</b> independent sources of nuisance variability at the same time.</p>
+<p><b>Latin square designs (LSD)</b> allow for <b>two blocking factors</b> simultaneously. In other words, they remove both row-to-row variation and column-to-column variation from the experimental error so treatments can be compared cleanly.</p>
+<div class="flow"><div class="pop">Two nuisance factors (Rows &amp; Columns)</div><div>&darr; group units along both directions</div><div class="st"><div>Row blocking (p levels)</div><div>Column blocking (p levels)</div></div><div>&darr; every treatment appears once in every row and once in every column</div><div class="pop">p &times; p Latin Square &rarr; cleaner treatment comparison</div></div>
+
+<h3>Motivating example: rocket propellant</h3>
+<p>Suppose an experimenter is studying the effects of <b>five different formulations</b> of a rocket propellant used in aircrew escape systems on the observed burning rate. Two nuisance factors affect the burning rate:</p>
+<ul>
+<li><b>Batches of raw material (rows):</b> Each formulation is mixed from a batch of raw material that is only large enough for five formulations to be tested.</li>
+<li><b>Operators (columns):</b> The formulations are prepared by several operators, and there may be substantial differences in the skills and experience of the operators.</li>
+</ul>
+<p>Thus there are two nuisance factors to be &ldquo;averaged out&rdquo; in the design: batches of raw material and operators. The resulting design is a <b>Latin square design</b>. It gets its name because we write it as a square array with <b>Latin letters</b> (\(A, B, C, \dots\)) representing the treatment factor levels.</p>
+
+<h3>Structure and standard Latin squares</h3>
+<p>In a Latin square, the number of rows and columns must equal the number of treatment levels. For \(p\) treatments, we use a <b>\(p \times p\) Latin square</b> containing \(p\) rows, \(p\) columns, and \(N = p^2\) cells. Each of the \(p\) letters occurs <b>once and only once in each row and each column</b>. Below are examples of \(4\times 4\), \(5\times 5\), and \(6\times 6\) Latin squares:</p>
+<div class="grid3">
+<div><p style="text-align:center;margin:0 0 6px"><b>\(4 \times 4\)</b></p><table class="sq"><tr><td>A</td><td>B</td><td>D</td><td>C</td></tr><tr><td>B</td><td>C</td><td>A</td><td>D</td></tr><tr><td>C</td><td>D</td><td>B</td><td>A</td></tr><tr><td>D</td><td>A</td><td>C</td><td>B</td></tr></table></div>
+<div><p style="text-align:center;margin:0 0 6px"><b>\(5 \times 5\)</b></p><table class="sq"><tr><td>A</td><td>D</td><td>B</td><td>E</td><td>C</td></tr><tr><td>D</td><td>A</td><td>C</td><td>B</td><td>E</td></tr><tr><td>C</td><td>B</td><td>E</td><td>D</td><td>A</td></tr><tr><td>B</td><td>E</td><td>A</td><td>C</td><td>D</td></tr><tr><td>E</td><td>C</td><td>D</td><td>A</td><td>B</td></tr></table></div>
+<div><p style="text-align:center;margin:0 0 6px"><b>\(6 \times 6\)</b></p><table class="sq"><tr><td>A</td><td>D</td><td>C</td><td>E</td><td>B</td><td>F</td></tr><tr><td>B</td><td>A</td><td>E</td><td>C</td><td>F</td><td>D</td></tr><tr><td>C</td><td>E</td><td>D</td><td>F</td><td>A</td><td>B</td></tr><tr><td>D</td><td>C</td><td>F</td><td>B</td><td>E</td><td>A</td></tr><tr><td>F</td><td>B</td><td>A</td><td>D</td><td>C</td><td>E</td></tr><tr><td>E</td><td>F</td><td>B</td><td>A</td><td>D</td><td>C</td></tr></table></div>
+</div>
+
+<p>A Latin square in which <b>both the first row and the first column consist of the letters written in alphabetical order</b> is called a <b>standard Latin square</b>. A standard Latin square can always be formed by writing the first row alphabetically and shifting each successive row one place to the left. For example, for \(p = 4\):</p>
+<div style="max-width:260px;margin:14px auto"><table class="sq"><tr><td>A</td><td>B</td><td>C</td><td>D</td></tr><tr><td>B</td><td>C</td><td>D</td><td>A</td></tr><tr><td>C</td><td>D</td><td>A</td><td>B</td></tr><tr><td>D</td><td>A</td><td>B</td><td>C</td></tr></table></div>
+
+<div class="box ex"><b>Numerical feel: run savings and number of squares.</b>
+<p>Running every combination of \(p\) treatments, \(p\) rows, and \(p\) columns would require \(p^3\) runs. A Latin square uses only \(p^2\) runs, saving a factor of \(p\): \(16\) runs instead of \(64\) for \(p = 4\), \(25\) instead of \(125\) for \(p = 5\), and \(36\) instead of \(216\) for \(p = 6\). Meanwhile, the number of distinct Latin squares explodes rapidly: for \(p = 3\) there is \(1\) standard square (\(12\) total squares); for \(p = 4\) there are \(4\) standard squares (\(576\) total); for \(p = 5\) there are \(56\) standard squares (\(161{,}280\) total); and for \(p = 6\) there are \(9{,}408\) standard squares (over \(8.1 \times 10^8\) total).</p></div>
+</section>
+
+<section id="apps"><h2>Three Real-World Layouts</h2>
+
+<h3>1. Cutting methods (industrial manufacturing)</h3>
+<p>A <b>cutting method</b> is a way of cutting raw material into parts, for example using a different tool, speed, or coolant. A factory wants to compare <b>four cutting methods</b> (A, B, C, D) by the number of defective parts produced. The factory runs in four six-hour shifts a day and has four machines:</p>
+<ul>
+<li><b>Shift (rows):</b> working conditions change from shift to shift (tired workers at night, a hotter factory in the afternoon, or a different team).</li>
+<li><b>Machine (columns):</b> some machines are older or less accurate than others.</li>
+</ul>
+<p>Follow method <b style="color:var(--ac)">A</b> through the \(4\times 4\) square below:</p>
+<div class="tw"><table class="sq"><tr><th>Shift / Machine</th><th>Machine 1</th><th>Machine 2</th><th>Machine 3</th><th>Machine 4</th></tr>
+<tr><th>Shift 1</th><td class="hl">A</td><td>C</td><td>B</td><td>D</td></tr>
+<tr><th>Shift 2</th><td>D</td><td class="hl">A</td><td>C</td><td>B</td></tr>
+<tr><th>Shift 3</th><td>B</td><td>D</td><td class="hl">A</td><td>C</td></tr>
+<tr><th>Shift 4</th><td>C</td><td>B</td><td>D</td><td class="hl">A</td></tr></table></div>
+<ul>
+<li>Method <b>A</b> is used <b>once in every shift</b> and <b>once on every machine</b>. The same holds for B, C, and D.</li>
+<li>Every method meets the good and bad shifts and machines equally often, so shift and machine effects cancel out when methods are compared.</li>
+<li>Only \(4 \times 4 = 16\) runs are needed instead of \(4 \times 4 \times 4 = 64\) for all combinations.</li>
+</ul>
+
+<h3>2. Milk fat-content laboratory testing</h3>
+<p>A laboratory measures the fat content of milk samples and wants to compare <b>five testing procedures</b> (A to E), such as different chemicals or instruments. Testing is done over one working week by five operators:</p>
+<ul>
+<li><b>Day (rows):</b> lab conditions change from day to day (milk batch, instrument drift, room temperature).</li>
+<li><b>Operator (columns):</b> operators differ in skill and experience.</li>
+</ul>
+<p>Follow procedure <b style="color:var(--ac)">A</b> through the \(5\times 5\) square: each procedure is run <b>once each day</b> and <b>once by each operator</b>.</p>
+<div class="tw"><table class="sq"><tr><th>Day / Operator</th><th>Op 1</th><th>Op 2</th><th>Op 3</th><th>Op 4</th><th>Op 5</th></tr>
+<tr><th>Monday</th><td class="hl">A</td><td>B</td><td>C</td><td>D</td><td>E</td></tr>
+<tr><th>Tuesday</th><td>B</td><td>C</td><td>D</td><td>E</td><td class="hl">A</td></tr>
+<tr><th>Wednesday</th><td>C</td><td>D</td><td>E</td><td class="hl">A</td><td>B</td></tr>
+<tr><th>Thursday</th><td>D</td><td>E</td><td class="hl">A</td><td>B</td><td>C</td></tr>
+<tr><th>Friday</th><td>E</td><td class="hl">A</td><td>B</td><td>C</td><td>D</td></tr></table></div>
+
+<h3>3. Wheat varieties on a field (agricultural experiment)</h3>
+<p>In agricultural experiments, the experimental units are subplots of land laid out so that soil fertility, moisture, and other variation in two perpendicular directions are controlled. Suppose we compare the yields of <b>five wheat varieties</b> (A, B, C, D, E) on a field divided into \(5 \times 5 = 25\) subplots:</p>
+<ul>
+<li><b>Soil fertility</b> increases from west to east (columns 1 to 5).</li>
+<li><b>Moisture</b> increases from north to south (rows 1 to 5).</li>
+</ul>
+<div class="tw"><table class="sq"><tr><th>Moisture (N &rarr; S) / Fertility (W &rarr; E)</th><th>Col 1 (Low)</th><th>Col 2</th><th>Col 3</th><th>Col 4</th><th>Col 5 (High)</th></tr>
+<tr><th>Row 1 (Dry)</th><td class="hl">A</td><td>B</td><td>C</td><td>D</td><td>E</td></tr>
+<tr><th>Row 2</th><td>C</td><td>D</td><td>E</td><td class="hl">A</td><td>B</td></tr>
+<tr><th>Row 3</th><td>E</td><td class="hl">A</td><td>B</td><td>C</td><td>D</td></tr>
+<tr><th>Row 4</th><td>B</td><td>C</td><td>D</td><td>E</td><td class="hl">A</td></tr>
+<tr><th>Row 5 (Wet)</th><td>D</td><td>E</td><td class="hl">A</td><td>B</td><td>C</td></tr></table></div>
+<p>Each letter is one wheat variety planted in that subplot. Because each variety appears <b>once in every row</b> and <b>once in every column</b>, every variety is grown once at each moisture level and once at each fertility level.</p>
+
+<h3>Interactive: Latin square checker &amp; letter follower</h3>
+<p class="mut">Type or load any square layout (one row per line, letters separated by spaces). Pick a treatment letter to highlight it through the square and check whether the layout is a valid Latin square and whether it is in standard form.</p>
+<div class="row"><button id="lk1">Cutting methods (4&times;4)</button><button id="lk2">Milk testing (5&times;5)</button><button id="lk3">Wheat field (5&times;5)</button><label>Highlight letter <select id="lkh"></select></label></div>
+<textarea id="lk" rows="5" style="width:100%;box-sizing:border-box">A C B D
+D A C B
+B D A C
+C B D A</textarea>
+<div class="tw" id="lkg"></div><div class="out" id="lko"></div>
+</section>
+
+<section id="rand"><h2>Randomization</h2>
+<p>As with any experimental design, the observations in a Latin square should be collected in random order. The ideal randomization procedure would list every \(p \times p\) Latin square and select one at random; however, because the number of Latin squares grows enormously with \(p\), listing all squares is impractical.</p>
+<p>Instead, the usual procedure starts with an arbitrary Latin square from a design table or a <b>standard Latin square</b>, and then randomizes rows, columns, and letters in three steps:</p>
+<ol>
+<li><b>Step 1:</b> Randomly assign one blocking factor to the rows and the other to the columns.</li>
+<li><b>Step 2:</b> Randomly assign the levels of the row factor to the rows, and the levels of the column factor to the columns.</li>
+<li><b>Step 3:</b> Randomly assign the actual treatments to the letters \(A, B, C, \dots\)</li>
+</ol>
+
+<div class="box ex"><b>Worked randomization example (4 cutting methods, shifts &amp; machines).</b>
+<p>Start with the \(4\times 4\) <b>standard square</b>:</p>
+<div style="max-width:300px;margin:10px auto"><table class="sq"><tr><th></th><th>C1</th><th>C2</th><th>C3</th><th>C4</th></tr><tr><th>R1</th><td>A</td><td>B</td><td>C</td><td>D</td></tr><tr><th>R2</th><td>B</td><td>C</td><td>D</td><td>A</td></tr><tr><th>R3</th><td>C</td><td>D</td><td>A</td><td>B</td></tr><tr><th>R4</th><td>D</td><td>A</td><td>B</td><td>C</td></tr></table></div>
+<p><b>Step 1:</b> Randomly decide which blocking factor goes to rows. Say a coin toss gives <b>rows = shifts</b> and <b>columns = machines</b>.</p>
+<p><b>Step 2:</b> Randomly reorder the rows and columns. Suppose random draws (from a random number table or <code>sample(1:4)</code> in R) give row order \((3, 1, 4, 2)\) and column order \((2, 4, 1, 3)\):</p>
+<div class="grid3">
+<div><p style="text-align:center;margin:0 0 6px"><b>Rows reordered: (3, 1, 4, 2)</b></p><table class="sq"><tr><th></th><th>C1</th><th>C2</th><th>C3</th><th>C4</th></tr><tr><th>R3</th><td>C</td><td>D</td><td>A</td><td>B</td></tr><tr><th>R1</th><td>A</td><td>B</td><td>C</td><td>D</td></tr><tr><th>R4</th><td>D</td><td>A</td><td>B</td><td>C</td></tr><tr><th>R2</th><td>B</td><td>C</td><td>D</td><td>A</td></tr></table></div>
+<div><p style="text-align:center;margin:0 0 6px"><b>&rArr; Columns reordered: (2, 4, 1, 3)</b></p><table class="sq"><tr><th></th><th>C2</th><th>C4</th><th>C1</th><th>C3</th></tr><tr><th>R3</th><td>D</td><td>B</td><td>C</td><td>A</td></tr><tr><th>R1</th><td>B</td><td>D</td><td>A</td><td>C</td></tr><tr><th>R4</th><td>A</td><td>C</td><td>D</td><td>B</td></tr><tr><th>R2</th><td>C</td><td>A</td><td>B</td><td>D</td></tr></table></div>
+</div>
+<p><b>Step 3:</b> Randomly assign the four cutting methods (M1 to M4) to the letters. Say the random draw gives \(A \to \text{M3},\ B \to \text{M1},\ C \to \text{M4},\ D \to \text{M2}\). Replacing each letter yields the final experimental layout:</p>
+<div style="max-width:340px;margin:10px auto"><table class="sq"><tr><th>Shift / Machine</th><th>1</th><th>2</th><th>3</th><th>4</th></tr><tr><th>1</th><td>M2</td><td>M1</td><td>M4</td><td>M3</td></tr><tr><th>2</th><td>M1</td><td>M2</td><td>M3</td><td>M4</td></tr><tr><th>3</th><td>M3</td><td>M4</td><td>M2</td><td>M1</td></tr><tr><th>4</th><td>M4</td><td>M3</td><td>M1</td><td>M2</td></tr></table></div>
+<p class="mut">Every row and every column still contains M1, M2, M3, and M4 exactly once, and the specific layout was chosen without bias.</p></div>
+
+<h3>Interactive: 3-step Latin square randomizer</h3>
+<p class="mut">Choose the square size \(p\) and generate a freshly randomized Latin square starting from the \(p \times p\) standard square.</p>
+<div class="row"><label>Size p <input type="number" id="rp_n" value="4" min="3" max="7"></label><button class="p" id="rp_go">Randomize a square</button></div>
+<div class="out" id="rp_o"></div>
+</section>
+
+<section id="model"><h2>Statistical Model and Hypotheses</h2>
+<p>In a \(p \times p\) Latin square, every observation sits in a row \(i\), a column \(k\), and receives a treatment \(j\). The statistical model is</p>
+<div class="f">\[y_{ijk} = \mu + \alpha_i + \tau_j + \beta_k + \epsilon_{ijk},\qquad \begin{cases} i = 1, 2, \dots, p \\ j = 1, 2, \dots, p \\ k = 1, 2, \dots, p \end{cases}\]</div>
+<ul>
+<li>\(y_{ijk}\): observation in the \(i\)th row and \(k\)th column for the \(j\)th treatment (note only \(p^2\) of the \(p^3\) triples \((i,j,k)\) occur in the square)</li>
+<li>\(\mu\): overall mean &nbsp;&middot;&nbsp; \(\alpha_i\): \(i\)th row effect &nbsp;&middot;&nbsp; \(\tau_j\): \(j\)th treatment effect &nbsp;&middot;&nbsp; \(\beta_k\): \(k\)th column effect</li>
+<li>\(\epsilon_{ijk} \sim \mathrm{NID}(0, \sigma^2)\): random error, normally and independently distributed with common variance \(\sigma^2\).</li>
+</ul>
+<p>Effects are measured as deviations from the overall mean, so they satisfy three zero-sum constraints, and the model is <b>additive</b> (no row&times;treatment, column&times;treatment, or row&times;column interactions):</p>
+<div class="f">\[\sum_{i=1}^{p}\alpha_i = 0,\qquad \sum_{j=1}^{p}\tau_j = 0,\qquad \sum_{k=1}^{p}\beta_k = 0\]</div>
+<p>Solving the least squares normal equations (Derivation D2) yields the parameter estimates and fitted values:</p>
+<div class="f">\[\hat\mu = \ybb,\qquad \hat\alpha_i = \ybi - \ybb,\qquad \hat\tau_j = \ybj - \ybb,\qquad \hat\beta_k = \ybk - \ybb\]</div>
+<div class="f">\[\hat y_{ijk} = \hat\mu + \hat\alpha_i + \hat\tau_j + \hat\beta_k = \ybi + \ybj + \ybk - 2\,\ybb,\qquad e_{ijk} = y_{ijk} - \hat y_{ijk}\]</div>
+<p>The primary hypotheses test whether the treatment means differ:</p>
+<div class="f">\[H_0:\ \tau_1 = \tau_2 = \cdots = \tau_p = 0 \qquad\text{vs.}\qquad H_1:\ \tau_j \ne 0 \ \text{for at least one } j\]</div>
+
+<div class="box ex"><b>Numeric check (cutting methods data).</b>
+<p>Using the \(4\times 4\) cutting methods layout from Part 1 with defective counts \((4, 8, 7, 13)\) in shift 1, \((10, 6, 11, 9)\) in shift 2, \((7, 15, 8, 14)\) in shift 3, and \((11, 11, 14, 12)\) in shift 4 (full table in the next section): \(\hat\mu = 10.0\), row effects \(\hat\alpha = (-2.0,\ -1.0,\ +1.0,\ +2.0)\), column effects \(\hat\beta = (-2.0,\ 0.0,\ 0.0,\ +2.0)\), and treatment effects \(\hat\tau = (-2.5,\ -1.5,\ +1.0,\ +3.0)\) (each set sums to \(0\)). For Shift 1, Machine 1 (Method A), \(\hat y_{111} = 10.0 - 2.0 - 2.5 - 2.0 = 3.5\), observed \(y_{111} = 4\), and residual \(e_{111} = 4 - 3.5 = +0.5\).</p></div>
+
+<h3>Interactive: take one observation apart (Rocket Propellant)</h3>
+<p class="mut">Pick a batch (row) and an operator (column) from the Rocket Propellant experiment (raw burning rates). The tool decomposes that cell into the overall mean, batch effect, formulation effect, operator effect, and residual.</p>
+<div class="row"><label>Batch (row) <select id="di"><option value="0">1</option><option value="1">2</option><option value="2">3</option><option value="3">4</option><option value="4">5</option></select></label>
+<label>Operator (col) <select id="dk"><option value="0">1</option><option value="1">2</option><option value="2">3</option><option value="3">4</option><option value="4">5</option></select></label></div>
+<div class="out" id="do"></div>
+</section>
+
+<section id="ss"><h2>Totals, Means, Splitting the SS, and Degrees of Freedom</h2>
+<p>In a \(p\times p\) Latin square, \(N = p^2\). Because the model has three indices (row \(i\), treatment \(j\), column \(k\)), dots mark which indices are summed over:</p>
+<div class="f">\[\yi = \sum_{\text{row } i} y_{ijk},\qquad \yj = \sum_{\text{trt } j} y_{ijk},\qquad \yk = \sum_{\text{col } k} y_{ijk},\qquad \yy = \sum\sum y_{ijk}\]</div>
+<p>Dividing each total by the number of observations summed (\(p\) for each row, treatment, or column; \(N = p^2\) overall) gives the corresponding means:</p>
+<div class="f">\[\ybi = \frac{\yi}{p},\qquad \ybj = \frac{\yj}{p},\qquad \ybk = \frac{\yk}{p},\qquad \ybb = \frac{\yy}{N}\]</div>
+<p>The analysis of variance partitions the total sum of squares of the \(N = p^2\) observations into four orthogonal components&mdash;rows, columns, treatments, and error (proved in Derivation D3):</p>
+<div class="f">\[\SS{T} = \SS{Rows} + \SS{Columns} + \SS{Treatments} + \SS{E}\]</div>
+<div class="f">\[\SS{Rows} = p\sum_{i=1}^{p}(\ybi - \ybb)^2,\qquad \SS{Columns} = p\sum_{k=1}^{p}(\ybk - \ybb)^2\]</div>
+<div class="f">\[\SS{Treatments} = p\sum_{j=1}^{p}(\ybj - \ybb)^2,\qquad \SS{E} = \sum\sum (y_{ijk} - \ybi - \ybj - \ybk + 2\,\ybb)^2\]</div>
+<p>The respective <b>degrees of freedom</b> add up as</p>
+<div class="f">\[p^2 - 1 = (p - 1) + (p - 1) + (p - 1) + (p - 2)(p - 1)\]</div>
+<p class="mut">Notice why a Latin square always requires \(p \ge 3\): when \(p = 2\), the error df \((p - 2)(p - 1) = 0\), leaving no degrees of freedom to estimate \(\sigma^2\). Even for \(p = 3\), error df is only \(2\), so \(4\times 4\) (\(6\) df) and \(5\times 5\) (\(12\) df) squares are far more common in practice.</p>
+
+<div class="box ex"><b>Running numeric example: Cutting Methods (\(4 \times 4\), defective parts).</b>
+<div class="tw"><table class="sq"><tr><th>Shift / Machine</th><th>M1</th><th>M2</th><th>M3</th><th>M4</th><th>\(\yi\)</th><th>\(\ybi\)</th></tr>
+<tr><th>Shift 1</th><td>A = 4</td><td>C = 8</td><td>B = 7</td><td>D = 13</td><td>32</td><td>8.0</td></tr>
+<tr><th>Shift 2</th><td>D = 10</td><td>A = 6</td><td>C = 11</td><td>B = 9</td><td>36</td><td>9.0</td></tr>
+<tr><th>Shift 3</th><td>B = 7</td><td>D = 15</td><td>A = 8</td><td>C = 14</td><td>44</td><td>11.0</td></tr>
+<tr><th>Shift 4</th><td>C = 11</td><td>B = 11</td><td>D = 14</td><td>A = 12</td><td>48</td><td>12.0</td></tr>
+<tr><th>\(\yk\)</th><td>32</td><td>40</td><td>40</td><td>48</td><td>\(\yy = 160\)</td><td></td></tr>
+<tr><th>\(\ybk\)</th><td>8.0</td><td>10.0</td><td>10.0</td><td>12.0</td><td></td><td>\(\ybb = 10.0\)</td></tr></table></div>
+<p>Gathering by cutting method gives totals \(\yj\): <b>A</b> \(= 4+6+8+12 = 30\) (\(\bar y_{\cdot A\cdot}=7.5\)), <b>B</b> \(= 7+9+7+11 = 34\) (\(\bar y_{\cdot B\cdot}=8.5\)), <b>C</b> \(= 8+11+14+11 = 44\) (\(\bar y_{\cdot C\cdot}=11.0\)), <b>D</b> \(= 13+10+15+14 = 52\) (\(\bar y_{\cdot D\cdot}=13.0\)).</p>
+<p>Definition sums of squares (\(\ybb = 10\)):</p>
+\[\SS{Rows} = 4\big[(-2)^2 + (-1)^2 + 1^2 + 2^2\big] = 4(10) = 40,\qquad \SS{Columns} = 4\big[(-2)^2 + 0^2 + 0^2 + 2^2\big] = 4(8) = 32\]
+\[\SS{Treatments} = 4\big[(-2.5)^2 + (-1.5)^2 + 1^2 + 3^2\big] = 4(18.5) = 74,\qquad \SS{T} = 152,\qquad \SS{E} = 152 - 74 - 40 - 32 = 6\]
+<div class="stk"><div style="width:48.7%">Treatments 74</div><div class="g" style="width:26.3%">Rows 40</div><div class="b" style="width:21.1%">Cols 32</div><div class="r" style="width:3.9%"></div></div>
+<p class="mut">Degrees of freedom: \(4^2 - 1 = 15 = 3 + 3 + 3 + (4-2)(4-1) = 3 + 3 + 3 + 6\). Blocking on shifts and machines removed \(40 + 32 = 72\) out of \(78\) non-treatment variation, leaving just \(6\) as error.</p></div>
+</section>
+
+<section id="an"><h2>Mean Squares, F-Tests, Computing Formulas, and ANOVA Table</h2>
+<p>Under the usual assumption that \(\epsilon_{ijk}\) is \(\mathrm{NID}(0, \sigma^2)\), each sum of squares on the right-hand side is, upon division by \(\sigma^2\), an independently distributed \(\chi^2\) random variable. Dividing each sum of squares by its degrees of freedom produces the mean squares, whose expected values (for fixed treatments, rows, and columns) are:</p>
+<div class="f">\[E(\MS{Treatments}) = \sigma^2 + \frac{p\sum_{j=1}^{p}\tau_j^2}{p-1},\qquad E(\MS{E}) = \sigma^2\]</div>
+<div class="f">\[E(\MS{Rows}) = \sigma^2 + \frac{p\sum_{i=1}^{p}\alpha_i^2}{p-1},\qquad E(\MS{Columns}) = \sigma^2 + \frac{p\sum_{k=1}^{p}\beta_k^2}{p-1}\]</div>
+
+<h3>Testing treatments, rows, and columns</h3>
+<p>The appropriate statistic for testing for no differences in treatment means (\(H_0:\ \tau_1 = \cdots = \tau_p = 0\)) is</p>
+<div class="f">\[F_0 = \frac{\MS{Treatments}}{\MS{E}}\]</div>
+<p>which is distributed as \(F_{p-1,\,(p-2)(p-1)}\) under the null hypothesis. Reject \(H_0\) if \(F_0 \gt F_{\alpha,\,p-1,\,(p-2)(p-1)}\).</p>
+<p>We may also test for no row effect (\(H_0:\ \alpha_i = 0\)) and no column effect (\(H_0:\ \beta_k = 0\)) by forming the ratio of \(\MS{Rows}\) or \(\MS{Columns}\) to \(\MS{E}\):</p>
+<div class="f">\[F_{\text{Rows}} = \frac{\MS{Rows}}{\MS{E}},\qquad F_{\text{Columns}} = \frac{\MS{Columns}}{\MS{E}}\]</div>
+<p>Each is compared with \(F_{\alpha,\,p-1,\,(p-2)(p-1)}\). (Remember these tests check whether each blocking factor reduced nuisance variability; in a randomized design, blocks are not randomized in the same way as treatments, so treat blocking \(F\)-tests as diagnostic guidance.)</p>
+
+<h3>ANOVA table and computing formulas</h3>
+<p>For hand computation, every sum of squares uses the same correction term \(\dfrac{\yy^2}{N}\) (where \(N = p^2\)):</p>
+<div class="tw"><table>
+<tr><th>Source of variation</th><th>Sum of squares</th><th>Degrees of freedom</th><th>Mean square</th><th>\(F_0\)</th></tr>
+<tr><td>Treatments</td><td>\(\SS{Treatments} = \dfrac{1}{p}\displaystyle\sum_{j=1}^{p}\yj^2 - \dfrac{\yy^2}{N}\)</td><td>\(p - 1\)</td><td>\(\dfrac{\SS{Treatments}}{p - 1}\)</td><td>\(F_0 = \dfrac{\MS{Treatments}}{\MS{E}}\)</td></tr>
+<tr><td>Rows</td><td>\(\SS{Rows} = \dfrac{1}{p}\displaystyle\sum_{i=1}^{p}\yi^2 - \dfrac{\yy^2}{N}\)</td><td>\(p - 1\)</td><td>\(\dfrac{\SS{Rows}}{p - 1}\)</td><td></td></tr>
+<tr><td>Columns</td><td>\(\SS{Columns} = \dfrac{1}{p}\displaystyle\sum_{k=1}^{p}\yk^2 - \dfrac{\yy^2}{N}\)</td><td>\(p - 1\)</td><td>\(\dfrac{\SS{Columns}}{p - 1}\)</td><td></td></tr>
+<tr><td>Error</td><td>\(\SS{E}\ \text{(by subtraction)}\)</td><td>\((p - 2)(p - 1)\)</td><td>\(\dfrac{\SS{E}}{(p - 2)(p - 1)}\)</td><td></td></tr>
+<tr><td>Total</td><td>\(\SS{T} = \displaystyle\sum_{i}\sum_{j}\sum_{k}y_{ijk}^2 - \dfrac{\yy^2}{N}\)</td><td>\(p^2 - 1\)</td><td></td><td></td></tr>
+</table></div>
+
+<div class="box ex"><b>Worked computing check: Cutting Methods ANOVA (\(\alpha = 0.05\)).</b>
+<p>Correction term: \(\dfrac{\yy^2}{N} = \dfrac{160^2}{16} = 1600\), and \(\sum y_{ijk}^2 = 1752\), so \(\SS{T} = 1752 - 1600 = 152\).</p>
+<p>\(\SS{Treatments} = \dfrac{30^2+34^2+44^2+52^2}{4} - 1600 = \dfrac{6696}{4} - 1600 = 74\); \(\SS{Rows} = \dfrac{32^2+36^2+44^2+48^2}{4} - 1600 = 40\); \(\SS{Columns} = \dfrac{32^2+40^2+40^2+48^2}{4} - 1600 = 32\); \(\SS{E} = 152 - 74 - 40 - 32 = 6\).</p>
+<div class="tw"><table><tr><th>Source</th><th>SS</th><th>df</th><th>MS</th><th>\(F_0\)</th><th>\(P\)-value</th></tr>
+<tr><td>Cutting methods</td><td>74.00</td><td>3</td><td>24.67</td><td>24.67</td><td>0.0009</td></tr>
+<tr><td>Shifts (rows)</td><td>40.00</td><td>3</td><td>13.33</td><td>13.33</td><td>0.0046</td></tr>
+<tr><td>Machines (columns)</td><td>32.00</td><td>3</td><td>10.67</td><td>10.67</td><td>0.0081</td></tr>
+<tr><td>Error</td><td>6.00</td><td>6</td><td>1.00</td><td></td><td></td></tr>
+<tr><td>Total</td><td>152.00</td><td>15</td><td></td><td></td><td></td></tr></table></div>
+<p>Compared against \(F_{0.05,\,3,\,6} = 4.76\): cutting methods (\(24.67\)), shifts (\(13.33\)), and machines (\(10.67\)) are all highly significant, confirming that blocking in both directions paid off.</p></div>
+
+<h3>Interactive: LSD F-test explorer</h3>
+<p class="mut">Choose the Latin square size \(p\), significance level \(\alpha\), and test statistic \(F_0\). Both treatment and blocking \(F\)-tests share the same reference distribution \(F_{p-1,\,(p-2)(p-1)}\).</p>
+<div class="row"><label>p <input type="number" id="xp" value="5" min="3" max="10"></label>
+<label>&alpha; <select id="xal"><option>0.10</option><option selected>0.05</option><option>0.01</option></select></label>
+<label>F<sub>0</sub> = <b id="xv">7.73</b> <input type="range" id="xf" min="0" max="20" step="0.05" value="7.73"></label></div>
+<svg id="xsv" viewBox="0 0 700 210" style="width:100%;height:auto;display:block"></svg><div class="out" id="xo"></div>
+</section>
+
+<section id="rp"><h2>Worked Example: Rocket Propellant</h2>
+<p>Consider the rocket propellant problem introduced in Part 1. The design for this experiment is a \(5 \times 5\) Latin square, with <b>batches of raw material</b> as rows, <b>operators</b> as columns, and <b>five formulations (A to E)</b> as treatments. The observed burning rates are:</p>
+<div class="tw"><table class="sq"><tr><th>Batches of raw material / Operators</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr>
+<tr><th>1</th><td>\(A = 24\)</td><td>\(B = 20\)</td><td>\(C = 19\)</td><td>\(D = 24\)</td><td>\(E = 24\)</td></tr>
+<tr><th>2</th><td>\(B = 17\)</td><td>\(C = 24\)</td><td>\(D = 30\)</td><td>\(E = 27\)</td><td>\(A = 36\)</td></tr>
+<tr><th>3</th><td>\(C = 18\)</td><td>\(D = 38\)</td><td>\(E = 26\)</td><td>\(A = 27\)</td><td>\(B = 21\)</td></tr>
+<tr><th>4</th><td>\(D = 26\)</td><td>\(E = 31\)</td><td>\(A = 26\)</td><td>\(B = 23\)</td><td>\(C = 22\)</td></tr>
+<tr><th>5</th><td>\(E = 22\)</td><td>\(A = 30\)</td><td>\(B = 20\)</td><td>\(C = 29\)</td><td>\(D = 31\)</td></tr></table></div>
+
+<p>To simplify hand calculations, the data are <b>coded by subtracting \(25\)</b> from each observation. Because subtracting a constant shifts every mean by the same amount, all sums of squares, mean squares, \(F_0\) ratios, and \(P\)-values remain completely unchanged (proved in Derivation D6):</p>
+<div class="tw"><table class="sq"><tr><th>Batches / Operators</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>\(\yi\)</th></tr>
+<tr><th>1</th><td>\(A = -1\)</td><td>\(B = -5\)</td><td>\(C = -6\)</td><td>\(D = -1\)</td><td>\(E = -1\)</td><td>\(-14\)</td></tr>
+<tr><th>2</th><td>\(B = -8\)</td><td>\(C = -1\)</td><td>\(D = 5\)</td><td>\(E = 2\)</td><td>\(A = 11\)</td><td>\(9\)</td></tr>
+<tr><th>3</th><td>\(C = -7\)</td><td>\(D = 13\)</td><td>\(E = 1\)</td><td>\(A = 2\)</td><td>\(B = -4\)</td><td>\(5\)</td></tr>
+<tr><th>4</th><td>\(D = 1\)</td><td>\(E = 6\)</td><td>\(A = 1\)</td><td>\(B = -2\)</td><td>\(C = -3\)</td><td>\(3\)</td></tr>
+<tr><th>5</th><td>\(E = -3\)</td><td>\(A = 5\)</td><td>\(B = -5\)</td><td>\(C = 4\)</td><td>\(D = 6\)</td><td>\(7\)</td></tr>
+<tr><th>\(\yk\)</th><td>\(-18\)</td><td>\(18\)</td><td>\(-4\)</td><td>\(5\)</td><td>\(9\)</td><td><b>\(10 = \yy\)</b></td></tr></table></div>
+
+<div class="box ex"><b>Step 1: Sums of squares</b> (\(p = 5,\ N = p^2 = 25\)).
+<p>The sum of squared coded observations is \(\sum\sum\sum y_{ijk}^2 = 680\), and the correction term is \(\dfrac{(10)^2}{25} = 4\).</p>
+\[\SS{T} = \sum_{i}\sum_{j}\sum_{k} y_{ijk}^2 - \frac{\yy^2}{N} = 680 - \frac{(10)^2}{25} = 676.00\]
+<p>The sum of squares for batches (rows) is</p>
+\[\begin{aligned}
+\SS{Batches} &amp;= \frac{1}{p}\sum_{i=1}^{p} \yi^2 - \frac{\yy^2}{N} \\[6pt]
+&amp;= \frac{1}{5}\big[(-14)^2 + 9^2 + 5^2 + 3^2 + 7^2\big] - \frac{(10)^2}{25} = \frac{360}{5} - 4 = 68.00
+\end{aligned}\]
+<p>The sum of squares for operators (columns) is</p>
+\[\begin{aligned}
+\SS{Operators} &amp;= \frac{1}{p}\sum_{k=1}^{p} \yk^2 - \frac{\yy^2}{N} \\[6pt]
+&amp;= \frac{1}{5}\big[(-18)^2 + 18^2 + (-4)^2 + 5^2 + 9^2\big] - \frac{(10)^2}{25} = \frac{770}{5} - 4 = 150.00
+\end{aligned}\]
+<p>The totals for the treatments (coded) are</p>
+<div class="tw"><table class="sq"><tr><th>Latin letter</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th></tr>
+<tr><th>Treatment total (\(\yj\))</th><td>18</td><td>\(-24\)</td><td>\(-13\)</td><td>24</td><td>5</td></tr></table></div>
+<p>The sum of squares resulting from the formulations is computed from these totals as</p>
+\[\begin{aligned}
+\SS{Formulations} &amp;= \frac{1}{p}\sum_{j=1}^{p} \yj^2 - \frac{\yy^2}{N} \\[6pt]
+&amp;= \frac{18^2 + (-24)^2 + (-13)^2 + 24^2 + 5^2}{5} - \frac{(10)^2}{25} = \frac{1670}{5} - 4 = 330.00
+\end{aligned}\]
+<p>The error sum of squares is found by subtraction:</p>
+\[\SS{E} = \SS{T} - \SS{Batches} - \SS{Operators} - \SS{Formulations} = 676.00 - 68.00 - 150.00 - 330.00 = 128.00\]
+<div class="stk"><div style="width:48.8%">Formulations 330</div><div class="b" style="width:22.2%">Operators 150</div><div class="g" style="width:10.1%">Batches 68</div><div class="r" style="width:18.9%">Error 128</div></div>
+</div>
+
+<div class="box ex"><b>Step 2: Degrees of freedom, ANOVA table, and conclusions.</b>
+<p>Degrees of freedom: formulations \(5-1=4\), batches \(5-1=4\), operators \(5-1=4\), error \((5-2)(5-1)=12\), total \(25-1=24\).</p>
+<div class="tw"><table><tr><th>Source of variation</th><th>Sum of squares</th><th>df</th><th>Mean square</th><th>\(F_0\)</th><th>\(P\)-value</th></tr>
+<tr><td>Formulations</td><td>330.00</td><td>4</td><td>82.50</td><td>7.73</td><td>0.0025</td></tr>
+<tr><td>Batches of raw material</td><td>68.00</td><td>4</td><td>17.00</td><td></td><td></td></tr>
+<tr><td>Operators</td><td>150.00</td><td>4</td><td>37.50</td><td></td><td></td></tr>
+<tr><td>Error</td><td>128.00</td><td>12</td><td>10.67</td><td></td><td></td></tr>
+<tr><td>Total</td><td>676.00</td><td>24</td><td></td><td></td><td></td></tr></table></div>
+<ul>
+<li><b>Formulations:</b> Since the \(P\)-value \(0.0025\) is less than \(\alpha = 0.05\) (and \(F_0 = 7.73 \gt F_{0.05,\,4,\,12} = 3.26\)), we <b>reject \(H_0\)</b>. There is a significant difference in the mean burning rate generated by the different rocket propellant formulations.</li>
+<li><b>Operators:</b> There is also an indication that differences between operators exist (\(F_0 = 37.50 / 10.67 = 3.52,\ P \approx 0.04\)), so blocking on this factor was a good precaution.</li>
+<li><b>Batches of raw material:</b> There is no strong evidence of a difference between batches of raw material (\(F_0 = 17.00 / 10.67 = 1.59,\ P \approx 0.24\)), so it seems that in this particular experiment we were unnecessarily concerned about this source of variability. <b>However, blocking on batches of raw material is usually a good idea.</b></li>
+</ul>
+<p class="mut"><b>Mean burning rates &amp; Fisher&rsquo;s LSD check:</b> Uncoding by adding back \(25\) gives means \(\bar y_{\cdot B\cdot}=20.2,\ \bar y_{\cdot C\cdot}=22.4,\ \bar y_{\cdot E\cdot}=26.0,\ \bar y_{\cdot A\cdot}=28.6,\ \bar y_{\cdot D\cdot}=29.8\). With \(t_{0.025,\,12}=2.179\) and \(\MS{E}=10.667\), \(\mathrm{LSD}=2.179\sqrt{2(10.667)/5}=4.50\): formulations A and D burn significantly faster than B and C, while differences among \(\{A, D, E\}\) and between B and C are not significant at \(\alpha=0.05\).</p></div>
+
+<div class="box nt"><b>What if we had not blocked on operators or batches?</b>
+<p>If operators had been ignored (RCBD on batches only), \(\SS{Operators}=150\) would fall into error: \(\MS{E} = (150 + 128)/16 = 17.38\) and \(F_0 = 82.50/17.38 = 4.75\) (\(P = 0.0102\)). If both blocking factors had been ignored (CRD), \(\MS{E} = (68+150+128)/20 = 17.30\) and \(F_0 = 4.77\) (\(P = 0.0073\)). In both cases the error variance inflates by more than 60% compared to \(\MS{E}=10.67\) in the Latin square.</p></div>
+</section>
+
+<section id="hw"><h2>Homework Worked Solution: Maize Hybrids (4 &times; 4)</h2>
+<p><i>Problem (Lecture 22, Slide 19):</i> Consider the yield of four maize hybrids (A, B, C and D) laid out in a \(4 \times 4\) Latin square. Analyse the data.</p>
+<div class="tw"><table class="sq"><tr><th>Row</th><th>Column 1</th><th>Column 2</th><th>Column 3</th><th>Column 4</th><th>Row total \(\yi\)</th></tr>
+<tr><th>1</th><td>1.640 (B)</td><td>1.210 (D)</td><td>1.425 (C)</td><td>1.345 (A)</td><td>5.620</td></tr>
+<tr><th>2</th><td>1.475 (C)</td><td>1.185 (A)</td><td>1.400 (D)</td><td>1.290 (B)</td><td>5.350</td></tr>
+<tr><th>3</th><td>1.670 (A)</td><td>0.710 (C)</td><td>1.665 (B)</td><td>1.180 (D)</td><td>5.225</td></tr>
+<tr><th>4</th><td>1.565 (D)</td><td>1.290 (B)</td><td>1.655 (A)</td><td>0.660 (C)</td><td>5.170</td></tr>
+<tr><th>Col total \(\yk\)</th><td>6.350</td><td>4.395</td><td>6.145</td><td>4.475</td><td><b>\(\yy = 21.365\)</b></td></tr></table></div>
+
+<div class="box ex"><b>Step-by-step analysis (\(\alpha = 0.05\)).</b>
+<p><b>Step 1: Treatment totals and means.</b> Collecting each hybrid across its four cells:</p>
+<div class="tw"><table class="sq"><tr><th>Hybrid</th><th>A</th><th>B</th><th>C</th><th>D</th></tr>
+<tr><th>Observations</th><td>\(1.345 + 1.185 + 1.670 + 1.655\)</td><td>\(1.640 + 1.290 + 1.665 + 1.290\)</td><td>\(1.425 + 1.475 + 0.710 + 0.660\)</td><td>\(1.210 + 1.400 + 1.180 + 1.565\)</td></tr>
+<tr><th>Total (\(\yj\))</th><td>5.855</td><td>5.885</td><td>4.270</td><td>5.355</td></tr>
+<tr><th>Mean (\(\ybj\))</th><td>1.464</td><td>1.471</td><td>1.068</td><td>1.339</td></tr></table></div>
+
+<p><b>Step 2: Computing formulas</b> (\(p = 4,\ N = 16,\ \yy = 21.365\)).</p>
+\[C = \frac{21.365^2}{16} = \frac{456.463225}{16} = 28.52895,\qquad \sum\sum\sum y_{ijk}^2 = 29.94288\]
+\[\SS{T} = 29.94288 - 28.52895 = 1.4139\]
+\[\begin{aligned}
+\SS{Treatments} &amp;= \frac{5.855^2 + 5.885^2 + 4.270^2 + 5.355^2}{4} - 28.52895 \\[6pt]
+&amp;= \frac{115.823175}{4} - 28.52895 = 0.4268
+\end{aligned}\]
+\[\begin{aligned}
+\SS{Rows} &amp;= \frac{5.620^2 + 5.350^2 + 5.225^2 + 5.170^2}{4} - 28.52895 \\[6pt]
+&amp;= \frac{114.236425}{4} - 28.52895 = 0.0302
+\end{aligned}\]
+\[\begin{aligned}
+\SS{Columns} &amp;= \frac{6.350^2 + 4.395^2 + 6.145^2 + 4.475^2}{4} - 28.52895 \\[6pt]
+&amp;= \frac{117.425175}{4} - 28.52895 = 0.8273
+\end{aligned}\]
+\[\SS{E} = 1.4139 - 0.4268 - 0.0302 - 0.8273 = 0.1296\]
+<div class="stk"><div style="width:30.2%">Hybrids 0.427</div><div class="b" style="width:58.5%">Columns 0.827</div><div class="g" style="width:2.1%"></div><div class="r" style="width:9.2%">Err 0.130</div></div>
+
+<p><b>Step 3: ANOVA table</b> (df: \(p-1 = 3\) for each factor, \((p-2)(p-1) = 6\) for error, \(p^2-1 = 15\) total; critical value \(F_{0.05,\,3,\,6} = 4.76\)).</p>
+<div class="tw"><table><tr><th>Source of variation</th><th>SS</th><th>df</th><th>MS</th><th>\(F_0\)</th><th>\(P\)-value</th></tr>
+<tr><td>Maize hybrids (Treatments)</td><td>0.4268</td><td>3</td><td>0.1423</td><td>6.59</td><td>0.0251</td></tr>
+<tr><td>Rows</td><td>0.0302</td><td>3</td><td>0.0101</td><td>0.47</td><td>0.7170</td></tr>
+<tr><td>Columns</td><td>0.8273</td><td>3</td><td>0.2758</td><td>12.77</td><td>0.0051</td></tr>
+<tr><td>Error</td><td>0.1296</td><td>6</td><td>0.0216</td><td></td><td></td></tr>
+<tr><td>Total</td><td>1.4139</td><td>15</td><td></td><td></td><td></td></tr></table></div>
+
+<p><b>Conclusions (\(\alpha = 0.05\)):</b></p>
+<ul>
+<li><b>Hybrids:</b> \(F_0 = 6.59 \gt F_{0.05,\,3,\,6} = 4.76\) (\(P = 0.0251\)), so we <b>reject \(H_0\)</b>. There is a significant difference in mean yield among the four maize hybrids. (Fisher&rsquo;s \(\mathrm{LSD} = t_{0.025,\,6}\sqrt{2(0.0216)/4} = 2.447 \times 0.1039 = 0.254\): hybrid C at \(1.068\) yields significantly less than B at \(1.471\), A at \(1.464\), and D at \(1.339\), while A, B, and D do not differ significantly from each other.)</li>
+<li><b>Columns:</b> \(F_{\text{Columns}} = 12.77 \gt 4.76\) (\(P = 0.0051\)), showing massive column-to-column variation (columns 1 and 3 yield around \(1.56\), while columns 2 and 4 yield around \(1.11\)).</li>
+<li><b>Rows:</b> \(F_{\text{Rows}} = 0.47 \lt 4.76\) (\(P = 0.7170\)); row differences are negligible here.</li>
+</ul></div>
+
+<div class="box nt"><b>Why two-way blocking mattered so much here:</b> Columns account for 58.5% of the total variation! Had the experimenter run an RCBD blocking only on rows (ignoring columns), \(\MS{E}\) would jump nearly fivefold from \(0.0216\) to \((0.8273 + 0.1296)/9 = 0.1063\), dropping treatment \(F_0\) to \(0.1423 / 0.1063 = 1.34\) (\(P = 0.3220\)). Under a CRD ignoring both rows and columns, \(F_0 = 1.73\) (\(P = 0.2140\)). In either simpler design, the real difference among maize hybrids would have been completely missed.</div>
+</section>
+
+<section id="calc"><h2>Calculator</h2>
+<p class="mut">Latin Square ANOVA calculator. Enter one row per line; write cells as <code>A=24</code> or <code>1.640(B)</code> (separated by spaces). Optionally subtract a coding constant \(c\) from every observation. The Rocket Propellant raw data is preloaded; preset buttons load all three Lecture 22 data sets plus the Cutting Methods example.</p>
+<textarea id="cd" rows="6" style="width:100%;box-sizing:border-box">A=24 B=20 C=19 D=24 E=24
+B=17 C=24 D=30 E=27 A=36
+C=18 D=38 E=26 A=27 B=21
+D=26 E=31 A=26 B=23 C=22
+E=22 A=30 B=20 C=29 D=31</textarea>
+<div class="row"><label>&alpha; <input type="number" id="al" value="0.05" step="0.01" min="0.001" max="0.5"></label>
+<label>Subtract c <input type="number" id="cc" value="0" step="1"></label>
+<button class="p" id="go">Analyse</button>
+<button id="l1">Rocket propellant (raw)</button>
+<button id="l2">Rocket propellant (coded &minus;25)</button>
+<button id="l3">Maize hybrids (4&times;4 HW)</button>
+<button id="l4">Cutting methods (4&times;4)</button></div>
+<div class="out" id="co"></div>
+</section>
+
+<section id="deriv"><h2>Derivations &amp; Proofs</h2><p class="mut">Tap a bar to open.</p><div id="dl"></div></section>
+<section id="form"><h2>Formula Sheet</h2><p class="mut">Memorise in this order.</p><div id="fl"></div>
+<h3>Notation</h3><table class="ft">
+<tr><td>\(p\)</td><td>number of rows, columns, and treatments (\(p \ge 3\))</td><td>\(N = p^2\)</td><td>total number of experimental runs</td></tr>
+<tr><td>\(y_{ijk}\)</td><td>observation in row \(i\), treatment \(j\), column \(k\)</td><td>\(\mu\)</td><td>overall mean</td></tr>
+<tr><td>\(\alpha_i,\ \tau_j,\ \beta_k\)</td><td>\(i\)th row, \(j\)th treatment, \(k\)th column effects</td><td>\(\epsilon_{ijk}\)</td><td>random error, \(\mathrm{NID}(0, \sigma^2)\)</td></tr>
+<tr><td>\(\yi,\ \yj,\ \yk\)</td><td>row \(i\), treatment \(j\), and column \(k\) totals</td><td>\(\yy\)</td><td>grand total of all \(p^2\) observations</td></tr>
+<tr><td>\(\ybi,\ \ybj,\ \ybk\)</td><td>row \(i\), treatment \(j\), and column \(k\) means</td><td>\(\ybb\)</td><td>grand mean</td></tr>
+<tr><td>\(\hat y_{ijk}\)</td><td>fitted value (\(\ybi + \ybj + \ybk - 2\ybb\))</td><td>\(e_{ijk}\)</td><td>residual (\(y_{ijk} - \hat y_{ijk}\))</td></tr>
+<tr><td>\(\mathrm{SS},\ \mathrm{MS}\)</td><td>sum of squares and mean square</td><td>\(\sigma^2\)</td><td>common error variance</td></tr>
+<tr><td>\(F_0,\ F_{\text{Rows}},\ F_{\text{Columns}}\)</td><td>\(F\)-ratios testing treatments, rows, and columns</td><td>\(\mathrm{LSD}\)</td><td>Fisher&rsquo;s least significant difference</td></tr>
+</table></section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jstat/1.9.6/jstat.min.js"></script>
+<script>
+const $=i=>document.getElementById(i),g=(v,d=3)=>(+v).toFixed(d),sum=a=>a.reduce((s,v)=>s+v,0),pf=p=>p<1e-4?p.toExponential(2):g(p,4);
+const ts=el=>{if(window.MathJax&&MathJax.startup&&MathJax.startup.promise&&MathJax.typesetPromise)MathJax.startup.promise=MathJax.startup.promise.then(()=>MathJax.typesetPromise(el?[el]:undefined)).catch(()=>{})};
+function renderD(D){$('dl').innerHTML=D.map(d=>`<details class="dv"><summary><span class="cd">${d[0]}</span><span class="tt">${d[1]}</span><svg class="ch" width="16" height="16" viewBox="0 0 14 14"><path d="M4 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary><div class="bd">${d[2]}</div></details>`).join('');
+document.querySelectorAll('.dv').forEach(d=>d.addEventListener('toggle',()=>d.classList.toggle('op',d.open)))}
+function renderF(F){$('fl').innerHTML=F.map(s=>`<h3>${s[0]}</h3><table class="ft"><tr><th>Formula</th><th>Where / meaning</th></tr>${s[1].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`).join('')}
+const th=$('th'),R=document.documentElement;th.checked=matchMedia('(prefers-color-scheme:dark)').matches;R.dataset.theme=th.checked?'dark':'light';
+th.addEventListener('change',()=>{const y=scrollY;R.dataset.theme=th.checked?'dark':'light';scrollTo(0,y);requestAnimationFrame(()=>scrollTo(0,y))});
+
+const D=[
+["D1","RCBD least squares normal equations and fitted values",String.raw`<p>For the fixed-effects RCBD \(y_{ij}=\mu+\tau_i+\beta_j+\epsilon_{ij}\) (\(i=1,\dots,a;\ j=1,\dots,b\)), minimize the sum of squared errors</p>
+\[L=\sum_{i=1}^{a}\sum_{j=1}^{b}(y_{ij}-\mu-\tau_i-\beta_j)^2\]
+<p>Setting partial derivatives to zero gives the \(1+a+b\) normal equations:</p>
+\[\begin{aligned}
+\frac{\partial L}{\partial \mu}=0 &amp;\;\Longrightarrow\; ab\,\hat\mu + b\sum_{i=1}^{a}\hat\tau_i + a\sum_{j=1}^{b}\hat\beta_j = y_{\cdot\cdot} \\[6pt]
+\frac{\partial L}{\partial \tau_i}=0 &amp;\;\Longrightarrow\; b\,\hat\mu + b\,\hat\tau_i + \sum_{j=1}^{b}\hat\beta_j = y_{i\cdot}\qquad (i=1,\dots,a) \\[6pt]
+\frac{\partial L}{\partial \beta_j}=0 &amp;\;\Longrightarrow\; a\,\hat\mu + \sum_{i=1}^{a}\hat\tau_i + a\,\hat\beta_j = y_{\cdot j}\qquad (j=1,\dots,b)
+\end{aligned}\]
+<p>Imposing the constraints \(\sum_{i=1}^{a}\hat\tau_i=0\) and \(\sum_{j=1}^{b}\hat\beta_j=0\) drops the sums out of every equation:</p>
+\[\hat\mu=\frac{y_{\cdot\cdot}}{ab}=\bar y_{\cdot\cdot},\qquad \hat\tau_i=\bar y_{i\cdot}-\bar y_{\cdot\cdot},\qquad \hat\beta_j=\bar y_{\cdot j}-\bar y_{\cdot\cdot}\]
+<p>Substituting back gives the fitted value:</p>
+\[\hat y_{ij}=\hat\mu+\hat\tau_i+\hat\beta_j=\bar y_{\cdot\cdot}+(\bar y_{i\cdot}-\bar y_{\cdot\cdot})+(\bar y_{\cdot j}-\bar y_{\cdot\cdot})=\bar y_{i\cdot}+\bar y_{\cdot j}-\bar y_{\cdot\cdot}\]`],
+["D2","LSD least squares normal equations, estimates, and fitted value",String.raw`<p>For a \(p\times p\) Latin square \(y_{ijk}=\mu+\alpha_i+\tau_j+\beta_k+\epsilon_{ijk}\), let \(\mathcal{L}\) denote the \(p^2\) triples \((i,j,k)\) present in the square, and minimize</p>
+\[L=\sum_{(i,j,k)\in\mathcal{L}}(y_{ijk}-\mu-\alpha_i-\tau_j-\beta_k)^2\]
+<p>Differentiating with respect to \(\mu\) sums over all \(p^2\) cells (each \(\alpha_i,\tau_j,\beta_k\) appears \(p\) times):</p>
+\[p^2\,\hat\mu + p\sum_{i=1}^{p}\hat\alpha_i + p\sum_{j=1}^{p}\hat\tau_j + p\sum_{k=1}^{p}\hat\beta_k = \yy\]
+<p>Differentiating with respect to \(\alpha_i\) sums over the \(p\) cells in row \(i\). Because every treatment \(j\) and every column \(k\) appears once in row \(i\), that sum contains \(\sum_{j=1}^{p}\hat\tau_j\) and \(\sum_{k=1}^{p}\hat\beta_k\):</p>
+\[p\,\hat\mu + p\,\hat\alpha_i + \sum_{j=1}^{p}\hat\tau_j + \sum_{k=1}^{p}\hat\beta_k = \yi\]
+<p>Symmetrically for treatment \(j\) and column \(k\):</p>
+\[\begin{aligned}
+p\,\hat\mu + \sum_{i=1}^{p}\hat\alpha_i + p\,\hat\tau_j + \sum_{k=1}^{p}\hat\beta_k &amp;= \yj \\[6pt]
+p\,\hat\mu + \sum_{i=1}^{p}\hat\alpha_i + \sum_{j=1}^{p}\hat\tau_j + p\,\hat\beta_k &amp;= \yk
+\end{aligned}\]
+<p>Using \(\sum\hat\alpha_i=\sum\hat\tau_j=\sum\hat\beta_k=0\) gives \(\hat\mu=\ybb\), \(\hat\alpha_i=\ybi-\ybb\), \(\hat\tau_j=\ybj-\ybb\), \(\hat\beta_k=\ybk-\ybb\), and</p>
+\[\hat y_{ijk}=\hat\mu+\hat\alpha_i+\hat\tau_j+\hat\beta_k=\ybb+(\ybi-\ybb)+(\ybj-\ybb)+(\ybk-\ybb)=\ybi+\ybj+\ybk-2\,\ybb\]
+<p>Check (Rocket Propellant raw cell \((1,1)\), treatment A \(=24\)): \(\ybb=25.4,\ \bar y_{1\cdot\cdot}=22.2,\ \bar y_{\cdot A\cdot}=28.6,\ \bar y_{\cdot\cdot 1}=21.4\implies \hat y=22.2+28.6+21.4-2(25.4)=21.4\), residual \(+2.6\).</p>`],
+["D3","Splitting the total sum of squares in a Latin square",String.raw`<p>Write each observation&rsquo;s deviation from the grand mean as four pieces:</p>
+\[y_{ijk}-\ybb=(\ybi-\ybb)+(\ybj-\ybb)+(\ybk-\ybb)+(y_{ijk}-\ybi-\ybj-\ybk+2\,\ybb)\]
+<p>Abbreviate these four pieces as \(R_i+T_j+C_k+E_{ijk}\). Squaring and summing over the \(p^2\) cells \((i,j,k)\in\mathcal{L}\) produces four squared sums plus six cross-product sums:</p>
+\[\begin{aligned}
+\sum_{(i,j,k)\in\mathcal{L}}(R_i+T_j+C_k+E_{ijk})^2 &amp;= \sum R_i^2+\sum T_j^2+\sum C_k^2+\sum E_{ijk}^2 \\[6pt]
+&amp;\quad + 2\sum(R_iT_j+R_iC_k+T_jC_k+R_iE_{ijk}+T_jE_{ijk}+C_kE_{ijk})
+\end{aligned}\]
+<p>By the Latin square property, each pair \((i,j)\) occurs once in \(\mathcal{L}\), each \((i,k)\) occurs once, and each \((j,k)\) occurs once, so the first three cross sums factor:</p>
+\[\sum_{(i,j,k)\in\mathcal{L}}R_iT_j=\left(\sum_{i=1}^{p}R_i\right)\left(\sum_{j=1}^{p}T_j\right)=0\cdot 0=0\]
+<p>and likewise \(\sum R_iC_k=0\) and \(\sum T_jC_k=0\). For the residual cross terms, sum \(E_{ijk}\) along a fixed row \(i\) (using \(\sum_{j} \ybj = \sum_{k} \ybk = p\ybb\)):</p>
+\[\sum_{\text{row }i}E_{ijk} = \yi - p\ybi - p\ybb - p\ybb + 2p\ybb = 0\]
+<p>so \(\sum R_i E_{ijk}=\sum_i R_i\cdot 0=0\), and symmetrically \(\sum T_jE_{ijk}=0\) and \(\sum C_kE_{ijk}=0\). Since each \(R_i\), \(T_j\), and \(C_k\) appears \(p\) times in the square:</p>
+\[\SS{T}=\SS{Rows}+\SS{Treatments}+\SS{Columns}+\SS{E}\]
+<p>Check (Rocket Propellant): \(676.00 = 68.00 + 330.00 + 150.00 + 128.00\).</p>`],
+["D4","Degrees of freedom and why \\(p \\ge 3\\)",String.raw`<p>There are \(N=p^2\) observations, and deviations from the grand mean sum to zero, giving \(p^2-1\) total degrees of freedom.</p>
+<p>Rows, columns, and treatments each have \(p\) means centered at \(\ybb\), contributing \((p-1)\) degrees of freedom apiece. Subtracting these from the total gives the error degrees of freedom:</p>
+\[(p^2-1)-3(p-1)=p^2-3p+2=(p-2)(p-1)\]
+<p>If \(p=2\), error df is \((2-2)(2-1)=0\), so \(\MS{E}\) is undefined and no \(F\)-test can be run. Thus a Latin square requires \(p\ge 3\). Check: \(p=4\implies 15=3+3+3+6\); \(p=5\implies 24=4+4+4+12\).</p>`],
+["D5","Computing formulas from definition formulas",String.raw`<p>Expand the treatment sum of squares using \(\yj=p\,\ybj\) and \(\yy=p^2\,\ybb\):</p>
+\[\begin{aligned}
+\SS{Treatments} &amp;= p\sum_{j=1}^{p}(\ybj-\ybb)^2 \\[6pt]
+&amp;= p\sum_{j=1}^{p}\left(\ybj^2 - 2\ybj\ybb + \ybb^2\right) = p\sum_{j=1}^{p}\ybj^2 - 2\ybb\sum_{j=1}^{p}(p\ybj) + p^2\ybb^2
+\end{aligned}\]
+<p>Because \(\sum_{j=1}^p (p\ybj)=\yy\) and \(p\,\ybj^2 = \yj^2/p\), this simplifies to</p>
+\[\SS{Treatments}=\frac{1}{p}\sum_{j=1}^{p}\yj^2 - 2\frac{\yy^2}{p^2} + \frac{\yy^2}{p^2} = \frac{1}{p}\sum_{j=1}^{p}\yj^2 - \frac{\yy^2}{N}\]
+<p>Identical algebra yields \(\SS{Rows}=\dfrac{1}{p}\sum_{i=1}^p\yi^2-\dfrac{\yy^2}{N}\), \(\SS{Columns}=\dfrac{1}{p}\sum_{k=1}^p\yk^2-\dfrac{\yy^2}{N}\), and \(\SS{T}=\sum\sum\sum y_{ijk}^2-\dfrac{\yy^2}{N}\).</p>`],
+["D6","Why coding observations (\\(z_{ijk}=y_{ijk}-c\\)) leaves the ANOVA unchanged",String.raw`<p>Suppose we code every observation by subtracting a constant \(c\): \(z_{ijk} = y_{ijk} - c\). Then every row, treatment, column, and grand mean shifts by exact \(-c\):</p>
+\[\bar z_{i\cdot\cdot}=\ybi-c,\qquad \bar z_{\cdot j\cdot}=\ybj-c,\qquad \bar z_{\cdot\cdot k}=\ybk-c,\qquad \bar z_{\cdot\cdot\cdot}=\ybb-c\]
+<p>When we take differences of means, the shift \(c\) cancels identically:</p>
+\[z_{ijk}-\bar z_{\cdot\cdot\cdot}=(y_{ijk}-c)-(\ybb-c)=y_{ijk}-\ybb,\qquad \bar z_{\cdot j\cdot}-\bar z_{\cdot\cdot\cdot}=\ybj-\ybb\]
+<p>Hence \(\SS{T}\), \(\SS{Rows}\), \(\SS{Columns}\), \(\SS{Treatments}\), \(\SS{E}\), all mean squares, all \(F_0\) statistics, and all \(P\)-values are identical whether computed on raw or coded data. Check (Rocket Propellant): coding by \(c=25\) shrinks \(\sum y^2\) from \(16{,}805\) to \(680\), yet yields the exact same \(\SS{T}=676.00\) and \(\SS{Tr}=330.00\).</p>`],
+["D7","Residuals sum to zero across rows, columns, and treatments",String.raw`<p>Using \(\hat y_{ijk}=\ybi+\ybj+\ybk-2\,\ybb\) (Derivation D2), the residual is</p>
+\[e_{ijk}=y_{ijk}-\hat y_{ijk}=y_{ijk}-\ybi-\ybj-\ybk+2\,\ybb\]
+<p>Summing \(e_{ijk}\) over the \(p\) cells in a fixed row \(i\) (where every treatment \(j\) and column \(k\) appears once):</p>
+\[\sum_{\text{row }i}e_{ijk}=\yi-p\,\ybi-\sum_{j=1}^{p}\ybj-\sum_{k=1}^{p}\ybk+2p\,\ybb = p\,\ybi-p\,\ybi-p\,\ybb-p\,\ybb+2p\,\ybb = 0\]
+<p>By symmetry, \(\sum_{\text{col }k} e_{ijk}=0\) and \(\sum_{\text{trt }j} e_{ijk}=0\). Because \(p\) row sums, \(p\) column sums, and \(p\) treatment sums share two redundant grand-sum identities, there are \(3p-2\) independent linear constraints on the \(p^2\) residuals, leaving \(p^2-(3p-2)=(p-2)(p-1)\) free degrees of freedom.</p>`],
+["D8","Ignoring rows or columns: LSD vs. RCBD vs. CRD",String.raw`<p>If columns are ignored and the \(p^2\) runs are analyzed as an RCBD with rows as blocks, column variation merges into error:</p>
+\[\SS{E,RCBD}=\SS{Columns}+\SS{E},\qquad \text{df}_{E,\text{RCBD}}=(p-1)+(p-2)(p-1)=(p-1)^2\]
+<p>If both rows and columns are ignored (CRD), both blocking terms merge into error:</p>
+\[\SS{E,CRD}=\SS{Rows}+\SS{Columns}+\SS{E},\qquad \text{df}_{E,\text{CRD}}=2(p-1)+(p-2)(p-1)=p(p-1)\]
+<p>Check (Rocket Propellant): \(\MS{E,LSD}=10.67\), whereas ignoring operators gives \(\MS{E,RCBD}=(150+128)/16=17.38\) (\(F_0\) drops from \(7.73\) to \(4.75\)). Check (Maize Hybrids): \(\MS{E,LSD}=0.0216\) (\(F_0=6.59,\ P=0.025\)), whereas ignoring columns gives \(\MS{E,RCBD}=(0.8273+0.1296)/9=0.1063\) (\(F_0=1.34,\ P=0.322\)), missing the hybrid difference.</p>`]];
+
+const F=[
+["Design &amp; Model",[["\\(y_{ijk}=\\mu+\\alpha_i+\\tau_j+\\beta_k+\\epsilon_{ijk}\\)","\\(p\\times p\\) LSD model; \\(i,j,k=1,\\dots,p\\); \\(\\epsilon_{ijk}\\sim\\mathrm{NID}(0,\\sigma^2)\\)"],["\\(\\sum\\alpha_i=0,\\ \\sum\\tau_j=0,\\ \\sum\\beta_k=0\\)","effects are deviations from \\(\\mu\\); additive (no interactions)"],["\\(N=p^2,\\quad p\\ge 3\\)","every treatment appears once in each row and once in each column"]]],
+["Hypotheses",[["\\(H_0:\\tau_1=\\cdots=\\tau_p=0\\)","all treatment means are equal"],["\\(H_1:\\tau_j\\ne 0\\ \\text{for at least one } j\\)","at least two treatment means differ"]]],
+["Estimates &amp; Fitted Values",[["\\(\\hat\\mu=\\ybb,\\quad \\hat\\alpha_i=\\ybi-\\ybb\\)","overall mean and \\(i\\)th row effect"],["\\(\\hat\\tau_j=\\ybj-\\ybb,\\quad \\hat\\beta_k=\\ybk-\\ybb\\)","\\(j\\)th treatment effect and \\(k\\)th column effect"],["\\(\\hat y_{ijk}=\\ybi+\\ybj+\\ybk-2\\,\\ybb\\)","fitted value; residual \\(e_{ijk}=y_{ijk}-\\hat y_{ijk}\\)"]]]].concat(String.raw`@Totals and means
+\(\yi=\sum_{\text{row }i} y_{ijk},\ \yj=\sum_{\text{trt }j} y_{ijk},\ \yk=\sum_{\text{col }k} y_{ijk}\)|row, treatment, and column totals; \(\yy=\sum\sum y_{ijk}\)
+\(\ybi=\yi/p,\ \ybj=\yj/p,\ \ybk=\yk/p,\ \ybb=\yy/p^2\)|row, treatment, column, and grand means
+@Sums of squares (definition)
+\(\SS{T}=\SS{Rows}+\SS{Columns}+\SS{Treatments}+\SS{E}\)|\(p^2-1=(p-1)+(p-1)+(p-1)+(p-2)(p-1)\)
+\(\SS{Rows}=p\sum_{i=1}^{p}(\ybi-\ybb)^2,\quad \SS{Columns}=p\sum_{k=1}^{p}(\ybk-\ybb)^2\)|row and column blocking sums of squares
+\(\SS{Treatments}=p\sum_{j=1}^{p}(\ybj-\ybb)^2\)|treatment sum of squares
+\(\SS{E}=\sum\sum(y_{ijk}-\ybi-\ybj-\ybk+2\,\ybb)^2\)|error sum of squares (\(=\sum\sum e_{ijk}^2\))
+@Computing formulas (\(N = p^2\))
+\(\SS{T}=\sum_i\sum_j\sum_k y_{ijk}^2-\dfrac{\yy^2}{N}\)|total SS
+\(\SS{Treatments}=\dfrac{1}{p}\sum_{j=1}^{p}\yj^2-\dfrac{\yy^2}{N}\)|treatments SS
+\(\SS{Rows}=\dfrac{1}{p}\sum_{i=1}^{p}\yi^2-\dfrac{\yy^2}{N},\quad \SS{Columns}=\dfrac{1}{p}\sum_{k=1}^{p}\yk^2-\dfrac{\yy^2}{N}\)|rows and columns SS; \(\SS{E}=\SS{T}-\SS{Rows}-\SS{Columns}-\SS{Treatments}\)
+@Expected mean squares (fixed effects)
+\(E(\MS{Treatments})=\sigma^2+\dfrac{p\sum_{j=1}^p\tau_j^2}{p-1}\)|equals \(\sigma^2\) when \(H_0\) is true
+\(E(\MS{Rows})=\sigma^2+\dfrac{p\sum_{i=1}^p\alpha_i^2}{p-1},\quad E(\MS{Columns})=\sigma^2+\dfrac{p\sum_{k=1}^p\beta_k^2}{p-1}\)|row and column expected mean squares
+\(E(\MS{E})=\sigma^2\)|always; \(\MS{E}=\SS{E}/[(p-2)(p-1)]\)
+@F-tests and multiple comparisons
+\(F_0=\dfrac{\MS{Treatments}}{\MS{E}}\sim F_{p-1,\,(p-2)(p-1)}\)|reject \(H_0\) if \(F_0\gt F_{\alpha,\,p-1,\,(p-2)(p-1)}\)
+\(F_{\text{Rows}}=\dfrac{\MS{Rows}}{\MS{E}},\quad F_{\text{Columns}}=\dfrac{\MS{Columns}}{\MS{E}}\)|diagnostic checks for row and column blocking effects
+\(\mathrm{LSD}=t_{\alpha/2,\,(p-2)(p-1)}\,\sqrt{\dfrac{2\,\MS{E}}{p}}\)|Fisher&rsquo;s LSD for comparing any two treatment means
+@Data coding &amp; ignoring blocks
+\(z_{ijk}=y_{ijk}-c\)|all SS, MS, \(F_0\), and \(P\)-values are unchanged; means shift by \(-c\)
+\(\SS{E,RCBD}=\SS{Columns}+\SS{E},\quad \text{df}=(p-1)^2\)|ignoring columns merges column SS into RCBD error`.split('@').slice(1).map(s=>{const l=s.trim().split('\n');return[l[0],l.slice(1).map(x=>x.split('|'))]}));
+
+renderD(D);renderF(F);ts();
+
+const RP_LET=[['A','B','C','D','E'],['B','C','D','E','A'],['C','D','E','A','B'],['D','E','A','B','C'],['E','A','B','C','D']];
+const RP_RAW=[[24,20,19,24,24],[17,24,30,27,36],[18,38,26,27,21],[26,31,26,23,22],[22,30,20,29,31]];
+
+function wdec(){
+ const i=+$('di').value,k=+$('dk').value,p=5,N=25,G=sum(RP_RAW.flat()),gm=G/N;
+ const rm=sum(RP_RAW[i])/p,cm=sum(RP_RAW.map(r=>r[k]))/p,ltr=RP_LET[i][k];
+ let tSum=0;for(let r=0;r<p;r++)for(let c=0;c<p;c++)if(RP_LET[r][c]===ltr)tSum+=RP_RAW[r][c];
+ const tm=tSum/p,a=rm-gm,t=tm-gm,b=cm-gm,y=RP_RAW[i][k],fit=gm+a+t+b,e=y-fit;
+ $('do').innerHTML=`Batch ${i+1}, Operator ${k+1}, Formulation <b>${ltr}</b>: y = ${y}<br>`+
+ `&mu;&#770; = ${g(gm,2)}, &nbsp; &alpha;&#770;<sub>${i+1}</sub> = ${g(rm,2)} &minus; ${g(gm,2)} = ${g(a,2)}, &nbsp; `+
+ `&tau;&#770;<sub>${ltr}</sub> = ${g(tm,2)} &minus; ${g(gm,2)} = ${g(t,2)}, &nbsp; &beta;&#770;<sub>${k+1}</sub> = ${g(cm,2)} &minus; ${g(gm,2)} = ${g(b,2)}<br>`+
+ `Fitted = ${g(gm,2)} + (${g(a,2)}) + (${g(t,2)}) + (${g(b,2)}) = <b>${g(fit,2)}</b><br>`+
+ `Residual = ${y} &minus; ${g(fit,2)} = <b>${g(e,2)}</b><br>`+
+ `<span class="mut">Squared residual = ${g(e*e,2)}. Summing e<sup>2</sup> across all 25 cells gives SS<sub>E</sub> = 128.00.</span>`}
+$('di').onchange=wdec;$('dk').onchange=wdec;wdec();
+
+function wlay(){
+ const rows=$('lk').value.trim().split(/\n+/).map(l=>l.trim().split(/\s+/).filter(Boolean));
+ const n=rows.length,c=rows[0]?rows[0].length:0;
+ if(!n||c<2||rows.some(r=>r.length!=c)){$('lkg').innerHTML='';$('lko').textContent='Every row needs the same number of letters (at least 2x2).';return}
+ const tr=[...new Set(rows.flat())].sort();
+ const sel=$('lkh'),prev=sel.value;
+ sel.innerHTML=tr.map(x=>`<option value="${x}">${x}</option>`).join('');
+ sel.value=tr.includes(prev)?prev:tr[0];
+ const hl=sel.value;
+ $('lkg').innerHTML=`<table class="sq">${rows.map((r,i)=>`<tr><th>Row ${i+1}</th>${r.map(x=>`<td${x===hl?' class="hl"':''}>${x}</td>`).join('')}</tr>`).join('')}</table>`;
+ const msg=[];let ok=n===c&&tr.length===n;
+ if(n!==c)msg.push(`Square check failed: ${n} rows by ${c} columns (must be p &times; p).`);
+ if(tr.length!==n)msg.push(`There are ${tr.length} distinct letters (${tr.join(', ')}) for ${n} rows.`);
+ if(n===c){
+  for(let i=0;i<n;i++)tr.forEach(t=>{const cnt=rows[i].filter(x=>x===t).length;if(cnt!==1){ok=false;msg.push(`Row ${i+1}: ${t} appears ${cnt} time${cnt===1?'':'s'}.`)}});
+  for(let k=0;k<c;k++){const col=rows.map(r=>r[k]);tr.forEach(t=>{const cnt=col.filter(x=>x===t).length;if(cnt!==1){ok=false;msg.push(`Col ${k+1}: ${t} appears ${cnt} time${cnt===1?'':'s'}.`)}})}}
+ const std=ok&&rows[0].join(',')===tr.join(',')&&rows.map(r=>r[0]).join(',')===tr.join(',');
+ $('lko').innerHTML=(ok?`<b style="color:var(--ok)">Valid ${n}&times;${n} Latin square</b>${std?' (in <b>standard form</b>)':' (non-standard order)'}.`:`<b style="color:var(--bad)">Not a valid Latin square.</b><br>`+msg.join('<br>'))+
+ `<br>Runs: N = p<sup>2</sup> = ${n*c} (full p<sup>3</sup> factorial would take ${n*n*n}).`+(n>=3&&ok?` Error df = (p&minus;2)(p&minus;1) = ${(n-2)*(n-1)}.`:'')}
+const LK1='A C B D\nD A C B\nB D A C\nC B D A',LK2='A B C D E\nB C D E A\nC D E A B\nD E A B C\nE A B C D',LK3='A B C D E\nC D E A B\nE A B C D\nB C D E A\nD E A B C';
+$('lk1').onclick=()=>{$('lk').value=LK1;wlay()};$('lk2').onclick=()=>{$('lk').value=LK2;wlay()};$('lk3').onclick=()=>{$('lk').value=LK3;wlay()};
+$('lk').oninput=wlay;$('lkh').onchange=wlay;wlay();
+
+function shuf(n){const x=[...Array(n)].map((_,i)=>i);for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x}
+function wrand(){
+ const p=Math.min(7,Math.max(3,+$('rp_n').value||4)),L=[...Array(p)].map((_,i)=>String.fromCharCode(65+i));
+ const std=[...Array(p)].map((_,i)=>[...Array(p)].map((__,k)=>L[(i+k)%p]));
+ const rP=shuf(p),cP=shuf(p),tP=shuf(p);
+ const rowR=rP.map(i=>std[i]),colR=rowR.map(r=>cP.map(k=>r[k]));
+ const fin=colR.map(r=>r.map(ch=>'T'+(tP[L.indexOf(ch)]+1)));
+ const tbl=(M,rh,ch)=>`<table class="sq"><tr><th></th>${ch.map(h=>`<th>${h}</th>`).join('')}</tr>${M.map((r,i)=>`<tr><th>${rh[i]}</th>${r.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</table>`;
+ $('rp_o').innerHTML=`<p><b>Standard ${p}&times;${p} square:</b></p><div class="tw">${tbl(std,L.map((_,i)=>'R'+(i+1)),L.map((_,k)=>'C'+(k+1)))}</div>`+
+ `<p><b>Step 2 permutations:</b> rows (${rP.map(i=>i+1).join(', ')}), columns (${cP.map(k=>k+1).join(', ')}).<br>`+
+ `<b>Step 3 treatment assignment:</b> ${L.map((ch,idx)=>`${ch} &rarr; T${tP[idx]+1}`).join(', ')}.</p>`+
+ `<p><b>Final randomized layout:</b></p><div class="tw">${tbl(fin,[...Array(p)].map((_,i)=>'Row '+(i+1)),[...Array(p)].map((_,k)=>'Col '+(k+1)))}</div>`}
+$('rp_go').onclick=wrand;wrand();
+
+function fx(){
+ const p=Math.min(10,Math.max(3,+$('xp').value||5)),al=+$('xal').value,F0=+$('xf').value;$('xv').textContent=g(F0,2);
+ const d1=p-1,d2=(p-2)*(p-1),fc=jStat.centralF.inv(1-al,d1,d2),pv=1-jStat.centralF.cdf(F0,d1,d2);
+ const xm=Math.max(fc*2.2,F0*1.15,8),n=180,X=i=>xm*(i+1)/n,pts=[...Array(n)].map((_,i)=>jStat.centralF.pdf(X(i),d1,d2));
+ const ym=Math.max(...pts.slice(3).filter(isFinite))*1.1,px=x=>36+634*x/xm,py=y=>180-162*Math.min(y,ym)/ym;
+ const line=pts.map((y,i)=>px(X(i)).toFixed(1)+','+py(y).toFixed(1)).join(' '),tail=pts.map((y,i)=>[X(i),y]).filter(q=>q[0]>=fc).map(q=>px(q[0]).toFixed(1)+','+py(q[1]).toFixed(1));
+ $('xsv').innerHTML=`<line x1="36" y1="180" x2="670" y2="180" stroke="var(--mut)"/><polygon points="${px(fc)},180 ${tail.join(' ')} ${tail.length?tail[tail.length-1].split(',')[0]:px(fc)},180" fill="var(--bad)" opacity=".35"/><polyline points="${line}" fill="none" stroke="var(--ac)" stroke-width="2"/><line x1="${px(fc)}" y1="15" x2="${px(fc)}" y2="180" stroke="var(--bad)" stroke-dasharray="5 4"/><text x="${Math.min(px(fc)+4,590)}" y="28" font-size="13" fill="var(--bad)">F crit ${g(fc,2)}</text><line x1="${px(Math.min(F0,xm))}" y1="15" x2="${px(Math.min(F0,xm))}" y2="180" stroke="var(--ok)" stroke-width="2.5"/><text x="${Math.min(px(F0)+4,610)}" y="48" font-size="13" fill="var(--ok)">F0 ${g(F0,2)}</text>`;
+ $('xo').innerHTML=`p = ${p} &rarr; df: N&minus;1 = ${p*p-1} = ${d1} (treatments) + ${d1} (rows) + ${d1} (columns) + ${d2} (error).<br>F<sub>${al},${d1},${d2}</sub> = ${g(fc,2)}, observed F<sub>0</sub> = ${g(F0,2)}, P = ${pf(pv)} &rarr; <b>${F0>fc?'reject':'fail to reject'} H<sub>0</sub></b>.`}
+['xp','xal','xf'].forEach(i=>$(i).addEventListener('input',fx));fx();
+
+function parseLSD(txt){
+ const lines=txt.trim().split(/\n+/).filter(l=>l.trim()),rows=[];
+ for(const l of lines){
+  const rx=/([A-Za-z][A-Za-z0-9]*)\s*=\s*([-+]?\d*\.?\d+)|([-+]?\d*\.?\d+)\s*\(\s*([A-Za-z][A-Za-z0-9]*)\s*\)/g;
+  const cells=[];let m;
+  while((m=rx.exec(l))!==null){if(m[1])cells.push({t:m[1],v:Number(m[2])});else cells.push({t:m[4],v:Number(m[3])})}
+  if(l.replace(rx,'').trim().length>0)return{err:'Could not parse line: '+l};
+  rows.push(cells)}
+ const p=rows.length;
+ if(p<3||rows.some(r=>r.length!==p||r.some(c=>isNaN(c.v))))return{err:`Need a p x p square with p >= 3 (got ${p} rows).`};
+ const tr=[...new Set(rows.flat().map(c=>c.t))].sort();
+ if(tr.length!==p)return{err:`Found ${tr.length} treatments (${tr.join(', ')}) for ${p} rows.`};
+ for(let i=0;i<p;i++)for(const t of tr)if(rows[i].filter(c=>c.t===t).length!==1)return{err:`Row ${i+1} does not contain ${t} exactly once.`};
+ for(let k=0;k<p;k++)for(const t of tr)if(rows.map(r=>r[k]).filter(c=>c.t===t).length!==1)return{err:`Column ${k+1} does not contain ${t} exactly once.`};
+ return{p,tr,rows}}
+
+function analyse(){
+ const res=parseLSD($('cd').value),al=+$('al').value,cShift=+$('cc').value||0;
+ if(res.err){$('co').textContent=res.err;return}
+ const {p,tr,rows}=res,N=p*p,val=(r,c)=>rows[r][c].v-cShift;
+ const rawVals=rows.map((_,i)=>rows[i].map((__,k)=>val(i,k)));
+ const G=sum(rawVals.flat()),C=G*G/N,gm=G/N;
+ const rowT=rawVals.map(sum),colT=[...Array(p)].map((_,k)=>sum(rawVals.map(r=>r[k])));
+ const trT=tr.map(t=>sum(rows.flatMap((r,i)=>r.map((c,k)=>c.t===t?val(i,k):0))));
+ const rowM=rowT.map(v=>v/p),colM=colT.map(v=>v/p),trM=trT.map(v=>v/p);
+ const sumY2=sum(rawVals.flat().map(v=>v*v)),ssT=sumY2-C;
+ const ssR=sum(rowT.map(v=>v*v))/p-C,ssC=sum(colT.map(v=>v*v))/p-C,ssTr=sum(trT.map(v=>v*v))/p-C,ssE=ssT-ssR-ssC-ssTr;
+ const d1=p-1,dE=(p-2)*(p-1),mTr=ssTr/d1,mR=ssR/d1,mC=ssC/d1,mE=ssE/dE,ok=mE>1e-12;
+ const FTr=mTr/mE,FR=mR/mE,FC=mC/mE,fc=jStat.centralF.inv(1-al,d1,dE);
+ const pv=f=>1-jStat.centralF.cdf(f,d1,dE),dp=ssT<20?4:2;
+ let xRT=0,xRC=0,xTC=0,xRE=0,xTE=0,xCE=0;
+ rows.forEach((r,i)=>r.forEach((cell,k)=>{const j=tr.indexOf(cell.t),R=rowM[i]-gm,T=trM[j]-gm,B=colM[k]-gm,e=val(i,k)-gm-R-T-B;xRT+=R*T;xRC+=R*B;xTC+=T*B;xRE+=R*e;xTE+=T*e;xCE+=B*e}));
+ const tc=jStat.studentt.inv(1-al/2,dE),lsd=tc*Math.sqrt(2*mE/p);
+ const mRcbd=(ssC+ssE)/((p-1)*(p-1)),fRcbd=mTr/mRcbd,fcRcbd=jStat.centralF.inv(1-al,d1,(p-1)*(p-1));
+ const mCrd=(ssR+ssC+ssE)/(p*(p-1)),fCrd=mTr/mCrd,fcCrd=jStat.centralF.inv(1-al,d1,p*(p-1));
+ const w=v=>Math.max(0,100*v/(ssT||1));
+ $('co').innerHTML=`p = ${p} (N = ${N})${cShift?`, coded by subtracting c = ${cShift}`:''}; &Sigma;y<sup>2</sup> = ${g(sumY2,dp)}, correction y<sub>&hellip;</sub><sup>2</sup>/N = ${g(C,dp)}, grand total = ${g(G,dp)}.<br>`+
+ `Treatment totals (${tr.join(', ')}): ${trT.map(v=>g(v,dp)).join(', ')}; means: ${trM.map(v=>g(v,3)).join(', ')}.<br>`+
+ `Row totals: ${rowT.map(v=>g(v,dp)).join(', ')}; Column totals: ${colT.map(v=>g(v,dp)).join(', ')}.`+
+ `<div class="tw"><table><tr><th>Source</th><th>SS</th><th>df</th><th>MS</th><th>F<sub>0</sub></th><th>P</th></tr>`+
+ `<tr><td>Treatments</td><td>${g(ssTr,dp)}</td><td>${d1}</td><td>${g(mTr,dp+1)}</td><td>${ok?g(FTr,2):'-'}</td><td>${ok?pf(pv(FTr)):'-'}</td></tr>`+
+ `<tr><td>Rows</td><td>${g(ssR,dp)}</td><td>${d1}</td><td>${g(mR,dp+1)}</td><td>${ok?g(FR,2):'-'}</td><td>${ok?pf(pv(FR)):'-'}</td></tr>`+
+ `<tr><td>Columns</td><td>${g(ssC,dp)}</td><td>${d1}</td><td>${g(mC,dp+1)}</td><td>${ok?g(FC,2):'-'}</td><td>${ok?pf(pv(FC)):'-'}</td></tr>`+
+ `<tr><td>Error</td><td>${g(ssE,dp)}</td><td>${dE}</td><td>${g(mE,dp+1)}</td><td></td><td></td></tr>`+
+ `<tr><td>Total</td><td>${g(ssT,dp)}</td><td>${N-1}</td><td></td><td></td><td></td></tr></table></div>`+
+ `<div class="stk"><div style="width:${w(ssTr)}%">Trt</div><div class="g" style="width:${w(ssR)}%">Rows</div><div class="b" style="width:${w(ssC)}%">Cols</div><div class="r" style="width:${w(ssE)}%"></div></div>`+
+ (ok?`Critical F<sub>${al},${d1},${dE}</sub> = ${g(fc,2)}.<br>`+
+ `Treatments: F<sub>0</sub> = ${g(FTr,2)}, P = ${pf(pv(FTr))} &rarr; <b>${FTr>fc?'reject':'fail to reject'} H<sub>0</sub></b>.<br>`+
+ `Rows: F<sub>Rows</sub> = ${g(FR,2)}, P = ${pf(pv(FR))} &rarr; ${FR>fc?'significant':'not significant'}. &nbsp; `+
+ `Columns: F<sub>Columns</sub> = ${g(FC,2)}, P = ${pf(pv(FC))} &rarr; ${FC>fc?'significant':'not significant'}.<br>`+
+ `Fisher&rsquo;s LSD (&alpha; = ${al}): t<sub>${g(al/2,3)},${dE}</sub> = ${g(tc,3)}, LSD = <b>${g(lsd,3)}</b>.<br>`:'Error MS is about 0.<br>')+
+ `Effects: &tau;&#770; = ${trM.map(m=>g(m-gm,3)).join(', ')}; &alpha;&#770; = ${rowM.map(m=>g(m-gm,3)).join(', ')}; &beta;&#770; = ${colM.map(m=>g(m-gm,3)).join(', ')}.<br>`+
+ `<span class="mut">If columns were ignored (RCBD on rows): MS<sub>E</sub> = ${g(mRcbd,dp+1)}, F<sub>0</sub> = ${g(fRcbd,2)} (crit ${g(fcRcbd,2)} &rarr; ${fRcbd>fcRcbd?'reject':'n.s.'}). If both blocks ignored (CRD): MS<sub>E</sub> = ${g(mCrd,dp+1)}, F<sub>0</sub> = ${g(fCrd,2)} (crit ${g(fcCrd,2)} &rarr; ${fCrd>fcCrd?'reject':'n.s.'}).<br>`+
+ `Cross-product sums (should be 0): ${[xRT,xRC,xTC,xRE,xTE,xCE].map(v=>g(v,6)).join(', ')}.</span>`}
+
+const D_RP='A=24 B=20 C=19 D=24 E=24\nB=17 C=24 D=30 E=27 A=36\nC=18 D=38 E=26 A=27 B=21\nD=26 E=31 A=26 B=23 C=22\nE=22 A=30 B=20 C=29 D=31';
+const D_MZ='1.640 (B) 1.210 (D) 1.425 (C) 1.345 (A)\n1.475 (C) 1.185 (A) 1.400 (D) 1.290 (B)\n1.670 (A) 0.710 (C) 1.665 (B) 1.180 (D)\n1.565 (D) 1.290 (B) 1.655 (A) 0.660 (C)';
+const D_CM='A=4 C=8 B=7 D=13\nD=10 A=6 C=11 B=9\nB=7 D=15 A=8 C=14\nC=11 B=11 D=14 A=12';
+$('l1').onclick=()=>{$('cd').value=D_RP;$('cc').value='0';analyse()};
+$('l2').onclick=()=>{$('cd').value=D_RP;$('cc').value='25';analyse()};
+$('l3').onclick=()=>{$('cd').value=D_MZ;$('cc').value='0';analyse()};
+$('l4').onclick=()=>{$('cd').value=D_CM;$('cc').value='0';analyse()};
+$('go').onclick=analyse;analyse();
+</script>
+</body></html>

@@ -40,15 +40,21 @@ main p,main li{line-height:2.1}.ft td,.ft th{padding:16px;line-height:2.4;vertic
 .flow{display:flex;flex-direction:column;align-items:center;gap:8px;margin:22px 0}.flow .pop{background:var(--ac);color:var(--bg);padding:8px 28px;border-radius:4px}
 .flow .st{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.flow .st div{background:var(--card);border:1px solid var(--ac);padding:6px 16px;text-align:center;border-radius:4px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.f{padding:20px 16px;margin:24px 0;line-height:1.9}
+.box mjx-container[display]{margin:1em 0!important;padding:6px 0;overflow-x:auto;overflow-y:hidden;max-width:100%}
+.dv .bd mjx-container[display]{margin:1em 0!important;padding:8px 0}
+.ft td,.ft th{padding:18px 16px;line-height:2.5}
+.box p{margin:.85em 0}
 </style>
 <script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],macros:{yb:'\\bar{y}',yi:'y_{i\\cdot}',yj:'y_{\\cdot j}',yy:'y_{\\cdot\\cdot}',ybi:'\\bar{y}_{i\\cdot}',ybj:'\\bar{y}_{\\cdot j}',ybb:'\\bar{y}_{\\cdot\\cdot}',SS:['SS_{\\mathrm{#1}}',1],MS:['MS_{\\mathrm{#1}}',1]}},svg:{fontCache:'local'}};</script>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script></head>
 <body>
-<nav><a href="#nui">Blocking</a><a href="#hard">Hardness Example</a><a href="#rcbd">The RCBD</a><a href="#lay">Layouts</a><a href="#model">Model</a><a href="#hyp">Hypotheses</a><a href="#not">Totals &amp; Means</a><a href="#ss">Splitting the SS</a><a href="#df">Degrees of Freedom</a><a href="#ms">Mean Squares</a><a href="#ft">F-tests</a><a href="#cf">Computing Formulas</a><a href="#an">ANOVA Table</a><a href="#vg">Vascular Graft Example</a><a href="#ign">Ignoring Blocks</a><a href="#adq">Model Adequacy</a><a href="#test">Running the Test</a><a href="#calc">Calculator</a><a href="#deriv">Derivations</a><a href="#form">Formulas</a>
+<nav><a href="#nui">Blocking</a><a href="#hard">Hardness Example</a><a href="#rcbd">The RCBD</a><a href="#lay">Layouts</a><a href="#model">Model</a><a href="#hyp">Hypotheses</a><a href="#not">Totals &amp; Means</a><a href="#ss">Splitting the SS</a><a href="#df">Degrees of Freedom</a><a href="#ms">Mean Squares</a><a href="#ft">F-tests</a><a href="#cf">Computing Formulas</a><a href="#an">ANOVA Table</a><a href="#vg">Vascular Graft Example</a><a href="#ign">Ignoring Blocks</a><a href="#adq">Model Adequacy</a><a href="#test">Running the Test</a><a href="#mc">Multiple Comparisons</a><a href="#ssz">Sample Size</a><a href="#miss">Missing Values</a><a href="#calc">Calculator</a><a href="#deriv">Derivations</a><a href="#form">Formulas</a>
 <label class="sw" title="Light / dark mode"><span aria-hidden="true">&#9728;</span><input type="checkbox" id="th" role="switch" aria-label="Dark mode"><i></i><span aria-hidden="true">&#9790;</span></label></nav>
 <main>
 <header style="padding:48px 0 8px"><h1>Blocking Factors and the Analysis of the RCBD</h1>
-<p class="mut">AST204 Design and Analysis of Experiments I &middot; Lectures 17, 18 and 19. <b>Part 1</b> (Lecture 17): nuisance factors, blocking, the randomized complete block design (RCBD), its model and hypotheses. <b>Part 2</b> (Lecture 18): totals and means, splitting the sum of squares, degrees of freedom, mean squares, F-tests for treatments and blocks, computing formulas and the ANOVA table. <b>Part 3</b> (Lecture 19): a full worked experiment (vascular grafts), what happens when the blocks are ignored, model adequacy checking with residuals, and the hardness practice problem. Part 2 explains with a separate fertilizer example (3 treatments, 4 plots); Part 3 works through the vascular graft data, and the hardness data is tested step by step in &ldquo;Running the Test&rdquo;.</p></header>
+<p class="mut">AST204 Design and Analysis of Experiments I &middot; Lectures 17, 18 and 19. <b>Part 1</b> (Lecture 17): nuisance factors, blocking, the randomized complete block design (RCBD), its model and hypotheses. <b>Part 2</b> (Lecture 18): totals and means, splitting the sum of squares, degrees of freedom, mean squares, F-tests for treatments and blocks, computing formulas and the ANOVA table. <b>Part 3</b> (Lecture 19): a full worked experiment (vascular grafts), what happens when the blocks are ignored, model adequacy checking with residuals, and the hardness practice problem. Part 2 explains with a separate fertilizer example (3 treatments, 4 plots); Part 3 works through the vascular graft data, and the hardness data is tested step by step in &ldquo;Running the Test&rdquo;.</p>
+<p class="mut"><b>Part 4</b> (Lecture 20): multiple comparisons in the RCBD (with Fisher&rsquo;s LSD on the vascular graft homework), choosing the sample size / number of blocks via operating characteristic curves (Example 4.2), and estimating one or several missing values (Tables 4.7&ndash;4.8 and the two-missing-values homework).</p></header>
 
 <section id="nui"><h2>Nuisance Factors and Blocking</h2>
 <p>Some variation in the response comes from things you do not care about, such as which batch of material was used or which part of a field a plot sits in. A <b>nuisance factor</b> is a factor that probably affects the response but whose effect is not the goal of the study.</p>
@@ -318,6 +324,201 @@ Blocking shrank the error mean square from 0.0754 to 0.00889, about 8.5 times sm
 <svg id="fsv" viewBox="0 0 700 230" style="width:100%;height:auto;display:block"></svg><div class="out" id="fo"></div>
 </section>
 
+<section id="mc"><h2>Multiple Comparisons in the RCBD</h2>
+<p>If the treatments in an RCBD are <b>fixed</b> and the ANOVA \(F\)-test indicates a <b>significant difference</b> among the treatment means, the experimenter usually wants to run <b>multiple comparisons</b> to discover specifically which treatment means differ.</p>
+<p><b>Any</b> of the multiple comparison procedures covered in Chapter 3 for a single-factor completely randomized design (CRD)&mdash;such as Fisher&rsquo;s LSD, Tukey&rsquo;s HSD, orthogonal contrasts, Scheff&eacute;&rsquo;s method, or Dunnett&rsquo;s test&mdash;may be used for an RCBD. Only two substitutions are needed:</p>
+<ul>
+<li>Replace the number of replicates per treatment in the single-factor CRD (\(n\)) by the number of blocks (\(b\)).</li>
+<li>Replace the CRD error degrees of freedom \([a(n-1)]\) by the RCBD error degrees of freedom \([(a-1)(b-1)]\).</li>
+</ul>
+<div class="tw"><table><tr><th>Quantity</th><th>Single-factor CRD</th><th>RCBD</th></tr>
+<tr><td>Observations per treatment</td><td>\(n\) replicates</td><td>\(b\) blocks</td></tr>
+<tr><td>Error degrees of freedom</td><td>\(a(n-1)\)</td><td>\((a-1)(b-1)\)</td></tr>
+<tr><td>Standard error of \(\ybi - \bar y_{k\cdot}\)</td><td>\(\sqrt{\dfrac{2\,\MS{E}}{n}}\)</td><td>\(\sqrt{\dfrac{2\,\MS{E}}{b}}\)</td></tr>
+<tr><td>Fisher&rsquo;s LSD critical threshold</td><td>\(t_{\alpha/2,\,a(n-1)}\sqrt{\dfrac{2\,\MS{E}}{n}}\)</td><td>\(t_{\alpha/2,\,(a-1)(b-1)}\sqrt{\dfrac{2\,\MS{E}}{b}}\)</td></tr></table></div>
+<p>In particular, <b>Fisher&rsquo;s Least Significant Difference (LSD)</b> for comparing any two treatment means \(\ybi\) and \(\bar y_{k\cdot}\) in an RCBD is</p>
+<div class="f">\[\mathrm{LSD} = t_{\alpha/2,\,(a-1)(b-1)}\,\sqrt{\frac{2\,\MS{E}}{b}}\]</div>
+<p>We declare treatment means \(\mu_i\) and \(\mu_k\) significantly different at level \(\alpha\) whenever \(|\ybi - \bar y_{k\cdot}| \gt \mathrm{LSD}\). The exact same substitution gives <b>Tukey&rsquo;s HSD</b> (and every other Chapter 3 procedure):</p>
+<div class="f">\[\mathrm{HSD} = q_{\alpha}\big(a,\,(a-1)(b-1)\big)\,\sqrt{\frac{\MS{E}}{b}}\]</div>
+
+<div class="box ex"><b>Warm-up numeric example (fertilizer data from Part 2).</b>
+<p>In the fertilizer example, \(a = 3\) fertilizers and \(b = 4\) plots gave \(\SS{E} = 4\) on \((3-1)(4-1) = 6\) error df, so \(\MS{E} = 4/6 = 0.667\), and the treatment means are \(\bar y_{1\cdot} = 21\), \(\bar y_{2\cdot} = 24\), and \(\bar y_{3\cdot} = 27\). Since \(F_0 = 54 \gt 5.14\), we compare pairs at \(\alpha = 0.05\):</p>
+\[t_{0.025,\,6} = 2.447,\qquad \sqrt{\frac{2\,\MS{E}}{b}} = \sqrt{\frac{2(0.667)}{4}} = 0.577,\qquad \mathrm{LSD} = 2.447(0.577) = 1.41\]
+<p>All three pairwise gaps exceed \(1.41\): \(|24 - 21| = 3 \gt 1.41\), \(|27 - 24| = 3 \gt 1.41\), and \(|27 - 21| = 6 \gt 1.41\). Therefore, every fertilizer differs significantly from every other fertilizer.</p></div>
+
+<div class="box ex"><b>Homework (Lecture 20): Fisher&rsquo;s LSD on the Vascular Graft Experiment.</b>
+<p><i>Problem:</i> Consider the example of vascular graft (artificial veins) production. Use the Fisher LSD method to make comparisons among the four treatments to determine specifically which treatments differ.</p>
+<p><b>Step 1: Collect the RCBD ANOVA quantities</b> (from Part 3). There are \(a = 4\) extrusion pressures and \(b = 6\) resin batches (blocks), with error degrees of freedom \((a-1)(b-1) = (3)(5) = 15\) and \(\MS{E} = 109.88625/15 = 7.326\) (reported as \(7.33\)). Because \(F_0 = 8.11 \gt F_{0.05,\,3,\,15} = 3.29\) (\(P = 0.0019\)), multiple comparisons are warranted.</p>
+<p><b>Step 2: List the four treatment means.</b></p>
+\[\bar y_{1\cdot}\ (\text{8500 psi}) = 92.82,\qquad \bar y_{2\cdot}\ (\text{8700 psi}) = 91.68,\qquad \bar y_{3\cdot}\ (\text{8900 psi}) = 88.92,\qquad \bar y_{4\cdot}\ (\text{9100 psi}) = 85.77\]
+<p><b>Step 3: Compute Fisher&rsquo;s LSD at \(\alpha = 0.05\).</b> From the \(t\)-table with \(15\) error df, \(t_{0.025,\,15} = 2.131\):</p>
+\[\mathrm{LSD} = t_{0.025,\,15}\,\sqrt{\frac{2\,\MS{E}}{b}} = 2.131\,\sqrt{\frac{2(7.326)}{6}} = 2.131 \times 1.563 = 3.33\]
+<p class="mut">(Using rounded \(\MS{E} = 7.33\) also gives \(2.131\sqrt{2(7.33)/6} = 3.33\).)</p>
+<p><b>Step 4: Compare all \(\binom{4}{2} = 6\) pairs against \(\mathrm{LSD} = 3.33\).</b></p>
+<div class="tw"><table><tr><th>Pair compared</th><th>Difference \(|\ybi - \bar y_{k\cdot}|\)</th><th>Comparison with \(\mathrm{LSD}=3.33\)</th><th>Conclusion (\(\alpha = 0.05\))</th></tr>
+<tr><td>8500 vs 9100 psi</td><td>\(|92.82 - 85.77| = 7.05\)</td><td>\(7.05 \gt 3.33\)</td><td><b>Significant</b></td></tr>
+<tr><td>8700 vs 9100 psi</td><td>\(|91.68 - 85.77| = 5.92\)</td><td>\(5.92 \gt 3.33\)</td><td><b>Significant</b></td></tr>
+<tr><td>8500 vs 8900 psi</td><td>\(|92.82 - 88.92| = 3.90\)</td><td>\(3.90 \gt 3.33\)</td><td><b>Significant</b></td></tr>
+<tr><td>8900 vs 9100 psi</td><td>\(|88.92 - 85.77| = 3.15\)</td><td>\(3.15 \lt 3.33\)</td><td>Not significant</td></tr>
+<tr><td>8700 vs 8900 psi</td><td>\(|91.68 - 88.92| = 2.77\)</td><td>\(2.77 \lt 3.33\)</td><td>Not significant</td></tr>
+<tr><td>8500 vs 8700 psi</td><td>\(|92.82 - 91.68| = 1.13\)</td><td>\(1.13 \lt 3.33\)</td><td>Not significant</td></tr></table></div>
+<p><b>Conclusion.</b> Extrusion pressure of 8500 psi yields significantly higher average percent flick-free tubes than both 8900 psi and 9100 psi, and 8700 psi gives a significantly higher mean yield than 9100 psi. Adjacent pairs \(\{8500, 8700\}\), \(\{8700, 8900\}\), and \(\{8900, 9100\}\) do not differ significantly at \(\alpha = 0.05\).</p></div>
+
+<div class="box nt"><b>Common mistake to avoid.</b> Using the CRD error df \(a(b-1) = 4(5) = 20\) instead of \((a-1)(b-1) = 15\) gives \(t_{0.025,\,20} = 2.086\) and \(\mathrm{LSD} = 3.26\), which understates the critical threshold and inflates the false-positive rate. Always use \((a-1)(b-1)\) error df (and \(\MS{E}\) from the RCBD ANOVA).</div>
+
+<h3>Interactive: Fisher&rsquo;s LSD pairwise comparator</h3>
+<p class="mut">Pick a data set and significance level \(\alpha\). The tool computes the RCBD \(\MS{E}\), error df \((a-1)(b-1)\), critical \(t\)-value, \(\mathrm{LSD}\), and all pairwise comparisons.</p>
+<div class="row"><label>Data <select id="mcd"><option value="v">Vascular graft</option><option value="h">Hardness</option><option value="f">Fertilizer example</option><option value="c">Calculator box data</option></select></label>
+<label>&alpha; <select id="mca"><option>0.10</option><option selected>0.05</option><option>0.01</option></select></label></div>
+<div class="out" id="mco"></div>
+</section>
+
+<section id="ssz"><h2>Choice of Sample Size (Number of Blocks)</h2>
+<p>Choosing the sample size&mdash;that is, the <b>number of blocks \(b\)</b> to run&mdash;is an important decision when designing an RCBD. Increasing the number of blocks increases both the number of replicates per treatment and the error degrees of freedom \((a-1)(b-1)\), making the design <b>more sensitive</b> (reducing the Type II error probability \(\beta\) and raising the statistical power \(1-\beta\)).</p>
+<p>For the case of a <b>fixed factor</b>, the <b>operating characteristic (OC) curves in Appendix Chart V</b> may be used with the noncentrality parameter</p>
+<div class="f">\[\Phi^2 = \frac{b\displaystyle\sum_{i=1}^{a}\tau_i^2}{a\sigma^2}\]</div>
+<p>where there are \(\nu_1 = a - 1\) numerator degrees of freedom and \(\nu_2 = (a - 1)(b - 1)\) denominator (error) degrees of freedom. In terms of the standard noncentral \(F\)-distribution, the noncentrality parameter is \(\lambda = a\,\Phi^2 = \dfrac{b\sum_{i=1}^{a}\tau_i^2}{\sigma^2}\), and the Type II error probability is \(\beta = P\big(F_{\nu_1,\nu_2;\,\lambda} \le F_{\alpha,\,\nu_1,\nu_2}\big)\).</p>
+
+<div class="box ex"><b>Numeric example 1 (direct use of \(\Phi^2\) with known treatment effects).</b>
+<p>Suppose an RCBD compares \(a = 4\) treatments, the error standard deviation is estimated as \(\sigma = 2\), and we want high power at \(\alpha = 0.05\) when the treatment effects are \(\tau_1 = +2,\ \tau_2 = -2,\ \tau_3 = +1,\ \tau_4 = -1\) (note \(\sum \tau_i = 0\) and \(\sum \tau_i^2 = 4 + 4 + 1 + 1 = 10\)).</p>
+<p>With \(b = 5\) blocks (\(\nu_1 = 3,\ \nu_2 = 3(4) = 12\)):</p>
+\[\Phi^2 = \frac{5(10)}{4(2)^2} = \frac{50}{16} = 3.125,\qquad \Phi = \sqrt{3.125} = 1.77\]
+<p>The exact noncentral \(F(3, 12;\,\lambda = 4\times 3.125 = 12.5)\) gives \(\beta = 0.288\) (\(\text{power} = 1 - \beta = 0.712\)). Adding one more block (\(b = 6,\ \nu_2 = 15\)) raises \(\Phi^2\) to \(3.75\) (\(\Phi = 1.94,\ \lambda = 15\)), lowering \(\beta\) to \(0.177\) (\(\text{power} = 0.823\)).</p></div>
+
+<p>Often, instead of specifying every \(\tau_i\), the experimenter only specifies the <b>maximum true difference \(D\)</b> between any two treatment means that the experiment should detect. From Equation 3.45 (proved in Derivation D8), writing the number of blocks \(b\) in place of \(n\), the minimum value of \(\Phi^2\) is</p>
+<div class="f">\[\Phi^2 = \frac{b\,D^2}{2\,a\,\sigma^2}\]</div>
+<p>where \(D\) is the maximum difference we wish to detect.</p>
+
+<div class="box ex"><b>Worked Example 4.2: Sample Size for the Vascular Graft Experiment.</b>
+<p>Consider the RCBD for the vascular grafts described in Example 4.1 (\(a = 4\) extrusion pressures). We want to find the number of blocks \(b\) needed to detect a true maximum difference in yield of \(D = 6\) with reasonably high probability at \(\alpha = 0.05\), given an estimated error standard deviation of \(\sigma = 3\).</p>
+<p><b>Step 1: Express \(\Phi^2\) in terms of \(b\).</b> Substituting \(a = 4,\ D = 6,\ \sigma = 3\) into Equation 3.45:</p>
+\[\Phi^2 = \frac{b\,(6)^2}{2\,(4)\,(3)^2} = \frac{36\,b}{72} = 0.5\,b \qquad\Longrightarrow\qquad \Phi = \sqrt{0.5\,b}\]
+<p><b>Step 2: Evaluate trial values of \(b\) using Appendix Chart V (\(\nu_1 = a - 1 = 3,\ \alpha = 0.05\)).</b></p>
+<ul>
+<li><b>With \(b = 5\) blocks:</b>
+\[\Phi = \sqrt{0.5\,b} = \sqrt{0.5(5)} = 1.58,\qquad \text{error df} = (a - 1)(b - 1) = 3(4) = 12\]
+Appendix Chart V with \(\nu_1 = a - 1 = 3\) and \(\alpha = 0.05\) gives \(\beta \approx 0.55\) (\(\text{power} = 1 - \beta = 0.45\)).</li>
+<li><b>With \(b = 6\) blocks:</b>
+\[\Phi = \sqrt{0.5\,b} = \sqrt{0.5(6)} = 1.73,\qquad \text{error df} = (a - 1)(b - 1) = 3(5) = 15\]
+Appendix Chart V gives \(\beta \approx 0.4\) (\(\text{power} = 1 - \beta = 0.6\)).</li>
+</ul>
+<div class="tw"><table><tr><th>Blocks \(b\)</th><th>Total runs \(N = 4b\)</th><th>Error df \(\nu_2\)</th><th>\(\Phi = \sqrt{0.5b}\)</th><th>Chart V \(\beta\)</th><th>Chart V Power (\(1-\beta\))</th></tr>
+<tr><td>5</td><td>20</td><td>12</td><td>1.58</td><td>\(\approx 0.55\)</td><td>\(\approx 0.45\)</td></tr>
+<tr><td>6</td><td>24</td><td>15</td><td>1.73</td><td>\(\approx 0.40\)</td><td>\(\approx 0.60\)</td></tr></table></div>
+<p><b>Decision.</b> Resin batches are expensive and experimenting costs a lot, so the experimenter uses <b>six blocks</b>, even though the power is only about \(0.6\). In practice, many experiments work well with a power of \(0.5\) or more.</p>
+<p class="mut">Note on Chart V vs exact computation: the \(\beta\) values \(0.55\) and \(0.40\) above are the graphical readings from Appendix Chart V quoted in the textbook/slides. Exact evaluation of the noncentral \(F(3, \nu_2;\,\lambda = 4\Phi^2)\) distribution at \(\alpha = 0.05\) gives \(\beta = 0.394\) (power \(= 0.606\)) at \(b = 5\) and \(\beta = 0.276\) (power \(= 0.724\)) at \(b = 6\), as plotted in the explorer below.</p></div>
+
+<h3>Interactive: Sample size &amp; OC curve explorer</h3>
+<p class="mut">Adjust the number of treatments \(a\), target difference \(D\), error SD \(\sigma\), \(\alpha\), and number of blocks \(b\). The curve plots exact power \(1-\beta\) (using \(\Phi^2 = bD^2/(2a\sigma^2)\) and \(\lambda = a\Phi^2\)) across \(b = 2,\dots,12\).</p>
+<div class="row"><label>a <input type="number" id="ssa" value="4" min="2" max="10"></label>
+<label>D <input type="number" id="ssd" value="6" min="0.5" max="100" step="0.5"></label>
+<label>&sigma; <input type="number" id="sss" value="3" min="0.1" max="50" step="0.5"></label>
+<label>&alpha; <select id="ssal"><option>0.10</option><option selected>0.05</option><option>0.01</option></select></label></div>
+<div class="row"><label>Blocks b = <b id="ssbv">6</b> <input type="range" id="ssb" min="2" max="12" step="1" value="6"></label></div>
+<svg id="sssv" viewBox="0 0 700 220" style="width:100%;height:auto;display:block"></svg>
+<div class="out" id="sso"></div>
+</section>
+
+<section id="miss"><h2>Estimating Missing Values</h2>
+<p>When using the RCBD, sometimes an observation in one of the blocks is missing. This may happen because of carelessness or error, or for reasons beyond our control, such as unavoidable damage to an experimental unit. Because a missing observation breaks the balance of the design, standard computing formulas cannot be applied directly without adjustment.</p>
+<p>There are two general approaches to the missing value problem:</p>
+<ul>
+<li><b>Approximate analysis:</b> Estimate the missing observation, insert the estimate into the table, and perform the usual RCBD analysis of variance just as if the estimated observation were real data, <b>with the error degrees of freedom reduced by 1</b> (or by \(m\) when \(m\) observations are missing).</li>
+<li><b>Exact analysis:</b> Fit the RCBD linear model directly to the observed data using general least squares (multiple regression), which avoids the slight upward bias in \(\SS{Tr}\) created by the approximate method.</li>
+</ul>
+
+<h3>One missing observation: Equation (4.16)</h3>
+<p>In general, suppose the observation in treatment \(i\) and block \(j\) is missing, and let</p>
+<ul>
+<li>\(y'_{\cdot\cdot}\) be the grand total of all observed data (with one missing observation),</li>
+<li>\(y'_{i\cdot}\) be the observed total for the treatment with one missing observation,</li>
+<li>\(y'_{\cdot j}\) be the observed total for the block with one missing observation.</li>
+</ul>
+<p>Choosing the missing-value estimate \(x\) to minimize the error sum of squares \(\SS{E}\) (derived step by step in Derivation D9) gives <b>Equation (4.16)</b>:</p>
+<div class="f">\[x = \frac{a\,y'_{i\cdot} + b\,y'_{\cdot j} - y'_{\cdot\cdot}}{(a-1)(b-1)} \qquad (4.16)\]</div>
+
+<div class="box ex"><b>Worked Example (Tables 4.7 &amp; 4.8): Vascular Graft Experiment with One Missing Value.</b>
+<p>Suppose observation \(y_{24}\) (extrusion pressure 8700 psi, batch 4) in the vascular graft experiment is missing, denoted \(x\). Notice the totals for treatment 2, block 4, and the grand total reflect only the remaining observed readings.</p>
+<p><b>Table 4.7: RCBD for the Vascular Graft Experiment with One Missing Value</b></p>
+<div class="tw"><table><tr><th>Extrusion Pressure (PSI)</th><th>Batch 1</th><th>Batch 2</th><th>Batch 3</th><th>Batch 4</th><th>Batch 5</th><th>Batch 6</th><th>Total</th></tr>
+<tr><td>8500</td><td>90.3</td><td>89.2</td><td>98.2</td><td>93.9</td><td>87.4</td><td>97.9</td><td>556.9</td></tr>
+<tr><td>8700</td><td>92.5</td><td>89.5</td><td>90.6</td><td><b>\(x\)</b></td><td>87.0</td><td>95.8</td><td>455.4</td></tr>
+<tr><td>8900</td><td>85.5</td><td>90.8</td><td>89.6</td><td>86.2</td><td>88.0</td><td>93.4</td><td>533.5</td></tr>
+<tr><td>9100</td><td>82.5</td><td>89.5</td><td>85.6</td><td>87.4</td><td>78.9</td><td>90.7</td><td>514.6</td></tr>
+<tr><td><b>Block totals</b></td><td>350.8</td><td>359.0</td><td>364.0</td><td>267.5</td><td>341.3</td><td>377.8</td><td>\(y'_{\cdot\cdot} = 2060.4\)</td></tr></table></div>
+<p><b>Step 1: Estimate \(x \equiv y_{24}\) using Equation (4.16).</b> For the data in Table 4.7 (\(a = 4,\ b = 6\)):</p>
+\[y'_{2\cdot} = 455.4,\qquad y'_{\cdot 4} = 267.5,\qquad y'_{\cdot\cdot} = 2060.4\]
+\[x \equiv y_{24} = \frac{4(455.4) + 6(267.5) - 2060.4}{(3)(5)} = \frac{1821.6 + 1605.0 - 2060.4}{15} = \frac{1366.2}{15} = 91.08\]
+<p class="mut">(For reference, the actual reading in the full data set of Part 3 was \(94.7\).)</p>
+<p><b>Step 2: Perform the approximate ANOVA with \(y_{24} = 91.08\) and error df reduced by 1.</b></p>
+<p>Adding \(91.08\) updates treatment 2 total to \(455.4 + 91.08 = 546.48\), block 4 total to \(267.5 + 91.08 = 358.58\), and grand total to \(2060.4 + 91.08 = 2151.48\). Applying the computing formulas gives correction term \(C = 2151.48^2/24 = 192{,}869.42\), \(\SS{T} = 457.36\), \(\SS{Tr} = 166.14\), \(\SS{Bl} = 189.52\), and \(\SS{E} = 101.70\), with error df reduced from \(15\) to \(15 - 1 = 14\).</p>
+<p><b>Table 4.8: Approximate Analysis of Variance for Example 4.1 with One Missing Value</b></p>
+<div class="tw"><table><tr><th>Source of Variation</th><th>Sum of Squares</th><th>Degrees of Freedom</th><th>Mean Square</th><th>\(F_0\)</th><th>\(P\)-Value</th></tr>
+<tr><td>Extrusion pressure</td><td>166.14</td><td>3</td><td>55.38</td><td>7.63</td><td>0.0029</td></tr>
+<tr><td>Batches of raw material</td><td>189.52</td><td>5</td><td>37.90</td><td></td><td></td></tr>
+<tr><td>Error</td><td>101.70</td><td>14</td><td>7.26</td><td></td><td></td></tr>
+<tr><td>Total</td><td>457.36</td><td>23</td><td></td><td></td><td></td></tr></table></div>
+<p class="mut">Comparing \(F_0 = 7.63\) (from rounded \(55.38/7.26 = 7.63\); unrounded \(7.62\)) against \(F_{0.05,\,3,\,14} = 3.34\) gives \(P = 0.0029 \lt 0.05\), so we still clearly reject \(H_0\). Notice the component df sum to \(3 + 5 + 14 = 22 = N - 2\) because \(1\) df was used to estimate \(x\), while Table 4.8 leaves \(23 = N - 1\) on the Total line.</p></div>
+
+<div class="box nt"><b>Approximate vs. exact analysis check.</b> Substituting \(x\) slightly inflates \(\SS{Tr}\) upward by the bias \(B = \dfrac{[y'_{\cdot j} - (a-1)x]^2}{a(a-1)}\) (Derivation D10). Here \(B = \dfrac{[267.5 - 3(91.08)]^2}{4(3)} = 2.75\), so \(\SS{Tr,\text{exact}} = 166.14 - 2.75 = 163.40\), \(\MS{Tr,\text{exact}} = 54.47\), and \(F_{0,\text{exact}} = 54.47/7.264 = 7.50\) (\(P = 0.0031\)). The approximate analysis matches the exact \(F\)-test closely.</div>
+
+<h3>Several missing observations: iterative procedure</h3>
+<p>If several observations are missing, we apply Equation (4.16) iteratively until the estimates stabilize:</p>
+<ol>
+<li>Arbitrarily estimate the first missing value (for example, using the mean of the observed values in its row or its column).</li>
+<li>Use this initial estimate along with the real data and Equation (4.16) to estimate the second missing value.</li>
+<li>Use Equation (4.16) again to re-estimate the first missing value, and following this, re-estimate the second missing value.</li>
+<li>Continue this cycle until <b>convergence</b> is obtained (the estimates stop changing).</li>
+<li>Perform the usual ANOVA on the completed table, reducing the error degrees of freedom by \(m\), the number of missing observations: \(\text{df}_E = (a-1)(b-1) - m\).</li>
+</ol>
+
+<div class="box ex"><b>Homework (Lecture 20): Two Missing Values in a \(5\times 4\) RCBD.</b>
+<p><i>Problem:</i> The following data refer to an RCBD with 4 blocks and 5 treatments, where the yields of two plots were missing. Estimate the missing values and analyse the data.</p>
+<div class="tw"><table><tr><th>Treatment</th><th>B1</th><th>B2</th><th>B3</th><th>B4</th><th>Total</th></tr>
+<tr><td>A</td><td>18.5</td><td>11.7</td><td>15.4</td><td>\(\ast\)</td><td>45.6</td></tr>
+<tr><td>B</td><td>15.7</td><td>\(\ast\)</td><td>16.5</td><td>18.6</td><td>50.9</td></tr>
+<tr><td>C</td><td>16.2</td><td>12.9</td><td>15.5</td><td>12.7</td><td>57.3</td></tr>
+<tr><td>D</td><td>14.1</td><td>12.5</td><td>20.3</td><td>15.7</td><td>62.6</td></tr>
+<tr><td>E</td><td>13.0</td><td>16.9</td><td>18.4</td><td>16.5</td><td>64.8</td></tr>
+<tr><td><b>Total</b></td><td>77.5</td><td>54.0</td><td>86.2</td><td>63.5</td><td>281.2</td></tr></table></div>
+<p class="mut"><i>Data consistency check:</i> Summing the printed cells in Row B gives \(15.7 + 16.5 + 18.6 = 50.8\) (and Column B3 gives \(86.1\)), giving an observed grand total of \(281.1\), whereas the slide prints `50.9`, `86.2`, and `281.2` (consistent with a \(0.1\) typo in cell `(B, B3)`). Below we analyse the printed cell values (\(y'_{2\cdot} = 50.8,\ y'_{\cdot\cdot} = 281.1\)); using the printed totals instead gives nearly identical estimates (\(15.53\) and \(14.48\)) and the same ANOVA conclusions.</p>
+
+<p><b>Step 1: Set up the notation and iterative equations.</b> Here \(a = 5\) treatments, \(b = 4\) blocks, and \((a-1)(b-1) = (4)(3) = 12\). Let \(x_1 = y_{14}\) (Treatment A, Block B4) and \(x_2 = y_{22}\) (Treatment B, Block B2). Observed marginal totals:</p>
+\[y'_{1\cdot} = 45.6,\qquad y'_{2\cdot} = 50.8,\qquad y'_{\cdot 2} = 54.0,\qquad y'_{\cdot 4} = 63.5,\qquad y'_{\cdot\cdot} = 281.1\]
+<p>Start with an arbitrary initial estimate for \(x_1\) equal to the mean of its observed row A: \(x_1^{(0)} = 45.6/3 = 15.20\).</p>
+<p><b>Step 2: Iterate using Equation (4.16).</b> In Iteration 1, substitute \(x_1^{(0)} = 15.20\) to update \(x_2\), then substitute \(x_2^{(1)}\) to update \(x_1\):</p>
+\[x_2^{(1)} = \frac{5(50.8) + 4(54.0) - (281.1 + 15.20)}{12} = \frac{254.0 + 216.0 - 296.30}{12} = \frac{173.70}{12} = 14.475\]
+\[x_1^{(1)} = \frac{5(45.6) + 4(63.5) - (281.1 + 14.475)}{12} = \frac{228.0 + 254.0 - 295.575}{12} = \frac{186.425}{12} = 15.535\]
+<div class="tw"><table><tr><th>Iteration</th><th>\(x_1\) (A, B4)</th><th>\(x_2\) (B, B2)</th></tr>
+<tr><td>0 (initial row A mean)</td><td>15.2000</td><td>&mdash;</td></tr>
+<tr><td>1</td><td>15.5354</td><td>14.4750</td></tr>
+<tr><td>2</td><td>15.5377</td><td>14.4470</td></tr>
+<tr><td>3 (converged)</td><td>15.5378</td><td>14.4469</td></tr></table></div>
+<p>To two decimal places, the estimates converge rapidly to \(x_1 = 15.54\) and \(x_2 = 14.45\). (Equivalently, solving the linear system \(12x_1 + x_2 = 200.9,\ x_1 + 12x_2 = 188.9\) directly confirms \(x_1 = 15.5378,\ x_2 = 14.4469\).)</p>
+
+<p><b>Step 3: Perform the approximate ANOVA (error df reduced by \(m = 2\)).</b></p>
+<p>Inserting \(x_1 = 15.54\) and \(x_2 = 14.45\) gives treatment totals \((61.14,\ 65.25,\ 57.30,\ 62.60,\ 64.80)\), block totals \((77.50,\ 68.45,\ 86.10,\ 79.04)\), and grand total \(y_{\cdot\cdot} = 311.09\) (\(N = 20\)). Then:</p>
+\[C = \frac{311.09^2}{20} = 4838.85,\qquad \sum\sum y_{ij}^2 = 4940.74,\qquad \SS{T} = 4940.74 - 4838.85 = 101.89\]
+\[\SS{Tr} = \frac{61.14^2+65.25^2+57.30^2+62.60^2+64.80^2}{4} - 4838.85 = 10.34\]
+\[\SS{Bl} = \frac{77.50^2+68.45^2+86.10^2+79.04^2}{5} - 4838.85 = 31.59,\qquad \SS{E} = 101.89 - 10.34 - 31.59 = 59.97\]
+<p>Since \(m = 2\) observations were estimated, the error df is reduced from \((5-1)(4-1) = 12\) to \(12 - 2 = 10\).</p>
+<div class="tw"><table><tr><th>Source of Variation</th><th>SS</th><th>df</th><th>MS</th><th>\(F_0\)</th><th>\(P\)-Value</th></tr>
+<tr><td>Treatments</td><td>10.34</td><td>4</td><td>2.58</td><td>0.43</td><td>0.7834</td></tr>
+<tr><td>Blocks</td><td>31.59</td><td>3</td><td>10.53</td><td>1.76</td><td>0.2189</td></tr>
+<tr><td>Error</td><td>59.97</td><td>10</td><td>6.00</td><td></td><td></td></tr>
+<tr><td>Total</td><td>101.89</td><td>17</td><td></td><td></td><td></td></tr></table></div>
+<p><b>Conclusion (\(\alpha = 0.05\)).</b> For treatments, \(F_0 = 0.43 \lt F_{0.05,\,4,\,10} = 3.48\) (\(P = 0.7834\)), so we <b>fail to reject \(H_0\)</b>: there is no significant difference among the five treatment means. For blocks, \(F_0 = 1.76 \lt F_{0.05,\,3,\,10} = 3.71\) (\(P = 0.2189\)), so block differences are not statistically significant here either.</p></div>
+
+<h3>Interactive: Missing-value estimator &amp; approximate ANOVA</h3>
+<p class="mut">One treatment per line; mark one or more missing observations with <code>x</code> or <code>*</code>. The tool solves Equation (4.16) (directly for 1 missing value, iteratively until convergence for 2 or more) and runs the approximate RCBD ANOVA with error df reduced by \(m\).</p>
+<textarea id="mvd" rows="5" style="width:100%;box-sizing:border-box">90.3 89.2 98.2 93.9 87.4 97.9
+92.5 89.5 90.6 x 87.0 95.8
+85.5 90.8 89.6 86.2 88.0 93.4
+82.5 89.5 85.6 87.4 78.9 90.7</textarea>
+<div class="row"><label>&alpha; <input type="number" id="mval" value="0.05" step="0.01" min="0.001" max="0.5"></label><button class="p" id="mvgo">Estimate &amp; Analyse</button><button id="mvl1">Table 4.7 (1 missing)</button><button id="mvl2">Slide 13 homework (2 missing)</button></div>
+<div class="out" id="mvo"></div>
+</section>
+
 <section id="calc"><h2>Calculator</h2>
 <p class="mut">RCBD analysis. One treatment per line; values are the observations in each block (separate by commas or spaces; same number of blocks on every line). The hardness data is preloaded; the buttons load the hardness data, the fertilizer example from Part 2 or the vascular graft data from Part 3.</p>
 <textarea id="cd" rows="5" style="width:100%;box-sizing:border-box">9.3 9.4 9.6 10.0
@@ -332,7 +533,11 @@ Blocking shrank the error mean square from 0.0754 to 0.00889, about 8.5 times sm
 
 <section id="deriv"><h2>Derivations &amp; Proofs</h2><p class="mut">Tap a bar to open.</p><div id="dl"></div></section>
 <section id="form"><h2>Formula Sheet</h2><p class="mut">Memorise in this order.</p><div id="fl"></div>
-<h3>Notation</h3><table class="ft"><tr><td>\(a,\ b\)</td><td>number of treatments, blocks</td><td>\(\tau_i,\ \beta_j\)</td><td>treatment, block effects</td></tr><tr><td>\(\bar y_{i\cdot},\ \bar y_{\cdot j}\)</td><td>treatment mean, block mean</td><td>\(\bar y_{\cdot\cdot}\)</td><td>grand mean</td></tr><tr><td>\(N=ab\)</td><td>total observations</td><td>\(\epsilon_{ij}\)</td><td>random error, \(NID(0,\sigma^2)\)</td></tr><tr><td>\(y_{i\cdot},\ y_{\cdot j},\ y_{\cdot\cdot}\)</td><td>treatment, block, grand totals</td><td>\(\sigma^2\)</td><td>error variance</td></tr><tr><td>\(\hat y_{ij}\)</td><td>fitted value</td><td>\(e_{ij}\)</td><td>residual, observed minus fitted</td></tr></table></section>
+<h3>Notation</h3><table class="ft"><tr><td>\(a,\ b\)</td><td>number of treatments, blocks</td><td>\(\tau_i,\ \beta_j\)</td><td>treatment, block effects</td></tr><tr><td>\(\bar y_{i\cdot},\ \bar y_{\cdot j}\)</td><td>treatment mean, block mean</td><td>\(\bar y_{\cdot\cdot}\)</td><td>grand mean</td></tr><tr><td>\(N=ab\)</td><td>total observations</td><td>\(\epsilon_{ij}\)</td><td>random error, \(NID(0,\sigma^2)\)</td></tr><tr><td>\(y_{i\cdot},\ y_{\cdot j},\ y_{\cdot\cdot}\)</td><td>treatment, block, grand totals</td><td>\(\sigma^2\)</td><td>error variance</td></tr><tr><td>\(\hat y_{ij}\)</td><td>fitted value</td><td>\(e_{ij}\)</td><td>residual, observed minus fitted</td></tr>
+<tr><td>\(\mathrm{LSD},\ t_{\alpha/2,\,(a-1)(b-1)}\)</td><td>Fisher&rsquo;s least significant difference and critical \(t\)-value</td><td>\(D\)</td><td>maximum true difference between treatment means to detect</td></tr>
+<tr><td>\(\Phi,\ \Phi^2\)</td><td>OC curve parameter (Appendix Chart V)</td><td>\(\beta,\ 1-\beta\)</td><td>Type II error probability and statistical power</td></tr>
+<tr><td>\(\nu_1,\ \nu_2\)</td><td>numerator \((a-1)\) and denominator \((a-1)(b-1)\) df</td><td>\(x\)</td><td>estimated value of a missing observation</td></tr>
+<tr><td>\(y'_{i\cdot},\ y'_{\cdot j},\ y'_{\cdot\cdot}\)</td><td>treatment, block, and grand totals with a missing value</td><td>\(m\)</td><td>number of missing observations (reduces error df by \(m\))</td></tr></table></section>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jstat/1.9.6/jstat.min.js"></script>
 <script>
@@ -390,7 +595,38 @@ const D=[
 \[e_{ij}=y_{ij}-\hat y_{ij}=y_{ij}-\bar y_{i\cdot}-\bar y_{\cdot j}+\bar y_{\cdot\cdot}\]
 <p>This is exactly the leftover term \(E_{ij}\) of D3, so \(\sum\sum e_{ij}^2=SS_E\). For a fixed treatment \(i\), sum over the blocks and use \(\sum_j\bar y_{\cdot j}=b\bar y_{\cdot\cdot}\):</p>
 \[\sum_{j=1}^{b}e_{ij}=y_{i\cdot}-b\bar y_{i\cdot}-b\bar y_{\cdot\cdot}+b\bar y_{\cdot\cdot}=0\]
-<p>Symmetrically \(\sum_{i}e_{ij}=0\) for every block. So once \((a-1)(b-1)\) residuals are known the rest are forced, which matches the error df. Check (vascular graft): \(\hat y_{11}=92.817+87.700-89.796=90.721\), \(e_{11}=90.3-90.721=-0.421\); the six residuals for 8500 psi add to \(0\) and all 24 squares add to \(109.89=SS_E\).</p>`]];
+<p>Symmetrically \(\sum_{i}e_{ij}=0\) for every block. So once \((a-1)(b-1)\) residuals are known the rest are forced, which matches the error df. Check (vascular graft): \(\hat y_{11}=92.817+87.700-89.796=90.721\), \(e_{11}=90.3-90.721=-0.421\); the six residuals for 8500 psi add to \(0\) and all 24 squares add to \(109.89=SS_E\).</p>`],
+["D7","Why RCBD multiple comparisons replace \\(n\\) with \\(b\\) and \\(a(n-1)\\) with \\((a-1)(b-1)\\)",String.raw`<p>From the additive RCBD model \(y_{ij}=\mu+\tau_i+\beta_j+\epsilon_{ij}\), average treatment \(i\) over all \(b\) blocks and use \(\sum_{j=1}^{b}\beta_j=0\):</p>
+\[\bar y_{i\cdot}=\mu+\tau_i+\frac1b\sum_{j=1}^{b}\beta_j+\bar\epsilon_{i\cdot}=\mu+\tau_i+\bar\epsilon_{i\cdot}\]
+<p>Subtracting two treatment means eliminates both \(\mu\) and the block effects:</p>
+\[\bar y_{i\cdot}-\bar y_{k\cdot}=(\tau_i-\tau_k)+(\bar\epsilon_{i\cdot}-\bar\epsilon_{k\cdot})\]
+<p>Because \(\epsilon_{ij}\sim NID(0,\sigma^2)\) are independent across blocks and treatments, \(\operatorname{Var}(\bar\epsilon_{i\cdot})=\sigma^2/b\), so</p>
+\[\operatorname{Var}(\bar y_{i\cdot}-\bar y_{k\cdot})=\frac{\sigma^2}{b}+\frac{\sigma^2}{b}=\frac{2\sigma^2}{b}\]
+<p>In a single-factor CRD with \(n\) replicates, the variance of a difference of two treatment means is \(2\sigma^2/n\); thus \(b\) plays the exact role of \(n\). Estimating \(\sigma^2\) by \(\MS{E}=\SS{E}/[(a-1)(b-1)]\) places the \(t\) (or studentized range \(q\)) critical value on \((a-1)(b-1)\) error df instead of \(a(n-1)\), giving</p>
+\[\mathrm{LSD}=t_{\alpha/2,\,(a-1)(b-1)}\,\sqrt{\frac{2\,\MS{E}}{b}}\]
+<p>Check (vascular graft): \(b=6,\ \text{df}_E=15,\ \MS{E}=7.326,\ t_{0.025,15}=2.131\implies\mathrm{LSD}=2.131\sqrt{2(7.326)/6}=3.33\).</p>`],
+["D8","Minimum \\(\\Phi^2 = \\dfrac{bD^2}{2a\\sigma^2}\\) for detecting a maximum difference \\(D\\) (Eq. 3.45)",String.raw`<p>Let \(D=\mu_{\max}-\mu_{\min}=\tau_{\max}-\tau_{\min}\gt 0\) be the maximum true difference between any two treatment means, and set \(c=\frac{1}{2}(\tau_{\max}+\tau_{\min})\). Then \(\tau_{\max}=c+\frac{D}{2}\) and \(\tau_{\min}=c-\frac{D}{2}\), so</p>
+\[\tau_{\max}^2+\tau_{\min}^2=\left(c+\frac{D}{2}\right)^2+\left(c-\frac{D}{2}\right)^2=2c^2+\frac{D^2}{2}\ge\frac{D^2}{2}\]
+<p>Adding the remaining \(a-2\) nonnegative squared effects gives</p>
+\[\sum_{i=1}^{a}\tau_i^2\ge\tau_{\max}^2+\tau_{\min}^2\ge\frac{D^2}{2}\]
+<p>Equality holds when \(c=0\) and all other \(\tau_i=0\), that is, \(\tau_{\max}=+D/2\), \(\tau_{\min}=-D/2\), and all remaining \(\tau_i=0\) (which satisfies \(\sum_{i=1}^{a}\tau_i=0\)). Substituting this least-favorable sum of squares into the RCBD OC parameter yields Equation 3.45 with \(b\) in place of \(n\):</p>
+\[\Phi^2_{\min}=\frac{b\,(D^2/2)}{a\sigma^2}=\frac{b\,D^2}{2\,a\,\sigma^2}\]
+<p>Check (Example 4.2): \(a=4,\ D=6,\ \sigma=3\implies \Phi^2_{\min}=\dfrac{b(6)^2}{2(4)(3)^2}=0.5\,b\).</p>`],
+["D9","Deriving the missing-value formula (Equation 4.16) by minimizing \\(SS_E\\)",String.raw`<p>Suppose \(y_{ij}=x\) is missing in treatment \(i\) and block \(j\), while \(y'_{i\cdot},\ y'_{\cdot j},\ y'_{\cdot\cdot}\) denote the sums of the observed data. Completing cell \((i,j)\) with \(x\) makes the affected totals \(y_{i\cdot}=y'_{i\cdot}+x\), \(y_{\cdot j}=y'_{\cdot j}+x\), and \(y_{\cdot\cdot}=y'_{\cdot\cdot}+x\). Writing \(\SS{E}=\SS{T}-\SS{Tr}-\SS{Bl}\) via the computing formulas and grouping terms free of \(x\) into a constant \(K\):</p>
+\[\SS{E}(x)=x^2-\frac{(y'_{i\cdot}+x)^2}{b}-\frac{(y'_{\cdot j}+x)^2}{a}+\frac{(y'_{\cdot\cdot}+x)^2}{ab}+K\]
+<p>Differentiate with respect to \(x\) and set the derivative to zero:</p>
+\[\frac{d\,\SS{E}}{dx}=2x-\frac{2(y'_{i\cdot}+x)}{b}-\frac{2(y'_{\cdot j}+x)}{a}+\frac{2(y'_{\cdot\cdot}+x)}{ab}=0\]
+<p>Multiply both sides by \(\dfrac{ab}{2}\) and collect the \(x\) terms:</p>
+\[abx-a(y'_{i\cdot}+x)-b(y'_{\cdot j}+x)+(y'_{\cdot\cdot}+x)=0\quad\Longrightarrow\quad(ab-a-b+1)x=a\,y'_{i\cdot}+b\,y'_{\cdot j}-y'_{\cdot\cdot}\]
+<p>Since \(ab-a-b+1=(a-1)(b-1)\), solving for \(x\) gives Equation (4.16):</p>
+\[x=\frac{a\,y'_{i\cdot}+b\,y'_{\cdot j}-y'_{\cdot\cdot}}{(a-1)(b-1)}\]
+<p>Because \(\dfrac{d^2\SS{E}}{dx^2}=\dfrac{2(a-1)(b-1)}{ab}\gt 0\) for \(a,b\ge 2\), this \(x\) uniquely minimizes \(\SS{E}\). Rearranging also gives \(x=\bar y_{i\cdot}+\bar y_{\cdot j}-\bar y_{\cdot\cdot}=\hat y_{ij}\), meaning the missing cell&rsquo;s residual is zero. Check (Table 4.7): \(x=\dfrac{4(455.4)+6(267.5)-2060.4}{(3)(5)}=91.08\).</p>`],
+["D10","Why approximate ANOVA slightly inflates \\(SS_{Tr}\\) (exact bias term)",String.raw`<p>Because \(\hat x\) from Equation (4.16) minimizes \(\SS{E}(x)\) and forces the residual in cell \((i,j)\) to zero, the approximate error sum of squares \(\SS{E,\text{approx}}\) equals the exact least-squares residual sum of squares \(\SS{E,\text{full}}\) of the observed data.</p>
+<p>Under the reduced model \(H_0:\tau_1=\cdots=\tau_a=0\) (\(y_{rs}=\mu+\beta_s+\epsilon_{rs}\)), only block means enter, so the missing observation in block \(j\) has fitted value equal to the observed mean of block \(j\), \(\tilde x=\dfrac{y'_{\cdot j}}{a-1}\), giving \(\SS{E,\text{red}}=\SS{within\text{-}blocks}(\tilde x)\).</p>
+<p>In the approximate ANOVA table, however, \(\SS{Tr,\text{approx}}+\SS{E,\text{approx}}=\SS{within\text{-}blocks}(\hat x)\) uses \(\hat x\) rather than \(\tilde x\). Expanding block \(j\)&rsquo;s within-block sum of squares about \(\tilde x\) shows that using \(\hat x\) adds</p>
+\[B=\SS{within\text{-}blocks}(\hat x)-\SS{within\text{-}blocks}(\tilde x)=\frac{a-1}{a}(\hat x-\tilde x)^2=\frac{a-1}{a}\left(\hat x-\frac{y'_{\cdot j}}{a-1}\right)^2=\frac{\big[y'_{\cdot j}-(a-1)\hat x\big]^2}{a(a-1)}\ge 0\]
+<p>Since \(\SS{Tr,\text{exact}}=\SS{E,\text{red}}-\SS{E,\text{full}}\), it follows that \(\SS{Tr,\text{approx}}=\SS{Tr,\text{exact}}+B\), so \(\SS{Tr,\text{approx}}\) is biased slightly upward by \(B\).</p>
+<p>Check (Table 4.7): \(y'_{\cdot 4}=267.5,\ \hat x=91.08,\ a=4\implies B=\dfrac{[267.5-3(91.08)]^2}{12}=2.75\), so \(\SS{Tr,\text{exact}}=166.14-2.75=163.40\) and \(F_{0,\text{exact}}=54.47/7.264=7.50\) (vs. approximate \(7.63\)).</p>`]];
 const F=[["Design",[["\\(y_{ij}=\\mu+\\tau_i+\\beta_j+\\epsilon_{ij}\\)","model; \\(\\epsilon_{ij}\\sim NID(0,\\sigma^2)\\)"],["\\(\\sum\\tau_i=0,\\ \\sum\\beta_j=0\\)","effects are deviations from \\(\\mu\\)"],["\\((a!)^b\\)","number of possible randomized layouts"]]],
 ["Hypotheses",[["\\(H_0:\\mu_1=\\cdots=\\mu_a\\)","\\(\\iff H_0:\\tau_1=\\cdots=\\tau_a=0\\)"],["\\(H_1:\\) some \\(\\mu_i\\ne\\mu_j\\)","\\(\\iff\\) some \\(\\tau_i\\ne0\\)"]]],
 ["Estimates",[["\\(\\hat\\mu=\\bar y_{\\cdot\\cdot}\\)","grand mean"],["\\(\\hat\\tau_i=\\bar y_{i\\cdot}-\\bar y_{\\cdot\\cdot}\\)","treatment effect"],["\\(\\hat\\beta_j=\\bar y_{\\cdot j}-\\bar y_{\\cdot\\cdot}\\)","block effect"]]]].concat(String.raw`@Setup and totals
@@ -420,7 +656,19 @@ const F=[["Design",[["\\(y_{ij}=\\mu+\\tau_i+\\beta_j+\\epsilon_{ij}\\)","model;
 \(z_{(k)}=\Phi^{-1}\big((k-0.5)/N\big)\)|normal probability plot: sorted residuals \(e_{(k)}\) against \(z_{(k)}\) are roughly a straight line if errors are normal
 @Ignoring the blocks (CRD analysis of RCBD data)
 \(\SS{E,CRD}=\SS{Bl}+\SS{E}\)|error df \(=a(b-1)\)
-\(F_0=\MS{Tr}/\MS{E,CRD}\)|compare with \(F_{\alpha,a-1,a(b-1)}\)`.split('@').slice(1).map(s=>{const l=s.trim().split('\n');return[l[0],l.slice(1).map(x=>x.split('|'))]}));
+\(F_0=\MS{Tr}/\MS{E,CRD}\)|compare with \(F_{\alpha,a-1,a(b-1)}\)
+@Multiple comparisons (RCBD, fixed treatments)
+\(\mathrm{LSD}=t_{\alpha/2,\,(a-1)(b-1)}\sqrt{\dfrac{2\,\MS{E}}{b}}\)|Fisher&rsquo;s LSD; replace CRD \(n\) by \(b\) and \(a(n-1)\) by \((a-1)(b-1)\)
+\(\mathrm{HSD}=q_{\alpha}\big(a,\,(a-1)(b-1)\big)\sqrt{\dfrac{\MS{E}}{b}}\)|Tukey&rsquo;s HSD; reject equality if \(|\ybi-\bar y_{k\cdot}|\gt\mathrm{HSD}\)
+\(\mathrm{SE}(\ybi-\bar y_{k\cdot})=\sqrt{2\,\MS{E}/b}\)|standard error of any treatment-mean difference
+@Choice of sample size (OC curves, fixed treatments)
+\(\Phi^2=\dfrac{b\sum_{i=1}^{a}\tau_i^2}{a\sigma^2}\)|Appendix Chart V parameter; \(\nu_1=a-1\), \(\nu_2=(a-1)(b-1)\)
+\(\Phi^2=\dfrac{b\,D^2}{2\,a\,\sigma^2}\)|Eq. (3.45): minimum \(\Phi^2\) for maximum difference \(D\)
+\(\lambda=a\,\Phi^2,\quad \text{Power}=1-\beta\)|noncentrality parameter; \(\beta=P(F_{\nu_1,\nu_2;\lambda}\le F_{\alpha,\nu_1,\nu_2})\)
+@Estimating missing values (approximate analysis)
+\(x=\dfrac{a\,y'_{i\cdot}+b\,y'_{\cdot j}-y'_{\cdot\cdot}}{(a-1)(b-1)}\)|Eq. (4.16): minimizes \(\SS{E}\) for one missing observation
+\(\text{df}_E=(a-1)(b-1)-m\)|reduce error df by \(m\) missing observations (iterate Eq. 4.16 if \(m\ge 2\))
+\(B=\dfrac{[y'_{\cdot j}-(a-1)x]^2}{a(a-1)}\)|upward bias in \(\SS{Tr,\text{approx}}\) for \(m=1\); \(\SS{Tr,\text{exact}}=\SS{Tr,\text{approx}}-B\)`.split('@').slice(1).map(s=>{const l=s.trim().split('\n');return[l[0],l.slice(1).map(x=>x.split('|'))]}));
 renderD(D);renderF(F);ts();
 function analyse(){
  const rows=$('cd').value.trim().split(/\n+/).map(l=>l.trim().split(/[\s,]+/).map(Number));
@@ -540,5 +788,93 @@ function wq(){const sc=$('qd').value,pt=$('qp').value;let rows;
   txt=head+`Residual SD by ${byT?'treatment':'block'}: ${sds.map((v,q)=>(byT?'T':'B')+(q+1)+' '+fm(v)).join(', ')}. Largest to smallest variance ratio: ${mn>1e-12?g((mxs/mn)**2,2):'not defined'}. ${byT?'Larger scatter for one treatment means more variable responses under it.':'Larger scatter for one block means that block is less homogeneous.'}`}
  $('qsv').innerHTML=svg;$('qo').innerHTML=txt}
 $('qd').onchange=wq;$('qp').onchange=wq;$('cd').addEventListener('input',()=>{if($('qd').value=='c')wq()});wq();
+function wmc(){
+ const sc=$('mcd').value,al=+$('mca').value;let rows,names;
+ if(sc=='v'){rows=VG;names=['8500 psi','8700 psi','8900 psi','9100 psi']}
+ else if(sc=='h'){rows=DAT;names=['Tip 1','Tip 2','Tip 3','Tip 4']}
+ else if(sc=='f'){rows=FERT;names=['Fertilizer 1','Fertilizer 2','Fertilizer 3']}
+ else{rows=$('cd').value.trim().split(/\n+/).map(l=>l.trim().split(/[\s,]+/).map(Number));names=rows.map((_,i)=>'Treatment '+(i+1))}
+ if(rows.length<2||rows[0].length<2||rows.some(r=>r.length!=rows[0].length||r.some(isNaN))){$('mco').textContent='Check the Calculator box: every line needs the same number of numeric values (at least 2 lines, 2 columns).';return}
+ const a=rows.length,b=rows[0].length,N=a*b,G=sum(rows.flat()),C=G*G/N,t=rows.map(sum),bl=[...Array(b)].map((_,j)=>sum(rows.map(r=>r[j]))),tm=t.map(v=>v/b);
+ const sst=sum(rows.flat().map(v=>v*v))-C,ssT=sum(t.map(v=>v*v))/b-C,ssB=sum(bl.map(v=>v*v))/a-C,ssE=sst-ssT-ssB,dT=a-1,dE=(a-1)*(b-1),mE=ssE/dE;
+ if(mE<=1e-12){$('mco').textContent='Error mean square is about 0, so LSD is not defined.';return}
+ const F0=(ssT/dT)/mE,pA=1-jStat.centralF.cdf(F0,dT,dE),tc=jStat.studentt.inv(1-al/2,dE),se=Math.sqrt(2*mE/b),lsd=tc*se;
+ const ord=[...Array(a)].map((_,i)=>i).sort((p,q)=>tm[q]-tm[p]),pairs=[];
+ for(let p=0;p<a;p++)for(let q=p+1;q<a;q++){const i=ord[p],k=ord[q],d=Math.abs(tm[i]-tm[k]);pairs.push({i,k,d,sig:d>lsd})}
+ const warn=pA>=al?`<br><span class="mut">Note: the overall ANOVA F-test (P = ${pf(pA)}) is not significant at &alpha; = ${al}; pairwise LSD comparisons are shown for reference.</span>`:'';
+ $('mco').innerHTML=`a = ${a}, b = ${b}, error df = (a&minus;1)(b&minus;1) = ${dE}, MS<sub>E</sub> = ${g(mE,4)}, ANOVA F<sub>0</sub> = ${g(F0,2)} (P = ${pf(pA)}).<br>t<sub>${g(al/2,3)}, ${dE}</sub> = ${g(tc,3)}, SE = &radic;(2 MS<sub>E</sub> / b) = ${g(se,3)}, <b>LSD = ${g(lsd,3)}</b>.${warn}<div class="tw"><table><tr><th>Pair</th><th>Mean 1</th><th>Mean 2</th><th>|Difference|</th><th>Decision (&alpha; = ${al})</th></tr>${pairs.map(r=>`<tr><td>${names[r.i]} vs ${names[r.k]}</td><td>${g(tm[r.i],2)}</td><td>${g(tm[r.k],2)}</td><td>${g(r.d,2)}</td><td>${r.sig?'<b style="color:var(--ok)">Significant</b>':'<span class="mut">Not significant</span>'}</td></tr>`).join('')}</table></div>`}
+$('mcd').onchange=wmc;$('mca').onchange=wmc;$('cd').addEventListener('input',()=>{if($('mcd').value=='c')wmc()});wmc();
+
+function ncfCdf(x,d1,d2,nc){
+ if(x<=0)return 0;if(nc<=1e-12)return jStat.centralF.cdf(x,d1,d2);
+ const lam2=nc/2,k0=Math.floor(lam2);let lf=0;for(let i=2;i<=k0;i++)lf+=Math.log(i);
+ const lp0=-lam2+k0*Math.log(lam2)-lf;let tot=0,lp=lp0;
+ for(let k=k0;k<k0+250;k++){if(lp>-35)tot+=Math.exp(lp)*jStat.centralF.cdf(x*d1/(d1+2*k),d1+2*k,d2);if(k>k0+5&&lp<-30)break;lp+=Math.log(lam2/(k+1))}
+ if(k0>0){lp=lp0+Math.log(k0/lam2);for(let k=k0-1;k>=0;k--){if(lp>-35)tot+=Math.exp(lp)*jStat.centralF.cdf(x*d1/(d1+2*k),d1+2*k,d2);if(lp<-30)break;if(k>0)lp+=Math.log(k/lam2)}}
+ return Math.min(1,Math.max(0,tot))}
+function wss(){
+ const a=+$('ssa').value,D=+$('ssd').value,sg=+$('sss').value,al=+$('ssal').value,b=+$('ssb').value;$('ssbv').textContent=b;
+ if(!(a>=2&&b>=2&&D>0&&sg>0)){$('sssv').innerHTML='';$('sso').textContent='Enter a >= 2, D > 0, and sigma > 0.';return}
+ const bs=[...Array(11)].map((_,i)=>i+2),pts=bs.map(bk=>{
+  const phi2=bk*D*D/(2*a*sg*sg),phi=Math.sqrt(phi2),lam=a*phi2,d1=a-1,d2=(a-1)*(bk-1),fc=jStat.centralF.inv(1-al,d1,d2),beta=ncfCdf(fc,d1,d2,lam);
+  return {b:bk,phi2,phi,lam,d1,d2,fc,beta,pwr:1-beta}});
+ const cur=pts.find(p=>p.b==b),L=54,Rr=680,T=18,B=182,px=x=>L+(x-2)/10*(Rr-L),py=y=>B-y*(B-T);
+ const line=pts.map((p,i)=>`${i?'L':'M'}${px(p.b).toFixed(1)},${py(p.pwr).toFixed(1)}`).join('');
+ let svg=`<rect x="${L}" y="${T}" width="${Rr-L}" height="${B-T}" style="fill:none;stroke:var(--line)"/>`;
+ [0,.25,.5,.75,1].forEach(y=>{svg+=`<line x1="${L-4}" y1="${py(y)}" x2="${L}" y2="${py(y)}" style="stroke:var(--mut)"/><text x="${L-8}" y="${py(y)+4}" text-anchor="end" style="fill:var(--mut);font-size:12px">${y.toFixed(2)}</text>`});
+ bs.forEach(bk=>{svg+=`<line x1="${px(bk)}" y1="${B}" x2="${px(bk)}" y2="${B+4}" style="stroke:var(--mut)"/><text x="${px(bk)}" y="${B+17}" text-anchor="middle" style="fill:var(--mut);font-size:12px">${bk}</text>`});
+ svg+=`<line x1="${L}" y1="${py(.5)}" x2="${Rr}" y2="${py(.5)}" style="stroke:var(--mut);stroke-dasharray:4 3"/><text x="${Rr-4}" y="${py(.5)-5}" text-anchor="end" style="fill:var(--mut);font-size:11px">Power 0.50</text>`;
+ svg+=`<line x1="${L}" y1="${py(.8)}" x2="${Rr}" y2="${py(.8)}" style="stroke:var(--ok);stroke-dasharray:4 3"/><text x="${Rr-4}" y="${py(.8)-5}" text-anchor="end" style="fill:var(--ok);font-size:11px">Power 0.80</text>`;
+ svg+=`<path d="${line}" style="fill:none;stroke:var(--ac);stroke-width:2.5"/>`;
+ pts.forEach(p=>{svg+=`<circle cx="${px(p.b).toFixed(1)}" cy="${py(p.pwr).toFixed(1)}" r="${p.b==b?6:3.5}" style="fill:${p.b==b?'var(--ok)':'var(--ac)'}"/>`});
+ svg+=`<line x1="${px(b)}" y1="${T}" x2="${px(b)}" y2="${B}" style="stroke:var(--ok);stroke-dasharray:3 3"/><text x="${Math.min(px(b)+8,Rr-130)}" y="${Math.max(py(cur.pwr)-10,T+14)}" style="fill:var(--ok);font-size:12px">b=${b}: power ${g(cur.pwr,3)}</text>`;
+ svg+=`<text x="${(L+Rr)/2}" y="213" text-anchor="middle" style="fill:var(--ink);font-size:13px">Number of blocks (b)</text><text transform="rotate(-90 14 ${(T+B)/2})" x="14" y="${(T+B)/2}" text-anchor="middle" style="fill:var(--ink);font-size:13px">Power (1 &minus; &beta;)</text>`;
+ $('sssv').innerHTML=svg;
+ const near=pts.filter(p=>p.b>=Math.max(2,b-1)&&p.b<=Math.min(12,b+2));
+ $('sso').innerHTML=`With <b>b = ${b}</b> blocks (N = ${a*b} runs, &nu;<sub>1</sub> = ${cur.d1}, &nu;<sub>2</sub> = ${cur.d2}): &Phi;<sup>2</sup> = ${g(cur.phi2,3)}, &Phi; = ${g(cur.phi,2)}, &lambda; = ${g(cur.lam,2)}, F<sub>${al},${cur.d1},${cur.d2}</sub> = ${g(cur.fc,2)}, exact &beta; = <b>${g(cur.beta,3)}</b>, <b>Power (1 &minus; &beta;) = ${g(cur.pwr,3)}</b>.<div class="tw"><table><tr><th>b</th><th>N = ab</th><th>Error df</th><th>&Phi;</th><th>Exact &beta;</th><th>Exact Power</th></tr>${near.map(p=>`<tr${p.b==b?' style="font-weight:700"':''}><td>${p.b}</td><td>${a*p.b}</td><td>${p.d2}</td><td>${g(p.phi,2)}</td><td>${g(p.beta,3)}</td><td>${g(p.pwr,3)}</td></tr>`).join('')}</table></div>`}
+['ssa','ssd','sss','ssal','ssb'].forEach(i=>$(i).addEventListener('input',wss));wss();
+
+function wmv(){
+ const raw=$('mvd').value.trim().split(/\n+/).map(l=>l.trim().split(/[\s,]+/).filter(Boolean).map(t=>/^(\*|x|X|\?|NA|na)$/.test(t)?null:Number(t)));
+ const a=raw.length,b=raw[0]?raw[0].length:0,al=+$('mval').value;
+ if(a<2||b<2||raw.some(r=>r.length!=b||r.some(v=>v!==null&&isNaN(v)))){$('mvo').textContent='Check the input: every line needs the same number of entries (at least 2 rows and 2 columns; use x or * for missing cells).';return}
+ const miss=[];raw.forEach((r,i)=>r.forEach((v,j)=>{if(v===null)miss.push({i,j})}));
+ const m=miss.length,dT=a-1,dB=b-1,dE=dT*dB-m;
+ if(dE<1){$('mvo').textContent=`Too many missing observations (${m}): error degrees of freedom (a-1)(b-1)-m would be ${dE}.`;return}
+ for(let i=0;i<a;i++)if(raw[i].every(v=>v===null)){$('mvo').textContent=`Row ${i+1} has no observed values.`;return}
+ for(let j=0;j<b;j++)if(raw.every(r=>r[j]===null)){$('mvo').textContent=`Block ${j+1} has no observed values.`;return}
+ const W=raw.map(r=>r.slice()),isM=(i,j)=>raw[i][j]===null;
+ let estHtml='',hist=[];
+ if(m===0){estHtml='No missing values found; standard RCBD ANOVA shown below.<br>'}
+ else if(m===1){
+  const {i,j}=miss[0],yIp=sum(raw[i].map(v=>v||0)),yPj=sum(raw.map(r=>r[j]||0)),yPp=sum(raw.flat().map(v=>v||0));
+  const x=(a*yIp+b*yPj-yPp)/(dT*dB);W[i][j]=x;
+  estHtml=`One missing value at (Treatment ${i+1}, Block ${j+1}): y&prime;<sub>${i+1}&middot;</sub> = ${g(yIp,2)}, y&prime;<sub>&middot;${j+1}</sub> = ${g(yPj,2)}, y&prime;<sub>&middot;&middot;</sub> = ${g(yPp,2)}.<br>Equation (4.16): x = [${a}(${g(yIp,2)}) + ${b}(${g(yPj,2)}) &minus; ${g(yPp,2)}] / [(${dT})(${dB})] = <b>${g(x,4)}</b> (or ${g(x,2)}).<br>`}
+ else{
+  miss.forEach(p=>{const ob=raw[p.i].filter(v=>v!==null);W[p.i][p.j]=sum(ob)/ob.length});
+  hist.push({it:0,vals:miss.map((p,idx)=>idx===0?W[p.i][p.j]:null)});
+  const order=[...Array(m-1)].map((_,k)=>k+1).concat([0]);
+  for(let it=1;it<=50;it++){
+   let mx=0;
+   order.forEach(idx=>{
+    const {i,j}=miss[idx],prev=W[i][j];
+    const yIp=sum(W[i])-prev,yPj=sum(W.map(r=>r[j]))-prev,yPp=sum(W.flat())-prev;
+    const x=(a*yIp+b*yPj-yPp)/(dT*dB);W[i][j]=x;mx=Math.max(mx,Math.abs(x-prev))});
+   hist.push({it,vals:miss.map(p=>W[p.i][p.j])});
+   if(mx<1e-6)break}
+  estHtml=`${m} missing values estimated iteratively via Equation (4.16) until convergence (${hist.length-1} iterations):<br>`+miss.map((p,idx)=>`&bull; (T${p.i+1}, B${p.j+1}) &rarr; <b>${g(W[p.i][p.j],4)}</b>`).join(' &nbsp; ')+`<div class="tw"><table><tr><th>Iteration</th>${miss.map(p=>`<th>(T${p.i+1}, B${p.j+1})</th>`).join('')}</tr>${hist.slice(0,8).map(h=>`<tr><td>${h.it}</td>${h.vals.map(v=>`<td>${v===null?'&mdash;':g(v,4)}</td>`).join('')}</tr>`).join('')}</table></div>`}
+ const N=a*b,G=sum(W.flat()),C=G*G/N,t=W.map(sum),bl=[...Array(b)].map((_,j)=>sum(W.map(r=>r[j])));
+ const sst=sum(W.flat().map(v=>v*v))-C,ssT=sum(t.map(v=>v*v))/b-C,ssB=sum(bl.map(v=>v*v))/a-C,ssE=sst-ssT-ssB;
+ const mT=ssT/dT,mB=ssB/dB,mE=ssE/dE,ok=mE>1e-12,F1=mT/mE,F2=mB/mE,p1=1-jStat.centralF.cdf(F1,dT,dE),p2=1-jStat.centralF.cdf(F2,dB,dE),fc1=jStat.centralF.inv(1-al,dT,dE),fc2=jStat.centralF.inv(1-al,dB,dE);
+ let exNote='';
+ if(m===1){
+  const {i,j}=miss[0],x=W[i][j],yPj=sum(raw.map(r=>r[j]||0)),B=((yPj-dT*x)**2)/(a*dT),ssTe=ssT-B,Fe=(ssTe/dT)/mE,pe=1-jStat.centralF.cdf(Fe,dT,dE);
+  exNote=`<br><span class="mut">Exact-analysis comparison: upward bias B = ${g(B,2)}, exact SS<sub>Tr</sub> = ${g(ssTe,2)}, exact F<sub>0</sub> = ${g(Fe,2)} (P = ${pf(pe)}).</span>`}
+ const tbl=`<div class="tw"><table><tr><th>Treatment</th>${[...Array(b)].map((_,j)=>`<th>B${j+1}</th>`).join('')}<th>Total</th></tr>${W.map((r,i)=>`<tr><td>T${i+1}</td>${r.map((v,j)=>isM(i,j)?`<td style="color:var(--ac);font-weight:700">${g(v,2)}</td>`:`<td>${g(v,2)}</td>`).join('')}<td>${g(t[i],2)}</td></tr>`).join('')}<tr><td><b>Total</b></td>${bl.map(v=>`<td>${g(v,2)}</td>`).join('')}<td>${g(G,2)}</td></tr></table></div>`;
+ const anv=`<div class="tw"><table><tr><th>Source</th><th>SS</th><th>df</th><th>MS</th><th>F<sub>0</sub></th><th>P</th></tr><tr><td>Treatments</td><td>${g(ssT,2)}</td><td>${dT}</td><td>${g(mT,2)}</td><td>${ok?g(F1,2):'-'}</td><td>${ok?pf(p1):'-'}</td></tr><tr><td>Blocks</td><td>${g(ssB,2)}</td><td>${dB}</td><td>${g(mB,2)}</td><td>${ok?g(F2,2):'-'}</td><td>${ok?pf(p2):'-'}</td></tr><tr><td>Error</td><td>${g(ssE,2)}</td><td>${dE}</td><td>${g(mE,2)}</td><td></td><td></td></tr><tr><td>Total (adjusted)</td><td>${g(sst,2)}</td><td>${N-1-m}</td><td></td><td></td><td></td></tr></table></div>`;
+ const dec=ok?`Treatments: F<sub>${al},${dT},${dE}</sub> = ${g(fc1,2)}, F<sub>0</sub> = ${g(F1,2)}, P = ${pf(p1)} &rarr; <b>${F1>fc1?'reject':'fail to reject'} H<sub>0</sub></b>.<br>Blocks: F<sub>${al},${dB},${dE}</sub> = ${g(fc2,2)}, F<sub>0</sub> = ${g(F2,2)}, P = ${pf(p2)} &rarr; <b>${F2>fc2?'reject':'fail to reject'} H<sub>0</sub></b>.`:'Error MS is about 0.';
+ $('mvo').innerHTML=estHtml+tbl+anv+dec+exNote}
+const T47='90.3 89.2 98.2 93.9 87.4 97.9\n92.5 89.5 90.6 x 87.0 95.8\n85.5 90.8 89.6 86.2 88.0 93.4\n82.5 89.5 85.6 87.4 78.9 90.7',HW2='18.5 11.7 15.4 *\n15.7 * 16.5 18.6\n16.2 12.9 15.5 12.7\n14.1 12.5 20.3 15.7\n13.0 16.9 18.4 16.5';
+$('mvl1').onclick=()=>{$('mvd').value=T47;wmv()};$('mvl2').onclick=()=>{$('mvd').value=HW2;wmv()};$('mvgo').onclick=wmv;wmv();
 </script>
 </body></html>
