@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Determining Sample Size – AST203 Inferential Statistics</title>
+<link href="https://fonts.googleapis.com/css2?family=Radley:ital@0;1&family=Carlito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F8EBDB;--card:#FCF3E9;--ink:#25050B;--mut:#7D5A55;--ac:#8A3026;--ac2:#E0C4B6;--line:#E0C4B6;--ok:#4F7A4A;--bad:#A4452F;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme="dark"]{--bg:#231A13;--card:#2E231A;--ink:#F0E4D0;--mut:#B9A68E;--ac:#D9A56F;--ac2:#5A4632;--line:#4A3A2B;--ok:#8FBF88;--bad:#E08A70}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 56px);overflow-anchor:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 Carlito,Calibri,sans-serif}
+h1,h2,h3{font-family:Radley,Georgia,serif;font-weight:400;line-height:1.25}
+h1{font-size:clamp(2.2rem,7vw,3.4rem);margin:0 0 .5rem}h2{font-size:1.9rem;margin:0 0 1rem;color:var(--ac)}h3{font-size:1.3rem;margin:2.2rem 0 .6rem}
+main{max-width:900px;margin:0 auto;padding:0 18px 80px}section{padding:48px 0;border-top:1px solid var(--line)}
+p{margin:.9em 0}
+nav{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;padding:8px 12px;z-index:5;align-items:center}
+nav a,button{color:var(--ink);text-decoration:none;white-space:nowrap;padding:6px 12px;border:1px solid var(--line);background:var(--card);font:inherit;font-size:.95rem;cursor:pointer;border-radius:3px}
+nav a:hover,button:hover{border-color:var(--ac)}button.p{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.box{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ac);padding:16px 20px;margin:22px 0;border-radius:0 8px 8px 0}
+.ex{border-left-color:var(--ok)}.nt{border-left-color:var(--bad)}
+.f{font-family:Radley,Georgia,serif;font-size:1.2rem;text-align:center;padding:20px 16px;margin:24px 0;line-height:1.9;background:var(--card);border:1px dashed var(--ac2);border-radius:8px;overflow-x:auto}
+.row{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin:14px 0}label{font-size:.95rem;color:var(--mut)}
+input,select,textarea{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:6px 10px;border-radius:4px;max-width:100%}
+input[type=number]{width:104px}input[type=range],input[type=checkbox]{accent-color:var(--ac)}
+.out{font-family:Radley,Georgia,serif;font-size:1.1rem;margin-top:14px;line-height:1.9}.mut{color:var(--mut);font-size:.95rem}
+table{border-collapse:collapse;font-size:.95rem;margin:14px 0;width:100%}td,th{border:1px solid var(--line);padding:6px 10px;text-align:left}
+table.tight td,table.tight th{padding:5px 10px;font-size:.93rem;line-height:1.55}
+ul,ol{padding-left:1.4rem}li{margin:.55em 0}
+.dv{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:12px 0}.dv summary{list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:16px 20px;cursor:pointer}.dv summary::-webkit-details-marker{display:none}
+.dv .cd{color:var(--ac);font-weight:700}.dv .tt{font-family:Radley,Georgia,serif;font-size:1.2rem;flex:1;min-width:0}.dv .bd{padding:6px 22px 20px;line-height:1.85;overflow:hidden;font-size:1.08em}
+.dv .bd p{margin:1.1em 0 .4em}.dv .bd mjx-container[display]{font-size:125%;margin:1em 0!important;padding:8px 0;overflow-x:auto;overflow-y:hidden;max-width:100%}
+.dv[open]{border-color:var(--ac)}.dv .ch{margin-left:auto;align-self:center;flex:none;color:var(--ac);transition:transform .3s ease}.dv.op .ch{transform:rotate(90deg)}
+.sw{display:inline-flex;align-items:center;gap:6px;cursor:pointer;flex:none;padding:0 6px;position:relative;margin-left:auto}.sw input{position:absolute;opacity:0;width:0;height:0}
+.sw i{position:relative;width:50px;height:26px;border:1px solid var(--line);border-radius:13px;background:var(--card);display:block}
+.sw i:before{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--ac);transition:transform .2s}.sw input:checked+i:before{transform:translateX(24px)}
+mjx-container{color:inherit}.f mjx-container{margin:0!important}mjx-container:not([display]){margin:0 .15em}
+.box mjx-container[display]{margin:1em 0!important;padding:6px 0;overflow-x:auto;overflow-y:hidden;max-width:100%}
+main p,main li{line-height:2.0}.ft td,.ft th{padding:18px 16px;line-height:2.5;vertical-align:middle}.ft th{background:var(--card)}
+.tw{overflow-x:auto}.tw table{min-width:520px}
+.stk{display:flex;height:40px;margin:6px 0 16px;border:1px solid var(--line);border-radius:4px;overflow:hidden}.stk div{display:flex;align-items:center;justify-content:center;background:var(--ac);color:var(--bg);font-size:.85rem;border-right:2px solid var(--bg);overflow:hidden;min-width:0;white-space:nowrap;padding:0 6px}.stk div.g{background:var(--ok)}.stk div.r{background:var(--bad)}.stk div.m{background:var(--mut)}
+.flow{display:flex;flex-direction:column;align-items:center;gap:8px;margin:22px 0}.flow .pop{background:var(--ac);color:var(--bg);padding:8px 28px;border-radius:4px}
+.flow .st{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.flow .st div{background:var(--card);border:1px solid var(--ac);padding:8px 18px;text-align:center;border-radius:6px}
+.box p{margin:.85em 0}
+
+/* Concept cards & grids (always open) */
+.cg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:18px 0}
+.cg3{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:18px 0}
+.ic{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--ac);border-radius:10px;display:flex;flex-direction:column;transition:border-color .2s,transform .15s}
+.ic.ok{border-top-color:var(--ok)}.ic.bad{border-top-color:var(--bad)}
+.ic:hover{border-color:var(--ac);transform:translateY(-1px)}
+.ic .ih{padding:14px 16px 12px;display:flex;flex-direction:column;gap:4px}
+.ic .tag{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ac);font-weight:700}
+.ic.ok .tag{color:var(--ok)}.ic.bad .tag{color:var(--bad)}
+.ic .ct{font-family:Radley,Georgia,serif;font-size:1.18rem;color:var(--ink);line-height:1.3}
+.ic .sub{font-size:.93rem;color:var(--mut);line-height:1.5}
+.ic .ib{padding:10px 16px 15px;border-top:1px dashed var(--line);font-size:.96rem;line-height:1.75;flex:1}
+.ic .ib p{margin:.2em 0;line-height:1.75}
+.ic .ib a{color:var(--ac)}
+
+/* Static stat / KPI cards */
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+.kp{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.kp .kl{font-size:.8rem;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.kp .kv{font-family:Radley,Georgia,serif;font-size:1.25rem;color:var(--ink);margin-top:2px}
+.kp.ok .kv{color:var(--ok)}.kp.ac .kv{color:var(--ac)}.kp.bad .kv{color:var(--bad)}
+
+/* Hero roadmap cards */
+.hcard{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ac);border-radius:8px;padding:14px 18px;display:flex;flex-direction:column;gap:6px}
+.hcard.ok{border-left-color:var(--ok)}
+.hcard .ht{font-family:Radley,Georgia,serif;font-size:1.22rem;color:var(--ink)}
+.hcard .hs{font-size:.94rem;color:var(--mut);line-height:1.55}
+.hcard .hl{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.hcard .hl a{font-size:.85rem;padding:2px 9px;border:1px solid var(--line);border-radius:14px;color:var(--ink);text-decoration:none;background:var(--bg)}
+.hcard .hl a:hover{border-color:var(--ac);color:var(--ac)}
+
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],macros:{xb:'\\bar{x}',ph:'\\hat{p}',ps:'p^{*}',za:'z_{\\alpha/2}',ta:'t_{\\alpha/2}',eps:'\\epsilon'}},svg:{fontCache:'local'}};</script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script></head>
+<body>
+<nav><a href="#q">Core Question</a><a href="#meank">Mean (&sigma; Known)</a><a href="#ex1">Ex. 7.4-1</a><a href="#meanu">Mean (&sigma; Unknown)</a><a href="#ex2">Ex. 7.4-2</a><a href="#prop">Proportion (p)</a><a href="#ex34">Ex. 7.4-3 &amp; 7.4-4</a><a href="#fpc">Finite Pop. (FPC)</a><a href="#sum">Summary</a><a href="#calc">Calculators</a><a href="#deriv">Derivations</a><a href="#form">Formulas</a>
+<label class="sw" title="Light / dark mode"><span aria-hidden="true">&#9728;</span><input type="checkbox" id="th" role="switch" aria-label="Dark mode"><i></i><span aria-hidden="true">&#9790;</span></label></nav>
+<main>
+<header style="padding:48px 0 8px"><h1>Determining Sample Size</h1>
+<p class="mut">AST203 Inferential Statistics &middot; Lecture 9 (LS2B) &middot; Mohammad Lutfor Rahman, PhD (ISRT, University of Dhaka). Complete study guide covering every formula, trade-off, worked example (7.4-1 through 7.4-5), live explorers, calculators, derivations, and notation.</p>
+<div class="cg">
+<div class="hcard"><div class="ht">Part 1: Single Mean (\(\mu\))</div>
+<div class="hs">Choosing \(n\) when \(\sigma\) is known, navigating the precision-vs-confidence trade-off, and refining \(n\) iteratively with the \(t\)-distribution when \(\sigma\) is unknown.</div>
+<div class="hl"><a href="#q">Core Question</a><a href="#meank">\(\sigma\) Known</a><a href="#ex1">Ex. 7.4-1 Calculus</a><a href="#meanu">\(\sigma\) Unknown</a><a href="#ex2">Ex. 7.4-2 \(t\)-Iteration</a></div></div>
+<div class="hcard ok"><div class="ht">Part 2: Proportions (\(p\)) &amp; Finite Populations</div>
+<div class="hs">Planning value \(\ps\) vs. conservative worst-case \(\ps = 0.5\), realized vs. planned error in polls, and downward adjustment via Finite Population Correction (FPC).</div>
+<div class="hl"><a href="#prop">Planning \(\ps\)</a><a href="#ex34">Ex. 7.4-3 Unemployment</a><a href="#ex34">Ex. 7.4-4 Poll</a><a href="#fpc">FPC &amp; Ex. 7.4-5</a><a href="#calc">Calculators</a></div></div>
+</div></header>
+
+<section id="q"><h2>The Fundamental Question: How Large Should the Sample Be?</h2>
+<p>Before conducting any study, an experimenter faces one critical planning question: <b>&ldquo;What sample size \(n\) is needed?&rdquo;</b> The answer is never arbitrary&mdash;it is determined mathematically by the precision and confidence you demand.</p>
+<div class="flow"><div class="pop">Fix target error (\(\eps\)) &amp; confidence (\(1 - \alpha\))</div><div>&darr; identify parameter &amp; population structure</div><div class="st"><div><b>Mean \(\mu\) (\(\sigma\) known)</b><br><span class="mut">Direct \(z\)-formula</span></div><div><b>Mean \(\mu\) (\(\sigma\) unknown)</b><br><span class="mut">Pilot \(s^2\) + \(t\)-iteration</span></div><div><b>Proportion \(p\)</b><br><span class="mut">Prior \(\ps\) or \(\ps = 0.5\)</span></div><div><b>Finite Population \(N\)</b><br><span class="mut">Adjust \(m\) via FPC</span></div></div><div>&darr; always round up to the next integer</div><div class="pop">Minimum sample size \(n\) that meets the error bound</div></div>
+<div class="cg3">
+<div class="ic"><div class="ih"><span class="tag">Not Arbitrary</span><span class="ct">Driven by precision &amp; confidence</span><span class="sub">Two knobs set the target before a single unit is sampled.</span></div>
+<div class="ib"><p>You choose the maximum tolerable error of the estimate (\(\eps\), the CI half-width) and the confidence level \(100(1-\alpha)\%\). Tighter error or higher confidence directly requires more data.</p></div></div>
+<div class="ic ok"><div class="ih"><span class="tag">The Statistician&rsquo;s Joke</span><span class="ct">&ldquo;Only \(n = 1\) is needed&hellip; if \(\sigma = 0\)&rdquo;</span><span class="sub">Zero spread means zero uncertainty.</span></div>
+<div class="ib"><p>If the population standard deviation were \(\sigma = 0\), every single observation in the population would equal the exact mean \(\mu\), so one observation would tell you everything.</p></div></div>
+<div class="ic bad"><div class="ih"><span class="tag">The Reality &amp; Goal</span><span class="ct">Since \(\sigma \gt 0\), \(n\) averages out noise</span><span class="sub">Larger \(n\) shrinks sampling error by \(1/\sqrt{n}\).</span></div>
+<div class="ib"><p>Real populations vary (\(\sigma \gt 0\)). Our goal is to determine the smallest \(n\) that achieves a maximum error \(\eps\) with the specified confidence level \(1 - \alpha\).</p></div></div>
+</div></section>
+
+<section id="meank"><h2>Sample Size for a Single Mean (\(\sigma\) Known)</h2>
+<p>We want a \(100(1-\alpha)\%\) confidence interval for \(\mu\) of the form \(\xb \pm \za(\sigma/\sqrt{n})\). Setting the maximum error (half-width) equal to \(\eps = \za(\sigma/\sqrt{n})\) and solving for \(n\) (derivation D1) gives:</p>
+<div class="f">\[n = \left(\frac{\za\,\sigma}{\eps}\right)^2 = \frac{\za^2\,\sigma^2}{\eps^2}\]</div>
+<p class="mut">Whenever the formula yields a fractional value, always <b>round up</b> to the next whole integer (\(\lceil n \rceil\)) so the actual half-width stays at or below \(\eps\) (derivation D6).</p>
+<div class="cg3">
+<div class="ic"><div class="ih"><span class="tag">Driver 1 &middot; Confidence</span><span class="ct">Higher confidence \(\Rightarrow\) larger \(\za\)</span><span class="sub">More certainty demands a wider critical multiplier.</span></div>
+<div class="ib"><p>Moving from 90% (\(\za = 1.645\)) to 95% (\(1.96\)) to 99% (\(2.576\)) scales \(n\) by \(\za^2\): jumping from 95% to 99% raises \(n\) by \((2.576/1.96)^2 \approx 1.73\times\).</p></div></div>
+<div class="ic"><div class="ih"><span class="tag">Driver 2 &middot; Spread</span><span class="ct">More variability \(\Rightarrow\) larger \(\sigma^2\)</span><span class="sub">Noisier populations take more observations to pin down.</span></div>
+<div class="ib"><p>Because \(n \propto \sigma^2\), doubling the population standard deviation \(\sigma\) quadruples the required sample size for the same error bound \(\eps\).</p></div></div>
+<div class="ic bad"><div class="ih"><span class="tag">Driver 3 &middot; Precision</span><span class="ct">Higher precision \(\Rightarrow\) smaller \(\eps\)</span><span class="sub">The most expensive knob: \(n\) scales as \(1/\eps^2\).</span></div>
+<div class="ib"><p>Cutting the margin of error \(\eps\) in half multiplies \(n\) by \(4\); cutting \(\eps\) by a factor of \(10\) multiplies \(n\) by \(100\). That inverse-square law drives every practical trade-off.</p></div></div>
+</div>
+
+<h3>Interactive: Precision vs. Sample Size curve (\(\sigma\) known)</h3>
+<p class="mut">Adjust confidence level, \(\sigma\), and maximum error \(\eps\). Watch how steeply \(n = (\za\sigma/\eps)^2\) explodes as \(\eps\) shrinks. Preloaded with Example 7.4-1 (\(\sigma = 15,\ 95\%,\ \eps = 1\)).</p>
+<div class="row"><label>Confidence <select id="mkc"><option value="0.80">80% (z = 1.282)</option><option value="0.90">90% (z = 1.645)</option><option value="0.95" selected>95% (z = 1.960)</option><option value="0.98">98% (z = 2.326)</option><option value="0.99">99% (z = 2.576)</option></select></label>
+<label>&sigma; <input type="number" id="mks" value="15" min="0.5" max="200" step="0.5"></label>
+<label>&epsilon; = <b id="mkev">1.0</b> <input type="range" id="mke" min="0.5" max="5" step="0.1" value="1"></label></div>
+<svg id="mksv" viewBox="0 0 700 230" style="width:100%;height:auto;display:block"></svg>
+<div class="out" id="mko"></div></section>
+
+<section id="ex1"><h2>Example 7.4-1: Teaching Calculus &amp; The Trade-Off</h2>
+<p>An educator wants to estimate the mean test score \(\mu\) for a new calculus teaching method. Past data indicate a standard deviation of \(\sigma \approx 15\).</p>
+
+<div class="box ex"><b>Part A &mdash; Original Goal: \(\xb \pm 1\) at 95% confidence (\(z_{0.025} = 1.96\)).</b>
+<div class="kpi">
+<div class="kp"><div class="kl">Known \(\sigma\)</div><div class="kv">\(15\)</div></div>
+<div class="kp"><div class="kl">Target Error / CI</div><div class="kv">\(\eps = 1,\ 95\%\)</div></div>
+<div class="kp ac"><div class="kl">Raw Calculation</div><div class="kv">\(n = 864.36\)</div></div>
+<div class="kp bad"><div class="kl">Required Sample</div><div class="kv">\(n = 865\) students</div></div>
+</div>
+\[1.96 \times \frac{15}{\sqrt{n}} = 1 \quad\Longrightarrow\quad \sqrt{n} = 1.96 \times 15 = 29.4 \quad\Longrightarrow\quad n = (29.4)^2 = 864.36 \to 865\]
+<p class="mut">Discussion: Recruiting 865 calculus students for a single pilot method is often far larger than anticipated! When \(n\) is impractical, we must relax our requirements.</p></div>
+
+<div class="box ex"><b>Part B &mdash; The Trade-Off: \(\xb \pm 2\) at 80% confidence (\(z_{0.10} = 1.282\)).</b>
+<div class="kpi">
+<div class="kp"><div class="kl">Revised Error</div><div class="kv">\(\eps = 2\) (wider)</div></div>
+<div class="kp"><div class="kl">Revised Confidence</div><div class="kv">\(80\%\ (z_{0.10} = 1.282)\)</div></div>
+<div class="kp ac"><div class="kl">Raw Calculation</div><div class="kv">\(n = 92.45\)</div></div>
+<div class="kp ok"><div class="kl">Required Sample</div><div class="kv">\(n = 93\) students</div></div>
+</div>
+\[1.282 \times \frac{15}{\sqrt{n}} = 2 \quad\Longrightarrow\quad \sqrt{n} = \frac{1.282 \times 15}{2} = 9.615 \quad\Longrightarrow\quad n = (9.615)^2 = 92.45 \to 93\]
+<div class="tw"><table><tr><th>Plan</th><th>Confidence Level</th><th>\(z_{\alpha/2}\)</th><th>Max Error \(\eps\)</th><th>Required \(n\)</th></tr>
+<tr><td>Original goal</td><td>95%</td><td>1.960</td><td>\(\pm 1\)</td><td><b>865 students</b></td></tr>
+<tr><td>Relaxed trade-off</td><td>80%</td><td>1.282</td><td>\(\pm 2\)</td><td><b>93 students</b></td></tr></table></div>
+<div class="stk"><div class="g" style="width:10.8%">93</div><div class="m" style="width:89.2%">772 fewer students needed (89.2% reduction)</div></div>
+<p class="mut">A much more feasible sample size, achieved by accepting a wider interval (\(\pm 2\) instead of \(\pm 1\)) and lower confidence (80% instead of 95%).</p></div></section>
+
+<section id="meanu"><h2>Sample Size for a Single Mean (\(\sigma\) Unknown)</h2>
+<p>In practice, the true standard deviation \(\sigma\) is rarely known ahead of time. We must take a small preliminary sample to estimate \(\sigma\) by \(s\), then account for the extra uncertainty of using \(t_{\alpha/2}(n-1)\) instead of \(\za\).</p>
+<div class="f">\[\text{Provisional } n \approx \frac{\za^2\,s^2}{\eps^2} \qquad\longrightarrow\qquad E\!\left[\left(\ta(n - 1)\frac{s}{\sqrt{n}}\right)^2\right] \le \eps^2 \iff \frac{n}{\ta^2(n - 1)} \ge \frac{\sigma^2}{\eps^2}\]</div>
+<p class="mut">In Step 3, since \(\sigma^2\) is unknown, we plug in the preliminary sample variance \(s^2\) for \(\sigma^2\) on the right-hand side (see derivation D2 for why \(E(s^2) = \sigma^2\) gives this exact inequality).</p>
+<div class="cg">
+<div class="ic"><div class="ih"><span class="tag">Step 1</span><span class="ct">Take a small preliminary sample</span><span class="sub">Collect \(n_0\) initial observations to estimate \(s\) (and \(s^2\)).</span></div>
+<div class="ib"><p>The pilot sample gives us our working estimate of population variability and already counts toward the final total sample size \(n\).</p></div></div>
+<div class="ic"><div class="ih"><span class="tag">Step 2</span><span class="ct">Compute a provisional \(n\) using \(z\)</span><span class="sub">Treat \(s\) temporarily as if it were \(\sigma\).</span></div>
+<div class="ib"><p>Calculate \(n_{\text{prov}} = \lceil \za^2 s^2 / \eps^2 \rceil\). Because \(\ta(n - 1) \gt \za\) for every finite \(n\), this \(z\)-based number is a starting lower bound&mdash;it will usually be slightly too small.</p></div></div>
+<div class="ic bad"><div class="ih"><span class="tag">Step 3</span><span class="ct">Refine with the \(t\)-distribution</span><span class="sub">Check whether \(n / \ta^2(n - 1) \ge s^2 / \eps^2\).</span></div>
+<div class="ib"><p>The actual CI uses \(\ta(n - 1)\), which has heavier tails than \(\za\). Requiring the expected squared half-width to stay \(\le \eps^2\) produces the clean ratio test \(n / \ta^2(n - 1) \ge \sigma^2 / \eps^2\).</p></div></div>
+<div class="ic ok"><div class="ih"><span class="tag">Step 4</span><span class="ct">Iterate until the condition holds</span><span class="sub">Increase \(n\) by 1 at a time until the left side catches up.</span></div>
+<div class="ib"><p>Each increment raises \(n\) in the numerator and slightly lowers \(\ta(n - 1)\) in the denominator. Stop at the first integer \(n\) that passes; you then need \(n - n_0\) additional observations.</p></div></div>
+</div></section>
+
+<section id="ex2"><h2>Example 7.4-2: Sample Size with Unknown \(\sigma\)</h2>
+<p>We want a <b>90% two-sided confidence interval</b> for the mean \(\mu\) of a normal distribution with unknown variance, such that the <b>expected squared half-width (\(\eps^2\)) is at most 9</b> (so \(\eps = 3\)). A preliminary sample of \(n_0 = 15\) observations gave \(s^2 = 74.8\).</p>
+<div class="box ex">
+<div class="kpi">
+<div class="kp"><div class="kl">Pilot Sample</div><div class="kv">\(n_0 = 15,\ s^2 = 74.8\)</div></div>
+<div class="kp"><div class="kl">Target Ratio \(s^2/\eps^2\)</div><div class="kv">\(74.8 / 9 = 8.311\)</div></div>
+<div class="kp ac"><div class="kl">Final Total \(n\)</div><div class="kv">\(n = 25\)</div></div>
+<div class="kp ok"><div class="kl">Additional Needed</div><div class="kv">\(25 - 15 = 10\) obs.</div></div>
+</div>
+<b>Step 1: Provisional \(n\) using \(z_{0.05} = 1.645\).</b>
+\[n \approx \frac{(1.645)^2 (74.8)}{3^2} = 22.49 \to 23\]
+<p class="mut">(Using a two-decimal rounding of \(1.645^2\) yields \(22.41\), as printed on the slide; either way it rounds up to \(n = 23\).)</p>
+<b>Step 2: Refine with \(t_{0.05}(n - 1)\) against target \(s^2 / \eps^2 = 74.8 / 9 = 8.311\).</b>
+<div class="tw"><table class="tight"><tr><th>Trial \(n\)</th><th>df \(= n - 1\)</th><th>\(t_{0.05}(n - 1)\)</th><th>\(t_{0.05}^2(n - 1)\)</th><th>\(n / t_{0.05}^2(n - 1)\)</th><th>Compare with \(8.311\)</th></tr>
+<tr><td>23</td><td>22</td><td>1.717</td><td>2.948</td><td>\(23 / 2.948 = 7.80\)</td><td>Too low (\(7.80 \lt 8.311\))</td></tr>
+<tr><td>24</td><td>23</td><td>1.714</td><td>2.938</td><td>\(24 / 2.938 = 8.17\)</td><td>Too low (\(8.17 \lt 8.311\))</td></tr>
+<tr style="font-weight:700;color:var(--ok);background:var(--bg)"><td>25</td><td>24</td><td>1.711</td><td>2.928</td><td>\(25 / 2.928 = 8.54\)</td><td>Condition met (\(8.54 \ge 8.311\))</td></tr></table></div>
+<p style="margin-bottom:0"><b>Conclusion:</b> A total sample size of \(n = 25\) is required. Because we already collected \(n_0 = 15\) observations in the preliminary sample, we need <b>10 additional observations</b>.</p></div></section>
+
+<section id="prop"><h2>Sample Size for a Proportion (\(p\)) &amp; Planning Value \(\ps\)</h2>
+<p>For a population proportion \(p\), the large-sample \(100(1-\alpha)\%\) confidence interval is \(\ph \pm \za\sqrt{\ph(1-\ph)/n}\), so the maximum error is \(\eps = \za\sqrt{p(1-p)/n}\).</p>
+<p><b>The problem:</b> we do not know \(\ph\) (or \(p\)) before collecting the sample! To break the deadlock, we substitute a <b>planning value \(\ps\)</b> and solve for \(n\) (derivation D3):</p>
+<div class="f">\[n = \frac{\za^2\,\ps(1 - \ps)}{\eps^2}\]</div>
+<div class="cg">
+<div class="ic"><div class="ih"><span class="tag">Strategy 1 &middot; Prior Estimate</span><span class="ct">Use a reasonable guess for \(\ps\)</span><span class="sub">From a pilot study, past records, or domain knowledge.</span></div>
+<div class="ib"><p>When you already know roughly where \(p\) sits (for instance, unemployment is around \(8\%\), so \(\ps = 0.08\)), plugging it in yields a much smaller, targeted sample size because \(0.08(0.92) = 0.0736\) is far below \(0.25\).</p></div></div>
+<div class="ic ok"><div class="ih"><span class="tag">Strategy 2 &middot; Conservative Worst-Case</span><span class="ct">Have no idea? Set \(\ps = 0.5\)</span><span class="sub">Maximizes \(p(1 - p) = 0.25\) to guarantee the error bound.</span></div>
+<div class="ib"><p>Since \(p(1 - p) = \frac{1}{4} - (p - \frac{1}{2})^2 \le 0.25\) for all \(p \in [0, 1]\) (derivation D4), setting \(\ps = 0.5\) gives the largest possible \(n\):</p>
+\[n = \frac{\za^2(0.25)}{\eps^2} = \frac{\za^2}{4\eps^2}\]
+<p>Your final interval will be <em>at least</em> as precise as \(\pm \eps\), no matter what the true \(p\) turns out to be.</p></div></div>
+</div>
+
+<h3>Interactive: Why \(\ps = 0.5\) is the worst case</h3>
+<p class="mut">Drag the planning value \(\ps\) across \([0, 1]\) to trace the parabola \(\ps(1-\ps)\) and see how the required sample size \(n\) compares against the conservative ceiling at \(\ps = 0.5\).</p>
+<div class="row"><label>p* = <b id="ppv">0.50</b> <input type="range" id="pp" min="0.02" max="0.98" step="0.01" value="0.50"></label>
+<label>Confidence <select id="ppc"><option value="0.90">90%</option><option value="0.95" selected>95%</option><option value="0.98">98%</option><option value="0.99">99%</option></select></label>
+<label>&epsilon; <input type="number" id="ppe" value="0.03" min="0.001" max="0.2" step="0.005"></label></div>
+<svg id="ppsv" viewBox="0 0 700 225" style="width:100%;height:auto;display:block"></svg>
+<div class="out" id="ppo"></div></section>
+
+<section id="ex34"><h2>Proportion Examples: 7.4-3 &amp; 7.4-4</h2>
+<h3>Example 7.4-3: Estimating the Unemployment Rate (Prior \(\ps = 0.08\))</h3>
+<p>An economist wants to estimate the unemployment rate \(p\), with prior belief \(p \approx 0.08\) (\(\ps = 0.08\), so \(\ps(1-\ps) = 0.08 \times 0.92 = 0.0736\)).</p>
+<div class="box ex">
+<div class="kpi">
+<div class="kp"><div class="kl">Prior Value \(\ps\)</div><div class="kv">\(0.08\)</div></div>
+<div class="kp bad"><div class="kl">99% CI, \(\eps = 0.001\)</div><div class="kv">\(n \approx 488{,}394\)</div></div>
+<div class="kp ok"><div class="kl">98% CI, \(\eps = 0.01\)</div><div class="kv">\(n \approx 3{,}982\)</div></div>
+<div class="kp ac"><div class="kl">Reduction Factor</div><div class="kv">\(\approx 122.7\times\) smaller</div></div>
+</div>
+<b>Original Goal (impossibly large):</b> 99% CI (\(z_{0.005} = 2.576\)), \(\eps = 0.001\):
+\[n = \frac{(2.576)^2(0.08)(0.92)}{(0.001)^2} = \frac{6.6358 \times 0.0736}{0.000001} = \frac{0.488393}{0.000001} \approx 488{,}394\]
+<p class="mut">Demanding \(\pm 0.1\%\) accuracy at 99% confidence requires nearly half a million people&mdash;impractical for most surveys.</p>
+<b>Revised Goal (making it practical):</b> 98% CI (\(z_{0.01} = 2.326\)), \(\eps = 0.01\):
+\[n = \frac{(2.326)^2(0.08)(0.92)}{(0.01)^2} = \frac{5.4103 \times 0.0736}{0.0001} = \frac{0.398196}{0.0001} \approx 3{,}982\]
+<div class="tw"><table class="tight"><tr><th>Goal</th><th>Confidence</th><th>\(z_{\alpha/2}\)</th><th>Max Error \(\eps\)</th><th>Required \(n\)</th><th>Feasibility</th></tr>
+<tr><td>Original</td><td>99%</td><td>2.576</td><td>0.001 (\(\pm 0.1\%\))</td><td>488,394</td><td>Impossibly large</td></tr>
+<tr><td>Revised</td><td>98%</td><td>2.326</td><td>0.010 (\(\pm 1.0\%\))</td><td>3,982 (\(\approx 4{,}000\))</td><td>Practical &amp; feasible</td></tr></table></div>
+<p class="mut">Widening \(\eps\) by \(10\times\) alone cuts \(n\) by \(100\times\), and trimming confidence from 99% to 98% trims another \(\approx 18\%\) off the count.</p></div>
+
+<h3>Example 7.4-4: The Gubernatorial Candidate (Conservative \(\ps = 0.5\))</h3>
+<p>A candidate wants to estimate voter support \(p\) with a 95% CI (\(z_{0.025} = 1.96\)) and maximum error \(\eps = 0.03\), with <b>no prior guess</b> for \(p\).</p>
+<div class="box ex">
+<div class="kpi">
+<div class="kp"><div class="kl">Planning Value</div><div class="kv">\(\ps = 0.5\) (worst-case)</div></div>
+<div class="kp ac"><div class="kl">Planned Sample Size</div><div class="kv">\(n = 1{,}068\)</div></div>
+<div class="kp"><div class="kl">Poll Result (\(y = 214\))</div><div class="kv">\(\ph = 0.20\)</div></div>
+<div class="kp ok"><div class="kl">Actual Error Achieved</div><div class="kv">\(\pm 0.024 \lt 0.03\)</div></div>
+</div>
+<b>Step 1: Determine sample size using conservative \(\ps = 0.5\).</b>
+\[n = \frac{\za^2}{4\eps^2} = \frac{(1.96)^2}{4(0.03)^2} = \frac{3.8416}{0.0036} = 1067.11 \to n = 1068\]
+<b>Step 2: Realized poll result (\(n = 1068,\ y = 214\) supporters).</b>
+\[\ph = \frac{214}{1068} = 0.2004 \approx 0.20\]
+\[\text{Actual 95\% CI:}\quad 0.20 \pm 1.96\sqrt{\frac{(0.20)(0.80)}{1068}} = 0.20 \pm 0.024\]
+<div class="stk"><div class="g" style="width:80%">Actual half-width: 0.024</div><div class="m" style="width:20%">0.006 bonus margin</div></div>
+<p style="margin-bottom:0"><b>Interpretation:</b> The actual margin of error (\(0.024\)) is smaller than the planned \(0.03\) because the true support was around \(0.20\) (variance factor \(0.16\)), not the worst-case \(0.50\) (variance factor \(0.25\)).</p></div></section>
+
+<section id="fpc"><h2>Finite Population Correction (FPC) &amp; Example 7.4-5</h2>
+<p>When sampling <b>without replacement</b> from a finite population of size \(N\), each drawn unit removes uncertainty from what remains, shrinking the standard error by the factor \(\sqrt{\frac{N - n}{N - 1}}\). The maximum error becomes:</p>
+<div class="f">\[\eps = \za\sqrt{\frac{p(1 - p)}{n}\left(\frac{N - n}{N - 1}\right)}\]</div>
+<p>Let \(m = \dfrac{\za^2\,\ps(1-\ps)}{\eps^2}\) be the infinite-population sample size. Solving the equation above for \(n\) (derivation D5) gives the compact FPC adjustment:</p>
+<div class="f">\[n = \frac{m}{1 + \dfrac{m - 1}{N}}\]</div>
+<div class="cg">
+<div class="ic"><div class="ih"><span class="tag">Symbol \(m\)</span><span class="ct">Infinite-population sample size</span><span class="sub">Baseline count if sampling with replacement (or \(N \to \infty\)).</span></div>
+<div class="ib"><p>Compute \(m = \za^2 \ps(1-\ps)/\eps^2\) first using the standard formula. Notice \(n \le m\) always (for \(m \ge 1\)), because knowing the population is finite reduces sampling error.</p></div></div>
+<div class="ic ok"><div class="ih"><span class="tag">Symbol \(n\)</span><span class="ct">Adjusted finite-population sample size</span><span class="sub">Biggest savings appear when \(m / N\) is substantial.</span></div>
+<div class="ib"><p>When \(N\) is huge compared to \(m\) (say \(m/N \lt 0.05\)), \((m-1)/N \approx 0\) so \(n \approx m\). When \(m\) is a large slice of \(N\) (like a college campus of 3,000 students), FPC saves hundreds of interviews.</p></div></div>
+</div>
+
+<div class="box ex"><b>Example 7.4-5: Finite Population Correction (College Policy Survey).</b>
+<p>A college has \(N = 3000\) students. We want a 95% CI (\(z = 1.96\)) with \(\eps = 0.03\) for the proportion \(p\) favoring a new policy, with no prior guess (\(\ps = 0.5\)).</p>
+<div class="kpi">
+<div class="kp"><div class="kl">Population Size \(N\)</div><div class="kv">\(3{,}000\) students</div></div>
+<div class="kp"><div class="kl">Infinite-Pop. \(m\)</div><div class="kv">\(1{,}068\)</div></div>
+<div class="kp ac"><div class="kl">FPC Adjusted \(n\)</div><div class="kv">\(787.7 \to 788\)</div></div>
+<div class="kp ok"><div class="kl">Students Saved</div><div class="kv">\(280\) (\(-26.2\%\))</div></div>
+</div>
+<b>Step 1: Infinite-population sample size \(m\).</b>
+\[m = \frac{(1.96)^2}{4(0.03)^2} = 1068 \qquad\text{(same as Example 7.4-4)}\]
+<b>Step 2: Apply the Finite Population Correction.</b>
+\[n = \frac{m}{1 + \dfrac{m - 1}{N}} = \frac{1068}{1 + \dfrac{1067}{3000}} = \frac{1068}{1 + 0.3557} = \frac{1068}{1.3557} \approx 787.7 \to n = 788\]
+<div class="stk"><div class="g" style="width:73.8%">FPC needed: 788</div><div class="m" style="width:26.2%">Saved by FPC: 280 students</div></div>
+<p style="margin-bottom:0"><b>Conclusion:</b> We need \(n = 788\) students&mdash;280 fewer than the 1,068 required for an infinitely large population.</p></div>
+
+<h3>Interactive: FPC sample size \(n\) as population size \(N\) grows</h3>
+<p class="mut">Adjust population size \(N\) and infinite-population baseline \(m\). Watch \(n\) approach the dashed asymptote \(m\) as \(N\) gets large. Preloaded with Example 7.4-5 (\(N = 3000,\ m = 1068\)).</p>
+<div class="row"><label>Baseline m <input type="number" id="fm" value="1068" min="10" max="20000" step="10"></label>
+<label>Population N = <b id="fnv">3000</b> <input type="range" id="fn" min="200" max="20000" step="100" value="3000"></label></div>
+<svg id="fsv" viewBox="0 0 700 225" style="width:100%;height:auto;display:block"></svg>
+<div class="out" id="fo"></div></section>
+
+<section id="sum"><h2>Lecture Summary: Picking the Right Formula</h2>
+<div class="cg">
+<div class="ic"><div class="ih"><span class="tag">Takeaway 1 &middot; Planning</span><span class="ct">Balance \(\eps\), \(1 - \alpha\), and \(n\)</span></div>
+<div class="ib"><p>Sample size determination is a planning trade-off balancing precision (\(\eps\)), confidence (\(1 - \alpha\)), and resources (\(n\)). Never pick \(n\) arbitrarily.</p></div></div>
+<div class="ic"><div class="ih"><span class="tag">Takeaway 2 &middot; Mean \(\mu\)</span><span class="ct">Known \(\sigma\) vs. Unknown \(\sigma\)</span></div>
+<div class="ib"><p>Use \(n = (\za\sigma/\eps)^2\) when \(\sigma\) is known. When \(\sigma\) is unknown, take a preliminary sample for \(s^2\) and iterate \(n/\ta^2(n-1) \ge s^2/\eps^2\).</p></div></div>
+<div class="ic ok"><div class="ih"><span class="tag">Takeaway 3 &middot; Proportion \(p\)</span><span class="ct">Prior \(\ps\) or Conservative \(0.5\)</span></div>
+<div class="ib"><p>Use \(n = \za^2 \ps(1-\ps)/\eps^2\). If \(p\) is unknown, \(\ps = 0.5\) gives the largest (most conservative) sample size \(n = \za^2/(4\eps^2)\).</p></div></div>
+<div class="ic ok"><div class="ih"><span class="tag">Takeaway 4 &middot; Finite \(N\)</span><span class="ct">Adjust downward with FPC</span></div>
+<div class="ib"><p>When sampling without replacement from a known finite population \(N\), shrink the infinite-population size \(m\) via \(n = m / \big(1 + (m - 1)/N\big)\).</p></div></div>
+</div></section>
+
+<section id="calc"><h2>Calculators</h2>
+<h3>1. Sample Size Calculator for a Single Mean (\(\sigma\) Known or Unknown)</h3>
+<p class="mut">Switch between known \(\sigma\) (\(z\)-formula) and unknown \(\sigma\) (preliminary sample \(n_0, s^2\) with full \(t\)-iteration table). Load any worked example with one click.</p>
+<div class="row"><label>Mode <select id="cmode"><option value="k">Known &sigma; (z-formula)</option><option value="u">Unknown &sigma; (pilot s&sup2; + t-iteration)</option></select></label>
+<label>Confidence (%) <input type="number" id="ccl" value="95" min="50" max="99.9" step="0.5"></label>
+<label>Max error &epsilon; <input type="number" id="ceps" value="1" min="0.001" max="1000" step="0.1"></label></div>
+<div class="row"><label id="csigw"><span id="csigl">&sigma;</span> <input type="number" id="csig" value="15" min="0.001" max="10000" step="0.1"></label>
+<label id="cn0w" style="display:none">Preliminary n<sub>0</sub> <input type="number" id="cn0" value="15" min="2" max="10000" step="1"></label>
+<button class="p" id="cgo1">Calculate</button></div>
+<div class="row"><button id="m1a">Ex. 7.4-1 (95%, &plusmn;1)</button><button id="m1b">Ex. 7.4-1 Trade-off (80%, &plusmn;2)</button><button id="m2">Ex. 7.4-2 (Unknown &sigma;, 90%, &epsilon;=3)</button></div>
+<div class="out" id="co1"></div>
+
+<h3>2. Sample Size Calculator for a Proportion (\(p\)) &amp; Finite Population</h3>
+<p class="mut">Leave Population \(N\) blank (or \(0\)) for an infinite population. Optionally enter an observed poll count \(y\) to compute the realized CI and actual error (like Example 7.4-4).</p>
+<div class="row"><label>Confidence (%) <input type="number" id="pcl" value="95" min="50" max="99.9" step="0.5"></label>
+<label>Max error &epsilon; <input type="number" id="peps" value="0.03" min="0.0001" max="0.5" step="0.001"></label>
+<label>Planning p* <input type="number" id="pps" value="0.5" min="0.001" max="0.999" step="0.01"></label>
+<button id="pcons" type="button">Set p* = 0.5</button></div>
+<div class="row"><label>Finite Pop. N <input type="number" id="pN" value="3000" min="0" max="100000000" step="100" placeholder="infinite"></label>
+<label>Optional poll y <input type="number" id="py" value="" min="0" max="10000000" step="1" placeholder="optional"></label>
+<button class="p" id="cgo2">Calculate</button></div>
+<div class="row"><button id="p3a">Ex. 7.4-3 (99%, &plusmn;0.001)</button><button id="p3b">Ex. 7.4-3 Revised (98%, &plusmn;0.01)</button><button id="p4">Ex. 7.4-4 (Poll, y=214)</button><button id="p5">Ex. 7.4-5 (College N=3000)</button></div>
+<div class="out" id="co2"></div></section>
+
+<section id="deriv"><h2>Derivations &amp; Proofs</h2><p class="mut">Tap a bar to open.</p><div id="dl"></div></section>
+<section id="form"><h2>Formula Sheet</h2><p class="mut">Memorise in this order.</p><div id="fl"></div>
+<h3>Notation</h3><table class="ft"><tr><td>\(\mu,\ \xb\)</td><td>population mean, sample mean</td><td>\(\sigma,\ \sigma^2\)</td><td>population standard deviation, variance</td></tr>
+<tr><td>\(s,\ s^2\)</td><td>preliminary sample SD and variance</td><td>\(n,\ n_0\)</td><td>required total sample size, preliminary sample size</td></tr>
+<tr><td>\(\eps\)</td><td>maximum error of the estimate (CI half-width)</td><td>\(1 - \alpha\)</td><td>confidence level (e.g., \(0.95\) for 95% CI)</td></tr>
+<tr><td>\(\za\)</td><td>upper-\(\alpha/2\) standard normal critical value</td><td>\(\ta(n - 1)\)</td><td>upper-\(\alpha/2\) \(t\)-critical value with \(n - 1\) df</td></tr>
+<tr><td>\(p,\ \ph\)</td><td>true population proportion, sample proportion \(y/n\)</td><td>\(\ps\)</td><td>planning value for \(p\) (\(0.5\) for worst case)</td></tr>
+<tr><td>\(N\)</td><td>finite population size (sampling without replacement)</td><td>\(m\)</td><td>infinite-population sample size before FPC</td></tr></table></section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jstat/1.9.6/jstat.min.js"></script>
+<script>
+const $=i=>document.getElementById(i),g=(v,d=3)=>(+v).toFixed(d),fmt=v=>Math.round(v).toLocaleString('en-US');
+const ts=el=>{if(window.MathJax&&MathJax.startup&&MathJax.startup.promise&&MathJax.typesetPromise)MathJax.startup.promise=MathJax.startup.promise.then(()=>MathJax.typesetPromise(el?[el]:undefined)).catch(()=>{})};
+function renderD(D){$('dl').innerHTML=D.map(d=>`<details class="dv"><summary><span class="cd">${d[0]}</span><span class="tt">${d[1]}</span><svg class="ch" width="16" height="16" viewBox="0 0 14 14"><path d="M4 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary><div class="bd">${d[2]}</div></details>`).join('');
+document.querySelectorAll('.dv').forEach(d=>d.addEventListener('toggle',()=>d.classList.toggle('op',d.open)))}
+function renderF(F){$('fl').innerHTML=F.map(s=>`<h3>${s[0]}</h3><table class="ft"><tr><th>Formula</th><th>Where / meaning</th></tr>${s[1].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`).join('')}
+const th=$('th'),R=document.documentElement;th.checked=matchMedia('(prefers-color-scheme:dark)').matches;R.dataset.theme=th.checked?'dark':'light';
+th.addEventListener('change',()=>{const y=scrollY;R.dataset.theme=th.checked?'dark':'light';scrollTo(0,y);requestAnimationFrame(()=>scrollTo(0,y))});
+
+const D=[
+["D1","Solving the single-mean error bound for \\(n\\) (\\(\\sigma\\) known)",String.raw`<p>For a \(100(1-\alpha)\%\) confidence interval \(\xb \pm \za(\sigma/\sqrt{n})\), require the half-width to equal the maximum tolerable error \(\eps\):</p>
+\[\za\,\frac{\sigma}{\sqrt{n}} = \eps\]
+<p>Isolate \(\sqrt{n}\) by multiplying both sides by \(\sqrt{n}/\eps\):</p>
+\[\sqrt{n} = \frac{\za\,\sigma}{\eps}\]
+<p>Square both sides to obtain \(n\):</p>
+\[n = \left(\frac{\za\,\sigma}{\eps}\right)^2 = \frac{\za^2\,\sigma^2}{\eps^2}\]
+<p><b>Scaling check:</b> If you replace \(\eps\) by \(\eps/k\) (making the interval \(k\) times tighter), the new sample size is \(k^2 n\). Halving \(\eps\) (\(k = 2\)) multiplies \(n\) by \(4\).</p>`],
+["D2","Deriving the \\(t\\)-distribution condition when \\(\\sigma\\) is unknown",String.raw`<p>When \(\sigma\) is unknown, the final \(100(1-\alpha)\%\) CI uses the sample standard deviation \(s\) and critical value \(\ta(n - 1)\), giving random half-width</p>
+\[H = \ta(n - 1)\,\frac{s}{\sqrt{n}}\]
+<p>Because \(s\) is random, we control the <b>expected squared half-width</b> so that \(E(H^2) \le \eps^2\):</p>
+\[E\!\left[\left(\ta(n - 1)\,\frac{s}{\sqrt{n}}\right)^2\right] = \frac{\ta^2(n - 1)}{n}\,E(s^2) \le \eps^2\]
+<p>Since the sample variance \(s^2\) is an unbiased estimator of \(\sigma^2\), we have \(E(s^2) = \sigma^2\). Substituting and rearranging gives:</p>
+\[\frac{\ta^2(n - 1)}{n}\,\sigma^2 \le \eps^2 \quad\Longleftrightarrow\quad \frac{n}{\ta^2(n - 1)} \ge \frac{\sigma^2}{\eps^2}\]
+<p>In practice, substitute the preliminary estimate \(s^2\) for \(\sigma^2\) and increment \(n\) until the inequality holds. Check (Ex. 7.4-2): \(s^2/\eps^2 = 74.8/9 = 8.311\); at \(n = 25\), \(25/(1.711)^2 = 8.54 \ge 8.311\).</p>`],
+["D3","Solving the proportion error bound for \\(n\\)",String.raw`<p>The large-sample \(100(1-\alpha)\%\) CI for a proportion is \(\ph \pm \za\sqrt{\ph(1-\ph)/n}\). Replacing the unknown \(p\) by planning value \(\ps\) and setting the half-width to \(\eps\):</p>
+\[\za\sqrt{\frac{\ps(1 - \ps)}{n}} = \eps\]
+<p>Square both sides:</p>
+\[\za^2\,\frac{\ps(1 - \ps)}{n} = \eps^2\]
+<p>Multiply by \(n / \eps^2\) to isolate \(n\):</p>
+\[n = \frac{\za^2\,\ps(1 - \ps)}{\eps^2}\]
+<p>Check (Ex. 7.4-3 revised): \(\za = 2.326,\ \ps = 0.08,\ \eps = 0.01 \implies n = (2.326)^2(0.08)(0.92)/(0.01)^2 = 3{,}981.96 \to 3{,}982\).</p>`],
+["D4","Proof that \\(p(1 - p)\\) is maximized at \\(p = 0.5\\) (conservative worst case)",String.raw`<p>Let \(g(p) = p(1 - p) = p - p^2\) for \(0 \le p \le 1\).</p>
+<p><b>Method 1 (completing the square):</b></p>
+\[g(p) = -\left(p^2 - p + \frac{1}{4}\right) + \frac{1}{4} = \frac{1}{4} - \left(p - \frac{1}{2}\right)^2\]
+<p>Because \(\left(p - \frac{1}{2}\right)^2 \ge 0\) for every real \(p\), we have \(g(p) \le \frac{1}{4} = 0.25\), with equality if and only if \(p = 0.5\).</p>
+<p><b>Method 2 (calculus):</b> \(g'(p) = 1 - 2p = 0 \implies p = 0.5\), and \(g''(p) = -2 \lt 0\), confirming a unique global maximum at \(p = 0.5\).</p>
+<p>Substituting \(\ps(1 - \ps) = 0.25 = 1/4\) into the proportion sample size formula yields the conservative ceiling:</p>
+\[n = \frac{\za^2(0.25)}{\eps^2} = \frac{\za^2}{4\eps^2}\]`],
+["D5","Deriving the Finite Population Correction formula \\(n = \\dfrac{m}{1 + (m - 1)/N}\\)",String.raw`<p>When sampling without replacement from a finite population of size \(N\), the error bound is</p>
+\[\eps = \za\sqrt{\frac{\ps(1 - \ps)}{n}\left(\frac{N - n}{N - 1}\right)}\]
+<p>Square both sides:</p>
+\[\eps^2 = \frac{\za^2\,\ps(1 - \ps)}{n}\cdot\frac{N - n}{N - 1}\]
+<p>Recognize the infinite-population sample size \(m = \dfrac{\za^2\,\ps(1 - \ps)}{\eps^2}\). Dividing both sides by \(\eps^2\) gives:</p>
+\[1 = \frac{m}{n}\cdot\frac{N - n}{N - 1} \quad\Longrightarrow\quad n(N - 1) = m(N - n) = mN - mn\]
+<p>Move \(-mn\) to the left and factor out \(n\):</p>
+\[n(N + m - 1) = mN \quad\Longrightarrow\quad n = \frac{mN}{N + m - 1}\]
+<p>Divide numerator and denominator by \(N\):</p>
+\[n = \frac{m}{1 + \dfrac{m - 1}{N}}\]
+<p>Check (Ex. 7.4-5): \(m = 1068,\ N = 3000 \implies n = 1068 / (1 + 1067/3000) = 787.8 \to 788\).</p>`],
+["D6","Why sample size \\(n\\) must always be rounded UP (\\(\\lceil n \\rceil\\))",String.raw`<p>Suppose the formula for a mean gives \(n^* = \za^2\sigma^2/\eps^2 = 864.36\) (Example 7.4-1). The actual half-width as a function of integer \(n\) is \(h(n) = \za\sigma/\sqrt{n}\), which is strictly decreasing in \(n\).</p>
+<ul><li>If you rounded <em>down</em> to \(n = 864\): \(h(864) = 1.96(15)/\sqrt{864} = 1.00021 \gt 1\), violating the required maximum error bound \(\eps = 1\).</li>
+<li>If you round <em>up</em> to \(n = 865\): \(h(865) = 1.96(15)/\sqrt{865} = 0.99963 \le 1\), guaranteeing the error bound holds.</li></ul>
+<p>The exact same monotonicity applies to proportions and finite populations: rounding up to \(\lceil n^* \rceil\) ensures the achieved error is always \(\le \eps\).</p>`]];
+
+const F=String.raw`@Single mean (sigma known)
+\(\eps = \za\,\dfrac{\sigma}{\sqrt{n}}\)|maximum error (half-width) of \(100(1-\alpha)\%\) CI \(\xb \pm \za\sigma/\sqrt{n}\)
+\(n = \left(\dfrac{\za\,\sigma}{\eps}\right)^2 = \dfrac{\za^2\,\sigma^2}{\eps^2}\)|round up to next integer \(\lceil n \rceil\)
+@Single mean (sigma unknown)
+\(n_{\text{prov}} \approx \dfrac{\za^2\,s^2}{\eps^2}\)|provisional \(n\) using preliminary sample variance \(s^2\)
+\(\dfrac{n}{\ta^2(n - 1)} \ge \dfrac{\sigma^2}{\eps^2}\)|iterate \(n\) upward (plugging \(s^2\) for \(\sigma^2\)) so \(E[(\ta(n-1)s/\sqrt{n})^2] \le \eps^2\)
+\(\text{Additional obs.} = n - n_0\)|subtract preliminary sample size \(n_0\) already collected
+@Single proportion (p)
+\(n = \dfrac{\za^2\,\ps(1 - \ps)}{\eps^2}\)|with planning value \(\ps\) from a pilot study or prior belief
+\(n = \dfrac{\za^2(0.25)}{\eps^2} = \dfrac{\za^2}{4\eps^2}\)|conservative worst-case (\(\ps = 0.5\) maximizes \(p(1-p) = 0.25\))
+\(\ph \pm \za\sqrt{\dfrac{\ph(1 - \ph)}{n}}\)|actual realized CI after collecting \(n\) observations
+@Finite population correction (FPC)
+\(\eps = \za\sqrt{\dfrac{p(1 - p)}{n}\left(\dfrac{N - n}{N - 1}\right)}\)|maximum error when sampling without replacement from size \(N\)
+\(n = \dfrac{m}{1 + \dfrac{m - 1}{N}}\)|\(m = \za^2 \ps(1-\ps)/\eps^2\) is the infinite-population sample size
+@Common normal critical values
+\(80\%\ \to\ z_{0.10} = 1.282,\qquad 90\%\ \to\ z_{0.05} = 1.645\)|used in Ex. 7.4-1 (trade-off) and Ex. 7.4-2
+\(95\%\ \to\ z_{0.025} = 1.960,\qquad 98\%\ \to\ z_{0.01} = 2.326\)|used in Ex. 7.4-1, 7.4-3 (revised), 7.4-4, 7.4-5
+\(99\%\ \to\ z_{0.005} = 2.576\)|used in Ex. 7.4-3 (original)`.split('@').slice(1).map(s=>{const l=s.trim().split('\n');return[l[0],l.slice(1).map(x=>x.split('|'))]});
+
+renderD(D);renderF(F);ts();
+
+// Helper for z critical value matching lecture table precision for standard CIs
+function zCrit(cl){
+ const c=+cl;
+ if(Math.abs(c-0.80)<1e-6)return 1.282;
+ if(Math.abs(c-0.90)<1e-6)return 1.645;
+ if(Math.abs(c-0.95)<1e-6)return 1.96;
+ if(Math.abs(c-0.98)<1e-6)return 2.326;
+ if(Math.abs(c-0.99)<1e-6)return 2.576;
+ return jStat.normal.inv(1-(1-c)/2,0,1);
+}
+
+// 1. Interactive SVG: Mean (sigma known) n vs epsilon
+function wmk(){
+ const cl=+$('mkc').value,z=zCrit(cl),sg=+$('mks').value,ep=+$('mke').value;
+ $('mkev').textContent=g(ep,1);
+ if(!(sg>0&&ep>0)){$('mksv').innerHTML='';$('mko').textContent='Enter sigma > 0 and epsilon > 0.';return}
+ const eMin=0.5,eMax=5.0,nCur=(z*sg/ep)**2,nCeil=Math.ceil(nCur);
+ const yCap=Math.max(nCur*1.35,(z*sg/1.0)**2*1.15,100);
+ const L=66,Rr=676,T=18,B=188,px=e=>L+(e-eMin)/(eMax-eMin)*(Rr-L),py=y=>B-Math.min(y,yCap)/yCap*(B-T);
+ let s=`<rect x="${L}" y="${T}" width="${Rr-L}" height="${B-T}" style="fill:none;stroke:var(--line)"/>`;
+ [0,0.25,0.5,0.75,1].forEach(f=>{const yv=f*yCap;s+=`<line x1="${L-4}" y1="${py(yv)}" x2="${L}" y2="${py(yv)}" style="stroke:var(--mut)"/><text x="${L-8}" y="${py(yv)+4}" text-anchor="end" style="fill:var(--mut);font-size:12px">${fmt(yv)}</text>`});
+ [0.5,1,2,3,4,5].forEach(ev=>{s+=`<line x1="${px(ev)}" y1="${B}" x2="${px(ev)}" y2="${B+4}" style="stroke:var(--mut)"/><text x="${px(ev)}" y="${B+18}" text-anchor="middle" style="fill:var(--mut);font-size:12px">${ev}</text>`});
+ const M=180;let path='';let started=false;
+ for(let k=0;k<=M;k++){
+  const ev=eMin+(eMax-eMin)*k/M,nv=(z*sg/ev)**2;
+  if(nv<=yCap*1.02){path+=(started?'L':'M')+px(ev).toFixed(1)+','+py(nv).toFixed(1);started=true}
+ }
+ s+=`<path d="${path}" style="fill:none;stroke:var(--ac);stroke-width:2.4"/>`;
+ s+=`<line x1="${px(ep).toFixed(1)}" y1="${py(nCur).toFixed(1)}" x2="${px(ep).toFixed(1)}" y2="${B}" style="stroke:var(--ok);stroke-dasharray:4 3"/>`;
+ s+=`<line x1="${L}" y1="${py(nCur).toFixed(1)}" x2="${px(ep).toFixed(1)}" y2="${py(nCur).toFixed(1)}" style="stroke:var(--ok);stroke-dasharray:4 3"/>`;
+ s+=`<circle cx="${px(ep).toFixed(1)}" cy="${py(nCur).toFixed(1)}" r="5.5" style="fill:var(--ok)"/>`;
+ const lx=Math.min(px(ep)+10,Rr-175),ly=Math.max(py(nCur)-10,T+16);
+ s+=`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" style="fill:var(--ok);font-size:13px;font-weight:700">&epsilon;=${g(ep,1)} &rarr; n = ${fmt(nCeil)}</text>`;
+ s+=`<text x="${(L+Rr)/2}" y="220" text-anchor="middle" style="fill:var(--ink);font-size:13px">Maximum error &epsilon; (CI half-width)</text><text transform="rotate(-90 15 ${(T+B)/2})" x="15" y="${(T+B)/2}" text-anchor="middle" style="fill:var(--ink);font-size:13px">Sample size n</text>`;
+ $('mksv').innerHTML=s;
+ const nHalf=Math.ceil((z*sg/(ep/2))**2),nDbl=Math.ceil((z*sg/(ep*2))**2);
+ $('mko').innerHTML=`At ${(cl*100).toFixed(0)}% confidence (z = ${g(z,3)}), &sigma; = ${sg}, &epsilon; = ${g(ep,1)}: raw n = (${g(z,3)} &times; ${sg} / ${g(ep,1)})<sup>2</sup> = ${g(nCur,2)} &rarr; <b>n = ${fmt(nCeil)}</b>.<br>
+ <span class="mut">Inverse-square check: halving &epsilon; to ${g(ep/2,2)} jumps n to <b>${fmt(nHalf)}</b> (4&times;); doubling &epsilon; to ${g(ep*2,1)} drops n to <b>${fmt(nDbl)}</b> (1/4).</span>`}
+['mkc','mks','mke'].forEach(i=>$(i).addEventListener('input',wmk));wmk();
+
+// 2. Interactive SVG: Parabola p*(1 - p*) vs n
+function wpp(){
+ const p=+$('pp').value,cl=+$('ppc').value,z=zCrit(cl),ep=+$('ppe').value;
+ $('ppv').textContent=g(p,2);
+ if(!(ep>0)){$('ppsv').innerHTML='';$('ppo').textContent='Enter epsilon > 0.';return}
+ const v=p*(1-p),nCur=Math.ceil(z*z*v/(ep*ep)),nMax=Math.ceil(z*z*0.25/(ep*ep)),save=nMax-nCur,pct=100*save/nMax;
+ const L=58,Rr=676,T=18,B=184,px=x=>L+x*(Rr-L),py=y=>B-y/0.27*(B-T);
+ let s=`<rect x="${L}" y="${T}" width="${Rr-L}" height="${B-T}" style="fill:none;stroke:var(--line)"/>`;
+ [0,0.05,0.10,0.15,0.20,0.25].forEach(yv=>{s+=`<line x1="${L-4}" y1="${py(yv)}" x2="${L}" y2="${py(yv)}" style="stroke:var(--mut)"/><text x="${L-8}" y="${py(yv)+4}" text-anchor="end" style="fill:var(--mut);font-size:12px">${yv.toFixed(2)}</text>`});
+ [0,0.2,0.4,0.5,0.6,0.8,1].forEach(xv=>{s+=`<line x1="${px(xv)}" y1="${B}" x2="${px(xv)}" y2="${B+4}" style="stroke:var(--mut)"/><text x="${px(xv)}" y="${B+18}" text-anchor="middle" style="fill:var(--mut);font-size:12px">${xv}</text>`});
+ const M=120;let path='';
+ for(let k=0;k<=M;k++){const xv=k/M;path+=(k?'L':'M')+px(xv).toFixed(1)+','+py(xv*(1-xv)).toFixed(1)}
+ s+=`<line x1="${L}" y1="${py(0.25)}" x2="${Rr}" y2="${py(0.25)}" style="stroke:var(--bad);stroke-dasharray:4 4"/>`;
+ s+=`<text x="${Rr-6}" y="${py(0.25)-5}" text-anchor="end" style="fill:var(--bad);font-size:12px">Max = 0.25 at p* = 0.50 (n = ${fmt(nMax)})</text>`;
+ s+=`<path d="${path}" style="fill:none;stroke:var(--ac);stroke-width:2.5"/>`;
+ s+=`<line x1="${px(p).toFixed(1)}" y1="${py(v).toFixed(1)}" x2="${px(p).toFixed(1)}" y2="${B}" style="stroke:var(--ok);stroke-dasharray:4 3"/>`;
+ s+=`<circle cx="${px(p).toFixed(1)}" cy="${py(v).toFixed(1)}" r="5.5" style="fill:var(--ok)"/>`;
+ const lx=p>0.65?px(p)-155:px(p)+10,ly=Math.max(py(v)-10,T+30);
+ s+=`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" style="fill:var(--ok);font-size:13px;font-weight:700">p*=${g(p,2)} &rarr; n=${fmt(nCur)}</text>`;
+ s+=`<text x="${(L+Rr)/2}" y="216" text-anchor="middle" style="fill:var(--ink);font-size:13px">Planning value p*</text><text transform="rotate(-90 15 ${(T+B)/2})" x="15" y="${(T+B)/2}" text-anchor="middle" style="fill:var(--ink);font-size:13px">Variance factor p*(1 &minus; p*)</text>`;
+ $('ppsv').innerHTML=s;
+ $('ppo').innerHTML=`With p* = ${g(p,2)}, p*(1 &minus; p*) = <b>${g(v,4)}</b>, requiring <b>n = ${fmt(nCur)}</b> at ${(cl*100).toFixed(0)}% confidence (&epsilon; = ${ep}).<br>
+ Conservative worst-case (p* = 0.50): n = <b>${fmt(nMax)}</b>. Using p* = ${g(p,2)} saves <b>${fmt(save)}</b> observations (${g(pct,1)}%).`}
+['pp','ppc','ppe'].forEach(i=>$(i).addEventListener('input',wpp));wpp();
+
+// 3. Interactive SVG: FPC n vs N
+function wfpc(){
+ const m=Math.max(2,+$('fm').value||1068),N=Math.max(10,+$('fn').value||3000);
+ $('fnv').textContent=fmt(N);
+ const nCur=m/(1+(m-1)/N),nCeil=Math.ceil(nCur),saved=Math.max(0,Math.ceil(m)-nCeil);
+ const Nmax=20000,yCap=m*1.12;
+ const L=64,Rr=676,T=18,B=184,px=x=>L+x/Nmax*(Rr-L),py=y=>B-Math.min(y,yCap)/yCap*(B-T);
+ let s=`<rect x="${L}" y="${T}" width="${Rr-L}" height="${B-T}" style="fill:none;stroke:var(--line)"/>`;
+ [0,0.25,0.5,0.75,1].forEach(f=>{const yv=f*m;s+=`<line x1="${L-4}" y1="${py(yv)}" x2="${L}" y2="${py(yv)}" style="stroke:var(--mut)"/><text x="${L-8}" y="${py(yv)+4}" text-anchor="end" style="fill:var(--mut);font-size:12px">${fmt(yv)}</text>`});
+ [0,4000,8000,12000,16000,20000].forEach(xv=>{s+=`<line x1="${px(xv)}" y1="${B}" x2="${px(xv)}" y2="${B+4}" style="stroke:var(--mut)"/><text x="${px(xv)}" y="${B+18}" text-anchor="middle" style="fill:var(--mut);font-size:12px">${xv===0?'0':(xv/1000)+'k'}</text>`});
+ s+=`<line x1="${L}" y1="${py(m)}" x2="${Rr}" y2="${py(m)}" style="stroke:var(--bad);stroke-dasharray:5 4"/>`;
+ s+=`<text x="${Rr-6}" y="${py(m)-5}" text-anchor="end" style="fill:var(--bad);font-size:12px">Infinite-population baseline m = ${fmt(m)}</text>`;
+ const M=160;let path='';
+ for(let k=1;k<=M;k++){const nv=Nmax*k/M,yv=m/(1+(m-1)/nv);path+=(k===1?'M':'L')+px(nv).toFixed(1)+','+py(yv).toFixed(1)}
+ s+=`<path d="${path}" style="fill:none;stroke:var(--ac);stroke-width:2.5"/>`;
+ s+=`<line x1="${px(N).toFixed(1)}" y1="${py(nCur).toFixed(1)}" x2="${px(N).toFixed(1)}" y2="${B}" style="stroke:var(--ok);stroke-dasharray:4 3"/>`;
+ s+=`<circle cx="${px(N).toFixed(1)}" cy="${py(nCur).toFixed(1)}" r="5.5" style="fill:var(--ok)"/>`;
+ const lx=N>14000?px(N)-170:px(N)+10,ly=Math.max(py(nCur)+18,T+26);
+ s+=`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" style="fill:var(--ok);font-size:13px;font-weight:700">N=${fmt(N)} &rarr; n=${fmt(nCeil)}</text>`;
+ s+=`<text x="${(L+Rr)/2}" y="216" text-anchor="middle" style="fill:var(--ink);font-size:13px">Finite population size N</text><text transform="rotate(-90 15 ${(T+B)/2})" x="15" y="${(T+B)/2}" text-anchor="middle" style="fill:var(--ink);font-size:13px">Adjusted sample size n</text>`;
+ $('fsv').innerHTML=s;
+ $('fo').innerHTML=`FPC formula: n = ${fmt(m)} / [1 + (${fmt(m-1)} / ${fmt(N)})] = ${fmt(m)} / ${g(1+(m-1)/N,4)} = ${g(nCur,2)} &rarr; <b>n = ${fmt(nCeil)}</b>.<br>
+ Sampling fraction n/N = ${g(100*nCeil/N,1)}%; FPC saves <b>${fmt(saved)}</b> units (${g(100*saved/m,1)}% below m = ${fmt(m)}).`}
+['fm','fn'].forEach(i=>$(i).addEventListener('input',wfpc));wfpc();
+
+// 4. Calculator 1: Single Mean (Known or Unknown sigma)
+function syncMMode(){
+ const unk=$('cmode').value=='u';
+ $('csigl').innerHTML=unk?'Preliminary s<sup>2</sup>':'Population &sigma;';
+ $('cn0w').style.display=unk?'inline':'none';
+}
+$('cmode').onchange=()=>{syncMMode();calcMean()};
+
+function calcMean(){
+ const unk=$('cmode').value=='u',clPct=+$('ccl').value,ep=+$('ceps').value,val=+$('csig').value,n0=Math.round(+$('cn0').value||15);
+ if(!(clPct>0&&clPct<100&&ep>0&&val>0)){$('co1').textContent='Enter confidence between 0 and 100%, epsilon > 0, and sigma (or s^2) > 0.';return}
+ const cl=clPct/100,al=1-cl,z=zCrit(cl);
+ if(!unk){
+  const raw=(z*val/ep)**2,n=Math.ceil(raw),hAct=z*val/Math.sqrt(n);
+  $('co1').innerHTML=`Mode: <b>&sigma; Known</b> &middot; ${g(clPct,1)}% CI (z<sub>${g(al/2,4)}</sub> = ${g(z,3)}), &sigma; = ${val}, &epsilon; = ${ep}.<br>
+  &radic;n = (${g(z,3)} &times; ${val}) / ${ep} = ${g(z*val/ep,4)} &rArr; raw n = ${g(raw,2)} &rarr; <b>Required sample size: n = ${fmt(n)}</b>.<br>
+  <span class="mut">Actual half-width achieved at n = ${fmt(n)}: &plusmn;${g(hAct,4)} (&le; ${ep}).</span>`;
+ } else {
+  const s2=val,target=s2/(ep*ep),raw=(z*z*s2)/(ep*ep),nStart=Math.max(2,Math.ceil(raw));
+  const rows=[];let n=nStart,met=false;
+  for(let step=0;step<200;step++){
+   const t=jStat.studentt.inv(1-al/2,n-1),t2=t*t,ratio=n/t2,ok=ratio>=target;
+   rows.push({n,df:n-1,t,t2,ratio,ok});
+   if(ok){met=true;break}
+   n++;
+  }
+  const add=Math.max(0,n-n0);
+  $('co1').innerHTML=`Mode: <b>&sigma; Unknown (t-iteration)</b> &middot; ${g(clPct,1)}% CI (z<sub>${g(al/2,4)}</sub> = ${g(z,3)}), preliminary n<sub>0</sub> = ${n0}, s<sup>2</sup> = ${s2}, &epsilon; = ${ep} (&epsilon;<sup>2</sup> = ${g(ep*ep,2)}).<br>
+  Step 1 (provisional z-formula): n &approx; (${g(z,3)})<sup>2</sup>(${s2}) / ${ep}<sup>2</sup> = ${g(raw,2)} &rarr; start at <b>n = ${nStart}</b>.<br>
+  Step 2 (target ratio): s<sup>2</sup> / &epsilon;<sup>2</sup> = ${s2} / ${g(ep*ep,2)} = <b>${g(target,3)}</b>.
+  <div class="tw"><table class="tight"><tr><th>Trial n</th><th>df = n &minus; 1</th><th>t<sub>${g(al/2,3)}</sub>(n &minus; 1)</th><th>t<sup>2</sup></th><th>n / t<sup>2</sup></th><th>Status (&ge; ${g(target,3)})</th></tr>
+  ${rows.map(r=>`<tr${r.ok?' style="font-weight:700;color:var(--ok);background:var(--bg)"':''}><td>${r.n}</td><td>${r.df}</td><td>${g(r.t,3)}</td><td>${g(r.t2,3)}</td><td>${g(r.ratio,2)}</td><td>${r.ok?'Condition met':'Too low'}</td></tr>`).join('')}</table></div>
+  ${met?`<b>Conclusion: Total n = ${fmt(n)}</b> (${n>n0?`need <b>${fmt(add)} additional observations</b> beyond n<sub>0</sub> = ${n0}`:`preliminary sample n<sub>0</sub> = ${n0} already meets or exceeds n = ${n}`}).`:'Did not converge within 200 steps.'}`;
+ }
+}
+$('m1a').onclick=()=>{$('cmode').value='k';syncMMode();$('ccl').value=95;$('ceps').value=1;$('csig').value=15;calcMean()};
+$('m1b').onclick=()=>{$('cmode').value='k';syncMMode();$('ccl').value=80;$('ceps').value=2;$('csig').value=15;calcMean()};
+$('m2').onclick=()=>{$('cmode').value='u';syncMMode();$('ccl').value=90;$('ceps').value=3;$('csig').value=74.8;$('cn0').value=15;calcMean()};
+$('cgo1').onclick=calcMean;syncMMode();calcMean();
+
+// 5. Calculator 2: Proportion (p) & Finite Population Correction
+function calcProp(){
+ const clPct=+$('pcl').value,ep=+$('peps').value,ps=+$('pps').value,Nraw=$('pN').value.trim(),N=Nraw===''?0:+Nraw,yraw=$('py').value.trim();
+ if(!(clPct>0&&clPct<100&&ep>0&&ep<1&&ps>0&&ps<1)){$('co2').textContent='Check inputs: 0 < confidence < 100%, 0 < epsilon < 1, and 0 < p* < 1.';return}
+ const cl=clPct/100,al=1-cl,z=zCrit(cl),mRaw=z*z*ps*(1-ps)/(ep*ep),m=Math.ceil(mRaw),mCons=Math.ceil(z*z/(4*ep*ep));
+ let html=`${g(clPct,1)}% CI (z<sub>${g(al/2,4)}</sub> = ${g(z,3)}), &epsilon; = ${ep}, p* = ${ps} (p*(1&minus;p*) = ${g(ps*(1-ps),4)}).<br>
+ Infinite-population sample size: m = (${g(z,3)})<sup>2</sup>(${g(ps*(1-ps),4)}) / (${ep})<sup>2</sup> = ${g(mRaw,2)} &rarr; <b>m = ${fmt(m)}</b>`;
+ if(Math.abs(ps-0.5)>1e-6)html+=` <span class="mut">(conservative p* = 0.5 would require ${fmt(mCons)})</span>`;
+ html+='.';
+ let nFinal=m;
+ if(N>0){
+  if(N<2){$('co2').textContent='Finite population size N must be at least 2 (or leave blank for infinite).';return}
+  const denom=1+(m-1)/N,nRaw=m/denom,nAdj=Math.ceil(nRaw),saved=m-nAdj;
+  nFinal=nAdj;
+  html+=`<br>Finite Population Correction (N = ${fmt(N)}): n = ${fmt(m)} / (1 + ${fmt(m-1)}/${fmt(N)}) = ${fmt(m)} / ${g(denom,4)} = ${g(nRaw,2)} &rarr; <b>n = ${fmt(nAdj)}</b>.<br>
+  <div class="stk"><div class="g" style="width:${(100*nAdj/m).toFixed(1)}%">Needed: ${fmt(nAdj)}</div>${saved>0?`<div class="m" style="width:${(100*saved/m).toFixed(1)}%">Saved by FPC: ${fmt(saved)} (${g(100*saved/m,1)}%)</div>`:''}</div>`;
+ }
+ if(yraw!==''){
+  const y=+yraw;
+  if(y>=0&&y<=nFinal){
+   const ph=y/nFinal,fpcFactor=N>0?Math.sqrt((N-nFinal)/(N-1)):1,meAct=z*Math.sqrt(ph*(1-ph)/nFinal)*fpcFactor;
+   html+=`<br><b>Realized poll result</b> (y = ${fmt(y)} out of n = ${fmt(nFinal)}): p&#770; = ${g(ph,4)}, actual ${g(clPct,1)}% CI = <b>${g(ph,3)} &plusmn; ${g(meAct,4)}</b> [${g(Math.max(0,ph-meAct),4)}, ${g(Math.min(1,ph+meAct),4)}].<br>
+   <span class="mut">Actual error (${g(meAct,4)}) is ${meAct<=ep?'at or below':'above'} planned &epsilon; = ${ep}.</span>`;
+  } else {
+   html+=`<br><span style="color:var(--bad)">Optional poll count y must be between 0 and n = ${fmt(nFinal)}.</span>`;
+  }
+ }
+ $('co2').innerHTML=html;
+}
+$('pcons').onclick=()=>{$('pps').value=0.5;calcProp()};
+$('p3a').onclick=()=>{$('pcl').value=99;$('peps').value=0.001;$('pps').value=0.08;$('pN').value='';$('py').value='';calcProp()};
+$('p3b').onclick=()=>{$('pcl').value=98;$('peps').value=0.01;$('pps').value=0.08;$('pN').value='';$('py').value='';calcProp()};
+$('p4').onclick=()=>{$('pcl').value=95;$('peps').value=0.03;$('pps').value=0.5;$('pN').value='';$('py').value=214;calcProp()};
+$('p5').onclick=()=>{$('pcl').value=95;$('peps').value=0.03;$('pps').value=0.5;$('pN').value=3000;$('py').value='';calcProp()};
+$('cgo2').onclick=calcProp;calcProp();
+</script>
+</body></html>

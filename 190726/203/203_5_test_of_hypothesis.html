@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Test of Statistical Hypotheses – AST203 Inferential Statistics</title>
+<link href="https://fonts.googleapis.com/css2?family=Radley:ital@0;1&family=Carlito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F8EBDB;--card:#FCF3E9;--ink:#25050B;--mut:#7D5A55;--ac:#8A3026;--ac2:#E0C4B6;--line:#E0C4B6;--ok:#4F7A4A;--bad:#A4452F;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme="dark"]{--bg:#231A13;--card:#2E231A;--ink:#F0E4D0;--mut:#B9A68E;--ac:#D9A56F;--ac2:#5A4632;--line:#4A3A2B;--ok:#8FBF88;--bad:#E08A70}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 56px);overflow-anchor:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.9 Carlito,Calibri,sans-serif}
+h1,h2,h3{font-family:Radley,Georgia,serif;font-weight:400;line-height:1.3}
+h1{font-size:clamp(2.2rem,7vw,3.4rem);margin:0 0 .6rem}h2{font-size:1.95rem;margin:0 0 1.15rem;color:var(--ac)}h3{font-size:1.35rem;margin:2.4rem 0 .8rem}
+main{max-width:920px;margin:0 auto;padding:0 20px 88px}section{padding:52px 0;border-top:1px solid var(--line)}
+p{margin:1.05em 0}
+nav{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;padding:8px 12px;z-index:5;align-items:center}
+nav a,button{color:var(--ink);text-decoration:none;white-space:nowrap;padding:6px 12px;border:1px solid var(--line);background:var(--card);font:inherit;font-size:.95rem;cursor:pointer;border-radius:3px}
+nav a:hover,button:hover{border-color:var(--ac)}button.p{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.box{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ac);padding:20px 24px;margin:26px 0;border-radius:0 8px 8px 0;line-height:2.15}
+.ex{border-left-color:var(--ok)}.nt{border-left-color:var(--bad)}
+.box .bt{font-family:Radley,Georgia,serif;font-size:1.22rem;color:var(--ac);margin:0 0 .75em;line-height:1.45;font-weight:400}
+.box p{margin:1.0em 0;line-height:2.15}
+.box p:first-child{margin-top:0}.box p:last-child{margin-bottom:0}
+.f{font-family:Radley,Georgia,serif;font-size:1.18rem;text-align:center;padding:22px 18px;margin:28px 0;line-height:2.1;background:var(--card);border:1px dashed var(--ac2);border-radius:8px;overflow-x:auto}
+.row{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin:16px 0}label{font-size:.95rem;color:var(--mut)}
+input,select,textarea{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:6px 10px;border-radius:4px;max-width:100%}
+input[type=number]{width:104px}input[type=range],input[type=checkbox]{accent-color:var(--ac)}
+.out{font-family:Radley,Georgia,serif;font-size:1.08rem;margin-top:16px;line-height:2.1}.mut{color:var(--mut);font-size:.95rem}
+table{border-collapse:collapse;font-size:.96rem;margin:18px 0;width:100%}td,th{border:1px solid var(--line);padding:10px 14px;text-align:left;line-height:1.9}
+th{background:var(--card)}
+table.tight td,table.tight th{padding:9px 12px;font-size:.94rem;line-height:1.85}
+ul,ol{padding-left:1.5rem}li{margin:.7em 0;line-height:2.15}
+.dv{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:14px 0}.dv summary{list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:16px 20px;cursor:pointer}.dv summary::-webkit-details-marker{display:none}
+.dv .cd{color:var(--ac);font-weight:700}.dv .tt{font-family:Radley,Georgia,serif;font-size:1.2rem;flex:1;min-width:0;line-height:1.45}.dv .bd{padding:10px 24px 22px;line-height:2.1;overflow:hidden;font-size:1.06em}
+.dv .bd p{margin:1.15em 0 .5em;line-height:2.1}.dv .bd mjx-container[display]{font-size:122%;margin:1.3em 0!important;padding:8px 0;overflow-x:auto;overflow-y:hidden;max-width:100%}
+.dv[open]{border-color:var(--ac)}.dv .ch{margin-left:auto;align-self:center;flex:none;color:var(--ac);transition:transform .3s ease}.dv.op .ch{transform:rotate(90deg)}
+.sw{display:inline-flex;align-items:center;gap:6px;cursor:pointer;flex:none;padding:0 6px;position:relative;margin-left:auto}.sw input{position:absolute;opacity:0;width:0;height:0}
+.sw i{position:relative;width:50px;height:26px;border:1px solid var(--line);border-radius:13px;background:var(--card);display:block}
+.sw i:before{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--ac);transition:transform .2s}.sw input:checked+i:before{transform:translateX(24px)}
+mjx-container{color:inherit}.f mjx-container{margin:0!important}mjx-container:not([display]){margin:0 .24em}
+.box mjx-container[display]{margin:1.3em 0!important;padding:8px 0;overflow-x:auto;overflow-y:hidden;max-width:100%}
+main p,main li{line-height:2.15}.ft td,.ft th{padding:18px 16px;line-height:2.55;vertical-align:middle}.ft th{background:var(--card)}
+.tw{overflow-x:auto;margin:18px 0}.tw table{width:100%;margin:0}
+.stk{display:flex;height:40px;margin:10px 0 18px;border:1px solid var(--line);border-radius:4px;overflow:hidden}.stk div{display:flex;align-items:center;justify-content:center;background:var(--ac);color:var(--bg);font-size:.85rem;border-right:2px solid var(--bg);overflow:hidden;min-width:0;white-space:nowrap;padding:0 6px}.stk div.g{background:var(--ok)}.stk div.r{background:var(--bad)}.stk div.m{background:var(--mut)}
+.flow{display:flex;flex-direction:column;align-items:center;gap:8px;margin:24px 0}.flow .pop{background:var(--ac);color:var(--bg);padding:8px 28px;border-radius:4px}
+.flow .st{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.flow .st div{background:var(--card);border:1px solid var(--ac);padding:8px 16px;text-align:center;border-radius:6px}
+
+/* Always-open concept cards & grids */
+.cg{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin:22px 0}
+.cg3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:22px 0}
+.ic{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--ac);border-radius:10px;display:flex;flex-direction:column;transition:border-color .2s,transform .15s}
+.ic.ok{border-top-color:var(--ok)}.ic.bad{border-top-color:var(--bad)}
+.ic:hover{border-color:var(--ac);transform:translateY(-1px)}
+.ic .ih{padding:16px 18px 13px;display:flex;flex-direction:column;gap:5px}
+.ic .tag{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ac);font-weight:700}
+.ic.ok .tag{color:var(--ok)}.ic.bad .tag{color:var(--bad)}
+.ic .ct{font-family:Radley,Georgia,serif;font-size:1.2rem;color:var(--ink);line-height:1.35}
+.ic .sub{font-size:.93rem;color:var(--mut);line-height:1.55}
+.ic .ib{padding:12px 18px 18px;border-top:1px dashed var(--line);font-size:.96rem;line-height:2.05;flex:1}
+.ic .ib p{margin:.6em 0;line-height:2.05}
+.ic .ib p:first-child{margin-top:0}.ic .ib p:last-child{margin-bottom:0}
+.ic .ib mjx-container[display]{margin:1.05em 0!important;padding:6px 0;overflow-x:auto;overflow-y:hidden;max-width:100%}
+.ic .ib a{color:var(--ac)}
+
+/* KPI stat cards */
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:18px 0}
+.kp{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px 15px}
+.kp .kl{font-size:.78rem;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;line-height:1.3}
+.kp .kv{font-family:Radley,Georgia,serif;font-size:1.22rem;color:var(--ink);margin-top:5px;line-height:1.45}
+.kp.ok .kv{color:var(--ok)}.kp.ac .kv{color:var(--ac)}.kp.bad .kv{color:var(--bad)}
+
+/* Hero roadmap cards */
+.hcard{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ac);border-radius:8px;padding:16px 20px;display:flex;flex-direction:column;gap:8px}
+.hcard.ok{border-left-color:var(--ok)}
+.hcard .ht{font-family:Radley,Georgia,serif;font-size:1.24rem;color:var(--ink)}
+.hcard .hs{font-size:.95rem;color:var(--mut);line-height:1.65}
+.hcard .hl{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px}
+.hcard .hl a{font-size:.86rem;padding:3px 10px;border:1px solid var(--line);border-radius:14px;color:var(--ink);text-decoration:none;background:var(--bg)}
+.hcard .hl a:hover{border-color:var(--ac);color:var(--ac)}
+
+/* Court evidence bar */
+.cbar{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:18px 0}
+.cbar .nr{flex:1 1 280px;background:var(--card);border-right:3px solid var(--ac);padding:16px 20px}
+.cbar .rj{flex:1 1 280px;background:var(--bg);padding:16px 20px}
+.cbar .cl{font-size:.82rem;text-transform:uppercase;letter-spacing:.05em;font-weight:700;margin-bottom:6px}
+.calcbox{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px 22px;margin:24px 0}
+.calcbox h3{margin-top:0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],macros:{xb:'\\bar{x}',yb:'\\bar{y}',db:'\\bar{d}',Xb:'\\bar{X}',Yb:'\\bar{Y}',ph:'\\hat{p}',za:'z_{\\alpha}',zah:'z_{\\alpha/2}',ta:'t_{\\alpha}',tah:'t_{\\alpha/2}',chisq:'\\chi^{2}',Sp:'S_{P}',sp:'s_{P}'}},svg:{fontCache:'local'}};</script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script></head>
+<body>
+<nav><a href="#found">Foundations</a><a href="#tails">Tails &amp; p-Value</a><a href="#mean1">One Mean</a><a href="#mean2">Two Means</a><a href="#prop">Proportions</a><a href="#var">Variances</a><a href="#calc">Calculators</a><a href="#deriv">Derivations</a><a href="#form">Formulas</a>
+<label class="sw" title="Light / dark mode"><span aria-hidden="true">&#9728;</span><input type="checkbox" id="th" role="switch" aria-label="Dark mode"><i></i><span aria-hidden="true">&#9790;</span></label></nav>
+<main>
+<header style="padding:48px 0 8px"><h1>Test of Statistical Hypotheses</h1>
+<p class="mut">AST203: Statistical Inference I &middot; Lectures 11 &amp; 12 (LS3A &amp; LS3B) &middot; M. Lutfor Rahman, PhD (ISRT, University of Dhaka). Complete reference covering every concept, decision table, worked example, and exercise across one mean, two means (paired &amp; independent), one &amp; two proportions, and one &amp; two variances.</p>
+<div class="cg">
+<div class="hcard"><div class="ht">Part 1 (LS3A): Foundations of Hypothesis Testing</div>
+<div class="hs">Null vs. alternative hypotheses, court case analogy, Type I (\(\alpha\)) &amp; Type II (\(\beta\)) errors, power (\(1-\beta\)), test tails, critical-value vs. \(p\)-value procedures, and observed \(z\).</div>
+<div class="hl"><a href="#found">Hypotheses &amp; Errors</a><a href="#tails">Tails &amp; 3 Examples</a><a href="#tails">p-Value vs. Critical Value</a></div></div>
+<div class="hcard ok"><div class="ht">Part 2 (LS3B): Parametric Tests &amp; Exercises</div>
+<div class="hs">All four major test families&mdash;each with theory, critical-region tables, CI duality, every slide example, and full step-by-step exercise solutions.</div>
+<div class="hl"><a href="#mean1">One Mean (\(Z, t\))</a><a href="#mean2">Two Means (Paired &amp; Pooled)</a><a href="#prop">1 &amp; 2 Proportions</a><a href="#var">1 &amp; 2 Variances (\(\chisq, F\))</a><a href="#calc">4 Calculators</a></div></div>
+</div></header>
+
+<section id="found"><h2>Foundations: Two Hypotheses, Court Analogy &amp; Errors (LS3A)</h2>
+<p>A statistical test of hypothesis weighs sample evidence against a baseline claim about a population parameter. Just like a criminal trial presumes innocence until evidence crosses a legal threshold, hypothesis testing presumes \(H_0\) until sample data cross a critical point \(C\).</p>
+<div class="cg">
+<div class="ic"><div class="ih"><span class="tag">Definition &middot; Baseline Claim</span><span class="ct">Null Hypothesis (\(H_0\))</span><span class="sub">Assumed true until declared false.</span></div>
+<div class="ib"><p>A <b>null hypothesis</b> is a claim (or statement) about a population parameter that is assumed to be true until sample evidence is strong enough to declare it false.</p>
+<p>It always carries the equality sign (\(=,\ \ge,\text{ or }\le\)).</p></div></div>
+<div class="ic ok"><div class="ih"><span class="tag">Definition &middot; Competing Claim</span><span class="ct">Alternative Hypothesis (\(H_1\))</span><span class="sub">What holds if \(H_0\) is false.</span></div>
+<div class="ib"><p>An <b>alternative hypothesis</b> is a claim about a population parameter that will be true if the null hypothesis is false.</p>
+<p>Its strict inequality sign (\(\ne,\ \lt,\text{ or }\gt\)) determines the tail(s) of the test.</p></div></div>
+</div>
+
+<h3>Rejection and Nonrejection Regions (The Court Case Analogy)</h3>
+<p>Think of the horizontal axis as the <b>level of evidence</b> against the defendant starting at \(0\), split at a <b>critical point \(C\)</b>:</p>
+<div class="cbar">
+<div class="nr"><div class="cl" style="color:var(--ok)">Nonrejection Region (\(0\) to \(C\))</div><p style="margin:0;font-size:.96rem">Not enough evidence to declare the person guilty; hence, the null hypothesis \(H_0\) is <b>not rejected</b> in this region.</p></div>
+<div class="rj"><div class="cl" style="color:var(--bad)">Rejection Region (Beyond \(C\))</div><p style="margin:0;font-size:.96rem">Enough evidence to declare the person guilty; hence, the null hypothesis \(H_0\) is <b>rejected</b> in this region.</p></div>
+</div>
+
+<h3>Two Types of Errors &amp; Four Possible Outcomes</h3>
+<p>Because decisions rest on sample evidence rather than omniscience, two distinct mistakes are possible. First inspect the court case, then its exact statistical parallel directly beneath it:</p>
+
+<div class="tw"><table class="tight">
+<tr><th colspan="3">Table 1: Four Possible Outcomes for a Court Case</th></tr>
+<tr><th>Court&rsquo;s Decision</th><th>Actual: The Person Is Not Guilty</th><th>Actual: The Person Is Guilty</th></tr>
+<tr><td><b>The person is not guilty</b></td><td style="color:var(--ok)"><b>Correct decision</b></td><td style="color:var(--bad)"><b>Type II (\(\beta\)) error</b></td></tr>
+<tr><td><b>The person is guilty</b></td><td style="color:var(--bad)"><b>Type I (\(\alpha\)) error</b></td><td style="color:var(--ok)"><b>Correct decision</b></td></tr>
+</table></div>
+
+<div class="tw"><table class="tight">
+<tr><th colspan="3">Table 2: Four Possible Outcomes for a Test of Hypothesis</th></tr>
+<tr><th>Decision</th><th>Actual: \(H_0\) Is True</th><th>Actual: \(H_0\) Is False</th></tr>
+<tr><td><b>Do not reject \(H_0\)</b></td><td style="color:var(--ok)"><b>Correct decision</b> (\(1 - \alpha\))</td><td style="color:var(--bad)"><b>Type II (\(\beta\)) error</b></td></tr>
+<tr><td><b>Reject \(H_0\)</b></td><td style="color:var(--bad)"><b>Type I (\(\alpha\)) error</b></td><td style="color:var(--ok)"><b>Correct decision</b> (\(1 - \beta\))</td></tr>
+</table></div>
+
+<div class="cg3">
+<div class="ic bad"><div class="ih"><span class="tag">Type I Error &middot; \(\alpha\)</span><span class="ct">Rejecting a true \(H_0\)</span><span class="sub">Convicting an innocent person.</span></div>
+<div class="ib"><p>\(\alpha = P(H_0\text{ is rejected} \mid H_0\text{ is true})\).</p>
+<p>The probability \(\alpha\) is called the <b>significance level</b> of the test and is chosen before sampling (typically \(0.10,\ 0.05,\text{ or }0.01\)).</p></div></div>
+<div class="ic bad"><div class="ih"><span class="tag">Type II Error &middot; \(\beta\)</span><span class="ct">Failing to reject a false \(H_0\)</span><span class="sub">Acquitting a guilty person.</span></div>
+<div class="ib"><p>\(\beta = P(H_0\text{ is not rejected} \mid H_0\text{ is false})\).</p>
+<p>For fixed \(n\), shrinking \(\alpha\) pushes the critical point \(C\) outward, which increases \(\beta\).</p></div></div>
+<div class="ic ok"><div class="ih"><span class="tag">Power &middot; \(1 - \beta\)</span><span class="ct">Correctly rejecting a false \(H_0\)</span><span class="sub">Probability of not making a Type II error.</span></div>
+<div class="ib"><p>The <b>power of the test</b> is \(1 - \beta = P(H_0\text{ is rejected} \mid H_0\text{ is false})\).</p>
+<p>Increasing sample size \(n\) or a larger true effect raises power while holding \(\alpha\) fixed.</p></div></div>
+</div>
+
+<h3>Interactive: Type I (\(\alpha\)), Type II (\(\beta\)) &amp; Power (\(1-\beta\)) Trade-Off</h3>
+<p class="mut">Right-tailed test of \(H_0: \mu = 0\) vs. \(H_1: \mu \gt 0\) (\(\sigma = 1\)). Move \(\alpha\), true mean \(\mu_1\), and sample size \(n\) to watch how the critical line \(C\) trades \(\alpha\) against \(\beta\) and power.</p>
+<div class="row"><label>&alpha; <select id="e_al"><option value="0.10">0.10</option><option value="0.05" selected>0.05</option><option value="0.01">0.01</option></select></label>
+<label>True &mu;<sub>1</sub> = <b id="e_muv">0.60</b> <input type="range" id="e_mu" min="0.1" max="1.5" step="0.05" value="0.6"></label>
+<label>Sample n = <b id="e_nv">16</b> <input type="range" id="e_n" min="4" max="64" step="1" value="16"></label></div>
+<svg id="e_sv" viewBox="0 0 700 220" style="width:100%;height:auto;display:block"></svg>
+<div class="out" id="e_o"></div></section>
+
+<section id="tails"><h2>Tails of a Test, p-Value &amp; Critical-Value Procedures (LS3A)</h2>
+<p>Whether a test is <b>two-tailed</b>, <b>left-tailed</b>, or <b>right-tailed</b> is determined solely by the inequality sign in the alternative hypothesis \(H_1\).</p>
+<div class="cg3">
+<div class="ic"><div class="ih"><span class="tag">Two-Tailed &middot; \(\ne\)</span><span class="ct">New York 6th-Grader Backpacks</span><span class="sub">Key word: <b>changed</b> (increased or decreased).</span></div>
+<div class="ib"><p>A 2008 <i>Consumer Reports</i> survey found average backpack weight was \(18.4\text{ lb}\). To test whether the mean \(\mu\) has <b>changed</b>:</p>
+<p>\(H_0:\ \mu = 18.4\text{ lb}\)</p>
+<p>\(H_1:\ \mu \ne 18.4\text{ lb}\)</p>
+<p>Two critical values \(C_1\) and \(C_2\); each outer tail has area \(\alpha/2\).</p></div></div>
+<div class="ic bad"><div class="ih"><span class="tag">Left-Tailed &middot; \(\lt\)</span><span class="ct">Soft-Drink Can Fill Volume</span><span class="sub">Key phrase: <b>less than</b> (underfilling).</span></div>
+<div class="ib"><p>A company claims cans average \(12\text{ oz}\); a consumer agency checks if cans hold <b>less than</b> \(12\text{ oz}\):</p>
+<p>\(H_0:\ \mu = 12\text{ oz}\) (or \(\mu \ge 12\))</p>
+<p>\(H_1:\ \mu \lt 12\text{ oz}\)</p>
+<p>One critical value \(C\) in the left tail with area \(\alpha\). Writing \(\mu \ge 12\) does not affect the test result (derivation D2).</p></div></div>
+<div class="ic ok"><div class="ih"><span class="tag">Right-Tailed &middot; \(\gt\)</span><span class="ct">West Orange, NJ Home Prices</span><span class="sub">Key phrase: <b>higher than</b>.</span></div>
+<div class="ib"><p>Average home price in 2007 was \(\$461{,}216\). A researcher checks whether the current mean \(\mu\) is <b>higher than</b> \(\$461{,}216\):</p>
+<p>\(H_0:\ \mu = \$461{,}216\) (or \(\mu \le \$461{,}216\))</p>
+<p>\(H_1:\ \mu \gt \$461{,}216\)</p>
+<p>One critical value \(C\) in the right tail with area \(\alpha\).</p></div></div>
+</div>
+
+<div class="tw"><table class="tight"><tr><th>Property</th><th>Two-Tailed Test</th><th>Left-Tailed Test</th><th>Right-Tailed Test</th></tr>
+<tr><td>Sign in null hypothesis \(H_0\)</td><td>\(=\)</td><td>\(=\) or \(\ge\)</td><td>\(=\) or \(\le\)</td></tr>
+<tr><td>Sign in alternative hypothesis \(H_1\)</td><td>\(\ne\)</td><td>\(\lt\)</td><td>\(\gt\)</td></tr>
+<tr><td>Rejection region</td><td>In both tails (\(\alpha/2\) each)</td><td>In the left tail (\(\alpha\))</td><td>In the right tail (\(\alpha\))</td></tr></table></div>
+
+<h3>Two Procedures to Conduct a Hypothesis Test</h3>
+<div class="cg">
+<div class="ic"><div class="ih"><span class="tag">Procedure 1</span><span class="ct">The \(p\)-Value Approach</span><span class="sub">Smallest \(\alpha\) at which \(H_0\) is rejected.</span></div>
+<div class="ib"><p>Assuming \(H_0\) is true, the <b>\(p\)-value</b> is the probability that a sample statistic (such as \(\xb\)) is at least as far away from the hypothesized value in the direction of \(H_1\) as the observed sample value.</p>
+<p>For a two-tailed test, sum <b>both</b> tail areas.</p>
+<p><b>Rule:</b> reject \(H_0\) if \(p\text{-value} \le \alpha\) (derivation D3).</p></div></div>
+<div class="ic ok"><div class="ih"><span class="tag">Procedure 2</span><span class="ct">The Critical-Value Approach</span><span class="sub">Compare observed test statistic to threshold \(C\).</span></div>
+<div class="ib"><p>Convert \(\xb\) to the observed \(z\)-value (when using the normal distribution):</p>
+\[z = \frac{\xb - \mu}{\sigma_{\xb}},\qquad \sigma_{\xb} = \frac{\sigma}{\sqrt{n}}\]
+<p><b>Rule:</b> reject \(H_0\) if \(z\) (or \(\xb\)) falls inside the rejection region cut off by the critical value(s).</p></div></div>
+</div>
+
+<h3>Interactive: Tails, Rejection Region &amp; \(p\)-Value Visualizer</h3>
+<p class="mut">Pick the test direction, distribution (\(Z\) or \(t\)), \(\alpha\), and slide the observed test statistic. Compare the red critical region (\(\alpha\)) directly against the green shaded \(p\)-value.</p>
+<div class="row"><label>Tail <select id="t_tail"><option value="two">Two-tailed (&ne;)</option><option value="left">Left-tailed (&lt;)</option><option value="right" selected>Right-tailed (&gt;)</option></select></label>
+<label>Dist <select id="t_dist"><option value="z">Standard Normal Z</option><option value="t">Student t</option></select></label>
+<label id="t_dfw" style="display:none">df <input type="number" id="t_df" value="8" min="2" max="100"></label>
+<label>&alpha; <select id="t_al"><option value="0.10">0.10</option><option value="0.05" selected>0.05</option><option value="0.025">0.025</option><option value="0.01">0.01</option></select></label>
+<label>Observed stat = <b id="t_stv">1.80</b> <input type="range" id="t_st" min="-3.8" max="3.8" step="0.05" value="1.80"></label></div>
+<svg id="t_sv" viewBox="0 0 700 220" style="width:100%;height:auto;display:block"></svg>
+<div class="out" id="t_o"></div></section>
+
+<section id="mean1"><h2>Tests About One Mean (LS3B)</h2>
+<p>To test \(H_0: \mu = \mu_0\) using a random sample from \(N(\mu, \sigma^2)\), we measure how many standard errors \(\Xb\) lies from \(\mu_0\). Which distribution applies depends on whether \(\sigma^2\) is known or unknown.</p>
+<div class="cg">
+<div class="ic"><div class="ih"><span class="tag">Case 1 &middot; \(\sigma^2\) Known</span><span class="ct">Standard Normal \(Z\)-Test</span><span class="sub">Standard error of the mean is \(\sigma/\sqrt{n}\).</span></div>
+<div class="ib">\[Z = \frac{\Xb - \mu_0}{\sqrt{\sigma^2/n}} = \frac{\Xb - \mu_0}{\sigma/\sqrt{n}} \sim N(0, 1)\text{ under }H_0\]
+<p>Assumes \(X \sim N(\mu, \sigma^2)\) and \(\sigma^2\) is known (or large sample \(n \gt 30\) with \(s\) substituting for \(\sigma\)).</p></div></div>
+<div class="ic ok"><div class="ih"><span class="tag">Case 2 &middot; \(\sigma^2\) Unknown</span><span class="ct">One-Sample \(t\)-Test (\(n \le 30\))</span><span class="sub">Replace \(\sigma^2/n\) by its unbiased estimator \(S^2/n\).</span></div>
+<div class="ib">\[T = \frac{\Xb - \mu_0}{S/\sqrt{n}} \sim t(n - 1)\text{ under }H_0\]
+<p><b>CI Duality:</b> Rejecting \(|t| \ge \tah(n-1)\) is identical to checking whether \(\mu_0\) falls outside the open \(100(1-\alpha)\%\) CI \(\big(\xb - \tah(n-1)s/\sqrt{n},\ \xb + \tah(n-1)s/\sqrt{n}\big)\) (derivation D1).</p>
+<p>For \(n \gt 30\), use the \(Z\)-test table with \(\sigma\) replaced by \(s\).</p></div></div>
+</div>
+
+<div class="tw"><table class="tight"><tr><th>\(H_0\)</th><th>\(H_1\)</th><th>Variance Known (\(Z\)-Test)</th><th>Variance Unknown (\(t\)-Test, \(n \le 30\))</th></tr>
+<tr><td>\(\mu = \mu_0\)</td><td>\(\mu \gt \mu_0\)</td><td>\(z \ge \za\) or \(\Xb \ge \mu_0 + \za\dfrac{\sigma}{\sqrt{n}}\)</td><td>\(t \ge \ta(n-1)\) or \(\xb \ge \mu_0 + \ta(n-1)\dfrac{s}{\sqrt{n}}\)</td></tr>
+<tr><td>\(\mu = \mu_0\)</td><td>\(\mu \lt \mu_0\)</td><td>\(z \le -\za\) or \(\Xb \le \mu_0 - \za\dfrac{\sigma}{\sqrt{n}}\)</td><td>\(t \le -\ta(n-1)\) or \(\xb \le \mu_0 - \ta(n-1)\dfrac{s}{\sqrt{n}}\)</td></tr>
+<tr><td>\(\mu = \mu_0\)</td><td>\(\mu \ne \mu_0\)</td><td>\(|z| \ge \zah\) or \(|\Xb - \mu_0| \ge \zah\dfrac{\sigma}{\sqrt{n}}\)</td><td>\(|t| \ge \tah(n-1)\) or \(|\xb - \mu_0| \ge \tah(n-1)\dfrac{s}{\sqrt{n}}\)</td></tr></table></div>
+
+<h3>Worked Example 1: Mouse Tumor Growth (Two-Sided \(t\)-Test)</h3>
+<p>Let \(X\) (mm) be the 15-day growth of a tumor induced in a mouse, \(X \sim N(\mu, \sigma^2)\). Test \(H_0: \mu = 4.0\) vs. \(H_1: \mu \ne 4.0\) at \(\alpha = 0.10\) given \(n = 9\), \(\xb = 4.3\), and \(s = 1.2\).</p>
+<div class="box ex">
+<div class="kpi">
+<div class="kp"><div class="kl">Sample / df</div><div class="kv">\(n = 9,\ \text{df} = 8\)</div></div>
+<div class="kp ac"><div class="kl">Test Statistic</div><div class="kv">\(t = 0.75\)</div></div>
+<div class="kp"><div class="kl">Critical Value</div><div class="kv">\(t_{0.05}(8) = 1.860\)</div></div>
+<div class="kp ok"><div class="kl">Decision (\(\alpha = 0.10\))</div><div class="kv">Do not reject \(H_0\)</div></div>
+</div>
+<p><b>Critical Region:</b> Reject \(H_0\) if \(|t| \ge t_{0.05}(8) = 1.860\).</p>
+\[t = \frac{4.3 - 4.0}{1.2 / \sqrt{9}} = \frac{0.3}{0.4} = 0.75\]
+<p><b>Decision:</b> Since \(|t| = 0.75 \lt 1.860\), we <b>do not reject \(H_0: \mu = 4.0\)</b> at \(\alpha = 0.10\).</p>
+<p><b>\(p\)-Value:</b> \(P(|T| \ge 0.75) = 2P(T \ge 0.75) \approx 0.50\) (since \(t_{0.25}(8) = 0.706\) gives \(2P(T \ge 0.706) = 0.50\); exact \(p = 0.4747\)).</p></div>
+
+<h3>Worked Example 2: Paper Firm River Waste (Left-Tailed \(t\)-Test + One-Sided CI)</h3>
+<p>A paper firm wants to verify it reduced the oxygen-consuming power of river waste below the previous mean \(\mu = 500\) ppm permanganate: \(H_0: \mu = 500\) vs. \(H_1: \mu \lt 500\) at \(\alpha = 0.01\). On \(n = 25\) consecutive days, \(\xb = 308.8\) and \(s = 115.15\).</p>
+<div class="box ex">
+<div class="kpi">
+<div class="kp"><div class="kl">Sample / df</div><div class="kv">\(n = 25,\ \text{df} = 24\)</div></div>
+<div class="kp bad"><div class="kl">Test Statistic</div><div class="kv">\(t = -8.30\)</div></div>
+<div class="kp"><div class="kl">Critical Region</div><div class="kv">\(t \le -t_{0.01}(24) = -2.492\)</div></div>
+<div class="kp ok"><div class="kl">One-Sided 99% CI</div><div class="kv">\([0,\ 366.191]\)</div></div>
+</div>
+\[t = \frac{308.8 - 500}{115.15 / \sqrt{25}} = \frac{-191.2}{23.03} = -8.30 \lt -2.492\]
+<p><b>Decision:</b> We clearly <b>reject \(H_0\)</b> (\(p \approx 8.1 \times 10^{-9}\)).</p>
+<p><b>Practical Adequacy (One-Sided 99% Upper CI):</b> To check whether the reduction is adequate, compute the upper confidence bound for \(\mu\):</p>
+\[\left[0,\ 308.8 + 2.492\left(\frac{115.15}{\sqrt{25}}\right)\right] = [0,\ 366.191]\]
+<p class="mut">(Note: slide 13 prints \(115.25\) inside the brackets as a minor typo, while the final bound \(366.191\) is computed from \(s = 115.15\).)</p></div>
+
+<h3>One-Mean Exercises (All 3 Problems Solved)</h3>
+<div class="box ex">
+<div class="bt">Problem 1: IQ Scores (Right-Tailed \(Z\)-Test)</div>
+<p><b>Given:</b> \(X \sim N(\mu, 100)\) (\(\sigma = 10\)), sample size \(n = 16\), and observed mean \(\xb = 113.5\).</p>
+<p><b>Hypotheses:</b> \(H_0: \mu = 110\) vs. \(H_1: \mu \gt 110\).</p>
+\[z = \frac{113.5 - 110}{10 / \sqrt{16}} = \frac{3.5}{2.5} = 1.40\]
+<p><b>(a) At \(\alpha = 0.05\):</b> Critical value is \(z_{0.05} = 1.645\). Since \(1.40 \lt 1.645\), <b>do not reject \(H_0\)</b>.</p>
+<p><b>(b) At \(\alpha = 0.10\):</b> Critical value is \(z_{0.10} = 1.282\). Since \(1.40 \ge 1.282\), <b>reject \(H_0\)</b>.</p>
+<p><b>(c) \(p\)-Value:</b> \(P(Z \ge 1.40) = 1 - 0.9192 = \mathbf{0.0808}\) (explaining why we reject at \(10\%\) but not at \(5\%\)).</p></div>
+
+<div class="box ex">
+<div class="bt">Problem 2: Cereal Box Weights (Left-Tailed \(Z\)-Test)</div>
+<p><b>Given:</b> Weight \(X \sim N(\mu, 0.2^2)\) (\(\sigma = 0.2\)), \(n = 25\), and \(\alpha = 0.025\).</p>
+<p><b>Hypotheses:</b> \(H_0: \mu = 13\) vs. \(H_1: \mu \lt 13\).</p>
+<p><b>(a) Test Statistic &amp; Critical Region:</b></p>
+\[Z = \frac{\Xb - 13}{0.2 / \sqrt{25}} = \frac{\Xb - 13}{0.04}\]
+<p>Reject \(H_0\) if \(z \le -z_{0.025} = -1.96\), equivalently if \(\xb \le 13 - 1.96(0.04) = \mathbf{12.9216\text{ oz}}\).</p>
+<p><b>(b) Conclusion for \(\xb = 12.9\):</b> \(z = \dfrac{12.9 - 13}{0.04} = \mathbf{-2.50} \le -1.96\). <b>Reject \(H_0\)</b>; mean box weight is significantly less than \(13\text{ oz}\).</p>
+<p><b>(c) \(p\)-Value:</b> \(P(Z \le -2.50) = \mathbf{0.0062}\).</p></div>
+
+<div class="box ex">
+<div class="bt">Problem 3: Brinell Hardness of Ductile Iron (Right-Tailed \(Z\)-Test)</div>
+<p><b>Given:</b> \(X \sim N(\mu, 100)\) (\(\sigma = 10\)), \(n = 25\), and \(\alpha = 0.05\).</p>
+<p><b>Hypotheses:</b> \(H_0: \mu = 170\) vs. \(H_1: \mu \gt 170\).</p>
+<div class="tw"><table class="tight"><tr><td>170</td><td>167</td><td>174</td><td>179</td><td>179</td></tr>
+<tr><td>156</td><td>163</td><td>156</td><td>187</td><td>156</td></tr>
+<tr><td>156</td><td>183</td><td>179</td><td>170</td><td>162</td></tr>
+<tr><td>156</td><td>179</td><td>187</td><td>156</td><td>179</td></tr>
+<tr><td>179</td><td>183</td><td>174</td><td>187</td><td>167</td></tr></table></div>
+<p><b>(a) Test Statistic &amp; Critical Region:</b> \(Z = \dfrac{\Xb - 170}{10/\sqrt{25}} = \dfrac{\Xb - 170}{2}\). Reject \(H_0\) if \(z \ge z_{0.05} = 1.645\), equivalently if \(\xb \ge 170 + 1.645(2) = \mathbf{173.29}\).</p>
+<p><b>(b) Sample Calculation:</b> Summing all 25 measurements gives \(\sum x_i = 4284\), so \(\xb = 4284 / 25 = \mathbf{171.36}\).</p>
+\[z = \frac{171.36 - 170}{2} = \mathbf{0.68} \lt 1.645\]
+<p><b>Decision:</b> <b>Do not reject \(H_0\)</b> at \(\alpha = 0.05\) (\(p\text{-value} = P(Z \ge 0.68) = \mathbf{0.2483}\)).</p>
+<svg id="brin_sv" viewBox="0 0 700 175" style="width:100%;height:auto;display:block;margin-top:12px"></svg></div></section>
+
+<section id="mean2"><h2>Tests of Equality of Two Means (LS3B)</h2>
+<p>When comparing two population means \(\mu_X\) and \(\mu_Y\), the first decision is whether observations are <b>paired</b> (same subjects before/after) or drawn from <b>two independent samples</b>.</p>
+
+<h3>Part A: Paired \(t\)-Test (Dependent Samples)</h3>
+<p>When \(X\) and \(Y\) are measured on the same unit&mdash;such as resting pulse rate before and after an 8-week aerobic dance program&mdash;\(X\) and \(Y\) are dependent. Form differences \(D_i = X_i - Y_i\). Assuming \(D \sim N(\mu_D, \sigma_D^2)\), testing \(H_0: \mu_X = \mu_Y\) reduces to a single-mean \(t\)-test on \(H_0: \mu_D = 0\) (e.g., vs. \(H_1: \mu_D \gt 0\) if the program lowers pulse rate):</p>
+<div class="f">\[T = \frac{\bar{D} - 0}{S_D / \sqrt{n}} \sim t(n - 1)\text{ under }H_0\]</div>
+<p class="mut">The critical regions are identical to the one-mean \(\sigma\)-unknown table above, replacing \(\xb, s, \mu_0\) with \(\db, s_D, 0\).</p>
+
+<div class="box ex">
+<div class="bt">Worked Example 1 (Paired \(t\)-Test &mdash; 40-Yard Dash Rope-Jumping Program)</div>
+<p><b>Scenario:</b> Twenty-four 9th- and 10th-grade girls completed an ultra-heavy rope-jumping program. Let \(D = \text{before time} - \text{after time}\) (positive means faster after the program).</p>
+<p><b>Hypotheses:</b> \(H_0: \mu_D = 0\) vs. \(H_1: \mu_D \gt 0\) at \(\alpha = 0.05\).</p>
+<div class="tw"><table class="tight"><tr><td>0.28</td><td>0.01</td><td>0.13</td><td>0.33</td><td>&minus;0.03</td><td>0.07</td><td>&minus;0.18</td><td>&minus;0.14</td></tr>
+<tr><td>&minus;0.33</td><td>0.01</td><td>0.22</td><td>0.29</td><td>&minus;0.08</td><td>0.23</td><td>0.08</td><td>0.04</td></tr>
+<tr><td>&minus;0.30</td><td>&minus;0.08</td><td>0.09</td><td>0.70</td><td>0.33</td><td>&minus;0.34</td><td>0.50</td><td>0.06</td></tr></table></div>
+<div class="kpi">
+<div class="kp"><div class="kl">Sample / df</div><div class="kv">\(n = 24,\ \text{df} = 23\)</div></div>
+<div class="kp"><div class="kl">\(\db\) / \(s_D\)</div><div class="kv">\(0.079\) / \(0.255\)</div></div>
+<div class="kp ac"><div class="kl">Test Statistic</div><div class="kv">\(t = 1.518\)</div></div>
+<div class="kp ok"><div class="kl">p-Value Bounds</div><div class="kv">\(0.05 \lt p \lt 0.10\)</div></div>
+</div>
+<p><b>Critical Region (\(\alpha = 0.05\)):</b> Reject \(H_0\) if \(t \ge t_{0.05}(23) = 1.714\).</p>
+\[t = \frac{0.079 - 0}{0.255 / \sqrt{24}} = 1.518\]
+<p><b>Decision (\(\alpha = 0.05\)):</b> Since \(1.518 \lt 1.714\), <b>do not reject \(H_0\)</b> at the \(5\%\) significance level.</p>
+<p><b>\(p\)-Value Bounds:</b> Because \(t_{0.10}(23) = 1.319 \lt 1.518\), \(H_0\) <b>would be rejected at \(\alpha = 0.10\)</b>, giving \(0.05 \lt p\text{-value} \lt 0.10\) (exact \(p = 0.0719\) using unrounded \(\db = 0.0788,\ s_D = 0.2549\)).</p></div>
+
+<h3>Part B: Two Independent Samples (Pooled Two-Sample \(t\)-Test)</h3>
+<p>Suppose \(X \sim N(\mu_X, \sigma^2)\) and \(Y \sim N(\mu_Y, \sigma^2)\) are independently sampled with sizes \(n_X, n_Y\) and a <b>common unknown variance \(\sigma^2\)</b>. Combine the two sample variances into the pooled estimator \(\Sp^2\) (derivation D4):</p>
+<div class="f">\[T = \frac{\Xb - \Yb}{\Sp\sqrt{\dfrac{1}{n_X} + \dfrac{1}{n_Y}}} \sim t(n_X + n_Y - 2),\qquad \Sp = \sqrt{\frac{(n_X - 1)S_X^2 + (n_Y - 1)S_Y^2}{n_X + n_Y - 2}}\]</div>
+<div class="tw"><table class="tight"><tr><th>\(H_0\)</th><th>\(H_1\)</th><th>Critical Region (\(\text{df} = n_X + n_Y - 2\))</th></tr>
+<tr><td>\(\mu_X = \mu_Y\)</td><td>\(\mu_X \gt \mu_Y\)</td><td>\(t \ge \ta(n_X + n_Y - 2)\) or \(\xb - \yb \ge \ta(n_X + n_Y - 2)\,\sp\sqrt{\dfrac{1}{n_X} + \dfrac{1}{n_Y}}\)</td></tr>
+<tr><td>\(\mu_X = \mu_Y\)</td><td>\(\mu_X \lt \mu_Y\)</td><td>\(t \le -\ta(n_X + n_Y - 2)\) or \(\xb - \yb \le -\ta(n_X + n_Y - 2)\,\sp\sqrt{\dfrac{1}{n_X} + \dfrac{1}{n_Y}}\)</td></tr>
+<tr><td>\(\mu_X = \mu_Y\)</td><td>\(\mu_X \ne \mu_Y\)</td><td>\(|t| \ge \tah(n_X + n_Y - 2)\) or \(|\xb - \yb| \ge \tah(n_X + n_Y - 2)\,\sp\sqrt{\dfrac{1}{n_X} + \dfrac{1}{n_Y}}\)</td></tr></table></div>
+
+<div class="box ex">
+<div class="bt">Worked Example 2 (Left-Tailed Two-Sample \(t\)-Test &mdash; Pea Stem Segments)</div>
+<p><b>Data (growths in mm):</b></p>
+<p>Sample \(X\) (\(n_X = 11\)): \(0.8,\ 1.8,\ 1.0,\ 0.1,\ 0.9,\ 1.7,\ 1.0,\ 1.4,\ 0.9,\ 1.2,\ 0.5\)</p>
+<p>Sample \(Y\) (\(n_Y = 13\)): \(1.0,\ 0.8,\ 1.6,\ 2.6,\ 1.3,\ 1.1,\ 2.4,\ 1.8,\ 2.5,\ 1.4,\ 1.9,\ 2.0,\ 1.2\)</p>
+<div class="kpi">
+<div class="kp"><div class="kl">Sample \(X\) (\(n_X = 11\))</div><div class="kv">\(\xb = 1.03,\ s_X^2 = 0.24\)</div></div>
+<div class="kp"><div class="kl">Sample \(Y\) (\(n_Y = 13\))</div><div class="kv">\(\yb = 1.66,\ s_Y^2 = 0.35\)</div></div>
+<div class="kp ac"><div class="kl">Test Statistic</div><div class="kv">\(t = -2.81\)</div></div>
+<div class="kp ok"><div class="kl">Decision (\(\alpha = 0.05\))</div><div class="kv">Reject \(H_0\) (\(p \approx 0.005\))</div></div>
+</div>
+<p><b>Hypotheses:</b> \(H_0: \mu_X - \mu_Y = 0\) vs. \(H_1: \mu_X - \mu_Y \lt 0\) at \(\alpha = 0.05\).</p>
+<p><b>Degrees of Freedom &amp; Critical Region:</b> \(\text{df} = 11 + 13 - 2 = 22\). Reject \(H_0\) if \(t \le -t_{0.05}(22) = -1.717\).</p>
+\[t = \frac{1.03 - 1.66}{\sqrt{\dfrac{10(0.24) + 12(0.35)}{22}\left(\dfrac{1}{11} + \dfrac{1}{13}\right)}} = -2.81 \lt -1.717\]
+<p><b>Decision &amp; \(p\)-Value:</b> Clearly <b>reject \(H_0\)</b> at \(\alpha = 0.05\). Because \(-t_{0.005}(22) = -2.819\), the approximate \(p\)-value is \(0.005\) (exact \(0.0051\)).</p>
+<p><b>Equal-Variance Note:</b> Sample variances (\(0.24\) vs. \(0.35\)) do not differ much, supporting the pooled two-sample \(t\)-test.</p>
+<p><b>Five-Number Summaries (min, \(Q_1\), med, \(Q_3\), max):</b><br>
+Sample \(X\): \(0.1,\ 0.8,\ 1.0,\ 1.4,\ 1.8\)<br>
+Sample \(Y\): \(0.8,\ 1.15,\ 1.6,\ 2.2,\ 2.6\)</p></div>
+
+<div class="box ex">
+<div class="bt">Worked Example 3 (Two-Tailed Two-Sample \(t\)-Test &mdash; 24 Filler Heads)</div>
+<p><b>Data (fill weights in grams):</b></p>
+<p>Odd-numbered heads \(X\) (\(n_X = 12\)): \(1071,\ 1076,\ 1070,\ 1083,\ 1082,\ 1067,\ 1078,\ 1080,\ 1075,\ 1084,\ 1075,\ 1080\)</p>
+<p>Even-numbered heads \(Y\) (\(n_Y = 12\)): \(1074,\ 1069,\ 1075,\ 1067,\ 1068,\ 1079,\ 1082,\ 1064,\ 1070,\ 1073,\ 1072,\ 1075\)</p>
+<div class="kpi">
+<div class="kp"><div class="kl">Odd Heads \(X\)</div><div class="kv">\(\xb = 1076.75,\ s_X^2 = 29.30\)</div></div>
+<div class="kp"><div class="kl">Even Heads \(Y\)</div><div class="kv">\(\yb = 1072.33,\ s_Y^2 = 26.24\)</div></div>
+<div class="kp ac"><div class="kl">Test Statistic</div><div class="kv">\(t = 2.05\)</div></div>
+<div class="kp ok"><div class="kl">Decision (\(\alpha = 0.10\))</div><div class="kv">Reject \(H_0\) (\(0.05 \lt p \lt 0.10\))</div></div>
+</div>
+<p><b>Hypotheses:</b> \(H_0: \mu_X - \mu_Y = 0\) vs. \(H_1: \mu_X - \mu_Y \ne 0\) at \(\alpha = 0.10\).</p>
+<p><b>Degrees of Freedom &amp; Critical Region:</b> \(\text{df} = 12 + 12 - 2 = 22\). Reject \(H_0\) if \(|t| \ge t_{0.05}(22) = 1.717\).</p>
+\[t = \frac{1076.75 - 1072.33}{\sqrt{\dfrac{11(29.30) + 11(26.24)}{22}\left(\dfrac{1}{12} + \dfrac{1}{12}\right)}} = 2.05\]
+<p><b>Decision:</b> Since \(|2.05| \gt 1.717\), <b>reject \(H_0\) at \(\alpha = 0.10\)</b>.</p>
+<p><b>Borderline Check (\(\alpha = 0.05\)):</b> Because \(2.05 \lt 2.074 = t_{0.025}(22)\), we would <b>not reject at \(\alpha = 0.05\)</b>, so \(0.05 \lt p\text{-value} \lt 0.10\) (exact \(p = 0.0522\)).</p>
+<p><b>Five-Number Summaries:</b><br>
+Sample \(X\): \(1067,\ 1072,\ 1077,\ 1081.5,\ 1084\)<br>
+Sample \(Y\): \(1064,\ 1068.25,\ 1072.5,\ 1075,\ 1082\)</p></div>
+
+<h3>Interactive: Side-by-Side Box-and-Whisker Diagrams</h3>
+<p class="mut">Compare the two samples visually for Pea Stems (Ex. 2), Filler Heads (Ex. 3), or Low-Fat Kudos (Exercise 1 below).</p>
+<div class="row"><label>Dataset <select id="bx_s"><option value="pea">Example 2: Pea Stems (X vs Y)</option><option value="fill">Example 3: Filler Heads (Odd vs Even)</option><option value="kudo">Exercise 1: Low-Fat Kudos (Strawberry vs Blueberry)</option></select></label></div>
+<svg id="bx_sv" viewBox="0 0 700 205" style="width:100%;height:auto;display:block"></svg>
+<div class="out" id="bx_o"></div>
+
+<h3>Two-Means Exercises (Both Problems Solved)</h3>
+<div class="box ex">
+<div class="bt">Problem 1: Low-Fat Strawberry vs. Blueberry Kudos</div>
+<p><b>Strawberry \(X\) (\(n_X = 9\)):</b> \(21.7,\ 21.0,\ 21.2,\ 20.7,\ 20.4,\ 21.9,\ 20.2,\ 21.6,\ 20.6\)</p>
+<p>Summary for \(X\): \(\xb = 21.0333,\ s_X^2 = 0.3675\).</p>
+<p><b>Blueberry \(Y\) (\(n_Y = 13\)):</b> \(21.5,\ 20.5,\ 20.3,\ 21.6,\ 21.7,\ 21.3,\ 23.0,\ 21.3,\ 18.9,\ 20.0,\ 20.4,\ 20.8,\ 20.3\)</p>
+<p>Summary for \(Y\): \(\yb = 20.8923,\ s_Y^2 = 1.0141\).</p>
+<p><b>(a) Two-Sided Test (\(H_0: \mu_X = \mu_Y\) vs. \(H_1: \mu_X \ne \mu_Y\), \(\alpha = 0.05\), \(\text{df} = 20\)):</b></p>
+\[\sp = \sqrt{\frac{8(0.3675) + 12(1.0141)}{20}} = 0.8692,\qquad t = \frac{21.0333 - 20.8923}{0.8692\sqrt{\frac{1}{9} + \frac{1}{13}}} = \mathbf{0.374}\]
+<p>Since \(|0.374| \lt t_{0.025}(20) = 2.086\) (\(p = \mathbf{0.7122}\)), <b>do not reject \(H_0\)</b>: there is no evidence of a difference in mean weight.</p>
+<p><b>(b) Box-and-Whisker Interpretation:</b> Five-number summaries are \(X: (20.2,\ 20.6,\ 21.0,\ 21.6,\ 21.9)\) and \(Y: (18.9,\ 20.3,\ 20.8,\ 21.5,\ 23.0)\). Both medians (\(21.0\) vs. \(20.8\)) and boxes overlap almost completely (select &ldquo;Low-Fat Kudos&rdquo; in the viewer above), confirming no difference in centers, though Blueberry shows wider spread.</p></div>
+
+<div class="box ex">
+<div class="bt">Problem 2: WHO Air Quality &mdash; Melbourne vs. Houston</div>
+<p><b>Given:</b> Melbourne \(n_X = 13,\ \xb = 72.9,\ s_X = 25.6\); Houston \(n_Y = 16,\ \yb = 81.7,\ s_Y = 28.3\).</p>
+<p><b>Hypotheses:</b> \(H_0: \mu_X = \mu_Y\) vs. \(H_1: \mu_X \lt \mu_Y\) at \(\alpha = 0.05\).</p>
+<p><b>(a) Test Statistic &amp; Critical Region:</b> Pooled \(t\)-statistic with \(\text{df} = 13 + 16 - 2 = 27\). Reject \(H_0\) if \(t \le -t_{0.05}(27) = \mathbf{-1.703}\).</p>
+<p><b>(b) Calculation &amp; Conclusion:</b></p>
+\[\sp = \sqrt{\frac{12(25.6)^2 + 15(28.3)^2}{27}} = 27.133,\qquad t = \frac{72.9 - 81.7}{27.133\sqrt{\frac{1}{13} + \frac{1}{16}}} = \mathbf{-0.869}\]
+<p>Since \(-0.869 \gt -1.703\), <b>do not reject \(H_0\)</b> at \(\alpha = 0.05\).</p>
+<p><b>(c) \(p\)-Value Bounds:</b> At \(\text{df} = 27\), \(t_{0.20}(27) = 0.855 \lt 0.869 \lt 1.057 = t_{0.15}(27)\), so \(\mathbf{0.15 \lt p\text{-value} \lt 0.20}\) (exact \(p = 0.1964\)).</p></div></section>
+
+<section id="prop"><h2>Tests About Proportions (LS3B)</h2>
+<p>When counting successes \(Y\) in \(n\) independent Bernoulli trials, \(\ph = Y/n\) is an unbiased estimator of \(p\) and follows an approximate normal distribution for large \(n\).</p>
+
+<div class="cg">
+<div class="ic"><div class="ih"><span class="tag">One Proportion</span><span class="ct">Testing \(H_0: p = p_0\)</span><span class="sub">Under \(H_0\), \(\ph \approx N\big(p_0,\ p_0(1-p_0)/n\big)\).</span></div>
+<div class="ib">\[Z = \frac{Y/n - p_0}{\sqrt{p_0(1 - p_0)/n}} \approx N(0, 1)\]
+<p>Notice the denominator uses the hypothesized \(p_0\), not \(\ph\).</p></div></div>
+<div class="ic ok"><div class="ih"><span class="tag">Two Proportions</span><span class="ct">Testing \(H_0: p_1 = p_2\)</span><span class="sub">Pool both samples to estimate the common \(p\) under \(H_0\).</span></div>
+<div class="ib"><p>Under \(H_0: p_1 = p_2 = p\), estimate \(p\) by \(\ph = \dfrac{Y_1 + Y_2}{n_1 + n_2}\) (derivation D5):</p>
+\[Z = \frac{\ph_1 - \ph_2}{\sqrt{\ph(1 - \ph)\left(\dfrac{1}{n_1} + \dfrac{1}{n_2}\right)}} \approx N(0, 1)\]</div></div>
+</div>
+
+<div class="tw"><table class="tight"><tr><th>\(H_0\)</th><th>\(H_1\)</th><th>One-Proportion Critical Region</th><th>Two-Proportion Critical Region (\(\ph = \frac{y_1+y_2}{n_1+n_2}\))</th></tr>
+<tr><td>\(p = p_0\) / \(p_1 = p_2\)</td><td>\(\gt\)</td><td>\(z = \dfrac{y/n - p_0}{\sqrt{p_0(1-p_0)/n}} \ge \za\)</td><td>\(z = \dfrac{\ph_1 - \ph_2}{\sqrt{\ph(1-\ph)(1/n_1 + 1/n_2)}} \ge \za\)</td></tr>
+<tr><td>\(p = p_0\) / \(p_1 = p_2\)</td><td>\(\lt\)</td><td>\(z = \dfrac{y/n - p_0}{\sqrt{p_0(1-p_0)/n}} \le -\za\)</td><td>\(z = \dfrac{\ph_1 - \ph_2}{\sqrt{\ph(1-\ph)(1/n_1 + 1/n_2)}} \le -\za\)</td></tr>
+<tr><td>\(p = p_0\) / \(p_1 = p_2\)</td><td>\(\ne\)</td><td>\(|z| = \dfrac{|y/n - p_0|}{\sqrt{p_0(1-p_0)/n}} \ge \zah\)</td><td>\(|z| = \dfrac{|\ph_1 - \ph_2|}{\sqrt{\ph(1-\ph)(1/n_1 + 1/n_2)}} \ge \zah\)</td></tr></table></div>
+
+<div class="box ex">
+<div class="bt">Worked Example (One Proportion &mdash; Commercial Dice Indentation)</div>
+<p><b>Scenario:</b> Because the 6-side of commercial dice has six indentations, it may be lighter than the 1-side and land face up more often than \(1/6\). From \(n = 8000\) rolls, \(y = 1389\) sixes occurred.</p>
+<p><b>Hypotheses:</b> \(H_0: p = 1/6\) vs. \(H_1: p \gt 1/6\) at \(\alpha = 0.05\).</p>
+<div class="kpi">
+<div class="kp"><div class="kl">Sample \(\ph\)</div><div class="kv">\(1389/8000 = 0.1736\)</div></div>
+<div class="kp ac"><div class="kl">Test Statistic</div><div class="kv">\(z = 1.670\)</div></div>
+<div class="kp"><div class="kl">Critical Value</div><div class="kv">\(z_{0.05} = 1.645\)</div></div>
+<div class="kp ok"><div class="kl">Decision (\(\alpha = 0.05\))</div><div class="kv">Reject \(H_0\) (\(p = 0.0475\))</div></div>
+</div>
+\[z = \frac{\frac{1389}{8000} - \frac{1}{6}}{\sqrt{\frac{(1/6)(5/6)}{8000}}} = 1.670 \gt 1.645\]
+<p><b>Conclusion:</b> Reject \(H_0\); the experimental results indicate these dice favor a six more than a fair die would.</p></div>
+
+<h3>Proportion Exercises (All 4 Problems Solved)</h3>
+<div class="box ex">
+<div class="bt">Problem 1: Sudan Low Birth Weight (One Proportion, Right-Tailed)</div>
+<p><b>Hypotheses:</b> \(H_0: p = 0.07\) vs. \(H_1: p \gt 0.07\).</p>
+<p><b>Sample Data:</b> \(n = 209,\ y = 23\), so \(\ph = 23 / 209 = 0.1100\).</p>
+\[z = \frac{0.11005 - 0.07}{\sqrt{(0.07)(0.93)/209}} = \mathbf{2.269}\]
+<p><b>(a) At \(\alpha = 0.05\):</b> \(2.269 \ge 1.645 \implies\) <b>Reject \(H_0\)</b>.</p>
+<p><b>(b) At \(\alpha = 0.01\):</b> \(2.269 \lt 2.326 \implies\) <b>Do not reject \(H_0\)</b>.</p>
+<p><b>(c) \(p\)-Value:</b> \(P(Z \ge 2.269) = \mathbf{0.0116}\).</p></div>
+
+<div class="box ex">
+<div class="bt">Problem 2: Dentists Recommending Gum (One Proportion, Left-Tailed)</div>
+<p><b>Hypotheses:</b> \(H_0: p = 0.75\) vs. \(H_1: p \lt 0.75\).</p>
+<p><b>Sample Data:</b> \(n = 390,\ y = 273\), so \(\ph = 273 / 390 = 0.7000\).</p>
+\[z = \frac{0.70 - 0.75}{\sqrt{(0.75)(0.25)/390}} = \mathbf{-2.280}\]
+<p><b>(a) At \(\alpha = 0.05\):</b> \(-2.280 \le -1.645 \implies\) <b>Reject \(H_0\)</b> (accept \(H_1: p \lt 0.75\)).</p>
+<p><b>(b) At \(\alpha = 0.01\):</b> \(-2.280 \gt -2.326 \implies\) <b>Do not reject \(H_0\)</b> (accept \(H_0\)).</p>
+<p><b>(c) \(p\)-Value:</b> \(P(Z \le -2.280) = \mathbf{0.0113}\).</p></div>
+
+<div class="box ex">
+<div class="bt">Problem 3: White-Crowned Sparrows (95% CI vs. Two-Sided Test)</div>
+<p><b>Sample Proportions:</b> Males \(\ph_m = 124 / 894 = 0.1387\); Females \(\ph_f = 70 / 700 = 0.1000\); difference \(\ph_m - \ph_f = 0.0387\).</p>
+<p><b>95% Confidence Interval for \(p_m - p_f\)</b> (unpooled SE for CI):</p>
+\[0.0387 \pm 1.96\sqrt{\frac{(0.1387)(0.8613)}{894} + \frac{(0.10)(0.90)}{700}} = 0.0387 \pm 0.0317 = \mathbf{[0.0070,\ 0.0704]}\]
+<p><b>Two-Sided Test (\(H_0: p_m = p_f\) vs. \(H_1: p_m \ne p_f,\ \alpha = 0.05\)):</b> Pooled proportion \(\ph = (124 + 70)/(894 + 700) = 194 / 1594 = 0.1217\):</p>
+\[z = \frac{0.1387 - 0.1000}{\sqrt{(0.1217)(0.8783)\left(\frac{1}{894} + \frac{1}{700}\right)}} = \mathbf{2.346} \ge 1.96 \qquad (p = \mathbf{0.0190})\]
+<p><b>Agreement:</b> <b>Yes.</b> The 95% CI \([0.0070,\ 0.0704]\) excludes \(0\), agreeing completely with rejecting \(H_0\) at \(\alpha = 0.05\).</p></div>
+
+<div class="box ex">
+<div class="bt">Problem 4: Low Birth Weight &mdash; Africa vs. Americas (Two Proportions)</div>
+<p><b>Hypotheses:</b> \(H_0: p_1 = p_2\) vs. \(H_1: p_1 \gt p_2\).</p>
+<p><b>Sample Data:</b> Africa \(n_1 = 900,\ y_1 = 135\) (\(\ph_1 = 0.15\)); Americas \(n_2 = 700,\ y_2 = 77\) (\(\ph_2 = 0.11\)).</p>
+<p><b>(a) Critical Region (\(\alpha = 0.05\)):</b> Reject \(H_0\) if \(z \ge z_{0.05} = \mathbf{1.645}\).</p>
+<p><b>(b) Calculation &amp; Decision (\(\alpha = 0.05\)):</b> Pooled \(\ph = (135 + 77)/(900 + 700) = 212 / 1600 = 0.1325\):</p>
+\[z = \frac{0.15 - 0.11}{\sqrt{(0.1325)(0.8675)\left(\frac{1}{900} + \frac{1}{700}\right)}} = \mathbf{2.341} \ge 1.645 \implies \text{\textbf{Reject }} H_0\]
+<p><b>(c) At \(\alpha = 0.01\):</b> \(z_{0.01} = 2.326\). Since \(2.341 \ge 2.326\), still <b>Reject \(H_0\)</b>.</p>
+<p><b>(d) \(p\)-Value:</b> \(P(Z \ge 2.341) = \mathbf{0.0096}\).</p></div></section>
+
+<section id="var"><h2>Tests for Variances (LS3B)</h2>
+<p>In quality control and manufacturing&mdash;such as pharmaceutical pill production&mdash;controlling <b>variability</b> is just as vital as hitting the target mean: too little active ingredient makes a pill ineffective, while too much can be toxic.</p>
+
+<h3>Part A: Testing a Single Population Variance (\(\chisq\)-Test) &amp; CI</h3>
+<p>For a random sample of size \(n\) from \(N(\mu, \sigma^2)\), the pivot \((n-1)S^2/\sigma^2\) follows a chi-square distribution with \(n - 1\) degrees of freedom. Under \(H_0: \sigma^2 = \sigma_0^2\):</p>
+<div class="f">\[\chisq = \frac{(n - 1)S^2}{\sigma_0^2} \sim \chisq(n - 1),\qquad 100(1-\alpha)\%\text{ CI for }\sigma^2:\ \left[\frac{(n - 1)s^2}{\chisq_{\alpha/2}(n - 1)},\ \frac{(n - 1)s^2}{\chisq_{1-\alpha/2}(n - 1)}\right]\]</div>
+<div class="tw"><table class="tight"><tr><th>\(H_0\)</th><th>\(H_1\)</th><th>Critical Region (in terms of \(s^2\) or \(\chisq\))</th></tr>
+<tr><td>\(\sigma^2 = \sigma_0^2\)</td><td>\(\sigma^2 \gt \sigma_0^2\)</td><td>\(\chisq \ge \chisq_{\alpha}(n-1)\) or \(s^2 \ge \dfrac{\sigma_0^2\,\chisq_{\alpha}(n-1)}{n-1}\)</td></tr>
+<tr><td>\(\sigma^2 = \sigma_0^2\)</td><td>\(\sigma^2 \lt \sigma_0^2\)</td><td>\(\chisq \le \chisq_{1-\alpha}(n-1)\) or \(s^2 \le \dfrac{\sigma_0^2\,\chisq_{1-\alpha}(n-1)}{n-1}\)</td></tr>
+<tr><td>\(\sigma^2 = \sigma_0^2\)</td><td>\(\sigma^2 \ne \sigma_0^2\)</td><td>\(\chisq \le \chisq_{1-\alpha/2}(n-1)\) or \(\chisq \ge \chisq_{\alpha/2}(n-1)\) (equivalently on \(s^2\))</td></tr></table></div>
+
+<div class="box ex">
+<div class="bt">Worked Example 1 (Single Variance &mdash; Pharmaceutical Pills)</div>
+<p><b>Scenario:</b> An established process produces pills with active-ingredient SD \(\sigma = 0.6\ \mu\text{g}\). A new process aims to reduce variability. A sample of \(n = 23\) pills gave \(s = 0.42\) (\(s^2 = 0.1764\)).</p>
+<p><b>Hypotheses:</b> \(H_0: \sigma = 0.6\) vs. \(H_1: \sigma \lt 0.6\) at \(\alpha = 0.05\).</p>
+<div class="kpi">
+<div class="kp"><div class="kl">Sample / df</div><div class="kv">\(n = 23,\ \text{df} = 22\)</div></div>
+<div class="kp ac"><div class="kl">Test Statistic</div><div class="kv">\(\chisq = 10.78\)</div></div>
+<div class="kp"><div class="kl">Critical Limit</div><div class="kv">\(\chisq_{0.95}(22) = 12.34\)</div></div>
+<div class="kp ok"><div class="kl">Decision (\(\alpha = 0.05\))</div><div class="kv">Reject \(H_0\) (\(0.01 \lt p \lt 0.025\))</div></div>
+</div>
+\[\chisq = \frac{(23 - 1)(0.1764)}{0.6^2} = \frac{22(0.1764)}{0.36} = 10.78 \le 12.34\]
+<p><b>Decision:</b> Reject \(H_0\) at \(\alpha = 0.05\); the new production process significantly reduces variability.</p>
+<p><b>\(p\)-Value:</b> For \(W \sim \chisq(22)\), \(P(W \le 10.98) = 0.025\) and \(P(W \le 9.542) = 0.01\), so \(0.01 \lt p\text{-value} \lt 0.025\) (exact \(p = 0.0223\)). We reject at \(0.025\) but not at \(0.01\).</p>
+<p><b>Confidence Interval (slide 59):</b></p>
+\[\left[\frac{22(0.1764)}{\chisq_{0.05}(22)},\ \frac{22(0.1764)}{\chisq_{0.95}(22)}\right] = \left[\frac{3.8808}{33.92},\ \frac{3.8808}{12.34}\right] = [0.1144,\ 0.3145]\]
+<p class="mut">Exam note: using \(\chisq_{0.05}\) and \(\chisq_{0.95}\) gives a <b>90%</b> two-sided CI (slide 59 labels it 95% by typo). A strict 95% two-sided CI uses \(\chisq_{0.025}(22) = 36.781\) and \(\chisq_{0.975}(22) = 10.982\), giving \([0.1055,\ 0.3534]\).</p></div>
+
+<h3>Part B: Testing Equality of Two Population Variances (\(F\)-Test) &amp; CI</h3>
+<p>Given independent normal samples \(X \sim N(\mu_X, \sigma_X^2)\) (size \(n_X\)) and \(Y \sim N(\mu_Y, \sigma_Y^2)\) (size \(n_Y\)), test \(H_0: \sigma_X^2 / \sigma_Y^2 = 1\) (i.e., \(\sigma_X^2 = \sigma_Y^2\)). Under \(H_0\), the variance ratio follows an \(F\)-distribution with \(r_1 = n_X - 1\) and \(r_2 = n_Y - 1\) degrees of freedom (derivations D7 &amp; D8):</p>
+<div class="f">\[F = \frac{S_X^2}{S_Y^2} \sim F(n_X - 1,\ n_Y - 1),\qquad 100(1-\alpha)\%\text{ CI for }\frac{\sigma_X^2}{\sigma_Y^2}:\ \left[\frac{S_X^2/S_Y^2}{F_{\alpha/2}(n_X - 1,\ n_Y - 1)},\ F_{\alpha/2}(n_Y - 1,\ n_X - 1)\frac{S_X^2}{S_Y^2}\right]\]</div>
+<div class="tw"><table class="tight"><tr><th>\(H_0\)</th><th>\(H_1\)</th><th>Critical Region (uses upper-tail \(F\) tables only)</th></tr>
+<tr><td>\(\sigma_X^2 = \sigma_Y^2\)</td><td>\(\sigma_X^2 \gt \sigma_Y^2\)</td><td>\(F = S_X^2/S_Y^2 \ge F_{\alpha}(n_X - 1,\ n_Y - 1)\)</td></tr>
+<tr><td>\(\sigma_X^2 = \sigma_Y^2\)</td><td>\(\sigma_X^2 \lt \sigma_Y^2\)</td><td>\(1/F = S_Y^2/S_X^2 \ge F_{\alpha}(n_Y - 1,\ n_X - 1)\)</td></tr>
+<tr><td>\(\sigma_X^2 = \sigma_Y^2\)</td><td>\(\sigma_X^2 \ne \sigma_Y^2\)</td><td>\(F \ge F_{\alpha/2}(n_X - 1,\ n_Y - 1)\) or \(1/F \ge F_{\alpha/2}(n_Y - 1,\ n_X - 1)\)</td></tr></table></div>
+
+<div class="box ex">
+<div class="bt">Worked Example 2 (Two Variances &mdash; Green Lynx Spiders)</div>
+<p><b>Sample Data:</b> Male lengths \(X\) (\(n_X = 30,\ \xb = 5.917,\ s_X^2 = 0.4399\)); Female lengths \(Y\) (\(n_Y = 30,\ \yb = 8.153,\ s_Y^2 = 1.4100\)).</p>
+<p><b>Hypotheses:</b> \(H_0: \sigma_X^2/\sigma_Y^2 = 1\) vs. \(H_1: \sigma_X^2/\sigma_Y^2 \lt 1\) (females vary more) at \(\alpha = 0.01\).</p>
+<div class="kpi">
+<div class="kp"><div class="kl">df \((r_1, r_2)\)</div><div class="kv">\((29,\ 29)\)</div></div>
+<div class="kp ac"><div class="kl">Test Stat \(1/F = s_Y^2/s_X^2\)</div><div class="kv">\(3.2053\)</div></div>
+<div class="kp"><div class="kl">Critical Limit</div><div class="kv">\(F_{0.01}(29, 29) = 2.4234\)</div></div>
+<div class="kp ok"><div class="kl">95% CI for \(\sigma_X^2/\sigma_Y^2\)</div><div class="kv">\([0.1485,\ 0.6555]\)</div></div>
+</div>
+\[\frac{s_Y^2}{s_X^2} = \frac{1.4100}{0.4399} = 3.2053 \gt 2.4234 \implies \text{\textbf{Reject }} H_0\ (p = 0.0012)\]
+<p><b>95% Confidence Interval for \(\sigma_X^2/\sigma_Y^2\):</b> Using \(s_X^2/s_Y^2 = 1/3.2053 = 0.3120\) and \(F_{0.025}(29, 29) = 2.1010\):</p>
+\[\left[\frac{1/3.2053}{2.1010},\ \frac{1}{3.2053}\cdot 2.1010\right] = [0.1485,\ 0.6555]\]
+<p class="mut">(Note: slide 67 prints subscript \(0.05\) by typo, while \(2.1010\) is the exact \(0.025\) quantile for a 95% two-sided CI.)</p></div>
+
+<h3>Interactive: Skewed \(\chisq\) &amp; \(F\) Distribution Explorer</h3>
+<p class="mut">Inspect the skewed sampling curves for variance tests. Load Pills (Ex. 1) or Spiders (Ex. 2), or drag the observed statistic to see critical tails and \(p\)-values update live.</p>
+<div class="row"><label>Test <select id="v_type"><option value="chi">Single Variance (&chi;&sup2;)</option><option value="f">Two Variances (F)</option></select></label>
+<label>Tail <select id="v_tail"><option value="left">Left-tailed (&lt;)</option><option value="right">Right-tailed (&gt;)</option><option value="two">Two-tailed (&ne;)</option></select></label>
+<label>df<sub>1</sub> <input type="number" id="v_d1" value="22" min="2" max="100"></label>
+<label id="v_d2w" style="display:none">df<sub>2</sub> <input type="number" id="v_d2" value="29" min="2" max="100"></label>
+<label>&alpha; <select id="v_al"><option value="0.10">0.10</option><option value="0.05" selected>0.05</option><option value="0.01">0.01</option></select></label>
+<button id="vp_pill" type="button">Pills Ex. 1</button><button id="vp_spid" type="button">Spiders Ex. 2</button></div>
+<div class="row"><label>Observed stat = <b id="v_stv">10.78</b> <input type="range" id="v_st" min="0.1" max="45" step="0.05" value="10.78"></label></div>
+<svg id="v_sv" viewBox="0 0 700 220" style="width:100%;height:auto;display:block"></svg>
+<div class="out" id="v_o"></div>
+
+<h3>Variance Exercises (Both Problems Solved)</h3>
+<div class="box ex">
+<div class="bt">Problem 1: Guardiola Seeds Maturation (Two Variances)</div>
+<p><b>Sample Data:</b> Narrow-leaved \(n_X = 13,\ \xb = 18.97,\ s_X^2 = 9.88\); Broad-leaved \(n_Y = 9,\ \yb = 23.20,\ s_Y^2 = 4.08\).</p>
+<p><b>1. Variance Test (\(H_0: \sigma_X^2/\sigma_Y^2 = 1\) vs. \(H_1: \sigma_X^2/\sigma_Y^2 \gt 1,\ \alpha = 0.05\)):</b></p>
+\[F = \frac{9.88}{4.08} = \mathbf{2.422},\qquad F_{0.05}(12, 8) = \mathbf{3.284}\]
+<p>Since \(2.422 \lt 3.284\) (\(p = \mathbf{0.1081}\)), <b>do not reject \(H_0\)</b>.</p>
+<p><b>2. Two-Sided 90% Confidence Interval for \(\sigma_X^2/\sigma_Y^2\):</b> Using \(F_{0.05}(12, 8) = 3.2839\) and \(F_{0.05}(8, 12) = 2.8486\):</p>
+\[\left[\frac{2.4216}{3.2839},\ 2.4216 \times 2.8486\right] = \mathbf{[0.7374,\ 6.8980]}\]
+<p class="mut">Notice the 90% CI includes \(1\), matching our non-rejection decision.</p></div>
+
+<div class="box ex">
+<div class="bt">Problem 2: Home Air Pollution &mdash; Non-Smoker vs. Smoker</div>
+<p><b>Sample Data:</b> Non-smoker \(n_X = 9,\ \xb = 93,\ s_X = 12.9\) (\(s_X^2 = 166.41\)); Smoker \(n_Y = 11,\ \yb = 132,\ s_Y = 7.1\) (\(s_Y^2 = 50.41\)).</p>
+<p><b>(a) Variance Test (\(H_0: \sigma_X^2/\sigma_Y^2 = 1\) vs. \(H_1: \sigma_X^2/\sigma_Y^2 \gt 1,\ \alpha = 0.05\)):</b></p>
+<p>Critical region: \(F \ge F_{0.05}(8, 10) = \mathbf{3.072}\).</p>
+\[F = \frac{12.9^2}{7.1^2} = \frac{166.41}{50.41} = \mathbf{3.301} \ge 3.072 \implies \text{\textbf{Reject }} H_0\ (p = \mathbf{0.0404})\]
+<p><b>(b) Mean Test (\(H_0: \mu_X = \mu_Y\) vs. \(H_1: \mu_X \lt \mu_Y,\ \alpha = 0.05\)):</b></p>
+<p><b>Pooled \(t\)-test (\(\text{df} = 18\)):</b> \(\sp = \sqrt{\dfrac{8(166.41) + 10(50.41)}{18}} = 10.098\), giving \(t = \dfrac{93 - 132}{10.098\sqrt{1/9 + 1/11}} = \mathbf{-8.593} \le -t_{0.05}(18) = -1.734 \implies\) <b>Reject \(H_0\)</b> (\(p \lt 0.0001\)).</p>
+<p><b>Note from part (a):</b> Because part (a) rejected equal variances, Welch&rsquo;s unequal-variance \(t\)-test is technically safer here: \(t_W = \dfrac{93 - 132}{\sqrt{166.41/9 + 50.41/11}} = \mathbf{-8.119}\) (\(\text{df} \approx 12,\ -t_{0.05}(12) = -1.782,\ p \lt 0.0001\)). Both tests overwhelmingly confirm lower particulate levels in non-smoking homes.</p></div></section>
+
+<section id="calc"><h2>Interactive Hypothesis Testing Workbench</h2>
+<p class="mut">Four dedicated calculators covering every test in LS3A &amp; LS3B. Click any example/exercise preset to reproduce the numbers instantly, or enter your own data.</p>
+
+<div class="calcbox"><h3>1. One-Mean Test Calculator (\(Z\) or \(t\))</h3>
+<div class="row"><label>Test <select id="c1_m"><option value="z">&sigma; Known (Z-test)</option><option value="t" selected>&sigma; Unknown (t-test)</option></select></label>
+<label>H<sub>1</sub> <select id="c1_h"><option value="two">&mu; &ne; &mu;0</option><option value="left">&mu; &lt; &mu;0</option><option value="right">&mu; &gt; &mu;0</option></select></label>
+<label>&mu;<sub>0</sub> <input type="number" id="c1_m0" value="4.0" step="0.1"></label>
+<label>x&#772; <input type="number" id="c1_xb" value="4.3" step="0.1"></label>
+<label>&sigma; or s <input type="number" id="c1_s" value="1.2" step="0.05"></label>
+<label>n <input type="number" id="c1_n" value="9" min="2" step="1"></label>
+<label>&alpha; <input type="number" id="c1_a" value="0.10" step="0.005" min="0.001" max="0.5"></label>
+<button class="p" id="c1_go">Run Test</button></div>
+<div class="row"><button id="c1_p1">Tumor Ex. 1</button><button id="c1_p2">Paper Firm Ex. 2</button><button id="c1_p3">IQ Prob. 1</button><button id="c1_p4">Cereal Prob. 2</button><button id="c1_p5">Brinell Prob. 3</button></div>
+<div class="out" id="c1_o"></div></div>
+
+<div class="calcbox"><h3>2. Two-Means Test Calculator (Paired or Independent Pooled \(t\))</h3>
+<div class="row"><label>Design <select id="c2_m"><option value="ind" selected>Two Independent Samples (Pooled t)</option><option value="pair">Paired Samples (d&#772;, sD)</option></select></label>
+<label>H<sub>1</sub> <select id="c2_h"><option value="two">&ne;</option><option value="left" selected>&lt;</option><option value="right">&gt;</option></select></label>
+<label>&alpha; <input type="number" id="c2_a" value="0.05" step="0.005" min="0.001" max="0.5"></label></div>
+<div class="row" id="c2_indw"><label>n<sub>X</sub> <input type="number" id="c2_nx" value="11" min="2"></label>
+<label>x&#772; <input type="number" id="c2_xb" value="1.03" step="0.01"></label>
+<label>s<sub>X</sub> <input type="number" id="c2_sx" value="0.494" step="0.01"></label>
+<label>n<sub>Y</sub> <input type="number" id="c2_ny" value="13" min="2"></label>
+<label>y&#772; <input type="number" id="c2_yb" value="1.66" step="0.01"></label>
+<label>s<sub>Y</sub> <input type="number" id="c2_sy" value="0.594" step="0.01"></label></div>
+<div class="row" id="c2_pairw" style="display:none"><label>n (pairs) <input type="number" id="c2_np" value="24" min="2"></label>
+<label>d&#772; <input type="number" id="c2_db" value="0.079" step="0.001"></label>
+<label>s<sub>D</sub> <input type="number" id="c2_sd" value="0.255" step="0.001"></label></div>
+<div class="row"><button class="p" id="c2_go">Run Test</button><button id="c2_p1">40-yd Dash Ex. 1</button><button id="c2_p2">Pea Stems Ex. 2</button><button id="c2_p3">Filler Heads Ex. 3</button><button id="c2_p4">Kudos Prob. 1</button><button id="c2_p5">WHO Prob. 2</button></div>
+<div class="out" id="c2_o"></div></div>
+
+<div class="calcbox"><h3>3. One- &amp; Two-Proportion \(Z\)-Test Calculator</h3>
+<div class="row"><label>Mode <select id="c3_m"><option value="one" selected>One Proportion (p = p0)</option><option value="two">Two Proportions (p1 = p2)</option></select></label>
+<label>H<sub>1</sub> <select id="c3_h"><option value="two">&ne;</option><option value="left">&lt;</option><option value="right" selected>&gt;</option></select></label>
+<label>&alpha; <input type="number" id="c3_a" value="0.05" step="0.005" min="0.001" max="0.5"></label></div>
+<div class="row"><label>y<sub>1</sub> <input type="number" id="c3_y1" value="1389" min="0"></label>
+<label>n<sub>1</sub> <input type="number" id="c3_n1" value="8000" min="1"></label>
+<label id="c3_p0w">p<sub>0</sub> <input type="number" id="c3_p0" value="0.166667" step="0.01" min="0.0001" max="0.9999"></label>
+<label id="c3_y2w" style="display:none">y<sub>2</sub> <input type="number" id="c3_y2" value="70" min="0"></label>
+<label id="c3_n2w" style="display:none">n<sub>2</sub> <input type="number" id="c3_n2" value="700" min="1"></label>
+<button class="p" id="c3_go">Run Test</button></div>
+<div class="row"><button id="c3_p1">Dice Ex.</button><button id="c3_p2">Sudan Prob. 1</button><button id="c3_p3">Dentists Prob. 2</button><button id="c3_p4">Sparrows Prob. 3</button><button id="c3_p5">Africa/Americas Prob. 4</button></div>
+<div class="out" id="c3_o"></div></div>
+
+<div class="calcbox"><h3>4. One-Variance (\(\chisq\)) &amp; Two-Variances (\(F\)) Calculator + CI</h3>
+<div class="row"><label>Mode <select id="c4_m"><option value="one" selected>Single Variance (&chi;&sup2;)</option><option value="two">Two Variances (F)</option></select></label>
+<label>H<sub>1</sub> <select id="c4_h"><option value="two">&ne;</option><option value="left" selected>&lt;</option><option value="right">&gt;</option></select></label>
+<label>&alpha; <input type="number" id="c4_a" value="0.05" step="0.005" min="0.001" max="0.5"></label></div>
+<div class="row"><label>n<sub>X</sub> <input type="number" id="c4_nx" value="23" min="2"></label>
+<label>s<sub>X</sub><sup>2</sup> <input type="number" id="c4_sx2" value="0.1764" step="0.01" min="0.0001"></label>
+<label id="c4_s0w">&sigma;<sub>0</sub><sup>2</sup> <input type="number" id="c4_s02" value="0.36" step="0.01" min="0.0001"></label>
+<label id="c4_nyw" style="display:none">n<sub>Y</sub> <input type="number" id="c4_ny" value="30" min="2"></label>
+<label id="c4_syw" style="display:none">s<sub>Y</sub><sup>2</sup> <input type="number" id="c4_sy2" value="1.4100" step="0.01" min="0.0001"></label>
+<button class="p" id="c4_go">Run Test &amp; CI</button></div>
+<div class="row"><button id="c4_p1">Pills Ex. 1</button><button id="c4_p2">Spiders Ex. 2</button><button id="c4_p3">Guardiola Prob. 1</button><button id="c4_p4">Home Air Prob. 2</button></div>
+<div class="out" id="c4_o"></div></div></section>
+
+<section id="deriv"><h2>Derivations &amp; Proofs</h2><p class="mut">Tap a bar to open.</p><div id="dl"></div></section>
+<section id="form"><h2>Formula Sheet</h2><p class="mut">Memorise in this order.</p><div id="fl"></div>
+<h3>Notation</h3><table class="ft"><tr><td>\(H_0,\ H_1\)</td><td>null hypothesis, alternative hypothesis</td><td>\(\alpha,\ \beta,\ 1-\beta\)</td><td>Type I error (significance), Type II error, power</td></tr>
+<tr><td>\(C,\ p\text{-value}\)</td><td>critical value, observed tail probability under \(H_0\)</td><td>\(\mu,\ \mu_0,\ \xb\)</td><td>population mean, hypothesized mean, sample mean</td></tr>
+<tr><td>\(\sigma,\ \sigma_{\xb},\ s\)</td><td>pop. SD, standard error \(\sigma/\sqrt{n}\), sample SD</td><td>\(\za,\ \zah,\ \ta,\ \tah\)</td><td>upper-\(\alpha\) / \(\alpha/2\) normal &amp; \(t\) critical values</td></tr>
+<tr><td>\(D,\ \db,\ s_D\)</td><td>paired difference \(X-Y\), sample mean &amp; SD of \(D\)</td><td>\(\Sp^2,\ r = n_X+n_Y-2\)</td><td>pooled sample variance, two-sample \(t\) df</td></tr>
+<tr><td>\(p,\ p_0,\ \ph\)</td><td>true, hypothesized, sample (or pooled) proportion</td><td>\(S^2,\ \sigma_0^2\)</td><td>sample variance, hypothesized variance</td></tr>
+<tr><td>\(\chisq_{\alpha}(\nu),\ \chisq_{1-\alpha}(\nu)\)</td><td>upper- and lower-tail \(\chisq\) critical values</td><td>\(F_{\alpha}(r_1, r_2)\)</td><td>upper-\(\alpha\) \(F\) critical value with df \((r_1, r_2)\)</td></tr></table></section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jstat/1.9.6/jstat.min.js"></script>
+<script>
+const $=i=>document.getElementById(i),g=(v,d=3)=>(+v).toFixed(d),pf=p=>p<1e-4?p.toExponential(2):g(p,4);
+const ts=el=>{if(window.MathJax&&MathJax.startup&&MathJax.startup.promise&&MathJax.typesetPromise)MathJax.startup.promise=MathJax.startup.promise.then(()=>MathJax.typesetPromise(el?[el]:undefined)).catch(()=>{})};
+function renderD(D){$('dl').innerHTML=D.map(d=>`<details class="dv"><summary><span class="cd">${d[0]}</span><span class="tt">${d[1]}</span><svg class="ch" width="16" height="16" viewBox="0 0 14 14"><path d="M4 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary><div class="bd">${d[2]}</div></details>`).join('');
+document.querySelectorAll('.dv').forEach(d=>d.addEventListener('toggle',()=>d.classList.toggle('op',d.open)))}
+function renderF(F){$('fl').innerHTML=F.map(s=>`<h3>${s[0]}</h3><table class="ft"><tr><th>Formula</th><th>Where / meaning</th></tr>${s[1].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`).join('')}
+const th=$('th'),R=document.documentElement;th.checked=matchMedia('(prefers-color-scheme:dark)').matches;R.dataset.theme=th.checked?'dark':'light';
+th.addEventListener('change',()=>{const y=scrollY;R.dataset.theme=th.checked?'dark':'light';scrollTo(0,y);requestAnimationFrame(()=>scrollTo(0,y))});
+
+const D=[
+["D1","Equivalence of the two-sided \\(t\\)-test and \\(100(1-\\alpha)\\%\\) confidence interval",String.raw`<p>For \(H_0: \mu = \mu_0\) vs. \(H_1: \mu \ne \mu_0\) at significance level \(\alpha\), we <b>do not reject</b> \(H_0\) if and only if</p>
+\[|t| = \frac{|\xb - \mu_0|}{s/\sqrt{n}} \lt \tah(n - 1)\]
+<p>Multiply both sides by \(s/\sqrt{n}\) and unfold the absolute value:</p>
+\[-\tah(n - 1)\frac{s}{\sqrt{n}} \lt \xb - \mu_0 \lt \tah(n - 1)\frac{s}{\sqrt{n}}\]
+<p>Rearrange to isolate \(\mu_0\):</p>
+\[\xb - \tah(n - 1)\frac{s}{\sqrt{n}} \lt \mu_0 \lt \xb + \tah(n - 1)\frac{s}{\sqrt{n}}\]
+<p>Thus failing to reject \(H_0\) is mathematically identical to \(\mu_0\) lying inside the open \(100(1-\alpha)\%\) confidence interval, and rejecting \(H_0\) is identical to \(\mu_0\) lying outside it.</p>`],
+["D2","Why \\(H_0: \\mu = \\mu_0\\) and \\(H_0: \\mu \\ge \\mu_0\\) give the exact same left-tailed test",String.raw`<p>For a left-tailed test (\(H_1: \mu \lt \mu_0\)), we reject \(H_0\) whenever \(\Xb \le C\). Suppose the true mean is any value \(\mu \ge \mu_0\) inside the composite null hypothesis. The probability of rejecting \(H_0\) is</p>
+\[P_{\mu}(\Xb \le C) = P\!\left(Z \le \frac{C - \mu}{\sigma/\sqrt{n}}\right) = \Phi\!\left(\frac{C - \mu}{\sigma/\sqrt{n}}\right)\]
+<p>Because \(\Phi\) is strictly increasing and \(C - \mu\) is largest when \(\mu\) is as small as possible, this Type I error probability attains its maximum on \([\mu_0, \infty)\) right at the boundary \(\mu = \mu_0\):</p>
+\[\sup_{\mu \ge \mu_0} P_{\mu}(\Xb \le C) = P_{\mu_0}(\Xb \le C) = \alpha\]
+<p>Setting \(C\) at \(\mu = \mu_0\) therefore controls the Type I error probability at or below \(\alpha\) for every \(\mu \ge \mu_0\).</p>`],
+["D3","Why the \\(p\\)-value is the smallest \\(\\alpha\\) at which \\(H_0\\) is rejected",String.raw`<p>Consider a right-tailed test rejecting \(H_0\) when \(T \ge c_\alpha\), where \(P_{H_0}(T \ge c_\alpha) = \alpha\). Let \(t_{\text{obs}}\) be the observed test statistic and define \(p = P_{H_0}(T \ge t_{\text{obs}})\).</p>
+<p>Because the upper-tail probability \(S(x) = P_{H_0}(T \ge x)\) is decreasing in \(x\):</p>
+\[t_{\text{obs}} \ge c_\alpha \quad\Longleftrightarrow\quad S(t_{\text{obs}}) \le S(c_\alpha) \quad\Longleftrightarrow\quad p \le \alpha\]
+<p>Hence \(H_0\) is rejected for every significance level \(\alpha \ge p\) and not rejected for every \(\alpha \lt p\); \(p\) is literally the smallest significance level that leads to rejection.</p>`],
+["D4","Deriving the pooled variance \\(S_P^2\\) and \\(n_X + n_Y - 2\\) degrees of freedom",String.raw`<p>When \(X \sim N(\mu_X, \sigma^2)\) and \(Y \sim N(\mu_Y, \sigma^2)\) are independent with common variance \(\sigma^2\):</p>
+\[\frac{(n_X - 1)S_X^2}{\sigma^2} \sim \chisq(n_X - 1),\qquad \frac{(n_Y - 1)S_Y^2}{\sigma^2} \sim \chisq(n_Y - 1)\]
+<p>Because the two samples are independent, adding independent chi-square random variables adds their degrees of freedom:</p>
+\[W = \frac{(n_X - 1)S_X^2 + (n_Y - 1)S_Y^2}{\sigma^2} = \frac{(n_X + n_Y - 2)\Sp^2}{\sigma^2} \sim \chisq(n_X + n_Y - 2)\]
+<p>Meanwhile, \(\Xb - \Yb \sim N\!\big(\mu_X - \mu_Y,\ \sigma^2(1/n_X + 1/n_Y)\big)\) is independent of \(W\). Under \(H_0: \mu_X = \mu_Y\), dividing the standard normal \(Z = \frac{\Xb - \Yb}{\sigma\sqrt{1/n_X + 1/n_Y}}\) by \(\sqrt{W/(n_X + n_Y - 2)}\) cancels \(\sigma\) cleanly:</p>
+\[T = \frac{Z}{\sqrt{W/(n_X + n_Y - 2)}} = \frac{\Xb - \Yb}{\Sp\sqrt{\frac{1}{n_X} + \frac{1}{n_Y}}} \sim t(n_X + n_Y - 2)\]`],
+["D5","Why two-proportion tests pool \\(\\hat{p}\\) under \\(H_0\\) (while CIs do not)",String.raw`<p>The exact variance of \(\ph_1 - \ph_2\) is \(\dfrac{p_1(1-p_1)}{n_1} + \dfrac{p_2(1-p_2)}{n_2}\).</p>
+<p><b>Under \(H_0: p_1 = p_2 = p\):</b> both samples are independent Bernoulli trials with the <em>same</em> success probability \(p\). Combining all \(n_1 + n_2\) trials gives the minimum-variance unbiased (and MLE) estimate of the common \(p\):</p>
+\[\ph = \frac{Y_1 + Y_2}{n_1 + n_2}\quad\Longrightarrow\quad \widehat{\operatorname{Var}}_{H_0}(\ph_1 - \ph_2) = \ph(1 - \ph)\left(\frac{1}{n_1} + \frac{1}{n_2}\right)\]
+<p><b>For a confidence interval:</b> we do <em>not</em> assume \(p_1 = p_2\), so each variance term is estimated separately using \(\ph_1(1-\ph_1)/n_1 + \ph_2(1-\ph_2)/n_2\) (as in Exercise 3 on white-crowned sparrows).</p>`],
+["D6","Deriving the two-sided \\(\\chi^2\\) confidence interval for \\(\\sigma^2\\)",String.raw`<p>For a normal sample, \(W = \dfrac{(n - 1)S^2}{\sigma^2} \sim \chisq(n - 1)\). Place \(\alpha/2\) probability in each tail of \(\chisq(n - 1)\):</p>
+\[P\!\left(\chisq_{1-\alpha/2}(n - 1) \le \frac{(n - 1)S^2}{\sigma^2} \le \chisq_{\alpha/2}(n - 1)\right) = 1 - \alpha\]
+<p>Because all three expressions are strictly positive, taking reciprocals reverses the inequality signs:</p>
+\[P\!\left(\frac{1}{\chisq_{\alpha/2}(n - 1)} \le \frac{\sigma^2}{(n - 1)S^2} \le \frac{1}{\chisq_{1-\alpha/2}(n - 1)}\right) = 1 - \alpha\]
+<p>Multiplying through by \((n - 1)S^2\) isolates \(\sigma^2\):</p>
+\[\left[\frac{(n - 1)s^2}{\chisq_{\alpha/2}(n - 1)},\ \frac{(n - 1)s^2}{\chisq_{1-\alpha/2}(n - 1)}\right]\]
+<p>Notice the larger critical value \(\chisq_{\alpha/2}\) goes in the <em>lower</em> endpoint denominator, and the smaller \(\chisq_{1-\alpha/2}\) goes in the <em>upper</em> endpoint denominator.</p>`],
+["D7","Deriving the \\(F\\)-test statistic and reciprocal rule \\(F_{1-\\alpha}(r_1, r_2) = 1/F_{\\alpha}(r_2, r_1)\\)",String.raw`<p>For independent normal samples, \(U = (n_X - 1)S_X^2/\sigma_X^2 \sim \chisq(r_1)\) and \(V = (n_Y - 1)S_Y^2/\sigma_Y^2 \sim \chisq(r_2)\) are independent (\(r_1 = n_X - 1,\ r_2 = n_Y - 1\)). By definition of the \(F\)-distribution:</p>
+\[\frac{U/r_1}{V/r_2} = \frac{S_X^2 / \sigma_X^2}{S_Y^2 / \sigma_Y^2} \sim F(r_1, r_2)\]
+<p>Under \(H_0: \sigma_X^2 = \sigma_Y^2\), the true variances cancel, leaving \(F = S_X^2 / S_Y^2 \sim F(r_1, r_2)\). Furthermore, inverting the ratio swaps numerator and denominator degrees of freedom: \(1/F \sim F(r_2, r_1)\). Hence</p>
+\[P\big(F \le F_{1-\alpha}(r_1, r_2)\big) = \alpha \quad\Longleftrightarrow\quad P\!\left(\frac{1}{F} \ge \frac{1}{F_{1-\alpha}(r_1, r_2)}\right) = \alpha \quad\Longrightarrow\quad F_{1-\alpha}(r_1, r_2) = \frac{1}{F_{\alpha}(r_2, r_1)}\]
+<p>That is why left-tailed variance tests simply check \(1/F = S_Y^2/S_X^2 \ge F_{\alpha}(n_Y - 1, n_X - 1)\) using only upper-tail \(F\) tables.</p>`],
+["D8","Deriving the two-sided \\(F\\) confidence interval for \\(\\sigma_X^2 / \\sigma_Y^2\\)",String.raw`<p>Start from the inverted pivot \(W = \dfrac{S_Y^2 / \sigma_Y^2}{S_X^2 / \sigma_X^2} = \dfrac{\sigma_X^2}{\sigma_Y^2}\cdot\dfrac{S_Y^2}{S_X^2} \sim F(n_Y - 1,\ n_X - 1)\). Placing \(\alpha/2\) in each tail:</p>
+\[P\!\left(F_{1-\alpha/2}(n_Y - 1, n_X - 1) \le \frac{\sigma_X^2}{\sigma_Y^2}\cdot\frac{S_Y^2}{S_X^2} \le F_{\alpha/2}(n_Y - 1, n_X - 1)\right) = 1 - \alpha\]
+<p>Multiply through by \(S_X^2 / S_Y^2\) and apply the reciprocal identity \(F_{1-\alpha/2}(n_Y - 1, n_X - 1) = 1 / F_{\alpha/2}(n_X - 1, n_Y - 1)\) (D7):</p>
+\[P\!\left(\frac{S_X^2 / S_Y^2}{F_{\alpha/2}(n_X - 1, n_Y - 1)} \le \frac{\sigma_X^2}{\sigma_Y^2} \le F_{\alpha/2}(n_Y - 1, n_X - 1)\frac{S_X^2}{S_Y^2}\right) = 1 - \alpha\]
+<p>Check (Spiders Ex. 2): \(s_X^2/s_Y^2 = 1/3.2053\), \(F_{0.025}(29,29) = 2.1010 \implies [0.1485,\ 0.6555]\).</p>`]];
+
+const F=String.raw`@Core concepts & errors (LS3A)
+\(\alpha = P(\text{Reject } H_0 \mid H_0 \text{ true})\)|Type I error probability (significance level)
+\(\beta = P(\text{Do not reject } H_0 \mid H_0 \text{ false})\)|Type II error probability; \(\text{Power} = 1 - \beta\)
+\(\text{Reject } H_0 \text{ if } p\text{-value} \le \alpha\)|\(p\)-value = smallest \(\alpha\) at which \(H_0\) is rejected
+@One mean (LS3B)
+\(Z = \dfrac{\Xb - \mu_0}{\sigma / \sqrt{n}} \sim N(0, 1)\)|\(\sigma^2\) known (or \(n \gt 30\) with \(s\) replacing \(\sigma\))
+\(T = \dfrac{\Xb - \mu_0}{S / \sqrt{n}} \sim t(n - 1)\)|\(\sigma^2\) unknown, \(n \le 30\), \(X \sim N(\mu, \sigma^2)\)
+\(\xb \pm \tah(n - 1)\dfrac{s}{\sqrt{n}}\)|\(100(1-\alpha)\%\) CI; reject \(H_0: \mu = \mu_0\) iff \(\mu_0 \notin \text{CI}\)
+@Two means: paired & independent (LS3B)
+\(T = \dfrac{\bar{D} - 0}{S_D / \sqrt{n}} \sim t(n - 1)\)|paired \(t\)-test on \(D_i = X_i - Y_i\)
+\(T = \dfrac{\Xb - \Yb}{\Sp\sqrt{1/n_X + 1/n_Y}} \sim t(n_X + n_Y - 2)\)|independent normal samples, equal variances
+\(\Sp = \sqrt{\dfrac{(n_X - 1)S_X^2 + (n_Y - 1)S_Y^2}{n_X + n_Y - 2}}\)|pooled standard deviation
+@One & two proportions (LS3B)
+\(Z = \dfrac{Y/n - p_0}{\sqrt{p_0(1 - p_0)/n}} \approx N(0, 1)\)|one proportion, large \(n\)
+\(Z = \dfrac{\ph_1 - \ph_2}{\sqrt{\ph(1 - \ph)(1/n_1 + 1/n_2)}} \approx N(0, 1)\)|two proportions; pooled \(\ph = (Y_1 + Y_2)/(n_1 + n_2)\)
+\((\ph_1 - \ph_2) \pm \zah\sqrt{\dfrac{\ph_1(1-\ph_1)}{n_1} + \dfrac{\ph_2(1-\ph_2)}{n_2}}\)|\(100(1-\alpha)\%\) CI for \(p_1 - p_2\) (unpooled SE)
+@One & two variances (LS3B)
+\(\chisq = \dfrac{(n - 1)S^2}{\sigma_0^2} \sim \chisq(n - 1)\)|single variance; left tail uses \(\chisq_{1-\alpha}(n - 1)\)
+\(\left[\dfrac{(n - 1)s^2}{\chisq_{\alpha/2}(n - 1)},\ \dfrac{(n - 1)s^2}{\chisq_{1-\alpha/2}(n - 1)}\right]\)|\(100(1-\alpha)\%\) CI for \(\sigma^2\)
+\(F = \dfrac{S_X^2}{S_Y^2} \sim F(n_X - 1,\ n_Y - 1)\)|two variances; left tail checks \(1/F = S_Y^2/S_X^2 \ge F_{\alpha}(n_Y-1, n_X-1)\)
+\(\left[\dfrac{S_X^2/S_Y^2}{F_{\alpha/2}(n_X - 1, n_Y - 1)},\ F_{\alpha/2}(n_Y - 1, n_X - 1)\dfrac{S_X^2}{S_Y^2}\right]\)|\(100(1-\alpha)\%\) CI for \(\sigma_X^2 / \sigma_Y^2\)`.split('@').slice(1).map(s=>{const l=s.trim().split('\n');return[l[0],l.slice(1).map(x=>x.split('|'))]});
+
+renderD(D);renderF(F);ts();
+
+// 1. Interactive SVG: Type I (alpha) vs Type II (beta) & Power
+function we(){
+ const al=+$('e_al').value,mu1=+$('e_mu').value,n=+$('e_n').value,se=1/Math.sqrt(n);
+ $('e_muv').textContent=g(mu1,2);$('e_nv').textContent=n;
+ const zc=jStat.normal.inv(1-al,0,1),C=zc*se,beta=jStat.normal.cdf(C,mu1,se),pwr=1-beta;
+ const lo=-3.5*se,hi=Math.max(3.5*se,mu1+3.5*se),L=44,Rr=676,T=18,B=184,N=220;
+ const xs=[...Array(N+1)].map((_,i)=>lo+(hi-lo)*i/N),y0=xs.map(x=>jStat.normal.pdf(x,0,se)),y1=xs.map(x=>jStat.normal.pdf(x,mu1,se));
+ const ym=Math.max(...y0)*1.12,px=x=>L+(x-lo)/(hi-lo)*(Rr-L),py=y=>B-y/ym*(B-T);
+ const p0=xs.map((x,i)=>(i?'L':'M')+px(x).toFixed(1)+','+py(y0[i]).toFixed(1)).join('');
+ const p1=xs.map((x,i)=>(i?'L':'M')+px(x).toFixed(1)+','+py(y1[i]).toFixed(1)).join('');
+ const aPts=xs.map((x,i)=>x>=C?px(x).toFixed(1)+','+py(y0[i]).toFixed(1):'').filter(Boolean);
+ const bPts=xs.map((x,i)=>x<=C?px(x).toFixed(1)+','+py(y1[i]).toFixed(1):'').filter(Boolean);
+ let s=`<line x1="${L}" y1="${B}" x2="${Rr}" y2="${B}" style="stroke:var(--mut)"/>`;
+ if(bPts.length)s+=`<polygon points="${px(lo).toFixed(1)},${B} ${bPts.join(' ')} ${px(C).toFixed(1)},${B}" style="fill:var(--ac);opacity:.22"/>`;
+ if(aPts.length)s+=`<polygon points="${px(C).toFixed(1)},${B} ${aPts.join(' ')} ${px(hi).toFixed(1)},${B}" style="fill:var(--bad);opacity:.45"/>`;
+ s+=`<path d="${p0}" style="fill:none;stroke:var(--ac);stroke-width:2.2"/><path d="${p1}" style="fill:none;stroke:var(--ok);stroke-width:2.2;stroke-dasharray:6 4"/>`;
+ s+=`<line x1="${px(C).toFixed(1)}" y1="${T}" x2="${px(C).toFixed(1)}" y2="${B}" style="stroke:var(--bad);stroke-width:2"/>`;
+ s+=`<text x="${px(0).toFixed(1)}" y="${B+18}" text-anchor="middle" style="fill:var(--ac);font-size:12px">H&#8320;: &mu;=0</text>`;
+ s+=`<text x="${px(mu1).toFixed(1)}" y="${B+18}" text-anchor="middle" style="fill:var(--ok);font-size:12px">H&#8321;: &mu;=${g(mu1,2)}</text>`;
+ s+=`<text x="${Math.min(px(C)+5,Rr-95).toFixed(1)}" y="${T+14}" style="fill:var(--bad);font-size:12px;font-weight:700">C = ${g(C,3)}</text>`;
+ s+=`<rect x="${L+8}" y="${T}" width="12" height="12" style="fill:var(--bad);opacity:.45"/><text x="${L+24}" y="${T+11}" style="fill:var(--ink);font-size:12px">&alpha; = ${al}</text>`;
+ s+=`<rect x="${L+88}" y="${T}" width="12" height="12" style="fill:var(--ac);opacity:.28"/><text x="${L+104}" y="${T+11}" style="fill:var(--ink);font-size:12px">&beta; = ${g(beta,3)}</text>`;
+ $('e_sv').innerHTML=s;
+ $('e_o').innerHTML=`Critical cutoff C = ${g(C,3)} (SE = 1/&radic;${n} = ${g(se,3)}). Type I error <b>&alpha; = ${al}</b>, Type II error <b>&beta; = ${g(beta,3)}</b>, <b>Power (1 &minus; &beta;) = ${g(pwr,3)}</b>.`;}
+['e_al','e_mu','e_n'].forEach(i=>$(i).addEventListener('input',we));we();
+
+// 2. Interactive SVG: Tails, Critical Regions & p-value
+function wt(){
+ const tail=$('t_tail').value,isT=$('t_dist').value=='t',df=Math.max(2,Math.round(+$('t_df').value||8)),al=+$('t_al').value,st=+$('t_st').value;
+ $('t_dfw').style.display=isT?'inline':'none';$('t_stv').textContent=g(st,2);
+ const pdf=x=>isT?jStat.studentt.pdf(x,df):jStat.normal.pdf(x,0,1);
+ const cdf=x=>isT?jStat.studentt.cdf(x,df):jStat.normal.cdf(x,0,1);
+ const inv=p=>isT?jStat.studentt.inv(p,df):jStat.normal.inv(p,0,1);
+ const crit=tail=='two'?inv(1-al/2):inv(1-al);
+ const pval=tail=='right'?1-cdf(st):tail=='left'?cdf(st):2*(1-cdf(Math.abs(st)));
+ const rej=tail=='right'?st>=crit:tail=='left'?st<=-crit:Math.abs(st)>=crit;
+ const X=4.2,L=36,Rr=676,T=18,B=184,N=240,xs=[...Array(N+1)].map((_,i)=>-X+2*X*i/N),ys=xs.map(pdf),ym=Math.max(...ys)*1.12;
+ const px=x=>L+(x+X)/(2*X)*(Rr-L),py=y=>B-y/ym*(B-T);
+ const shade=(cond,fill,op)=>{
+  const pts=xs.map((x,i)=>cond(x)?px(x).toFixed(1)+','+py(ys[i]).toFixed(1):'').filter(Boolean);
+  if(pts.length<2)return '';
+  const x0=pts[0].split(',')[0],x1=pts[pts.length-1].split(',')[0];
+  return `<polygon points="${x0},${B} ${pts.join(' ')} ${x1},${B}" style="fill:${fill};opacity:${op}"/>`;
+ };
+ let s=`<line x1="${L}" y1="${B}" x2="${Rr}" y2="${B}" style="stroke:var(--mut)"/>`;
+ if(tail=='right'){s+=shade(x=>x>=crit,'var(--bad)',.35);s+=shade(x=>x>=st,'var(--ok)',.30)}
+ else if(tail=='left'){s+=shade(x=>x<=-crit,'var(--bad)',.35);s+=shade(x=>x<=st,'var(--ok)',.30)}
+ else{s+=shade(x=>x>=crit,'var(--bad)',.35)+shade(x=>x<=-crit,'var(--bad)',.35);const a=Math.abs(st);s+=shade(x=>x>=a,'var(--ok)',.30)+shade(x=>x<=-a,'var(--ok)',.30)}
+ s+=`<path d="${xs.map((x,i)=>(i?'L':'M')+px(x).toFixed(1)+','+py(ys[i]).toFixed(1)).join('')}" style="fill:none;stroke:var(--ac);stroke-width:2.2"/>`;
+ const drawC=c=>{if(Math.abs(c)<X)s+=`<line x1="${px(c).toFixed(1)}" y1="${T}" x2="${px(c).toFixed(1)}" y2="${B}" style="stroke:var(--bad);stroke-dasharray:5 4"/>`};
+ if(tail=='right')drawC(crit);else if(tail=='left')drawC(-crit);else{drawC(crit);drawC(-crit)}
+ s+=`<line x1="${px(st).toFixed(1)}" y1="${T}" x2="${px(st).toFixed(1)}" y2="${B}" style="stroke:var(--ok);stroke-width:2.5"/>`;
+ s+=`<text x="${Math.min(Math.max(px(st)+5,L+4),Rr-90).toFixed(1)}" y="${T+16}" style="fill:var(--ok);font-size:13px;font-weight:700">${isT?'t':'z'} = ${g(st,2)}</text>`;
+ [-4,-3,-2,-1,0,1,2,3,4].forEach(v=>{s+=`<text x="${px(v).toFixed(1)}" y="${B+18}" text-anchor="middle" style="fill:var(--mut);font-size:12px">${v}</text>`});
+ $('t_sv').innerHTML=s;
+ const cLbl=tail=='two'?`&plusmn;${g(crit,3)}`:tail=='left'?`${g(-crit,3)}`:`${g(crit,3)}`;
+ $('t_o').innerHTML=`${isT?`t(${df})`:'Standard Normal Z'} (${tail}-tailed), &alpha; = ${al}: critical value = <b>${cLbl}</b>, observed = ${g(st,2)}, <b>p-value = ${pf(pval)}</b> &rarr; <b>${rej?'Reject H<sub>0</sub>':'Do not reject H<sub>0</sub>'}</b> (both critical-value and p-value approaches agree).`;}
+['t_tail','t_dist','t_df','t_al','t_st'].forEach(i=>$(i).addEventListener('input',wt));wt();
+
+// 3. Static Brinell hardness critical region sketch (One-Mean Exercise 3)
+(function(){
+ const L=40,Rr=676,T=14,B=136,X=3.8,N=180,xs=[...Array(N+1)].map((_,i)=>-X+2*X*i/N),ys=xs.map(x=>jStat.normal.pdf(x,0,1)),ym=Math.max(...ys)*1.12;
+ const px=x=>L+(x+X)/(2*X)*(Rr-L),py=y=>B-y/ym*(B-T),zc=1.645,zo=0.68;
+ const tail=xs.map((x,i)=>x>=zc?px(x).toFixed(1)+','+py(ys[i]).toFixed(1):'').filter(Boolean);
+ $('brin_sv').innerHTML=`<line x1="${L}" y1="${B}" x2="${Rr}" y2="${B}" style="stroke:var(--mut)"/>
+ <polygon points="${px(zc).toFixed(1)},${B} ${tail.join(' ')} ${px(X).toFixed(1)},${B}" style="fill:var(--bad);opacity:.38"/>
+ <path d="${xs.map((x,i)=>(i?'L':'M')+px(x).toFixed(1)+','+py(ys[i]).toFixed(1)).join('')}" style="fill:none;stroke:var(--ac);stroke-width:2.2"/>
+ <line x1="${px(zc).toFixed(1)}" y1="${T}" x2="${px(zc).toFixed(1)}" y2="${B}" style="stroke:var(--bad);stroke-dasharray:5 4"/>
+ <line x1="${px(zo).toFixed(1)}" y1="${T}" x2="${px(zo).toFixed(1)}" y2="${B}" style="stroke:var(--ok);stroke-width:2.5"/>
+ <text x="${(px(zc)+5).toFixed(1)}" y="30" style="fill:var(--bad);font-size:12px;font-weight:700">z crit = 1.645 (x&#772; = 173.29), &alpha; = 0.05</text>
+ <text x="${(px(zo)+5).toFixed(1)}" y="52" style="fill:var(--ok);font-size:12px;font-weight:700">z obs = 0.68 (x&#772; = 171.36)</text>
+ <text x="${px(0).toFixed(1)}" y="${B+18}" text-anchor="middle" style="fill:var(--mut);font-size:12px">0 (&mu;=170)</text>
+ <text x="${px(1.645).toFixed(1)}" y="${B+18}" text-anchor="middle" style="fill:var(--bad);font-size:12px">1.645</text>
+ <text x="${px(0.68).toFixed(1)}" y="${B+18}" text-anchor="middle" style="fill:var(--ok);font-size:12px">0.68</text>`;
+})();
+
+// 4. Interactive SVG: Box-and-Whisker Viewer (Two-Means)
+const BXD={
+ pea:{lbl:['Sample X (n=11)','Sample Y (n=13)'],x:[0.1,0.8,1.0,1.4,1.8],y:[0.8,1.15,1.6,2.2,2.6],unit:'Pea stem growth (mm)',note:'Sample Y sits clearly to the right of Sample X with minimal IQR overlap, matching t = &minus;2.81 (p = 0.0051, reject H<sub>0</sub>).'},
+ fill:{lbl:['Odd heads X (n=12)','Even heads Y (n=12)'],x:[1067,1072,1077,1081.5,1084],y:[1064,1068.25,1072.5,1075,1082],unit:'Fill weight (grams)',note:'Odd heads (median 1077 g) run higher than even heads (median 1072.5 g), matching t = 2.05 (reject at &alpha;=0.10, borderline at 0.05).'},
+ kudo:{lbl:['Strawberry X (n=9)','Blueberry Y (n=13)'],x:[20.2,20.6,21.0,21.6,21.9],y:[18.9,20.3,20.8,21.5,23.0],unit:'Kudo bar weight (grams)',note:'Medians (21.0 vs. 20.8 g) and boxes overlap heavily, visually supporting t = 0.374 (p = 0.712, no significant mean difference).'}
+};
+function wbx(){
+ const d=BXD[$('bx_s').value],lo=Math.min(d.x[0],d.y[0]),hi=Math.max(d.x[4],d.y[4]),pad=(hi-lo)*0.1;
+ const x0=lo-pad,x1=hi+pad,L=140,Rr=676,px=v=>L+(v-x0)/(x1-x0)*(Rr-L);
+ const drawRow=(a,cy,col,name)=>`<text x="${L-10}" y="${cy+4}" text-anchor="end" style="fill:var(--ink);font-size:13px">${name}</text>
+  <line x1="${px(a[0]).toFixed(1)}" y1="${cy}" x2="${px(a[1]).toFixed(1)}" y2="${cy}" style="stroke:${col};stroke-width:2"/>
+  <line x1="${px(a[3]).toFixed(1)}" y1="${cy}" x2="${px(a[4]).toFixed(1)}" y2="${cy}" style="stroke:${col};stroke-width:2"/>
+  <line x1="${px(a[0]).toFixed(1)}" y1="${cy-10}" x2="${px(a[0]).toFixed(1)}" y2="${cy+10}" style="stroke:${col};stroke-width:2"/>
+  <line x1="${px(a[4]).toFixed(1)}" y1="${cy-10}" x2="${px(a[4]).toFixed(1)}" y2="${cy+10}" style="stroke:${col};stroke-width:2"/>
+  <rect x="${px(a[1]).toFixed(1)}" y="${cy-18}" width="${Math.max(2,px(a[3])-px(a[1])).toFixed(1)}" height="36" style="fill:${col};fill-opacity:.2;stroke:${col};stroke-width:2"/>
+  <line x1="${px(a[2]).toFixed(1)}" y1="${cy-18}" x2="${px(a[2]).toFixed(1)}" y2="${cy+18}" style="stroke:${col};stroke-width:3"/>`;
+ let s=drawRow(d.x,52,'var(--ac)',d.lbl[0])+drawRow(d.y,118,'var(--ok)',d.lbl[1])+`<line x1="${L}" y1="164" x2="${Rr}" y2="164" style="stroke:var(--mut)"/>`;
+ for(let k=0;k<=5;k++){const v=x0+(x1-x0)*k/5;s+=`<line x1="${px(v).toFixed(1)}" y1="164" x2="${px(v).toFixed(1)}" y2="169" style="stroke:var(--mut)"/><text x="${px(v).toFixed(1)}" y="184" text-anchor="middle" style="fill:var(--mut);font-size:12px">${g(v,v>100?1:2)}</text>`}
+ s+=`<text x="${(L+Rr)/2}" y="201" text-anchor="middle" style="fill:var(--ink);font-size:13px">${d.unit}</text>`;
+ $('bx_sv').innerHTML=s;
+ $('bx_o').innerHTML=`Five-number summaries &mdash; ${d.lbl[0]}: [${d.x.join(', ')}]; ${d.lbl[1]}: [${d.y.join(', ')}].<br><span class="mut">${d.note}</span>`;}
+$('bx_s').onchange=wbx;wbx();
+
+// 5. Interactive SVG: Chi-square & F Explorer (Variances)
+function wv(){
+ const isF=$('v_type').value=='f',tail=$('v_tail').value,d1=Math.max(2,Math.round(+$('v_d1').value||22)),d2=Math.max(2,Math.round(+$('v_d2').value||29)),al=+$('v_al').value;
+ $('v_d2w').style.display=isF?'inline':'none';
+ const stEl=$('v_st'),mxS=isF?6:Math.max(45,d1*2.5);stEl.max=mxS;stEl.step=isF?0.02:0.05;
+ const st=Math.min(mxS,+$('v_st').value);$('v_stv').textContent=g(st,2);
+ const pdf=x=>isF?jStat.centralF.pdf(x,d1,d2):jStat.chisquare.pdf(x,d1);
+ const cdf=x=>isF?jStat.centralF.cdf(x,d1,d2):jStat.chisquare.cdf(x,d1);
+ const inv=p=>isF?jStat.centralF.inv(p,d1,d2):jStat.chisquare.inv(p,d1);
+ const xm=isF?Math.max(4.2,st*1.2,inv(1-al)*1.3):Math.max(d1+4*Math.sqrt(2*d1),st*1.2,inv(1-al)*1.25);
+ const L=38,Rr=676,T=18,B=184,N=220,xs=[...Array(N)].map((_,i)=>xm*(i+0.5)/N),ys=xs.map(x=>{const v=pdf(x);return isFinite(v)?v:0}),ym=Math.max(...ys)*1.12||1;
+ const px=x=>L+x/xm*(Rr-L),py=y=>B-Math.min(y,ym)/ym*(B-T);
+ const shade=(cond,fill,op)=>{
+  const pts=xs.map((x,i)=>cond(x)?px(x).toFixed(1)+','+py(ys[i]).toFixed(1):'').filter(Boolean);
+  if(pts.length<2)return '';return `<polygon points="${pts[0].split(',')[0]},${B} ${pts.join(' ')} ${pts[pts.length-1].split(',')[0]},${B}" style="fill:${fill};opacity:${op}"/>`;
+ };
+ let s=`<line x1="${L}" y1="${B}" x2="${Rr}" y2="${B}" style="stroke:var(--mut)"/>`;
+ let cLo=null,cHi=null,rej=false,pv=0;
+ if(tail=='left'){cLo=inv(al);rej=st<=cLo;pv=cdf(st);s+=shade(x=>x<=cLo,'var(--bad)',.38)}
+ else if(tail=='right'){cHi=inv(1-al);rej=st>=cHi;pv=1-cdf(st);s+=shade(x=>x>=cHi,'var(--bad)',.38)}
+ else{cLo=inv(al/2);cHi=inv(1-al/2);rej=(st<=cLo||st>=cHi);pv=2*Math.min(cdf(st),1-cdf(st));s+=shade(x=>x<=cLo,'var(--bad)',.38)+shade(x=>x>=cHi,'var(--bad)',.38)}
+ s+=`<path d="${xs.map((x,i)=>(i?'L':'M')+px(x).toFixed(1)+','+py(ys[i]).toFixed(1)).join('')}" style="fill:none;stroke:var(--ac);stroke-width:2.2"/>`;
+ if(cLo!==null)s+=`<line x1="${px(cLo).toFixed(1)}" y1="${T}" x2="${px(cLo).toFixed(1)}" y2="${B}" style="stroke:var(--bad);stroke-dasharray:5 4"/>`;
+ if(cHi!==null)s+=`<line x1="${px(cHi).toFixed(1)}" y1="${T}" x2="${px(cHi).toFixed(1)}" y2="${B}" style="stroke:var(--bad);stroke-dasharray:5 4"/>`;
+ s+=`<line x1="${px(Math.min(st,xm)).toFixed(1)}" y1="${T}" x2="${px(Math.min(st,xm)).toFixed(1)}" y2="${B}" style="stroke:var(--ok);stroke-width:2.5"/>`;
+ s+=`<text x="${Math.min(px(Math.min(st,xm))+5,Rr-95).toFixed(1)}" y="${T+16}" style="fill:var(--ok);font-size:13px;font-weight:700">${isF?'F':'&chi;&sup2;'} = ${g(st,2)}</text>`;
+ [0,0.25,0.5,0.75,1].forEach(f=>{s+=`<text x="${px(f*xm).toFixed(1)}" y="${B+18}" text-anchor="middle" style="fill:var(--mut);font-size:12px">${g(f*xm,1)}</text>`});
+ $('v_sv').innerHTML=s;
+ const cTxt=tail=='two'?`&le; ${g(cLo,3)} or &ge; ${g(cHi,3)}`:tail=='left'?`&le; ${g(cLo,3)}`:`&ge; ${g(cHi,3)}`;
+ $('v_o').innerHTML=`${isF?`F(${d1}, ${d2})`:`&chi;<sup>2</sup>(${d1})`} (${tail}-tailed), &alpha; = ${al}: critical region <b>${cTxt}</b>. Observed = ${g(st,2)}, p-value = <b>${pf(pv)}</b> &rarr; <b>${rej?'Reject H<sub>0</sub>':'Do not reject H<sub>0</sub>'}</b>.`;}
+$('vp_pill').onclick=()=>{$('v_type').value='chi';$('v_tail').value='left';$('v_d1').value=22;$('v_al').value='0.05';$('v_st').max=45;$('v_st').value=10.78;wv()};
+$('vp_spid').onclick=()=>{$('v_type').value='f';$('v_tail').value='right';$('v_d1').value=29;$('v_d2').value=29;$('v_al').value='0.01';$('v_st').max=6;$('v_st').value=3.21;wv()};
+['v_type','v_tail','v_d1','v_d2','v_al','v_st'].forEach(i=>$(i).addEventListener('input',wv));wv();
+
+// 6. Calculator 1: One Mean
+function runC1(){
+ const isT=$('c1_m').value=='t',h=$('c1_h').value,m0=+$('c1_m0').value,xb=+$('c1_xb').value,s=+$('c1_s').value,n=Math.round(+$('c1_n').value),al=+$('c1_a').value;
+ if(!(s>0&&n>=2&&al>0&&al<1)){$('c1_o').textContent='Check inputs: sigma/s > 0, n >= 2, 0 < alpha < 1.';return}
+ const se=s/Math.sqrt(n),stat=(xb-m0)/se,df=n-1;
+ const cdf=x=>isT?jStat.studentt.cdf(x,df):jStat.normal.cdf(x,0,1);
+ const inv=p=>isT?jStat.studentt.inv(p,df):jStat.normal.inv(p,0,1);
+ const crit=h=='two'?inv(1-al/2):inv(1-al),pv=h=='right'?1-cdf(stat):h=='left'?cdf(stat):2*(1-cdf(Math.abs(stat)));
+ const rej=h=='right'?stat>=crit:h=='left'?stat<=-crit:Math.abs(stat)>=crit;
+ const c2=inv(1-al/2),lo=xb-c2*se,hi=xb+c2*se;
+ const crLbl=h=='two'?`|${isT?'t':'z'}| &ge; ${g(crit,3)}`:h=='left'?`${isT?'t':'z'} &le; ${g(-crit,3)} (x&#772; &le; ${g(m0-crit*se,4)})`:`${isT?'t':'z'} &ge; ${g(crit,3)} (x&#772; &ge; ${g(m0+crit*se,4)})`;
+ $('c1_o').innerHTML=`SE = ${g(se,4)}, <b>${isT?'t':'z'} = ${g(stat,4)}</b>${isT?` (df = ${df})`:''}, critical region: ${crLbl}.<br>
+ p-value = <b>${pf(pv)}</b> &rarr; <b>${rej?'Reject H<sub>0</sub>':'Do not reject H<sub>0</sub>'}</b> at &alpha; = ${al}.<br>
+ <span class="mut">Two-sided ${(100*(1-al)).toFixed(1)}% CI for &mu;: [${g(lo,4)}, ${g(hi,4)}]${h=='left'?` &middot; One-sided upper bound: ${g(xb+crit*se,3)}`:''}.</span>`;}
+$('c1_p1').onclick=()=>{$('c1_m').value='t';$('c1_h').value='two';$('c1_m0').value=4.0;$('c1_xb').value=4.3;$('c1_s').value=1.2;$('c1_n').value=9;$('c1_a').value=0.10;runC1()};
+$('c1_p2').onclick=()=>{$('c1_m').value='t';$('c1_h').value='left';$('c1_m0').value=500;$('c1_xb').value=308.8;$('c1_s').value=115.15;$('c1_n').value=25;$('c1_a').value=0.01;runC1()};
+$('c1_p3').onclick=()=>{$('c1_m').value='z';$('c1_h').value='right';$('c1_m0').value=110;$('c1_xb').value=113.5;$('c1_s').value=10;$('c1_n').value=16;$('c1_a').value=0.05;runC1()};
+$('c1_p4').onclick=()=>{$('c1_m').value='z';$('c1_h').value='left';$('c1_m0').value=13;$('c1_xb').value=12.9;$('c1_s').value=0.2;$('c1_n').value=25;$('c1_a').value=0.025;runC1()};
+$('c1_p5').onclick=()=>{$('c1_m').value='z';$('c1_h').value='right';$('c1_m0').value=170;$('c1_xb').value=171.36;$('c1_s').value=10;$('c1_n').value=25;$('c1_a').value=0.05;runC1()};
+$('c1_go').onclick=runC1;runC1();
+
+// 7. Calculator 2: Two Means (Paired / Independent Pooled)
+function syncC2(){const p=$('c2_m').value=='pair';$('c2_indw').style.display=p?'none':'flex';$('c2_pairw').style.display=p?'flex':'none'}
+$('c2_m').onchange=()=>{syncC2();runC2()};
+function runC2(){
+ const p=$('c2_m').value=='pair',h=$('c2_h').value,al=+$('c2_a').value;
+ if(!(al>0&&al<1)){$('c2_o').textContent='Enter 0 < alpha < 1.';return}
+ let t,df,se,diff,extra='';
+ if(p){
+  const n=Math.round(+$('c2_np').value),db=+$('c2_db').value,sd=+$('c2_sd').value;
+  if(!(n>=2&&sd>0)){$('c2_o').textContent='Enter n >= 2 and sD > 0.';return}
+  df=n-1;se=sd/Math.sqrt(n);diff=db;t=db/se;
+ } else {
+  const nx=Math.round(+$('c2_nx').value),xb=+$('c2_xb').value,sx=+$('c2_sx').value,ny=Math.round(+$('c2_ny').value),yb=+$('c2_yb').value,sy=+$('c2_sy').value;
+  if(!(nx>=2&&ny>=2&&sx>0&&sy>0)){$('c2_o').textContent='Enter nX, nY >= 2 and sX, sY > 0.';return}
+  df=nx+ny-2;const sp=Math.sqrt(((nx-1)*sx*sx+(ny-1)*sy*sy)/df);se=sp*Math.sqrt(1/nx+1/ny);diff=xb-yb;t=diff/se;
+  extra=`Pooled s<sub>P</sub> = ${g(sp,4)}, `;
+ }
+ const crit=h=='two'?jStat.studentt.inv(1-al/2,df):jStat.studentt.inv(1-al,df);
+ const pv=h=='right'?1-jStat.studentt.cdf(t,df):h=='left'?jStat.studentt.cdf(t,df):2*(1-jStat.studentt.cdf(Math.abs(t),df));
+ const rej=h=='right'?t>=crit:h=='left'?t<=-crit:Math.abs(t)>=crit;
+ const c2=jStat.studentt.inv(1-al/2,df);
+ const crLbl=h=='two'?`|t| &ge; ${g(crit,3)}`:h=='left'?`t &le; ${g(-crit,3)}`:`t &ge; ${g(crit,3)}`;
+ $('c2_o').innerHTML=`${extra}SE = ${g(se,4)}, df = ${df}, <b>t = ${g(t,4)}</b>, critical region: ${crLbl}.<br>
+ p-value = <b>${pf(pv)}</b> &rarr; <b>${rej?'Reject H<sub>0</sub>':'Do not reject H<sub>0</sub>'}</b> at &alpha; = ${al}.<br>
+ <span class="mut">Two-sided ${(100*(1-al)).toFixed(1)}% CI for difference: [${g(diff-c2*se,4)}, ${g(diff+c2*se,4)}].</span>`;}
+$('c2_p1').onclick=()=>{$('c2_m').value='pair';syncC2();$('c2_h').value='right';$('c2_a').value=0.05;$('c2_np').value=24;$('c2_db').value=0.079;$('c2_sd').value=0.255;runC2()};
+$('c2_p2').onclick=()=>{$('c2_m').value='ind';syncC2();$('c2_h').value='left';$('c2_a').value=0.05;$('c2_nx').value=11;$('c2_xb').value=1.03;$('c2_sx').value=0.494;$('c2_ny').value=13;$('c2_yb').value=1.66;$('c2_sy').value=0.594;runC2()};
+$('c2_p3').onclick=()=>{$('c2_m').value='ind';syncC2();$('c2_h').value='two';$('c2_a').value=0.10;$('c2_nx').value=12;$('c2_xb').value=1076.75;$('c2_sx').value=5.413;$('c2_ny').value=12;$('c2_yb').value=1072.33;$('c2_sy').value=5.123;runC2()};
+$('c2_p4').onclick=()=>{$('c2_m').value='ind';syncC2();$('c2_h').value='two';$('c2_a').value=0.05;$('c2_nx').value=9;$('c2_xb').value=21.033;$('c2_sx').value=0.606;$('c2_ny').value=13;$('c2_yb').value=20.892;$('c2_sy').value=1.007;runC2()};
+$('c2_p5').onclick=()=>{$('c2_m').value='ind';syncC2();$('c2_h').value='left';$('c2_a').value=0.05;$('c2_nx').value=13;$('c2_xb').value=72.9;$('c2_sx').value=25.6;$('c2_ny').value=16;$('c2_yb').value=81.7;$('c2_sy').value=28.3;runC2()};
+$('c2_go').onclick=runC2;syncC2();runC2();
+
+// 8. Calculator 3: Proportions
+function syncC3(){const two=$('c3_m').value=='two';$('c3_p0w').style.display=two?'none':'inline';$('c3_y2w').style.display=two?'inline':'none';$('c3_n2w').style.display=two?'inline':'none'}
+$('c3_m').onchange=()=>{syncC3();runC3()};
+function runC3(){
+ const two=$('c3_m').value=='two',h=$('c3_h').value,al=+$('c3_a').value,y1=+$('c3_y1').value,n1=+$('c3_n1').value;
+ if(!(n1>=1&&y1>=0&&y1<=n1&&al>0&&al<1)){$('c3_o').textContent='Check inputs: 0 <= y1 <= n1 and 0 < alpha < 1.';return}
+ const p1=y1/n1,crit=h=='two'?jStat.normal.inv(1-al/2,0,1):jStat.normal.inv(1-al,0,1),z2=jStat.normal.inv(1-al/2,0,1);
+ let z,ciTxt,head;
+ if(!two){
+  const p0=+$('c3_p0').value;if(!(p0>0&&p0<1)){$('c3_o').textContent='Enter 0 < p0 < 1.';return}
+  const se0=Math.sqrt(p0*(1-p0)/n1),seC=Math.sqrt(p1*(1-p1)/n1);z=(p1-p0)/se0;
+  head=`p&#770; = ${g(p1,4)}, SE<sub>0</sub> = ${g(se0,5)}`;
+  ciTxt=`Two-sided ${(100*(1-al)).toFixed(1)}% CI for p: [${g(p1-z2*seC,4)}, ${g(p1+z2*seC,4)}]`;
+ } else {
+  const y2=+$('c3_y2').value,n2=+$('c3_n2').value;if(!(n2>=1&&y2>=0&&y2<=n2)){$('c3_o').textContent='Check inputs: 0 <= y2 <= n2.';return}
+  const p2=y2/n2,pp=(y1+y2)/(n1+n2),seP=Math.sqrt(pp*(1-pp)*(1/n1+1/n2)),seC=Math.sqrt(p1*(1-p1)/n1+p2*(1-p2)/n2);
+  z=(p1-p2)/seP;head=`p&#770;<sub>1</sub> = ${g(p1,4)}, p&#770;<sub>2</sub> = ${g(p2,4)}, pooled p&#770; = ${g(pp,4)}`;
+  ciTxt=`Two-sided ${(100*(1-al)).toFixed(1)}% CI for p<sub>1</sub>&minus;p<sub>2</sub> (unpooled SE): [${g((p1-p2)-z2*seC,4)}, ${g((p1-p2)+z2*seC,4)}]`;
+ }
+ const pv=h=='right'?1-jStat.normal.cdf(z,0,1):h=='left'?jStat.normal.cdf(z,0,1):2*(1-jStat.normal.cdf(Math.abs(z),0,1));
+ const rej=h=='right'?z>=crit:h=='left'?z<=-crit:Math.abs(z)>=crit;
+ const crLbl=h=='two'?`|z| &ge; ${g(crit,3)}`:h=='left'?`z &le; ${g(-crit,3)}`:`z &ge; ${g(crit,3)}`;
+ $('c3_o').innerHTML=`${head}, <b>z = ${g(z,4)}</b>, critical region: ${crLbl}.<br>
+ p-value = <b>${pf(pv)}</b> &rarr; <b>${rej?'Reject H<sub>0</sub>':'Do not reject H<sub>0</sub>'}</b> at &alpha; = ${al}.<br><span class="mut">${ciTxt}.</span>`;}
+$('c3_p1').onclick=()=>{$('c3_m').value='one';syncC3();$('c3_h').value='right';$('c3_a').value=0.05;$('c3_y1').value=1389;$('c3_n1').value=8000;$('c3_p0').value=0.166667;runC3()};
+$('c3_p2').onclick=()=>{$('c3_m').value='one';syncC3();$('c3_h').value='right';$('c3_a').value=0.05;$('c3_y1').value=23;$('c3_n1').value=209;$('c3_p0').value=0.07;runC3()};
+$('c3_p3').onclick=()=>{$('c3_m').value='one';syncC3();$('c3_h').value='left';$('c3_a').value=0.05;$('c3_y1').value=273;$('c3_n1').value=390;$('c3_p0').value=0.75;runC3()};
+$('c3_p4').onclick=()=>{$('c3_m').value='two';syncC3();$('c3_h').value='two';$('c3_a').value=0.05;$('c3_y1').value=124;$('c3_n1').value=894;$('c3_y2').value=70;$('c3_n2').value=700;runC3()};
+$('c3_p5').onclick=()=>{$('c3_m').value='two';syncC3();$('c3_h').value='right';$('c3_a').value=0.05;$('c3_y1').value=135;$('c3_n1').value=900;$('c3_y2').value=77;$('c3_n2').value=700;runC3()};
+$('c3_go').onclick=runC3;syncC3();runC3();
+
+// 9. Calculator 4: One & Two Variances
+function syncC4(){const two=$('c4_m').value=='two';$('c4_s0w').style.display=two?'none':'inline';$('c4_nyw').style.display=two?'inline':'none';$('c4_syw').style.display=two?'inline':'none'}
+$('c4_m').onchange=()=>{syncC4();runC4()};
+function runC4(){
+ const two=$('c4_m').value=='two',h=$('c4_h').value,al=+$('c4_a').value,nx=Math.round(+$('c4_nx').value),sx2=+$('c4_sx2').value;
+ if(!(nx>=2&&sx2>0&&al>0&&al<1)){$('c4_o').textContent='Check inputs: nX >= 2, sX^2 > 0, 0 < alpha < 1.';return}
+ if(!two){
+  const s02=+$('c4_s02').value;if(!(s02>0)){$('c4_o').textContent='Enter sigma0^2 > 0.';return}
+  const df=nx-1,chi=df*sx2/s02,cL=jStat.chisquare.inv(al,df),cR=jStat.chisquare.inv(1-al,df),cL2=jStat.chisquare.inv(al/2,df),cR2=jStat.chisquare.inv(1-al/2,df);
+  const pv=h=='right'?1-jStat.chisquare.cdf(chi,df):h=='left'?jStat.chisquare.cdf(chi,df):2*Math.min(jStat.chisquare.cdf(chi,df),1-jStat.chisquare.cdf(chi,df));
+  const rej=h=='right'?chi>=cR:h=='left'?chi<=cL:(chi<=cL2||chi>=cR2);
+  const crLbl=h=='right'?`&chi;<sup>2</sup> &ge; ${g(cR,3)}`:h=='left'?`&chi;<sup>2</sup> &le; ${g(cL,3)}`:`&chi;<sup>2</sup> &le; ${g(cL2,3)} or &ge; ${g(cR2,3)}`;
+  const ciLo=df*sx2/cR2,ciHi=df*sx2/cL2;
+  $('c4_o').innerHTML=`df = ${df}, <b>&chi;<sup>2</sup> = ${g(chi,4)}</b>, critical region: ${crLbl}.<br>
+  p-value = <b>${pf(pv)}</b> &rarr; <b>${rej?'Reject H<sub>0</sub>':'Do not reject H<sub>0</sub>'}</b> at &alpha; = ${al}.<br>
+  <span class="mut">Two-sided ${(100*(1-al)).toFixed(1)}% CI for &sigma;<sup>2</sup>: [${g(ciLo,4)}, ${g(ciHi,4)}] (for &sigma;: [${g(Math.sqrt(ciLo),4)}, ${g(Math.sqrt(ciHi),4)}]).</span>`;
+ } else {
+  const ny=Math.round(+$('c4_ny').value),sy2=+$('c4_sy2').value;if(!(ny>=2&&sy2>0)){$('c4_o').textContent='Enter nY >= 2 and sY^2 > 0.';return}
+  const r1=nx-1,r2=ny-1,F=sx2/sy2,invF=sy2/sx2;
+  const fR=jStat.centralF.inv(1-al,r1,r2),fL=jStat.centralF.inv(1-al,r2,r1),fR2=jStat.centralF.inv(1-al/2,r1,r2),fL2=jStat.centralF.inv(1-al/2,r2,r1);
+  const pv=h=='right'?1-jStat.centralF.cdf(F,r1,r2):h=='left'?jStat.centralF.cdf(F,r1,r2):2*Math.min(jStat.centralF.cdf(F,r1,r2),1-jStat.centralF.cdf(F,r1,r2));
+  const rej=h=='right'?F>=fR:h=='left'?invF>=fL:(F>=fR2||invF>=fL2);
+  const statLbl=h=='left'?`1/F = s<sub>Y</sub><sup>2</sup>/s<sub>X</sub><sup>2</sup> = <b>${g(invF,4)}</b> (F = ${g(F,4)})`:`<b>F = s<sub>X</sub><sup>2</sup>/s<sub>Y</sub><sup>2</sup> = ${g(F,4)}</b> (1/F = ${g(invF,4)})`;
+  const crLbl=h=='right'?`F &ge; F<sub>${al}</sub>(${r1},${r2}) = ${g(fR,4)}`:h=='left'?`1/F &ge; F<sub>${al}</sub>(${r2},${r1}) = ${g(fL,4)}`:`F &ge; ${g(fR2,4)} or 1/F &ge; ${g(fL2,4)}`;
+  const ciLo=F/fR2,ciHi=F*fL2;
+  $('c4_o').innerHTML=`df = (${r1}, ${r2}), ${statLbl}, critical region: ${crLbl}.<br>
+  p-value = <b>${pf(pv)}</b> &rarr; <b>${rej?'Reject H<sub>0</sub>':'Do not reject H<sub>0</sub>'}</b> at &alpha; = ${al}.<br>
+  <span class="mut">Two-sided ${(100*(1-al)).toFixed(1)}% CI for &sigma;<sub>X</sub><sup>2</sup>/&sigma;<sub>Y</sub><sup>2</sup>: [${g(ciLo,4)}, ${g(ciHi,4)}].</span>`;
+ }
+}
+$('c4_p1').onclick=()=>{$('c4_m').value='one';syncC4();$('c4_h').value='left';$('c4_a').value=0.05;$('c4_nx').value=23;$('c4_sx2').value=0.1764;$('c4_s02').value=0.36;runC4()};
+$('c4_p2').onclick=()=>{$('c4_m').value='two';syncC4();$('c4_h').value='left';$('c4_a').value=0.01;$('c4_nx').value=30;$('c4_sx2').value=0.4399;$('c4_ny').value=30;$('c4_sy2').value=1.4100;runC4()};
+$('c4_p3').onclick=()=>{$('c4_m').value='two';syncC4();$('c4_h').value='right';$('c4_a').value=0.05;$('c4_nx').value=13;$('c4_sx2').value=9.88;$('c4_ny').value=9;$('c4_sy2').value=4.08;runC4()};
+$('c4_p4').onclick=()=>{$('c4_m').value='two';syncC4();$('c4_h').value='right';$('c4_a').value=0.05;$('c4_nx').value=9;$('c4_sx2').value=166.41;$('c4_ny').value=11;$('c4_sy2').value=50.41;runC4()};
+$('c4_go').onclick=runC4;syncC4();runC4();
+</script>
+</body></html>
