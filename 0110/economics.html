@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Economics, the basics</title>
+<meta name="description" content="A short, plain-language economics report: prices, markets, market failure, GDP, inflation, growth, government budgets, money, trade, game theory and the Bangladesh economy, with key numbers and sources.">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.js"></script>
+<style>
+:root{
+--paper:#f4f0e7; --card:#fbf8f2; --ink:#22231f; --muted:#66645a; --line:#ddd6c6;
+--navy:#22314f; --navy-soft:#e4e8f0; --copper:#a4502d; --copper-deep:#7d3a1e;
+--copper-soft:#f6e5dc; --gold:#cf9c3f; --gold-soft:#fbf1d9; --sand:#ece5d5;
+--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+--serif:Georgia,"Times New Roman",serif;
+--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--serif);font-size:18.5px;line-height:1.78;-webkit-font-smoothing:antialiased}
+a{color:var(--copper);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{color:var(--copper-deep)}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+::selection{background:#e8d3b6}
+
+.hero{background:var(--navy);color:#f3eede;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.075) 1px,transparent 1px);background-size:16px 16px;pointer-events:none}
+.hero-inner{max-width:980px;margin:0 auto;padding:68px 26px 58px;position:relative}
+.kicker{font-family:var(--sans);font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin:0 0 20px;display:flex;align-items:center;gap:12px}
+.kicker::before{content:"";width:28px;height:2px;background:var(--gold);display:block}
+h1{font-family:var(--sans);font-size:clamp(2.7rem,7.5vw,4.6rem);line-height:.98;letter-spacing:-.045em;font-weight:800;margin:0 0 22px;max-width:12ch}
+h1 em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--gold);letter-spacing:-.02em}
+.dek{font-size:1.16rem;line-height:1.6;color:#d9d3c2;margin:0;max-width:54ch}
+.meta{font-family:var(--sans);font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:#a9b3c4;margin:28px 0 0}
+.meta span{margin:0 9px;color:#74849c}
+
+.topnav{position:sticky;top:0;z-index:20;background:rgba(244,240,231,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.topnav-inner{max-width:980px;margin:0 auto;padding:0 20px;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.topnav-inner::-webkit-scrollbar{display:none}
+.topnav a{flex:0 0 auto;font-family:var(--sans);font-size:.76rem;color:var(--muted);text-decoration:none;padding:14px 9px 12px;border-bottom:2px solid transparent;white-space:nowrap}
+.topnav a span{color:var(--copper);font-size:.62rem;font-weight:700;margin-right:4px;letter-spacing:.04em}
+.topnav a:hover{color:var(--ink);border-bottom-color:var(--copper)}
+.topnav a.active{color:var(--ink);border-bottom-color:var(--copper)}
+.topnav a.active span{color:var(--copper-deep)}
+
+main{counter-reset:sec;max-width:760px;margin:0 auto;padding:26px 26px 84px;min-width:0}
+h2{font-family:var(--sans);font-size:clamp(1.55rem,3.6vw,2.05rem);line-height:1.18;letter-spacing:-.025em;font-weight:750;margin:54px 0 16px;padding-top:22px;border-top:1px solid var(--line);scroll-margin-top:64px}
+h2::before{counter-increment:sec;content:counter(sec,decimal-leading-zero);display:block;font-size:.7rem;font-weight:700;letter-spacing:.16em;color:var(--copper);margin-bottom:8px}
+main section:first-of-type h2{margin-top:8px;border-top:0;padding-top:0}
+h3{font-family:var(--sans);font-size:1.06rem;line-height:1.4;font-weight:700;letter-spacing:-.01em;margin:34px 0 8px;scroll-margin-top:64px}
+h4{font-family:var(--sans);font-size:.94rem;font-weight:700;margin:24px 0 6px}
+p{margin:0 0 17px}
+ul,ol{margin:0 0 20px;padding-left:22px}
+li{margin-bottom:8px}
+li::marker{color:var(--copper)}
+small,.src{font-size:.8rem;color:var(--muted);line-height:1.55}
+code{font-family:var(--mono);font-size:.86em;background:#efe9da;padding:1px 5px;border-radius:2px}
+
+.callout{background:var(--sand);border:1px solid #ded3bc;padding:22px 24px;margin:30px 0;position:relative;box-shadow:5px 5px 0 #e7ddc8}
+.callout::before{content:"";position:absolute;left:0;top:0;width:34px;height:4px;background:var(--copper)}
+.callout p{margin:0;font-size:1.02rem;line-height:1.72}
+.callout p:last-child{margin-bottom:0}
+
+.student{background:var(--gold-soft);border:1px dashed #d3ad5c;padding:20px 22px;margin:28px 0}
+.student h3,.local h3{font-family:var(--sans);font-size:.64rem;letter-spacing:.16em;text-transform:uppercase;color:var(--copper);margin:0 0 9px;font-weight:800}
+.student p,.student li,.local p,.local li{font-size:.96rem;line-height:1.68}
+.student p:last-child,.student ul:last-child,.student ol:last-child{margin-bottom:0}
+.local{background:var(--copper-soft);border:1px solid #e5c3b5;border-top:4px solid var(--copper);padding:20px 22px;margin:28px 0}
+.local h3{color:var(--copper-deep)}
+.local p:last-child,.local ul:last-child{margin-bottom:0}
+.local a{color:var(--copper-deep)}
+
+.figure{margin:32px 0;background:var(--card);border:1px solid var(--line);padding:22px 22px 14px;box-shadow:5px 5px 0 #e7ddc8}
+.figure h3{margin:0 0 3px;font-size:.98rem}
+.figure p{font-family:var(--sans);font-size:.85rem;color:var(--muted);margin-bottom:16px;line-height:1.5}
+.canvasbox{height:250px}
+figcaption,.figcap{font-family:var(--sans);font-size:.78rem;color:var(--muted);margin-top:14px;line-height:1.55;border-top:1px solid var(--line);padding-top:10px}
+
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);background:var(--navy);color:#f2ecdc;margin:32px 0;font-family:var(--sans)}
+.kpi{padding:22px 18px;border-left:1px solid rgba(243,237,221,.16)}
+.kpi:first-child{border-left:0}
+.kpi b{display:block;font-size:1.62rem;line-height:1.05;font-weight:800;color:var(--gold);letter-spacing:-.03em}
+.kpi span{display:block;font-size:.76rem;line-height:1.5;margin-top:8px;color:#cfd6e2}
+
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:22px 0 28px;border:1px solid var(--line)}
+.tablewrap table{margin:0;min-width:540px}
+table{width:100%;border-collapse:collapse;font-family:var(--sans);font-size:.86rem;line-height:1.5}
+th{background:#e9e1ce;color:#3a382f;text-align:left;font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;font-weight:800;padding:11px 13px;vertical-align:bottom}
+td{padding:12px 13px;border-top:1px solid #e4dccb;vertical-align:top}
+tbody tr:nth-child(even){background:#faf6ec}
+tbody tr:hover{background:#f2ebda}
+
+.steps{list-style:none;padding:0;margin:24px 0;font-family:var(--sans);counter-reset:step}
+.steps li{position:relative;padding:0 0 20px 46px;margin:0;counter-increment:step}
+.steps li::before{content:counter(step,decimal-leading-zero);position:absolute;left:0;top:0;width:30px;height:30px;background:var(--copper);color:#f7f1e2;font-size:.68rem;font-weight:800;display:flex;align-items:center;justify-content:center;border-radius:2px}
+.steps li:not(:last-child)::after{content:"";position:absolute;left:14.5px;top:34px;bottom:0;width:1px;border-left:1px dashed #c9bda5}
+.steps b{display:block;font-size:.93rem;margin-bottom:2px;letter-spacing:-.01em}
+.steps span{display:block;color:var(--muted);font-size:.87rem;line-height:1.55}
+
+.checklist{list-style:none;padding-left:0;font-family:var(--sans);font-size:.93rem}
+.checklist li{padding-left:26px;position:relative;margin-bottom:9px}
+.checklist li::before{content:"";position:absolute;left:0;top:4px;width:13px;height:13px;border:1.5px solid var(--copper);border-radius:1px}
+
+#myths details{border:1px solid var(--line);background:var(--card);margin:0 0 10px;padding:0}
+#myths summary{list-style:none;cursor:pointer;font-family:var(--sans);font-weight:650;font-size:.94rem;padding:16px 46px 16px 18px;position:relative}
+#myths summary::-webkit-details-marker{display:none}
+#myths summary::after{content:"+";position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:1.25rem;font-weight:400;color:var(--copper);line-height:1}
+#myths details[open] summary::after{content:"–"}
+#myths details[open] summary{border-bottom:1px solid var(--line);background:var(--sand)}
+#myths details p{margin:0;padding:16px 18px 18px;font-size:.95rem;line-height:1.7}
+#myths details ul{margin:10px 0 0;padding:0 18px 16px 38px;font-size:.93rem}
+
+.formula{font-family:var(--serif);font-size:1rem;background:#f1ebdc;border-left:3px solid var(--navy);padding:14px 18px;margin:20px 0;overflow-x:auto;line-height:1.7}
+.formula code{background:none;padding:0;font-size:.88em}
+.formula .note{display:block;font-family:var(--sans);font-size:.78rem;color:var(--muted);margin-top:6px;line-height:1.5}
+
+.gloss{display:grid;grid-template-columns:1fr 1fr;gap:0 26px;margin:20px 0}
+.gloss div{border-top:1px solid var(--line);padding:10px 0}
+.gloss dt{font-family:var(--sans);font-weight:700;font-size:.87rem;margin:0}
+.gloss dd{margin:2px 0 0;font-size:.88rem;line-height:1.55;color:#3c3a32}
+
+.refs{font-size:.87rem;color:#3c3a32;line-height:1.62}
+.refs li{margin-bottom:12px}
+.refs li::marker{color:var(--copper);font-weight:700}
+.refs a{word-break:break-word}
+
+.rule{display:none}
+.progress{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:var(--copper);z-index:2;transition:width .08s linear}
+
+.footer{background:var(--navy);color:#cfd6e2;font-family:var(--sans);font-size:.78rem;line-height:1.65;padding:36px 26px}
+.footer-inner{max-width:760px;margin:0 auto}
+.footer p{margin:0 0 12px}
+.footer p:last-child{margin:0}
+.footer strong{color:#f2ecdc}
+.footer a{color:var(--gold)}
+
+@media(max-width:860px){
+body{font-size:17.5px}
+.hero-inner{padding:52px 24px 46px}
+main{padding:18px 24px 70px}
+.kpis{grid-template-columns:repeat(2,1fr)}
+.kpi:nth-child(odd){border-left:0}
+.kpi:nth-child(n+3){border-top:1px solid rgba(243,237,221,.16)}
+.meta{font-size:.63rem;letter-spacing:.04em;margin-top:24px}
+.gloss{grid-template-columns:1fr}
+}
+@media(max-width:520px){
+.kpis{grid-template-columns:1fr}
+.kpi{border-left:0;border-top:1px solid rgba(243,237,221,.16)}
+.kpi:first-child{border-top:0}
+.canvasbox{height:290px}
+h1{font-size:2.9rem}
+.topnav a{font-size:.72rem;padding:12px 8px 10px}
+main{padding:14px 20px 60px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.progress{transition:none}}
+@media print{
+.topnav,.progress{display:none}
+.hero{background:#fff;color:#000;border-bottom:2px solid #000}
+.hero::before{display:none}
+.dek,.meta{color:#333}
+h1 em{color:#000}
+body{background:#fff}
+.figure,.callout{box-shadow:none}
+a{color:#000}
+}
+</style>
+<style>
+/* small additions, using the same design tokens as the other reports */
+.tag{display:inline-block;font-family:var(--sans);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:var(--copper);margin-right:6px}
+.tight li{margin-bottom:5px}
+.twocol{columns:2;column-gap:30px}
+.twocol li{break-inside:avoid}
+@media(max-width:860px){.twocol{columns:1}}
+.keyline{display:flex;flex-wrap:wrap;gap:8px 18px;font-family:var(--sans);font-size:.82rem;color:var(--muted);margin:-6px 0 18px}
+.keyline b{color:var(--navy)}
+</style>
+</head>
+<body>
+<header class="hero">
+<div class="hero-inner">
+<p class="kicker">Foundations · Short notes</p>
+<h1>Economics, <em style="white-space:nowrap">the basics</em></h1>
+<p class="dek">The core ideas of economics in plain words — prices, markets, failure, GDP, inflation, growth, budgets, money, trade, games — with the key Bangladesh facts and figures kept ready for an exam answer.</p>
+<p class="meta">15 short sections <span>·</span> about 30 minutes <span>·</span> plain words <span>·</span> sources linked</p>
+</div>
+</header>
+<nav class="topnav" aria-label="Contents">
+<div class="topnav-inner">
+<a href="#basics" class="active"><span>01</span>Basics</a>
+<a href="#prices"><span>02</span>Prices</a>
+<a href="#welfare"><span>03</span>Surplus</a>
+<a href="#competition"><span>04</span>Competition</a>
+<a href="#failure"><span>05</span>Failure</a>
+<a href="#gdp"><span>06</span>GDP</a>
+<a href="#inflation"><span>07</span>Inflation</a>
+<a href="#growth"><span>08</span>Growth</a>
+<a href="#budget"><span>09</span>Budget</a>
+<a href="#money"><span>10</span>Money</a>
+<a href="#trade"><span>11</span>Trade</a>
+<a href="#games"><span>12</span>Games</a>
+<a href="#bangladesh"><span>13</span>Bangladesh</a>
+<a href="#toolkit"><span>14</span>Toolkit</a>
+<a href="#refs"><span>15</span>Terms &amp; sources</a>
+</div>
+<div class="progress" id="progress"></div>
+</nav>
+<main>
+
+<section id="basics">
+<h2>How economies work</h2>
+<p>Economics is the study of choice when there is not enough of everything. People, firms and governments must decide what to produce, how to produce it, and who gets it. Every choice has a cost.</p>
+<ul class="tight">
+<li><strong>Scarcity:</strong> resources — time, land, labour, money, clean air — are limited, but wants are not.</li>
+<li><strong>Opportunity cost:</strong> the value of the next-best thing you give up. A taka spent on a bridge is a taka not spent on a clinic.</li>
+<li><strong>Marginal thinking:</strong> judge the <em>next</em> unit, not the average. One more night shift is worth it only if its extra revenue beats its extra cost.</li>
+<li><strong>Incentives:</strong> people respond to rewards and penalties. Change prices, taxes or rules and behaviour changes — sometimes in ways nobody intended.</li>
+<li><strong>Positive vs normative:</strong> "Inflation is 8.7%" is a fact (positive). "Inflation should be 5%" is an opinion (normative).</li>
+</ul>
+<p>Microeconomics looks at single markets — one crop, one factory, one household. Macroeconomics looks at the whole economy — total output, inflation, jobs, the budget. The two connect through the idea that markets usually coordinate people well through prices, but not always.</p>
+<div class="callout"><p><strong>The one-line version.</strong> Economics studies how people, firms and governments make choices under scarcity, and how those choices add up through prices, incentives and rules.</p></div>
+<div class="local">
+<h3>In Bangladesh</h3>
+<p>Every budget is an opportunity-cost lesson. Money spent on fuel subsidies cannot also pay for primary-health clinics; money spent on a new bridge is money not spent on school books. Scarcity is also physical: about 175.7 million people live in an area smaller than many European regions.</p>
+</div>
+</section>
+
+<section id="prices">
+<h2>Prices: demand, supply and elasticity</h2>
+<p><strong>Demand</strong> is how much buyers want at each price. Normally, higher price means less is bought. <strong>Supply</strong> is how much sellers offer at each price. Normally, higher price means more is offered. The price where the two match is the <strong>equilibrium</strong>.</p>
+<p>A change in price moves you <em>along</em> the curve. A change in something else — income, weather, tastes, technology, input costs — <em>shifts</em> the whole curve. If demand rises and supply cannot keep up, price goes up. If supply rises faster than demand, price falls. That is the whole daily news about food prices in one sentence.</p>
+<h3>Elasticity: how much quantity responds</h3>
+<div class="formula"><code>Elasticity = % change in quantity ÷ % change in price</code><span class="note">Price elasticity of demand (PED): elastic if the answer is bigger than 1, inelastic if smaller than 1. Income elasticity (YED): positive for normal goods, negative for inferior goods. Cross elasticity (XED): positive for substitutes, negative for complements. Price elasticity of supply (PES): usually positive.</span></div>
+<p>Demand is <strong>elastic</strong> when buyers have easy alternatives or the good is a luxury (branded clothes, restaurant meals). It is <strong>inelastic</strong> when the good is a necessity with no substitute (rice, medicine, fuel). Supply is more elastic when firms have spare capacity, time to adjust and easy access to inputs.</p>
+<h3>Who really pays a tax?</h3>
+<p>When the government taxes a good, the side that is less able to walk away pays more. Tax on cigarettes or fuel (inelastic demand) is mostly passed to consumers. Tax on land (fixed supply) is mostly borne by owners. This is called <strong>tax incidence</strong>, and it is the clearest example of how elasticity decides who carries the cost.</p>
+<h3>Price controls</h3>
+<p>A <strong>price ceiling</strong> below the market price (rent control, cheap fuel) causes shortages, queues and black markets. A <strong>price floor</strong> above it (a minimum wage, farm support prices) causes surpluses. Both can help some people, but they create side effects that are easy to miss in the headline.</p>
+<div class="local">
+<h3>In Bangladesh</h3>
+<p>Food is the biggest item in a poor household's budget, so food-price inflation hits hardest. Rice, flour, edible oil, sugar and lentils are watched more closely than any other prices. The government often adjusts fuel and fertiliser prices or subsidies, and every such decision is a trade-off between household costs and the budget.</p>
+</div>
+</section>
+
+<section id="welfare">
+<h2>Surplus, efficiency and deadweight loss</h2>
+<p><strong>Consumer surplus</strong> is the value buyers get above the price they pay: you would have paid Tk 50 for a meal that costs Tk 30, so you gain Tk 20. <strong>Producer surplus</strong> is what sellers receive above the lowest price they would accept. Together they are the total gain from trade.</p>
+<p>A market is <strong>efficient</strong> when it produces the quantity where the value to buyers equals the cost to sellers. If output is below that point, some trades that would benefit both sides do not happen. The lost gain is <strong>deadweight loss</strong> — value destroyed by a distortion, not transferred to anyone.</p>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Distortion</th><th>What happens</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>Tax</td><td>Buyers pay more, sellers keep less, quantity falls</td><td>Revenue for government; some deadweight loss</td></tr>
+<tr><td>Price ceiling</td><td>Price held below equilibrium</td><td>Shortage, queues, lost trades</td></tr>
+<tr><td>Price floor</td><td>Price held above equilibrium</td><td>Surplus, unsold output, wasted resources</td></tr>
+<tr><td>Monopoly</td><td>Seller restricts quantity to raise price</td><td>Some surplus shifts to the firm; deadweight loss</td></tr>
+<tr><td>Externality</td><td>Market ignores a cost or benefit to others</td><td>Too much or too little is produced</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Efficiency vs equity:</strong> policy must weigh the size of the pie against how evenly it is shared. A policy that raises total income while making the poorest worse off can be "efficient" and still be rejected. Most real debates are about this trade-off.</p>
+<div class="callout"><p><strong>Remember.</strong> Surplus is a measure of welfare, not of sales. A policy can raise output or revenue and still reduce total welfare if the losses exceed the gains.</p></div>
+</section>
+
+<section id="competition">
+<h2>Competition and market power</h2>
+<p>How much a firm can charge depends on how many rivals it has and how easy entry is.</p>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Structure</th><th>Number of sellers</th><th>Product</th><th>Price power</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td><strong>Perfect competition</strong></td><td>Many</td><td>Identical</td><td>None — price-taker</td><td>Paddy sold at a wholesale market</td></tr>
+<tr><td><strong>Monopolistic competition</strong></td><td>Many</td><td>Similar but differentiated</td><td>Some, through brand</td><td>Restaurants, clothing brands</td></tr>
+<tr><td><strong>Oligopoly</strong></td><td>Few</td><td>Similar or differentiated</td><td>Considerable; rivals react</td><td>Mobile operators, cement, banks</td></tr>
+<tr><td><strong>Monopoly</strong></td><td>One</td><td>No close substitute</td><td>High; limited by demand</td><td>A single grid electricity supplier</td></tr>
+</tbody>
+</table>
+</div>
+<h3>Monopoly</h3>
+<p>A monopoly maximises profit where <strong>marginal revenue = marginal cost</strong> (MR = MC). Because it faces the whole downward-sloping market demand, its marginal revenue is below price, so it charges a price above cost and sells less than a competitive market would. That gap — price above marginal cost — is the simplest sign of market power.</p>
+<p>Monopolies can persist because of patents and licences, control of a key resource, high start-up costs, or network effects (a product is valuable because everyone else uses it). <strong>Price discrimination</strong> — charging different prices to different buyers (student discounts, peak-hour fares) — can raise a firm's profit and sometimes output.</p>
+<h3>Oligopoly and strategy</h3>
+<p>When a few firms compete, each one's best move depends on its rivals' moves. They may compete on price, on advertising, or on quantity; they may try to collude like a cartel, which is illegal in most countries because it raises prices for everyone. This is where game theory (section 12) becomes business strategy.</p>
+<div class="local">
+<h3>In Bangladesh</h3>
+<p>Several domestic markets are concentrated — cement, steel, edible oil, sugar, telecoms and parts of banking. High concentration can mean higher prices and weaker pressure to improve. Bangladesh has a Competition Commission, but enforcement has been limited. Licensing, land and finance rules make it hard for new firms to enter and challenge incumbents.</p>
+</div>
+</section>
+
+<section id="failure">
+<h2>Market failure: when markets get it wrong</h2>
+<p>Markets usually work, but not always. A <strong>market failure</strong> is a situation where buying and selling on its own produces the wrong amount of something. There are four standard cases.</p>
+<h3>1. Externalities</h3>
+<p>An <strong>externality</strong> is a cost or benefit that falls on someone who is not part of the deal. A brick kiln polluting Dhaka's air imposes health costs on neighbours who are not paid for them (negative externality). A vaccinated child protects others too (positive externality). Markets produce too much pollution and too little vaccination unless government acts.</p>
+<p>Fixes: a <strong>tax</strong> equal to the harm (a Pigouvian tax) for negative externalities; a <strong>subsidy</strong> for positive ones; regulation or tradable permits for pollution. Ronald Coase showed that clear property rights and free bargaining can also solve the problem — but only when bargaining is cheap and few people are affected.</p>
+<h3>2. Public goods and common resources</h3>
+<p>A <strong>public good</strong> is something everyone can use and no one can be stopped from using: street lighting, national defence, flood warnings. Because users do not have to pay, private firms under-provide it; government usually pays. A <strong>common resource</strong> is shared but can be used up: a fishery, groundwater, clean air. Everyone gains from using it, so it gets overused — the "tragedy of the commons" — unless rules, quotas or community management protect it.</p>
+<h3>3. Information problems</h3>
+<p>When one side knows more than the other, trade can break down.</p>
+<ul class="tight">
+<li><strong>Adverse selection:</strong> hidden information before the deal. A used-car seller knows the car is bad; an insurer cannot tell who is sick. Good quality can be driven out of the market (the "market for lemons").</li>
+<li><strong>Moral hazard:</strong> hidden action after the deal. Someone with fire insurance may be less careful; a bank expecting a bailout may lend more recklessly.</li>
+<li><strong>Signalling and screening:</strong> warranties, qualifications and reputation signal quality; deductibles and different contract options get people to reveal their type.</li>
+</ul>
+<h3>4. Merit goods and demerit goods</h3>
+<p>Some goods are judged good for people even if they would buy too little themselves — education, vaccination, seat belts — and some are judged harmful — tobacco, junk food. Government promotes or taxes them. This is a value judgement, not a market fact.</p>
+<h3>When government fails too</h3>
+<p>Government intervention can fail: subsidies can be captured by the rich, price controls can create shortages, licences can protect insiders, and officials may be corrupt. Good policy compares the failure it fixes with the failure it creates.</p>
+<div class="local">
+<h3>In Bangladesh</h3>
+<p>Dhaka's air pollution is a textbook negative externality; river pollution and single-use plastic are close behind. Vaccination and girls' schooling are positive externalities that justify public spending. The seasonal ban on catching hilsa — and the recovery of the stock — shows a common resource being protected by rules. Microfinance groups use social pressure in place of collateral, an answer to information problems.</p>
+</div>
+</section>
+<section id="gdp">
+<h2>Measuring the economy: GDP</h2>
+<p><strong>Gross domestic product</strong> is the market value of all final goods and services produced inside a country in a period, usually a year. Each word matters: <em>market value</em> lets rice and haircuts be added together; <em>final</em> avoids counting flour twice; <em>inside the country</em> separates GDP from GNI; <em>in a period</em> makes it a flow, not a stock.</p>
+<p>There are three ways to measure it, and they should agree:</p>
+<ul class="tight">
+<li><strong>Spending:</strong> GDP = consumption + investment + government spending + exports − imports.</li>
+<li><strong>Production:</strong> add up the value each industry creates (output minus inputs).</li>
+<li><strong>Income:</strong> add up wages, profits, rents and interest earned in production.</li>
+</ul>
+<h3>Real, nominal and the deflator</h3>
+<p><strong>Nominal GDP</strong> uses today's prices; <strong>real GDP</strong> holds prices fixed so you can see whether the economy actually produced more. The bridge is the GDP deflator:</p>
+<div class="formula"><code>GDP deflator = (nominal GDP ÷ real GDP) × 100</code><span class="note">A price index covering everything produced at home, including investment goods and exports but not imports.</span></div>
+<p><strong>GNI</strong> (gross national income) is GDP plus income earned abroad by residents, minus income earned at home by foreigners. For Bangladesh the difference is large because remittances from workers abroad count in GNI but not in GDP.</p>
+<h3>Which price index?</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Index</th><th>What it covers</th><th>Best for</th></tr></thead>
+<tbody>
+<tr><td><strong>CPI</strong></td><td>A fixed basket of things households buy, including imports</td><td>Cost of living and inflation headlines</td></tr>
+<tr><td><strong>WPI</strong></td><td>Prices at wholesale/producer level</td><td>Early warning of price pressure</td></tr>
+<tr><td><strong>GDP deflator</strong></td><td>All domestic output, excluding imports</td><td>The whole economy's price change</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Core inflation</strong> strips out volatile food and fuel to show the underlying trend. It can be calmer than the headline while families still feel the full food price.</p>
+<h3>What GDP misses</h3>
+<p>GDP is a production measure, not a welfare measure. It ignores unpaid care work, much of the informal economy, environmental damage, leisure, and who gets the income. A cyclone can destroy a harvest and then raise GDP as rebuilding begins. Use GDP for the size and direction of the economy, not as a complete scorecard of development.</p>
+<div class="kpis">
+<div class="kpi"><b>$501bn</b><span>Bangladesh GDP, FY2026, current dollars</span></div>
+<div class="kpi"><b>$2,800</b><span>GDP per person, roughly</span></div>
+<div class="kpi"><b>3.4%</b><span>real growth, FY2026</span></div>
+<div class="kpi"><b>8.7%</b><span>average inflation, FY2026</span></div>
+</div>
+<figure class="figure">
+<h3>Growth slowed while inflation rose</h3>
+<p>Bangladesh real GDP growth (bars) and average CPI inflation (line), FY2022 to FY2026.</p>
+<div class="canvasbox"><canvas id="chartMacro" aria-label="Bar and line chart of Bangladesh real GDP growth and CPI inflation from FY2022 to FY2026"></canvas></div>
+<figcaption>Growth fell from 7.1% to 3.4% in four years while inflation reached 10.0% in FY2025 before easing to 8.7%. Sources: World Bank Development Update (October 2026); BBS; ADB (April 2026).</figcaption>
+</figure>
+</section>
+
+<section id="inflation">
+<h2>Inflation and unemployment</h2>
+<p><strong>Inflation</strong> is a sustained rise in the general price level, not a one-off jump in one item. It matters because money is the unit in which every wage, loan and saving is written. When that unit keeps changing, planning gets harder.</p>
+<h3>Why prices rise</h3>
+<ul class="tight">
+<li><strong>Demand-pull:</strong> spending grows faster than the economy can produce.</li>
+<li><strong>Cost-push:</strong> wages, fuel, fertiliser or other inputs become more expensive.</li>
+<li><strong>Imported:</strong> world prices rise, or the taka falls, making imports dearer.</li>
+<li><strong>Expectations:</strong> if people expect inflation, they set wages and prices ahead of it, and it becomes self-fulfilling.</li>
+<li><strong>Too much money:</strong> in the long run, rapid money growth with no extra output raises prices.</li>
+</ul>
+<h3>What inflation does</h3>
+<p>It hurts people on fixed incomes and savers; it helps borrowers because debts shrink in real value. It creates uncertainty, so firms delay investment. High inflation pushes people to hold dollars or goods instead of money. Even expected inflation has costs: changing price lists, holding less cash, and tax rules that quietly take more.</p>
+<p><strong>Deflation</strong> — falling prices — is not simply good news. It raises the real burden of debt, makes firms cut jobs and output, and makes buyers wait for prices to fall further. Most central banks aim for a small positive rate, not zero.</p>
+<h3>Unemployment</h3>
+<p>The unemployment rate is the share of the labour force that is out of work and actively looking. It excludes people who have given up searching and counts one hour of work as employed.</p>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Type</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><strong>Frictional</strong></td><td>Short-term search between jobs; normal in a changing economy.</td></tr>
+<tr><td><strong>Structural</strong></td><td>Workers' skills or locations do not match the jobs available.</td></tr>
+<tr><td><strong>Cyclical</strong></td><td>Caused by weak demand in a slowdown.</td></tr>
+<tr><td><strong>Seasonal</strong></td><td>Predictable changes across the year, such as harvest seasons.</td></tr>
+<tr><td><strong>Under-employment</strong></td><td>People work fewer hours or in jobs far below their capacity.</td></tr>
+</tbody>
+</table>
+</div>
+<p>The <strong>natural rate</strong> is the unemployment that remains even when demand is normal — frictional plus structural. Trying to push unemployment below it with extra spending mostly produces faster inflation.</p>
+<h3>The Phillips curve</h3>
+<p>In the short run, lower unemployment often comes with higher inflation, and vice versa — the <strong>Phillips curve</strong>. But this trade-off is not permanent. If government keeps demand high, workers and firms adjust their expectations and wages rise. The curve shifts up, and unemployment returns to its natural rate at a higher inflation rate. In the long run the Phillips curve is vertical. The 1970s, when inflation and unemployment were both high, proved the point. This is why central banks care about <strong>credibility</strong>: if people believe inflation will stay low, bringing it down costs fewer jobs.</p>
+<div class="local">
+<h3>In Bangladesh</h3>
+<p>Inflation rose from 7.7% in FY2022 to 10.0% in FY2025, then eased to 8.7% in FY2026. The causes were mainly imported: fuel and food prices after the Ukraine war, a weaker taka, and higher administered energy prices, with strong government borrowing adding pressure. The Bangladesh Bank raised its policy rate to 10% and later began cutting as inflation fell.</p>
+<p>The headline unemployment rate (about 3–4%) looks low but hides the real problem: about 84% of work is informal. Youth unemployment is around 9.4%, graduate unemployment around 13.5%, and about 20% of young people are neither working nor studying. Female labour-force participation is only about 38%. The issue is not mainly joblessness but low-quality, low-productivity work.</p>
+</div>
+</section>
+
+<section id="growth">
+<h2>Growth, development and inequality</h2>
+<p><strong>Growth</strong> means more output. <strong>Development</strong> means better lives: health, education, security and choice. A country can grow without developing, and it can develop on modest growth if the gains are shared. Amartya Sen's point is still the clearest: development is freedom, and income is a means to it.</p>
+<h3>Where growth comes from</h3>
+<p>Output depends on capital (machines, buildings), labour (workers and their skills), and <strong>productivity</strong> — how well the two are used. Productivity is often called total factor productivity (TFP), and in the long run it is the main source of higher income per person.</p>
+<p>In the <strong>Solow model</strong>, adding more capital per worker raises output but with diminishing returns: each extra machine adds less than the one before. Eventually investment only replaces worn-out capital and equips new workers, and growth per person stops unless productivity rises. Poor countries with good fundamentals can grow faster and "catch up" — conditional convergence. Ideas, education and good institutions can raise productivity permanently.</p>
+<p>Growth also comes from <strong>moving workers</strong> from low-productivity farms and informal jobs into factories and modern services. That is structural transformation, and it is the biggest growth reserve in Bangladesh.</p>
+<h3>Human development and inequality</h3>
+<p>The <strong>Human Development Index (HDI)</strong> combines life expectancy, schooling and income per person. The <strong>Multidimensional Poverty Index (MPI)</strong> counts overlapping deprivations in health, education and living standards.</p>
+<p>The <strong>Lorenz curve</strong> plots the cumulative income share of the poorest 10%, 20%, and so on against the diagonal of perfect equality. The <strong>Gini coefficient</strong> turns the gap into one number: 0 is perfect equality, 1 is complete inequality. A Gini around 31 (Bangladesh's household income figure) is moderate by world standards.</p>
+<p>Inequality matters because it affects who can invest in health and education, and whether growth is politically stable. But equality and efficiency are not always enemies: universal schooling and well-targeted transfers can raise both.</p>
+<div class="local">
+<h3>In Bangladesh</h3>
+<p>Growth averaged about 6% for two decades, reaching 7.1% in FY2022 before slowing to 5.8%, 4.2%, 3.5% and 3.4% in FY2026. GDP is about $501 billion and income per person about $2,800.</p>
+<p>Agriculture is 11.4% of output but 44.3% of jobs; industry is 34.0% of output and 18.0% of jobs; services are 52.1% of output and 37.7% of jobs. That gap between farm output and farm jobs is the productivity problem in one line.</p>
+<p>The HDI is 0.681, ranked 134th. National poverty is about 18.7%, the share below $3 a day about 5.9%, and multidimensional poverty about 14.9%. Income inequality (Gini) is about 30.9. The country now has a large working-age population — a demographic dividend — but only if enough productive jobs exist before the window closes.</p>
+</div>
+</section>
+
+<section id="budget">
+<h2>The government budget: spending, taxes and debt</h2>
+<p><strong>Fiscal policy</strong> is government taxing and spending. It shapes demand in the short run and the structure of the economy in the long run.</p>
+<p>Spending is either <strong>current</strong> (wages, subsidies, interest, social protection) or <strong>capital</strong> (roads, schools, the Annual Development Programme). Revenue comes from <strong>direct taxes</strong> (income, profit), <strong>indirect taxes</strong> (VAT, customs, excise) and non-tax income (fees, dividends).</p>
+<p><strong>Automatic stabilisers</strong> work without a new law: in a slowdown, tax receipts fall and welfare payments rise, which cushions demand. <strong>Discretionary</strong> policy is a deliberate change in tax or spending. The <strong>multiplier</strong> measures how much extra output a taka of spending creates; it is larger when the economy has spare capacity and smaller when it is near full capacity or the money is spent on imports.</p>
+<h3>Deficit and debt</h3>
+<p>A <strong>deficit</strong> is this year's gap between spending and revenue. <strong>Debt</strong> is the total accumulated from past deficits. Debt is sustainable when the economy grows at least as fast as the interest bill:</p>
+<div class="formula"><code>Debt ratio rises when interest rate &gt; growth rate</code><span class="note">If r &gt; g, a country needs a primary surplus (a surplus before interest) just to stop the debt ratio rising. If r &lt; g, the ratio can fall on its own. Currency and maturity matter too: debt in your own currency over long terms is safer.</span></div>
+<h3>Good taxes</h3>
+<p>Taxes should be <strong>fair</strong> (similar people pay similarly; richer people pay more), <strong>simple</strong>, <strong>hard to avoid</strong>, and <strong>cheap to collect</strong>. They should also distort behaviour as little as possible. A tax on something with no substitute raises revenue with little change in behaviour; a tax on something easily avoided raises little and creates a big deadweight loss.</p>
+<p>Direct taxes are usually progressive; indirect taxes hit the poor harder unless food and necessities are exempt. The <strong>Laffer curve</strong> shows that revenue is zero at a 0% rate and zero at 100%, so there is a revenue-maximising rate in between. In practice few broad taxes are past that point; the bigger problem is usually a narrow tax base and weak collection.</p>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Bangladesh FY2026-27</th><th>Amount</th><th>Share of GDP</th></tr></thead>
+<tbody>
+<tr><td>Total spending</td><td>Tk 9.38 lakh crore</td><td>13.7%</td></tr>
+<tr><td>Total revenue</td><td>Tk 6.95 lakh crore</td><td>10.2%</td></tr>
+<tr><td>Deficit</td><td>Tk 2.43 lakh crore</td><td>3.6%</td></tr>
+<tr><td>Interest payments</td><td>Tk 1.27 lakh crore</td><td>about 1.9%</td></tr>
+<tr><td>Development programme (ADP)</td><td>Tk 3.00 lakh crore</td><td>about 4.4%</td></tr>
+<tr><td>Public debt (end-FY2025)</td><td>—</td><td>38.9% (21.7 domestic, 17.2 external)</td></tr>
+</tbody>
+</table>
+</div>
+<div class="local">
+<h3>In Bangladesh</h3>
+<p>The tax-to-GDP ratio is only about 6.8%, among the lowest in the world. Interest payments now take about 13.5% of the budget, more than health spending, so past borrowing is squeezing today's priorities. The deficit is being reduced partly by slowing public investment, which saves money now but costs growth later. The real fix is to collect more tax — wider base, simpler VAT, better enforcement — and to spend better, with fewer untargeted subsidies and more capital projects.</p>
+</div>
+</section>
+
+<section id="money">
+<h2>Money, banks and exchange rates</h2>
+<p>Money does three jobs: it is a <strong>medium of exchange</strong> (everyone accepts it), a <strong>unit of account</strong> (prices are quoted in it) and a <strong>store of value</strong> (it can be held for later). High inflation damages the third job first, so people switch to dollars or goods.</p>
+<h3>How banks create money</h3>
+<p>Most money is not printed. When a bank makes a loan, it creates a deposit at the same time, so the money supply grows. The simple multiplier is:</p>
+<div class="formula"><code>Money multiplier = 1 ÷ reserve ratio</code><span class="note">With a 10% reserve requirement, Tk 1,000 of central-bank money can support about Tk 10,000 of deposits. In reality the multiplier is smaller and unstable because banks hold extra reserves, people hold cash and good borrowers are scarce.</span></div>
+<p>Banks borrow short (deposits) and lend long (loans). That is useful but fragile: if depositors panic, each has a reason to withdraw first, and a <strong>bank run</strong> can sink a solvent bank. Deposit insurance, capital rules and a central bank willing to lend in a panic are the defences.</p>
+<h3>The central bank</h3>
+<p>It sets the <strong>policy interest rate</strong>, manages bank reserves, supervises banks and, in many countries, manages the exchange rate. Higher rates make borrowing dearer, cool demand and lower inflation, with a delay. The <strong>Fisher equation</strong> says the nominal interest rate is roughly the real rate plus expected inflation — which is why savers can lose even when the nominal rate looks positive.</p>
+<h3>Exchange rates</h3>
+<p>An exchange rate is the price of one currency in another. It can be <strong>fixed</strong> (the central bank buys and sells to hold it), <strong>floating</strong> (the market decides) or <strong>managed</strong> (a float with heavy intervention, as in Bangladesh).</p>
+<p>A weaker taka makes exports cheaper and imports dearer. That can help exporters, but it raises the cost of fuel, food and machinery and pushes inflation up. The trade balance may worsen before it improves, because import contracts are fixed and exporters need time to expand — the <strong>J-curve</strong>.</p>
+<p>The <strong>trilemma</strong> says a country cannot have all three of: a fixed exchange rate, free movement of capital, and an independent interest-rate policy. It must give one up. Bangladesh keeps some capital controls and manages the rate, which works until reserves run low.</p>
+<div class="local">
+<h3>In Bangladesh</h3>
+<p>The taka fell from about Tk 85 to the dollar in early 2022 to roughly Tk 120–123 by 2025. Reserves dropped during the dollar shortage, then recovered to about $32.4 billion by August 2026. The policy rate was raised to 10% to fight inflation.</p>
+<p>The banking system is the weak spot. Bad loans rose above 30% of all loans in 2025 — among the worst ratios in the world — after years of rolling over bad debt and political lending. The interim government that took office in 2024 began audits, resolutions and negotiations with large defaulters, but repair will take years and cost public money. An unhealthy banking system makes interest-rate policy much less effective.</p>
+</div>
+</section>
+
+<section id="trade">
+<h2>Trade and the open economy</h2>
+<p>Trade lets countries specialise. The key idea is <strong>comparative advantage</strong>: produce what you give up least to make, not what you are absolutely best at. Even if one country is better at everything, both gain by specialising where their disadvantage is smallest and trading the rest.</p>
+<p>A simple example: if Bangladesh can make a shirt while giving up less rice than another country must give up, Bangladesh should make shirts, even if the other country is better at both. The gain comes from lower opportunity cost, not from absolute skill.</p>
+<p>Trade raises total income but creates winners and losers inside each country. Workers and owners in the protected industry may lose; consumers and exporters gain. That is why trade policy is also distribution policy, and why compensation and retraining matter.</p>
+<h3>Tariffs and other barriers</h3>
+<p>A <strong>tariff</strong> is a tax on imports. It raises the domestic price, helps domestic producers, raises revenue, and costs consumers more than the producers and government gain. The gap is deadweight loss. A <strong>quota</strong> limits quantity and creates scarcity rents for whoever holds the rights.</p>
+<p><strong>Non-tariff barriers</strong> (NTBs) are often more important today: standards, safety rules, licensing, customs delays and rules of origin. Some are legitimate; some are protection in disguise. For a developing exporter, the cost of proving compliance can be the real barrier.</p>
+<h3>The balance of payments</h3>
+<p>The <strong>current account</strong> records trade in goods and services, plus income and remittances. The <strong>capital and financial account</strong> records investment, loans and reserve changes. They must balance overall.</p>
+<p>A current-account deficit is not automatically bad. If it finances investment, it can raise future growth. If it finances consumption or is covered by running down reserves, it is a warning. The size, the currency and the maturity of the borrowing all matter.</p>
+<p><strong>Foreign direct investment</strong> (FDI) is usually the safest foreign money: long-term, hard to reverse, and often brings technology and skills. But it can also bring transfer pricing, poor labour standards or too much dependence on one sector.</p>
+<div class="local">
+<h3>In Bangladesh</h3>
+<p>Exports were about $48.4 billion in FY2026, of which garments were $39.0 billion — 80.5% of the total. Remittances were $35.6 billion, up 17.3%, with Saudi Arabia the largest source at 16.4%. Imports were about $75.7 billion, leaving a trade deficit of $27.3 billion, but the current-account deficit was only $1.6 billion (0.3% of GDP) because remittances and other flows covered the gap.</p>
+<p>The big deadline is <strong>LDC graduation</strong>, now set for 24 November 2029. Bangladesh currently sells to the EU duty-free under Everything But Arms; after graduation a transition keeps that treatment until about 2032, then most garment exports face tariffs of around 12%. In a business with thin margins, that is a serious shock. The answer is to diversify products and markets, improve quality and compliance, and cut port and logistics costs. High tariffs on imported inputs also hurt exporters and should be reduced.</p>
+</div>
+</section>
+<section id="games">
+<h2>Games and behaviour</h2>
+<p>Much of economics is about situations where your best choice depends on what someone else does. <strong>Game theory</strong> studies those situations. A game has <strong>players</strong>, their possible <strong>moves</strong>, and <strong>payoffs</strong> for each combination. A <strong>Nash equilibrium</strong> is a set of moves where no player gains by changing alone — everyone is doing the best they can given what everyone else is doing.</p>
+<h3>The prisoner's dilemma</h3>
+<p>Two suspects are questioned separately. Each can stay silent (cooperate) or confess (defect). Whatever the other does, each is better off confessing, so both confess and both get a worse result than if both had stayed silent. The table shows the logic:</p>
+<div class="tablewrap">
+<table>
+<thead><tr><th></th><th>B stays silent</th><th>B confesses</th></tr></thead>
+<tbody>
+<tr><td><strong>A stays silent</strong></td><td>3 years each</td><td>A gets 5, B goes free</td></tr>
+<tr><td><strong>A confesses</strong></td><td>A goes free, B gets 5</td><td>1 year each (Nash equilibrium)</td></tr>
+</tbody>
+</table>
+</div>
+<p>The same pattern explains price wars, arms races, overfishing and climate talks: each acts rationally alone, and all end up worse together.</p>
+<p>If the game is <strong>repeated</strong>, cooperation can survive. The best simple strategy in experiments is <strong>tit-for-tat</strong>: cooperate first, then copy the other player's last move. It is friendly, punishes cheating, forgives, and is easy to understand. Reputation and the fear of losing future business do the rest.</p>
+<p>Two other games are worth knowing. In the <strong>stag hunt</strong>, cooperation is best for both but risky, so everyone may settle for the safe, worse outcome. In <strong>chicken</strong>, each would rather the other backs down, which describes brinkmanship in trade wars and strikes.</p>
+<h3>Behavioural economics</h3>
+<p>People are not perfectly rational calculators. They use shortcuts because time and attention are limited (<strong>bounded rationality</strong>). They judge gains and losses relative to a reference point and feel losses about twice as strongly as gains (<strong>loss aversion</strong>). They put too much weight on small probabilities and too little on some large ones. They care about fairness and reciprocity.</p>
+<p>Policy can use this. <strong>Defaults</strong> (automatic pension enrolment) change behaviour without forcing anyone. Simple reminders raise tax payments and savings. Clear labels and fewer forms help people make the choice they already wanted. These are <strong>nudges</strong>: cheap, useful, but no substitute for schools, clinics or cash.</p>
+<h3>Institutions</h3>
+<p>Institutions are the rules of the game: laws, property rights, contracts, norms and organisations. When they work, people invest, lend and trade. When they fail, deals do not happen or happen only among relatives and insiders. <strong>Transaction costs</strong> — searching, bargaining, monitoring, enforcing — explain why firms exist and why some markets stay small.</p>
+<p>Elinor Ostrom showed that communities can manage shared resources without either privatisation or state control, if the rules are clear, the users make them, and cheating is punished. Daron Acemoglu and James Robinson argue that <strong>inclusive institutions</strong> — secure property, open entry, rule of law — explain long-run prosperity better than geography or culture, while <strong>extractive</strong> ones protect insiders and keep others out.</p>
+<div class="local">
+<h3>In Bangladesh</h3>
+<p>Garment compliance is a repeated game: buyers cannot see working conditions, so they rely on audits, reputations and the threat of leaving. Tax evasion is a game between the tax office and the taxpayer, shaped by audit odds and by whether others are seen to pay. Dhaka's traffic is a coordination game in which each driver's best response to congestion is to enter the junction, producing gridlock nobody wants. And weak institutions — discretionary licences, political lending, slow courts — are the thread running through the banking, tax and investment problems in this report.</p>
+</div>
+</section>
+
+<section id="bangladesh">
+<h2>Bangladesh at a glance</h2>
+<p>Bangladesh is a development success with a fragile middle. In two generations it moved from "basket case" to a lower-middle-income economy of about $501 billion, cut poverty sharply, reached near-universal primary schooling and replacement fertility, and built one of the world's largest garment industries. It did so with a state that collects very little tax, a banking system that misallocates credit, and a political economy that rewards connections.</p>
+<figure class="figure">
+<h3>Output and jobs by sector</h3>
+<p>Each sector's share of GDP compared with its share of employment.</p>
+<div class="canvasbox"><canvas id="chartSectors" aria-label="Bar chart comparing agriculture, industry and services shares of GDP and employment in Bangladesh"></canvas></div>
+<figcaption>The gap is the story: farming produces 11.4% of output with 44.3% of workers, while services produce 52.1% with 37.7% and industry 34.0% with 18.0%. Shares do not sum exactly to 100 because of statistical differences and net taxes. Sources: BBS; World Bank; ADB.</figcaption>
+</figure>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Indicator</th><th>Latest</th></tr></thead>
+<tbody>
+<tr><td>GDP / income per person</td><td>$501bn / about $2,800 (FY2026)</td></tr>
+<tr><td>Real growth, FY2022 to FY2026</td><td>7.1%, 5.8%, 4.2%, 3.5%, 3.4%</td></tr>
+<tr><td>Average inflation, FY2026</td><td>8.7% (peak 10.0% in FY2025)</td></tr>
+<tr><td>Population / labour force</td><td>175.7 million / 74.7 million</td></tr>
+<tr><td>Informal employment</td><td>about 84%</td></tr>
+<tr><td>Female labour-force participation</td><td>about 38.4%</td></tr>
+<tr><td>Youth / graduate unemployment</td><td>about 9.4% / 13.5%</td></tr>
+<tr><td>Exports / garments</td><td>$48.4bn / $39.0bn (80.5%)</td></tr>
+<tr><td>Remittances</td><td>$35.6bn, +17.3%</td></tr>
+<tr><td>Trade deficit / current account</td><td>$27.3bn / −$1.6bn (0.3% of GDP)</td></tr>
+<tr><td>Reserves</td><td>$32.4bn (August 2026)</td></tr>
+<tr><td>Budget / deficit / tax take</td><td>Tk 9.38 lakh crore / 3.6% of GDP / 6.8% of GDP</td></tr>
+<tr><td>Public debt</td><td>38.9% of GDP (21.7 domestic, 17.2 external)</td></tr>
+<tr><td>Poverty: national / $3-a-day / MPI</td><td>18.7% / 5.9% / 14.9%</td></tr>
+<tr><td>HDI / rank</td><td>0.681 / 134th</td></tr>
+<tr><td>Income Gini</td><td>about 30.9</td></tr>
+<tr><td>LDC graduation</td><td>24 November 2029</td></tr>
+</tbody>
+</table>
+</div>
+<h3>What is strong, what is weak</h3>
+<ul class="tight">
+<li><strong>Strong:</strong> garment exports, remittances, a young and trainable workforce, NGOs and civil society, improving health and schooling, a growing digital-services sector.</li>
+<li><strong>Weak:</strong> a very low tax base, bad loans and weak banks, power and port bottlenecks, slow courts and discretionary rules, low female participation, dependence on one export.</li>
+<li><strong>Opportunities:</strong> the demographic dividend, LDC graduation as a push for reform, regional trade, the blue economy, climate adaptation as investment, digital services.</li>
+<li><strong>Risks:</strong> political instability, global demand and price shocks, a disorderly taka adjustment, climate disasters, and losing trade preferences before the economy diversifies.</li>
+</ul>
+<h3>Five priorities</h3>
+<ol class="steps">
+<li><b>Raise tax revenue</b><span>Widen the base, simplify VAT, use digital filing and enforce against large non-compliers. A 7% tax take cannot fund a modern state.</span></li>
+<li><b>Clean up the banks</b><span>Recognise bad loans, resolve weak banks, punish large defaulters and protect supervisors from political pressure.</span></li>
+<li><b>Cut trade costs</b><span>Ports, customs, logistics and power. High tariffs on imported inputs make exporters less competitive.</span></li>
+<li><b>Create better jobs</b><span>Skills that employers trust, more female participation, and a business environment that lets small firms grow.</span></li>
+<li><b>Prepare for graduation</b><span>Diversify products and markets, improve compliance and quality, and protect the poor as subsidies and preferences change.</span></li>
+</ol>
+</section>
+
+<section id="toolkit">
+<h2>Exam toolkit</h2>
+<p>Most economics questions can be answered with the same six steps. They work for a subsidy, a tariff, a price ceiling, a tax change or a central-bank decision.</p>
+<ol class="steps">
+<li><b>Name the problem</b><span>Why is government involved? Is there an externality, public good, information problem, market power or fairness goal? If none, explain why the market result is wrong.</span></li>
+<li><b>Name the policy and its incidence</b><span>Say exactly what is being taxed, spent or controlled, and who formally pays versus who really bears the cost. Elasticity decides.</span></li>
+<li><b>Work out the direct effect</b><span>Use a diagram or simple numbers to show price, quantity, gainers, losers and lost value.</span></li>
+<li><b>Follow the side effects</b><span>What happens to input costs, wages, the budget, imports, the exchange rate and behaviour? A tariff on fabric hurts garment exporters.</span></li>
+<li><b>Judge it</b><span>Weigh efficiency, fairness, cost, whether it can be administered, and who will resist it. Compare with one realistic alternative.</span></li>
+<li><b>Conclude with conditions</b><span>"A targeted cash transfer is better than a general fuel subsidy if the targeting works and payments keep up with food prices" is a judgement. "Subsidies are bad" is not.</span></li>
+</ol>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Command word</th><th>What to do</th></tr></thead>
+<tbody>
+<tr><td><strong>Define</strong></td><td>Give a precise meaning, with a formula or example.</td></tr>
+<tr><td><strong>Explain</strong></td><td>Show the mechanism step by step: cause, then effect.</td></tr>
+<tr><td><strong>Analyse</strong></td><td>Break it into parts, use a model or diagram, trace the chain.</td></tr>
+<tr><td><strong>Discuss / evaluate</strong></td><td>Give both sides, weigh the evidence, then reach a qualified conclusion.</td></tr>
+</tbody>
+</table>
+</div>
+<h3>Diagrams to know</h3>
+<ul class="twocol tight">
+<li>Demand and supply with a tax wedge</li>
+<li>Price ceiling and price floor</li>
+<li>Consumer and producer surplus</li>
+<li>Monopoly: MR = MC and deadweight loss</li>
+<li>Negative and positive externalities</li>
+<li>Tariff: price rise and lost welfare</li>
+<li>Phillips curve, short and long run</li>
+<li>Lorenz curve and Gini</li>
+</ul>
+<h3>Five common mistakes</h3>
+<ol class="tight">
+<li>Describing a policy without saying who gains and who loses.</li>
+<li>Treating a transfer (one person pays, another receives) as a loss to the whole economy.</li>
+<li>Forgetting that elasticity decides tax incidence and the size of deadweight loss.</li>
+<li>Using GDP growth as if it were development, or a trade deficit as if it were a score.</li>
+<li>Giving a conclusion with no conditions and no alternative.</li>
+</ol>
+</section>
+
+<section id="refs">
+<h2>Key terms and sources</h2>
+<h3>Key terms</h3>
+<dl class="gloss">
+<div><dt>Scarcity</dt><dd>Limited resources against unlimited wants; the reason choice is necessary.</dd></div>
+<div><dt>Opportunity cost</dt><dd>The value of the next-best option given up.</dd></div>
+<div><dt>Marginal</dt><dd>About the next unit; compare marginal benefit with marginal cost.</dd></div>
+<div><dt>Elasticity</dt><dd>How much quantity changes when price or income changes.</dd></div>
+<div><dt>Consumer surplus</dt><dd>What buyers would have paid minus what they did pay.</dd></div>
+<div><dt>Producer surplus</dt><dd>What sellers receive minus the lowest price they would accept.</dd></div>
+<div><dt>Deadweight loss</dt><dd>Value lost when a distortion stops beneficial trades; it goes to no one.</dd></div>
+<div><dt>Externality</dt><dd>A cost or benefit that falls on people outside the deal.</dd></div>
+<div><dt>Public good</dt><dd>A good everyone can use and no one can be excluded from.</dd></div>
+<div><dt>Adverse selection</dt><dd>Hidden information before a deal drives good types out of the market.</dd></div>
+<div><dt>Moral hazard</dt><dd>Hidden action after a deal; insurance or bailouts change behaviour.</dd></div>
+<div><dt>GDP / GNI</dt><dd>Output produced inside the country / income earned by its residents.</dd></div>
+<div><dt>Real vs nominal</dt><dd>Adjusted for prices vs measured at current prices.</dd></div>
+<div><dt>Inflation</dt><dd>A sustained rise in the general price level.</dd></div>
+<div><dt>Phillips curve</dt><dd>The short-run trade-off between inflation and unemployment.</dd></div>
+<div><dt>Nash equilibrium</dt><dd>Moves where no player gains by changing alone.</dd></div>
+<div><dt>Gini coefficient</dt><dd>Inequality from 0 (equal) to 1 (one person has everything).</dd></div>
+<div><dt>Fiscal multiplier</dt><dd>Extra output created by one extra unit of government spending.</dd></div>
+<div><dt>Monetisation</dt><dd>Financing a deficit by creating central-bank money.</dd></div>
+<div><dt>Trilemma</dt><dd>You cannot have a fixed exchange rate, free capital movement and independent monetary policy all at once.</dd></div>
+<div><dt>Comparative advantage</dt><dd>Producing at a lower opportunity cost than another country.</dd></div>
+<div><dt>LDC graduation</dt><dd>Leaving the UN least-developed category, with loss of trade preferences.</dd></div>
+</dl>
+
+<h3>Theory and history</h3>
+<ol class="refs">
+<li>Adam Smith, <em>The Wealth of Nations</em> — <a href="https://www.econlib.org/library/Smith/smWN.html" target="_blank" rel="noopener">Econlib</a>; <a href="https://www.econlib.org/library/Enc/bios/Smith.html" target="_blank" rel="noopener">biography</a>.</li>
+<li>David Ricardo, <em>Principles</em> — <a href="https://www.econlib.org/library/Ricardo/ricP.html" target="_blank" rel="noopener">Econlib</a>; <a href="https://www.econlib.org/library/Enc/bios/Ricardo.html" target="_blank" rel="noopener">biography</a>.</li>
+<li>Karl Marx, <em>Capital</em>, Volume I — <a href="https://www.marxists.org/archive/marx/works/1867-c1/" target="_blank" rel="noopener">Marxists Internet Archive</a>.</li>
+<li>Alfred Marshall, <em>Principles of Economics</em> — <a href="https://www.econlib.org/library/Marshall/marP.html" target="_blank" rel="noopener">Econlib</a>.</li>
+<li>John Maynard Keynes, <em>The General Theory</em> — <a href="https://www.marxists.org/reference/subject/economics/keynes/general-theory/" target="_blank" rel="noopener">full text</a>; <a href="https://www.imf.org/en/Publications/fandd/issues/Series/Back-to-Basics/Keynesian-Economics" target="_blank" rel="noopener">IMF explainer</a>.</li>
+<li>Friedrich Hayek, "The Use of Knowledge in Society" — <a href="https://www.econlib.org/library/Essays/hykKnw.html" target="_blank" rel="noopener">Econlib</a>.</li>
+<li>Milton Friedman — <a href="https://www.econlib.org/library/Enc/bios/Friedman.html" target="_blank" rel="noopener">biography</a>; <a href="https://www.imf.org/en/Publications/fandd/issues/Series/Back-to-Basics/monetarism" target="_blank" rel="noopener">IMF on monetarism</a>.</li>
+<li>Robert Solow, growth model — <a href="https://www.jstor.org/stable/1884513" target="_blank" rel="noopener">JSTOR</a>; Paul Romer, endogenous growth — <a href="https://www.jstor.org/stable/2937632" target="_blank" rel="noopener">JSTOR</a>.</li>
+<li>Simon Kuznets, growth and inequality — <a href="https://www.jstor.org/stable/1811582" target="_blank" rel="noopener">JSTOR</a>; A. W. Phillips, the Phillips curve — <a href="https://www.jstor.org/stable/2226431" target="_blank" rel="noopener">JSTOR</a>.</li>
+<li>Ronald Coase, "The Problem of Social Cost" — <a href="https://www.jstor.org/stable/724810" target="_blank" rel="noopener">JSTOR</a>; George Akerlof, "The Market for Lemons" — <a href="https://www.jstor.org/stable/1879431" target="_blank" rel="noopener">JSTOR</a>; Stiglitz and Weiss, credit rationing — <a href="https://www.jstor.org/stable/1804219" target="_blank" rel="noopener">JSTOR</a>.</li>
+<li>Kahneman and Tversky, prospect theory — <a href="https://www.jstor.org/stable/1914185" target="_blank" rel="noopener">JSTOR</a>; Herbert Simon, bounded rationality — <a href="https://www.jstor.org/stable/1884852" target="_blank" rel="noopener">JSTOR</a>.</li>
+<li>Krugman, economic geography — <a href="https://www.jstor.org/stable/2937739" target="_blank" rel="noopener">JSTOR</a>; Mundell, currency areas — <a href="https://www.jstor.org/stable/139336" target="_blank" rel="noopener">JSTOR</a>; Lewis, dual economy — <a href="https://www.jstor.org/stable/2227717" target="_blank" rel="noopener">JSTOR</a>.</li>
+<li>Nobel Prize in Economics — <a href="https://www.nobelprize.org/prizes/economic-sciences/" target="_blank" rel="noopener">official site</a>; <a href="https://www.nobelprize.org/prizes/economic-sciences/2024/press-release/" target="_blank" rel="noopener">Acemoglu, Johnson and Robinson (2024)</a>.</li>
+</ol>
+
+<h3>Games and institutions</h3>
+<ol class="refs">
+<li>Stanford Encyclopedia of Philosophy — <a href="https://plato.stanford.edu/entries/game-theory/" target="_blank" rel="noopener">game theory</a>; <a href="https://plato.stanford.edu/entries/prisoner-dilemma/" target="_blank" rel="noopener">prisoner's dilemma</a>.</li>
+<li>Thomas Schelling, <em>The Strategy of Conflict</em> — <a href="https://press.princeton.edu/books/paperback/9780691021577/strategy-of-conflict" target="_blank" rel="noopener">Princeton University Press</a>.</li>
+<li>Robert Axelrod, <em>The Evolution of Cooperation</em> — <a href="https://www.hup.harvard.edu/books/9780674001893" target="_blank" rel="noopener">Harvard University Press</a>.</li>
+<li>Elinor Ostrom, <em>Governing the Commons</em> — <a href="https://www.cambridge.org/core/books/governing-the-commons/A8BB63BC4A1433A50A3FB92EDBBB97D5" target="_blank" rel="noopener">Cambridge University Press</a>.</li>
+<li>Richard Thaler and Cass Sunstein, <em>Nudge</em> — <a href="https://yalebooks.yale.edu/book/9780300122237/nudge/" target="_blank" rel="noopener">Yale University Press</a>.</li>
+<li>Douglass North — <a href="https://www.econlib.org/library/Enc/bios/North.html" target="_blank" rel="noopener">Econlib biography</a>; Amartya Sen — <a href="https://www.nobelprize.org/prizes/economic-sciences/1998/sen/facts/" target="_blank" rel="noopener">Nobel biography</a>.</li>
+<li>Thomas Piketty, <em>Capital in the Twenty-First Century</em> — <a href="https://www.hup.harvard.edu/books/9780674430006" target="_blank" rel="noopener">Harvard University Press</a>.</li>
+</ol>
+
+<h3>Bangladesh data and policy</h3>
+<ol class="refs">
+<li>World Bank — <a href="https://www.worldbank.org/en/country/bangladesh/overview" target="_blank" rel="noopener">Bangladesh overview</a>; <a href="https://www.worldbank.org/en/news/press-release/2026/04/08/urgent-reforms-needed-to-restore-macro-stability-sustain-growth-and-create-jobs-in-bangladesh" target="_blank" rel="noopener">April 2026 press release</a>; <a href="https://documents1.worldbank.org/curated/en/099124110052619383/pdf/IDU-be98d23b-0dbb-467b-9101-eaf89738b3db.pdf" target="_blank" rel="noopener">Development Update, October 2026 (PDF)</a>.</li>
+<li>Asian Development Bank — <a href="https://www.adb.org/countries/bangladesh/economy" target="_blank" rel="noopener">Bangladesh economy</a>; <a href="https://www.adb.org/publications/asian-development-outlook-april-2026-bangladesh" target="_blank" rel="noopener">Outlook 2026</a>.</li>
+<li>IMF — <a href="https://www.imf.org/en/Countries/BGD" target="_blank" rel="noopener">Bangladesh page</a>; Bangladesh Bank — <a href="https://www.bb.org.bd/" target="_blank" rel="noopener">central bank</a>; <a href="https://www.bb.org.bd/econdata/bopgraph/bop_yearly.pdf" target="_blank" rel="noopener">balance of payments (PDF)</a>.</li>
+<li>Bangladesh Bureau of Statistics — <a href="https://bbs.gov.bd/" target="_blank" rel="noopener">bbs.gov.bd</a>; Ministry of Finance — <a href="https://mof.gov.bd/" target="_blank" rel="noopener">mof.gov.bd</a>; NBR — <a href="https://nbr.gov.bd/uploads/budget/Budget_Speech_English.pdf" target="_blank" rel="noopener">budget speech (PDF)</a>.</li>
+<li>UNDP — <a href="https://hdr.undp.org/" target="_blank" rel="noopener">Human Development Report</a>; <a href="https://data.undp.org/countries-and-territories/BGD" target="_blank" rel="noopener">Bangladesh profile</a>; <a href="https://hdr.undp.org/sites/default/files/Country-Profiles/MPI2025/BGD.pdf" target="_blank" rel="noopener">MPI profile (PDF)</a>.</li>
+<li>UN — <a href="https://www.un.org/ldcportal/en/content/bangladesh-graduation-status" target="_blank" rel="noopener">LDC graduation status</a>; European Commission — <a href="https://policy.trade.ec.europa.eu/eu-trade-relationships-country-and-region/countries-and-regions/bangladesh_en" target="_blank" rel="noopener">EU trade with Bangladesh</a>.</li>
+<li>World Bank — <a href="https://www.worldbank.org/en/news/feature/2023/11/28/supporting-bangladesh-s-delta-plan-through-strategic-partnerships" target="_blank" rel="noopener">Bangladesh Delta Plan 2100</a>; CPD — <a href="https://cpd.org.bd/" target="_blank" rel="noopener">cpd.org.bd</a>; MCCI — <a href="https://mccibd.org/wp-content/uploads/2026/09/Bangladeshs-Economy-during-FY-2025-2026.pdf" target="_blank" rel="noopener">FY2025-26 review (PDF)</a>; GED — <a href="https://gedkp.gov.bd/wp-content/uploads/2025/12/Bangladesh-State-of-the-Economy-2025-Final.pdf" target="_blank" rel="noopener">State of the Economy 2025 (PDF)</a>.</li>
+<li>BRAC — <a href="https://www.brac.net/" target="_blank" rel="noopener">brac.net</a>; FAO — <a href="https://www.fao.org/" target="_blank" rel="noopener">fao.org</a>; IPCC — <a href="https://www.ipcc.ch/" target="_blank" rel="noopener">ipcc.ch</a>; WTO — <a href="https://www.wto.org/english/thewto_e/whatis_e/tif_e/fact2_e.htm" target="_blank" rel="noopener">trade principles</a>.</li>
+<li>News: <a href="https://www.thedailystar.net/" target="_blank" rel="noopener">The Daily Star</a>, <a href="https://thefinancialexpress.com.bd/" target="_blank" rel="noopener">The Financial Express</a>, <a href="https://www.tbsnews.net/" target="_blank" rel="noopener">The Business Standard</a>.</li>
+</ol>
+
+<div class="callout"><p><strong>How to use this.</strong> Learn the six-step toolkit, memorise a handful of numbers for Bangladesh, and practise explaining each diagram in three sentences: what it shows, why it moves, and who gains or loses. That is enough for most exam answers and most real conversations. The longer version of this material, with more theory and detail, is in <a href="economics_full.html">the full report</a>.</p></div>
+</section>
+</main>
+
+<footer class="footer">
+<div class="footer-inner">
+<p><strong>Economics, the basics.</strong> A short study report. Bangladesh figures are for FY2025-26 and the FY2026-27 budget, rounded; check the primary sources before quoting them formally. Charts are teaching diagrams, not forecasts.</p>
+<p>Prepared December 2026. <a href="#basics">Back to the top.</a></p>
+</div>
+</footer>
+<script>
+(function () {
+  'use strict';
+
+  /* navigation, progress bar, scroll spy */
+  var nav = document.querySelector('.topnav-inner');
+  var progress = document.getElementById('progress');
+  var links = Array.prototype.slice.call(document.querySelectorAll('.topnav a[href^="#"]'));
+  var sections = links.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+
+  function onScroll() {
+    var doc = document.documentElement;
+    var max = (doc.scrollHeight - doc.clientHeight) || 1;
+    var y = window.pageYOffset || doc.scrollTop || 0;
+    if (progress) progress.style.width = Math.min(100, Math.max(0, (y / max) * 100)) + '%';
+    var current = 0;
+    for (var i = 0; i < sections.length; i++) {
+      if (sections[i] && sections[i].getBoundingClientRect().top <= 120) current = i;
+    }
+    for (var j = 0; j < links.length; j++) links[j].classList.toggle('active', j === current);
+    var active = links[current];
+    if (active && nav && nav.scrollWidth > nav.clientWidth && y > 120) {
+      nav.scrollLeft = Math.max(0, active.offsetLeft - nav.clientWidth / 2 + active.offsetWidth / 2);
+    }
+  }
+  var ticking = false;
+  window.addEventListener('scroll', function () {
+    if (!ticking) { ticking = true; window.requestAnimationFrame(function () { onScroll(); ticking = false; }); }
+  }, { passive: true });
+  window.addEventListener('resize', onScroll);
+  onScroll();
+
+  /* charts: optional, page works without the CDN */
+  var navy = '#22314f', copper = '#a4502d', muted = '#66645a', line = '#ddd6c6', grid = 'rgba(34,49,79,.09)';
+  if (!(window.Chart && window.Chart.version)) return;
+  try {
+    Chart.defaults.font.family = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
+    Chart.defaults.font.size = 11;
+    Chart.defaults.color = muted;
+    Chart.defaults.maintainAspectRatio = false;
+    Chart.defaults.responsive = true;
+    Chart.defaults.devicePixelRatio = 2;
+    Chart.defaults.plugins.legend.labels.boxWidth = 12;
+    Chart.defaults.plugins.legend.labels.boxHeight = 8;
+    Chart.defaults.plugins.tooltip.backgroundColor = 'rgba(34,49,79,.94)';
+    Chart.defaults.plugins.tooltip.cornerRadius = 2;
+
+    var macro = document.getElementById('chartMacro');
+    if (macro) new Chart(macro.getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: ['FY2022', 'FY2023', 'FY2024', 'FY2025', 'FY2026'],
+        datasets: [
+          { type: 'bar', label: 'Real GDP growth (%)', data: [7.1, 5.8, 4.2, 3.5, 3.4], backgroundColor: 'rgba(164,80,45,.78)', borderRadius: 2, barPercentage: 0.62, yAxisID: 'y' },
+          { type: 'line', label: 'Average inflation (%)', data: [7.7, 9.0, 9.7, 10.0, 8.7], borderColor: navy, backgroundColor: navy, borderWidth: 2.5, pointRadius: 3.5, tension: 0.3, yAxisID: 'y1' }
+        ]
+      },
+      options: {
+        interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { position: 'top', align: 'start' } },
+        scales: {
+          x: { grid: { display: false }, border: { color: line } },
+          y: { beginAtZero: true, max: 10, title: { display: true, text: 'Growth (%)', font: { size: 11 } }, grid: { color: grid }, border: { color: line }, ticks: { callback: function (v) { return v + '%'; } } },
+          y1: { position: 'right', beginAtZero: true, max: 12, title: { display: true, text: 'Inflation (%)', font: { size: 11 } }, grid: { drawOnChartArea: false }, border: { color: line }, ticks: { callback: function (v) { return v + '%'; } } }
+        }
+      }
+    });
+
+    var sectors = document.getElementById('chartSectors');
+    if (sectors) new Chart(sectors.getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: ['Agriculture', 'Industry', 'Services'],
+        datasets: [
+          { label: 'Share of GDP (%)', data: [11.4, 34.0, 52.1], backgroundColor: navy, borderRadius: 2, barPercentage: 0.72, categoryPercentage: 0.62 },
+          { label: 'Share of jobs (%)', data: [44.3, 18.0, 37.7], backgroundColor: copper, borderRadius: 2, barPercentage: 0.72, categoryPercentage: 0.62 }
+        ]
+      },
+      options: {
+        plugins: { legend: { position: 'top', align: 'start' } },
+        scales: {
+          x: { grid: { display: false }, border: { color: line } },
+          y: { min: 0, max: 60, grid: { color: grid }, border: { color: line }, ticks: { callback: function (v) { return v + '%'; } } }
+        }
+      }
+    });
+  } catch (e) {
+    if (window.console && console.warn) console.warn('Chart error', e);
+  }
+})();
+</script>
+</body>
+</html>

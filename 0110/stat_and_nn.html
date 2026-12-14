@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Statistics and Neural Networks: Where They Meet, Where They Don't</title>
+<meta name="description" content="A plain-language map of the connection between statistics and neural networks: shared models, likelihoods, priors, uncertainty, causal inference, the gaps that remain, and the books and papers to read next.">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.js"></script>
+<style>
+:root{
+--paper:#f4f0e7; --card:#fbf8f2; --ink:#22231f; --muted:#66645a; --line:#ddd6c6;
+--navy:#22314f; --navy-soft:#e4e8f0; --copper:#a4502d; --copper-deep:#7d3a1e;
+--copper-soft:#f6e5dc; --gold:#cf9c3f; --gold-soft:#fbf1d9; --sand:#ece5d5;
+--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+--serif:Georgia,"Times New Roman",serif;
+--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--serif);font-size:18.5px;line-height:1.78;-webkit-font-smoothing:antialiased}
+a{color:var(--copper);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{color:var(--copper-deep)}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+::selection{background:#e8d3b6}
+
+.hero{background:var(--navy);color:#f3eede;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.075) 1px,transparent 1px);background-size:16px 16px;pointer-events:none}
+.hero-inner{max-width:980px;margin:0 auto;padding:68px 26px 58px;position:relative}
+.kicker{font-family:var(--sans);font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin:0 0 20px;display:flex;align-items:center;gap:12px}
+.kicker::before{content:"";width:28px;height:2px;background:var(--gold);display:block}
+h1{font-family:var(--sans);font-size:clamp(2.7rem,7.5vw,4.6rem);line-height:.98;letter-spacing:-.045em;font-weight:800;margin:0 0 22px;max-width:13ch}
+h1 em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--gold);letter-spacing:-.02em}
+.dek{font-size:1.16rem;line-height:1.6;color:#d9d3c2;margin:0;max-width:56ch}
+.meta{font-family:var(--sans);font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:#a9b3c4;margin:28px 0 0}
+.meta span{margin:0 9px;color:#74849c}
+
+.topnav{position:sticky;top:0;z-index:20;background:rgba(244,240,231,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.topnav-inner{max-width:980px;margin:0 auto;padding:0 20px;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.topnav-inner::-webkit-scrollbar{display:none}
+.topnav a{flex:0 0 auto;font-family:var(--sans);font-size:.76rem;color:var(--muted);text-decoration:none;padding:14px 9px 12px;border-bottom:2px solid transparent;white-space:nowrap}
+.topnav a span{color:var(--copper);font-size:.62rem;font-weight:700;margin-right:4px;letter-spacing:.04em}
+.topnav a:hover{color:var(--ink);border-bottom-color:var(--copper)}
+.topnav a.active{color:var(--ink);border-bottom-color:var(--copper)}
+.topnav a.active span{color:var(--copper-deep)}
+
+main{counter-reset:sec;max-width:760px;margin:0 auto;padding:26px 26px 84px;min-width:0}
+h2{font-family:var(--sans);font-size:clamp(1.55rem,3.6vw,2.05rem);line-height:1.18;letter-spacing:-.025em;font-weight:750;margin:54px 0 16px;padding-top:22px;border-top:1px solid var(--line);scroll-margin-top:64px}
+h2::before{counter-increment:sec;content:counter(sec,decimal-leading-zero);display:block;font-size:.7rem;font-weight:700;letter-spacing:.16em;color:var(--copper);margin-bottom:8px}
+main section:first-of-type h2{margin-top:8px;border-top:0;padding-top:0}
+h3{font-family:var(--sans);font-size:1.06rem;line-height:1.4;font-weight:700;letter-spacing:-.01em;margin:34px 0 8px;scroll-margin-top:64px}
+h4{font-family:var(--sans);font-size:.94rem;font-weight:700;margin:24px 0 6px}
+p{margin:0 0 17px}
+ul,ol{margin:0 0 20px;padding-left:22px}
+li{margin-bottom:8px}
+li::marker{color:var(--copper)}
+small,.src{font-size:.8rem;color:var(--muted);line-height:1.55}
+code{font-family:var(--mono);font-size:.86em;background:#efe9da;padding:1px 5px;border-radius:2px}
+
+.callout{background:var(--sand);border:1px solid #ded3bc;padding:22px 24px;margin:30px 0;position:relative;box-shadow:5px 5px 0 #e7ddc8}
+.callout::before{content:"";position:absolute;left:0;top:0;width:34px;height:4px;background:var(--copper)}
+.callout p{margin:0;font-size:1.02rem;line-height:1.72}
+.callout p:last-child{margin-bottom:0}
+
+.student{background:var(--gold-soft);border:1px dashed #d3ad5c;padding:20px 22px;margin:28px 0}
+.student h3,.local h3{font-family:var(--sans);font-size:.64rem;letter-spacing:.16em;text-transform:uppercase;color:var(--copper);margin:0 0 9px;font-weight:800}
+.student p,.student li,.local p,.local li{font-size:.96rem;line-height:1.68}
+.student p:last-child,.student ul:last-child,.student ol:last-child{margin-bottom:0}
+.local{background:var(--copper-soft);border:1px solid #e5c3b5;border-top:4px solid var(--copper);padding:20px 22px;margin:28px 0}
+.local h3{color:var(--copper-deep)}
+.local p:last-child,.local ul:last-child{margin-bottom:0}
+.local a{color:var(--copper-deep)}
+
+.figure{margin:32px 0;background:var(--card);border:1px solid var(--line);padding:22px 22px 14px;box-shadow:5px 5px 0 #e7ddc8}
+.figure h3{margin:0 0 3px;font-size:.98rem}
+.figure p{font-family:var(--sans);font-size:.85rem;color:var(--muted);margin-bottom:16px;line-height:1.5}
+.canvasbox{height:250px}
+figcaption,.figcap{font-family:var(--sans);font-size:.78rem;color:var(--muted);margin-top:14px;line-height:1.55;border-top:1px solid var(--line);padding-top:10px}
+
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);background:var(--navy);color:#f2ecdc;margin:32px 0;font-family:var(--sans)}
+.kpi{padding:22px 18px;border-left:1px solid rgba(243,237,221,.16)}
+.kpi:first-child{border-left:0}
+.kpi b{display:block;font-size:1.48rem;line-height:1.08;font-weight:800;color:var(--gold);letter-spacing:-.03em}
+.kpi span{display:block;font-size:.76rem;line-height:1.5;margin-top:8px;color:#cfd6e2}
+
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:22px 0 28px;border:1px solid var(--line)}
+.tablewrap table{margin:0;min-width:560px}
+table{width:100%;border-collapse:collapse;font-family:var(--sans);font-size:.86rem;line-height:1.5}
+th{background:#e9e1ce;color:#3a382f;text-align:left;font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;font-weight:800;padding:11px 13px;vertical-align:bottom}
+td{padding:12px 13px;border-top:1px solid #e4dccb;vertical-align:top}
+tbody tr:nth-child(even){background:#faf6ec}
+tbody tr:hover{background:#f2ebda}
+
+.steps{list-style:none;padding:0;margin:24px 0;font-family:var(--sans);counter-reset:step}
+.steps li{position:relative;padding:0 0 20px 46px;margin:0;counter-increment:step}
+.steps li::before{content:counter(step,decimal-leading-zero);position:absolute;left:0;top:0;width:30px;height:30px;background:var(--copper);color:#f7f1e2;font-size:.68rem;font-weight:800;display:flex;align-items:center;justify-content:center;border-radius:2px}
+.steps li:not(:last-child)::after{content:"";position:absolute;left:14.5px;top:34px;bottom:0;width:1px;border-left:1px dashed #c9bda5}
+.steps b{display:block;font-size:.93rem;margin-bottom:2px;letter-spacing:-.01em}
+.steps span{display:block;color:var(--muted);font-size:.87rem;line-height:1.55}
+
+.checklist{list-style:none;padding-left:0;font-family:var(--sans);font-size:.93rem}
+.checklist li{padding-left:26px;position:relative;margin-bottom:9px}
+.checklist li::before{content:"";position:absolute;left:0;top:4px;width:13px;height:13px;border:1.5px solid var(--copper);border-radius:1px}
+
+#myths details{border:1px solid var(--line);background:var(--card);margin:0 0 10px;padding:0}
+#myths summary{list-style:none;cursor:pointer;font-family:var(--sans);font-weight:650;font-size:.94rem;padding:16px 46px 16px 18px;position:relative}
+#myths summary::-webkit-details-marker{display:none}
+#myths summary::after{content:"+";position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:1.25rem;font-weight:400;color:var(--copper);line-height:1}
+#myths details[open] summary::after{content:"–"}
+#myths details[open] summary{border-bottom:1px solid var(--line);background:var(--sand)}
+#myths details p{margin:0;padding:16px 18px 18px;font-size:.95rem;line-height:1.7}
+#myths details ul{margin:10px 0 0;padding:0 18px 16px 38px;font-size:.93rem}
+
+.formula{font-family:var(--serif);font-size:1rem;background:#f1ebdc;border-left:3px solid var(--navy);padding:14px 18px;margin:20px 0;overflow-x:auto;line-height:1.7}
+.formula code{background:none;padding:0;font-size:.88em}
+.formula .note{display:block;font-family:var(--sans);font-size:.78rem;color:var(--muted);margin-top:6px;line-height:1.5}
+
+.refs{font-size:.87rem;color:#3c3a32;line-height:1.62}
+.refs li{margin-bottom:12px}
+.refs li::marker{color:var(--copper);font-weight:700}
+.refs a{word-break:break-word}
+.reslist{list-style:none;padding:0;margin:14px 0 26px;font-size:.88rem;line-height:1.6}
+.reslist li{padding-left:0;margin-bottom:10px;border-bottom:1px solid #ece5d6;padding-bottom:9px}
+.reslist b{font-family:var(--sans);font-size:.88rem}
+.reslist .why{display:block;color:var(--muted);font-size:.82rem;margin-top:1px}
+
+.rule{display:none}
+.progress{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:var(--copper);z-index:2;transition:width .08s linear}
+
+.footer{background:var(--navy);color:#cfd6e2;font-family:var(--sans);font-size:.78rem;line-height:1.65;padding:36px 26px}
+.footer-inner{max-width:760px;margin:0 auto}
+.footer p{margin:0 0 12px}
+.footer p:last-child{margin:0}
+.footer strong{color:#f2ecdc}
+.footer a{color:var(--gold)}
+
+@media(max-width:860px){
+body{font-size:17.5px}
+.hero-inner{padding:52px 24px 46px}
+main{padding:18px 24px 70px}
+.kpis{grid-template-columns:repeat(2,1fr)}
+.kpi:nth-child(odd){border-left:0}
+.kpi:nth-child(n+3){border-top:1px solid rgba(243,237,221,.16)}
+.meta{font-size:.63rem;letter-spacing:.04em;margin-top:24px}
+}
+@media(max-width:520px){
+.kpis{grid-template-columns:1fr}
+.kpi{border-left:0;border-top:1px solid rgba(243,237,221,.16)}
+.kpi:first-child{border-top:0}
+.canvasbox{height:290px}
+h1{font-size:2.85rem}
+.topnav a{font-size:.72rem;padding:12px 8px 10px}
+main{padding:14px 20px 60px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.progress{transition:none}}
+@media print{
+.topnav,.progress{display:none}
+.hero{background:#fff;color:#000;border-bottom:2px solid #000}
+.hero::before{display:none}
+.dek,.meta{color:#333}
+h1 em{color:#000}
+body{background:#fff}
+.figure,.callout{box-shadow:none}
+a{color:#000}
+}
+</style>
+</head>
+<body>
+<header class="hero">
+<div class="hero-inner">
+<p class="kicker">The seam · Study notes</p>
+<h1>Statistics <em>and</em> neural networks</h1>
+<p class="dek">Two habits of mind, one object underneath: a model, a loss, and a claim about uncertainty. This page maps every place the two fields already meet, the places where the bridge is half-built, and the places where nobody has built it yet.</p>
+<p class="meta">14 sections <span>·</span> about 45 minutes <span>·</span> 70+ linked sources</p>
+</div>
+</header>
+<nav class="topnav" aria-label="Contents">
+<div class="topnav-inner">
+<a href="#cultures" class="active"><span>01</span>Two cultures</a>
+<a href="#dictionary"><span>02</span>Dictionary</a>
+<a href="#same"><span>03</span>Same model</a>
+<a href="#likelihood"><span>04</span>Likelihood</a>
+<a href="#priors"><span>05</span>Priors</a>
+<a href="#uncertainty"><span>06</span>Uncertainty</a>
+<a href="#theory"><span>07</span>Theory</a>
+<a href="#design"><span>08</span>Design</a>
+<a href="#causal"><span>09</span>Causality</a>
+<a href="#gaps"><span>10</span>Where they split</a>
+<a href="#open"><span>11</span>Open bridges</a>
+<a href="#seam"><span>12</span>Working at the seam</a>
+<a href="#myths"><span>13</span>Myths</a>
+<a href="#resources"><span>14</span>Resources</a>
+</div>
+<div class="progress" id="progress"></div>
+</nav>
+<main>
+
+<section id="cultures">
+<h2>Two cultures, one object</h2>
+<p>In 2001, Leo Breiman published a short, sharp essay called <em>Statistical Modeling: The Two Cultures</em>. He described two ways of using data. In the first, <strong>data modeling</strong>, you assume a stochastic model, estimate its parameters, check assumptions, and interpret coefficients. In the second, <strong>algorithmic modeling</strong>, you treat the prediction algorithm as a black box, measure how well it predicts, and care little about the form of the function inside.</p>
+<p>Breiman argued that statistics had over-invested in the first and that the second was being dismissed unfairly. A quarter-century later, the argument has not ended; it has just changed clothes. "Statistics versus machine learning" is the same disagreement with newer hardware.</p>
+<p>The reason this matters for you is simple. If you only learn the network side, you will produce predictions with no honest measure of uncertainty and no defence when someone asks why. If you only learn the classical side, you will miss the most flexible models available and the engineering that makes them work at scale. The useful position is in the middle, and the middle is a real place with real methods.</p>
+
+<div class="tablewrap">
+<table>
+<thead><tr><th>Question</th><th>Statistical instinct</th><th>Neural network instinct</th></tr></thead>
+<tbody>
+<tr><td>What is the target?</td><td>A parameter, an effect, a population quantity</td><td>A prediction for each new case</td></tr>
+<tr><td>What must be true?</td><td>Assumptions, identification, sampling design</td><td>Enough representative data</td></tr>
+<tr><td>How do you judge it?</td><td>Bias, coverage, consistency, efficiency</td><td>Held-out error, benchmark rank</td></tr>
+<tr><td>What is the output?</td><td>Estimate with an interval</td><td>Point prediction, maybe a score</td></tr>
+<tr><td>What goes wrong?</td><td>Violated assumptions, confounding, selection</td><td>Distribution shift, leakage, overfitting</td></tr>
+<tr><td>What is a win?</td><td>A defensible claim about the world</td><td>A better number on a task</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="kpis" aria-label="Key numbers">
+<div class="kpi"><b>2</b><span>cultures described by Breiman in 2001: data modeling and algorithmic modeling</span></div>
+<div class="kpi"><b>same</b><span>loss: cross-entropy is the negative log-likelihood of the labels</span></div>
+<div class="kpi"><b>95%</b><span>nominal coverage a conformal predictor promises, under exchangeability</span></div>
+<div class="kpi"><b>10⁸–10¹¹</b><span>parameters in modern models, usually reported without a standard error</span></div>
+</div>
+<p class="src">The last figure is a range across well-known large models, not a law. The point is the reporting habit, not the exact count.</p>
+
+<h3>What each field actually supplies</h3>
+<ul>
+<li><strong>Statistics supplies:</strong> probability models, sampling theory, experimental design, identifiability, estimation theory, confidence intervals, hypothesis tests, causal inference, missing-data theory, measurement-error models, decision theory, and a culture of checking assumptions.</li>
+<li><strong>Machine learning supplies:</strong> flexible function classes, scalable optimization, automatic differentiation, representation learning, regularization tricks that work, software, and a culture of empirical comparison.</li>
+<li><strong>Both supply:</strong> linear algebra, probability, and optimization. They read different chapters of the same book.</li>
+</ul>
+
+<div class="callout"><p><strong>The split is not about tools. It is about what you must be able to say after fitting.</strong> If the deliverable is "what will happen next", prediction error may be enough. If the deliverable is "what would happen if we intervened", or "how sure are we", or "is this difference real", you need the statistical apparatus whether or not the model is a neural network.</p></div>
+
+<div class="student">
+<h3>For your degree</h3>
+<p>You are not choosing a side. Applied statistics and data science is the job of moving between the two cultures on purpose. Learn the statistical question first, then pick the model that can answer it. A network that predicts well but cannot support the claim you need to make is a very expensive way to avoid the actual problem.</p>
+</div>
+</section>
+
+<section id="dictionary">
+<h2>The shared dictionary</h2>
+<p>Most of the apparent distance between the fields is vocabulary. The same object has two names, and each field teaches only its own. Here is the translation table. Keep it open while you read papers from either side.</p>
+
+<div class="tablewrap">
+<table>
+<thead><tr><th>Statistics</th><th>Neural network</th><th>What actually changes</th></tr></thead>
+<tbody>
+<tr><td>Likelihood</td><td>Loss (negative log-likelihood)</td><td>Sign and scale only; the object is the same</td></tr>
+<tr><td>Maximum likelihood estimate</td><td>Empirical risk minimizer</td><td>Same optimization target for the standard losses</td></tr>
+<tr><td>Linear predictor Xβ</td><td>Pre-activation z</td><td>The predictor becomes a deep composition</td></tr>
+<tr><td>Link function</td><td>Output activation</td><td>Same job: map the linear part to the mean</td></tr>
+<tr><td>Residual</td><td>Per-example loss</td><td>Loss is usually a function of the residual</td></tr>
+<tr><td>Prior distribution</td><td>Regularization penalty</td><td>Same math; different default philosophy</td></tr>
+<tr><td>MAP estimate</td><td>Regularized training</td><td>Identical objective in the L2/Gaussian case</td></tr>
+<tr><td>Posterior</td><td>Distribution over weights</td><td>Rarely computed exactly in either field</td></tr>
+<tr><td>Confidence interval</td><td>Uncertainty estimate</td><td>Only the first has a coverage guarantee by construction</td></tr>
+<tr><td>Cross-validation</td><td>Validation split</td><td>Same resampling idea, different rigor</td></tr>
+<tr><td>Bias–variance trade-off</td><td>Capacity trade-off</td><td>Same decomposition, different vocabulary</td></tr>
+<tr><td>Factor analysis</td><td>Embedding / latent representation</td><td>Linear vs nonlinear; same latent-variable idea</td></tr>
+<tr><td>Latent variable</td><td>Hidden representation</td><td>Interpretation is usually weaker in the network</td></tr>
+<tr><td>Gaussian process</td><td>Infinite-width network</td><td>A real limit theorem, not an analogy</td></tr>
+<tr><td>Basis expansion</td><td>Hidden layer</td><td>Learned basis instead of fixed basis</td></tr>
+<tr><td>Random effect</td><td>Group embedding</td><td>Shrinkage is explicit in the first, implicit in the second</td></tr>
+<tr><td>Sampling weight</td><td>Loss weight</td><td>Same arithmetic, different justification</td></tr>
+<tr><td>Design matrix</td><td>Input tensor</td><td>Shape and layout, nothing conceptual</td></tr>
+<tr><td>Multicollinearity</td><td>Correlated features / unstable weights</td><td>Same problem, less often diagnosed</td></tr>
+<tr><td>Score (derivative of log-likelihood)</td><td>Score (a model's output or confidence)</td><td>A genuine naming collision; check the context</td></tr>
+<tr><td>Bias (of an estimator)</td><td>Bias (the intercept term)</td><td>Another collision; they are unrelated</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>Three collisions worth memorizing</h3>
+<p><strong>Bias.</strong> In statistics, bias is the difference between the expected estimate and the truth. In a network, the bias is the intercept <code>b</code>. A "high-bias model" in the statistical sense is too rigid; a network with many bias terms is not "more biased" in that sense.</p>
+<p><strong>Score.</strong> In statistics, the score is the gradient of the log-likelihood with respect to the parameters. In machine learning, "score" usually means a model's output, a confidence, or a benchmark number. The same word, unrelated objects.</p>
+<p><strong>Variance.</strong> In the bias–variance decomposition, variance is how much the fitted model moves across samples. In a generative model, variance may mean the noise parameter. In a network, "variance" may mean the spread of activations. Context decides.</p>
+
+<div class="student">
+<h3>For your degree</h3>
+<p>When you read a machine-learning paper, translate each term back before you accept a claim. "We minimize the empirical risk with an L2 penalty" is a sentence you can already parse: regularized maximum likelihood. The translation habit makes the literature much less foreign, and it makes weak claims easier to spot.</p>
+</div>
+</section>
+
+<section id="same">
+<h2>The same model, under two names</h2>
+<p>The deepest connection is not philosophical. It is algebraic. Several standard statistical models are exactly neural networks with one layer, and the training objective is exactly the likelihood.</p>
+
+<h3>Linear regression is one neuron</h3>
+<div class="formula"><code>y = xᵀβ + ε</code>, &nbsp; <code>ε ~ N(0, σ²)</code><br><code>ŷ = wᵀx + b</code><span class="note">Identity activation, squared-error loss. Least squares is maximum likelihood under Gaussian errors.</span></div>
+<p>Nothing is added by calling it a network. The value of the observation is that the network's extra layers are extra linear predictors composed through nonlinearities — a direct generalization of the same object, not a replacement for it.</p>
+
+<h3>Logistic regression is one neuron with a sigmoid</h3>
+<div class="formula"><code>p(y = 1 | x) = σ(xᵀβ)</code><br><code>NLL = −Σ [ y_i log p_i + (1 − y_i) log(1 − p_i) ]</code><br><code>∂NLL/∂β = Xᵀ(p − y) / n</code><span class="note">The last line is also the gradient of a one-neuron network with binary cross-entropy. Same model, same gradient, different name.</span></div>
+<p>This is worth checking by hand once. Write the network's forward pass for one sigmoid unit, write the cross-entropy, differentiate, and you get <code>Xᵀ(p − y)/n</code>. The "neural" part added nothing except a different name for the same computation. Depth is what adds something.</p>
+
+<h3>Softmax regression is one layer with several outputs</h3>
+<p>Multinomial logistic regression and a one-layer network with softmax and categorical cross-entropy are the same model. The parameters are the same; the fitted probabilities are the same; the gradient is the same. If you have fitted a multinomial logit, you have trained a neural network, whether or not you called it one.</p>
+
+<h3>Generalized linear models and the output layer</h3>
+<p>A GLM has three parts: a distribution for <code>y</code>, a linear predictor <code>η = Xβ</code>, and a link <code>g</code> such that <code>E[y] = g⁻¹(η)</code>. A neural network keeps the first and third and replaces the second with a deep function:</p>
+<div class="formula"><code>η = f_θ(x)</code>, &nbsp; <code>E[y | x] = g⁻¹(η)</code>, &nbsp; <code>Var(y | x) = φ V(g⁻¹(η))</code><span class="note">f_θ is any network. The distributional family and the mean–variance relationship are still yours to choose.</span></div>
+<p>This is the single most useful sentence on this page. A network is a GLM whose linear predictor has been replaced by a flexible learner. Everything you know about choosing a distribution, a link, a variance function, and a deviance carries over. What you lose is the closed-form inference that came from <code>Xβ</code> being linear.</p>
+
+<div class="tablewrap">
+<table>
+<thead><tr><th>Statistical model</th><th>Network reading</th><th>What the network adds</th></tr></thead>
+<tbody>
+<tr><td>Linear regression</td><td>One neuron, identity output, MSE</td><td>Nonlinear mean function</td></tr>
+<tr><td>Logistic regression</td><td>One neuron, sigmoid, BCE</td><td>Nonlinear log-odds</td></tr>
+<tr><td>Multinomial logit</td><td>One layer, softmax, CE</td><td>Nonlinear class boundaries</td></tr>
+<tr><td>Poisson regression</td><td>Exp output, Poisson deviance</td><td>Nonlinear rate function</td></tr>
+<tr><td>Negative binomial regression</td><td>Exp output, NB deviance</td><td>Learned overdispersion, nonlinear mean</td></tr>
+<tr><td>Cox proportional hazards</td><td>Hazard network, partial likelihood</td><td>Nonlinear log-hazard; time-varying effects</td></tr>
+<tr><td>Quantile regression</td><td>Identity output, pinball loss</td><td>Nonlinear quantile functions</td></tr>
+<tr><td>Mixed-effects model</td><td>Fixed layers + group embeddings</td><td>Learned, nonlinear shrinkage</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>What is genuinely new</h3>
+<p>Three things, and they are not small:</p>
+<ol>
+<li><strong>Learned features.</strong> In a GLM you choose the basis. In a network the hidden layers learn it. This is why a network can capture interactions and smoothness that you would otherwise have to specify by hand.</li>
+<li><strong>Composition.</strong> Deep functions can represent some relationships with far fewer parameters than a shallow model. That is a real statistical advantage when the data has hierarchical structure.</li>
+<li><strong>Scale.</strong> The same machinery trains on millions of examples with millions of parameters. Classical software and classical asymptotics were not built for that.</li>
+</ol>
+<p>What is not new: the loss, the likelihood, the idea of regularization, the bias–variance trade-off, the need for representative data, or the fact that a model can be right for the wrong reason.</p>
+
+<div class="callout"><p><strong>A one-layer network is a GLM.</strong> So "neural networks versus statistical models" is a false contrast at the bottom of the stack. The real contrast is a <em>learned nonlinear predictor</em> versus a <em>specified linear one</em>, and the real question is whether you need the extra flexibility enough to pay for the lost inference.</p></div>
+</section>
+
+<section id="likelihood">
+<h2>Likelihood is the bridge</h2>
+<p>If you remember one mechanism from this page, remember this one. The loss is the negative log-likelihood. That single identity connects almost every standard network to a probability model, and it tells you what assumptions you have made.</p>
+
+<h3>The derivation, in the Gaussian case</h3>
+<div class="formula"><code>y | x ~ N(μ(x), σ²)</code><br><code>−log p(y | x) = (y − μ(x))² / (2σ²) + log σ + ½ log(2π)</code><span class="note">With σ fixed, minimizing this is minimizing squared error. The constant and the scale do not change the argmin.</span></div>
+<p>The same move works for every standard loss:</p>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Distribution</th><th>Mean</th><th>Variance</th><th>Loss</th></tr></thead>
+<tbody>
+<tr><td>Normal</td><td>μ</td><td>σ²</td><td>Squared error</td></tr>
+<tr><td>Laplace</td><td>μ</td><td>2b²</td><td>Absolute error</td></tr>
+<tr><td>Bernoulli</td><td>p</td><td>p(1 − p)</td><td>Binary cross-entropy</td></tr>
+<tr><td>Categorical</td><td>p<sub>k</sub></td><td>p<sub>k</sub>(1 − p<sub>k</sub>)</td><td>Categorical cross-entropy</td></tr>
+<tr><td>Poisson</td><td>λ</td><td>λ</td><td>Poisson deviance</td></tr>
+<tr><td>Negative binomial</td><td>μ</td><td>μ + μ²/r</td><td>NB deviance</td></tr>
+<tr><td>Gamma</td><td>μ</td><td>μ²/φ</td><td>Gamma deviance</td></tr>
+<tr><td>Tweedie</td><td>μ</td><td>φμ<sup>p</sup></td><td>Tweedie deviance</td></tr>
+<tr><td>Asymmetric Laplace</td><td>quantile τ</td><td>—</td><td>Pinball loss</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>Why the identity is useful, not just pretty</h3>
+<ul>
+<li><strong>You inherit diagnostics.</strong> Once you name the distribution, you can compute deviance residuals, check dispersion, and compare nested models with a likelihood ratio where appropriate.</li>
+<li><strong>You inherit proper scoring rules.</strong> Log loss and the Brier score are proper: they are minimized in expectation by the true probability. Accuracy is not.</li>
+<li><strong>You can simulate.</strong> A likelihood lets you generate data from the fitted model and check whether the fitted model could have produced what you saw. This is the basis of posterior predictive checks and simulation-based calibration.</li>
+<li><strong>You know when the loss is not a likelihood.</strong> Softmax with squared error, or a weighted loss, is a legitimate engineering choice, but it is not a probability model. Say so.</li>
+</ul>
+
+<h3>Where the identity stops</h3>
+<p>Three honest exceptions:</p>
+<ol>
+<li><strong>Weights and reweighting.</strong> A class-weighted cross-entropy is not the likelihood of the observed sample; it is the likelihood of a reweighted population. That can be exactly what you want, but it changes the estimand.</li>
+<li><strong>Decision losses.</strong> The loss used for training is usually statistical. The loss you actually care about may be monetary: a missed fraud costs more than a false alarm. Decision theory says to choose the action that minimizes expected cost, which may require a threshold different from 0.5 and a calibrated probability.</li>
+<li><strong>Adversarial and contrastive objectives.</strong> Some modern training objectives are not likelihoods of the observed data. They are still statistical objects — often divergences or bounds — but the clean "loss = NLL" reading does not apply.</li>
+</ol>
+
+<h3>The exponential family, briefly</h3>
+<p>Most of the table above belongs to the exponential family. Its members have a mean–variance relationship determined by the distribution, which is why choosing a loss also chooses how much the model should care about large values. Poisson variance grows with the mean; Gaussian variance is constant; Bernoulli variance is largest near 0.5. If you fit a Gaussian loss to count data, you are implicitly claiming a variance structure that is wrong, and the fit will be inefficient even if it looks acceptable.</p>
+
+<div class="student">
+<h3>For your degree</h3>
+<p>When someone hands you a network with a custom loss, ask: what is the likelihood? If there is one, you can check calibration, compare models, and write a sampling distribution. If there is not, ask what the loss is estimating and how you will validate it. "It trains" is not an answer to either question.</p>
+</div>
+</section>
+
+<section id="priors">
+<h2>Priors, penalties, and the regularization bridge</h2>
+<p>Regularization is usually taught as an engineering trick. It is also Bayesian inference with a particular prior, and that reading explains why it works and when it will not.</p>
+
+<h3>The algebra</h3>
+<div class="formula"><code>MAP: argmax_θ [ log p(D | θ) + log p(θ) ]</code><br><code>L2: log p(θ) = −(λ/2)‖θ‖² + const</code>, &nbsp; <code>θ ~ N(0, 1/λ)</code><br><code>L1: log p(θ) = −λ‖θ‖₁ + const</code>, &nbsp; <code>θ ~ Laplace(0, 1/λ)</code><span class="note">Minimizing NLL plus a penalty is maximizing a posterior. λ is the prior precision, up to scaling.</span></div>
+<p>So weight decay is not a mysterious stabilizer. It is a statement that large weights are a priori unlikely. L1 says most weights are exactly zero a priori, which is why it produces sparse solutions. Elastic net mixes the two and corresponds to a prior that is a product of a Gaussian and a Laplace.</p>
+
+<h3>What the correspondence buys you</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Statistical device</th><th>Network device</th><th>What it encodes</th></tr></thead>
+<tbody>
+<tr><td>Gaussian prior on weights</td><td>L2 / weight decay</td><td>Prefer small weights; smooth functions</td></tr>
+<tr><td>Laplace prior</td><td>L1</td><td>Prefer sparse weights</td></tr>
+<tr><td>Hierarchical prior</td><td>Weight sharing, embeddings</td><td>Groups behave similarly</td></tr>
+<tr><td>Prior over functions</td><td>Architecture, augmentation</td><td>Invariances: translation, rotation, label-preserving noise</td></tr>
+<tr><td>Posterior predictive</td><td>Ensemble</td><td>Average over plausible models</td></tr>
+<tr><td>Shrinkage</td><td>Early stopping</td><td>Stay near the initialization</td></tr>
+<tr><td>Model averaging</td><td>Dropout at test time</td><td>Approximate Bayesian model averaging</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>Early stopping is shrinkage</h3>
+<p>Stopping gradient descent before convergence keeps the parameters near their starting values. In a linear model, that is equivalent to a ridge penalty whose strength depends on the number of steps and the learning rate. The network version is not exactly ridge, but the logic is identical: an optimizer that has not travelled far has not had time to fit noise.</p>
+
+<h3>Dropout and ensembles</h3>
+<p>Gal and Ghahramani showed that dropout during training, with dropout kept on at prediction time, approximates variational inference in a Bayesian neural network. Deep ensembles — training several networks from different initializations and averaging their predictions — are a simpler and often stronger approximation to the posterior predictive distribution. Neither is exact. Both are practical ways to get the benefit of model averaging without running MCMC.</p>
+
+<h3>The honest caveat</h3>
+<p>The prior interpretation is exact only when the penalty is a log-prior and the objective is a likelihood. Many modern training recipes add penalties that are not priors, use schedules that change the objective over time, and regularize through architecture rather than a term in the loss. The Bayesian reading is a useful lens, not a description of what the code does. Do not claim a posterior when you have a penalty and a point estimate.</p>
+
+<div class="callout"><p><strong>Regularization is a statement about what you expect.</strong> L2 expects small weights. Dropout expects redundancy. Augmentation expects invariances. If those expectations are wrong for your data, the regularizer will hurt. This is why copying a recipe from a paper on images and applying it to survey data usually disappoints.</p></div>
+</section>
+
+<section id="uncertainty">
+<h2>Uncertainty: the hardest bridge</h2>
+<p>This is where the two fields are furthest apart in practice, and where the gap hurts most. A regression table gives you a coefficient and a standard error. A network gives you a number. Both are estimates from finite data, but only one of them comes with a built-in statement about how much it would move if the data changed.</p>
+
+<h3>Two kinds of uncertainty</h3>
+<ul>
+<li><strong>Aleatoric uncertainty</strong> is noise in the data-generating process. Two patients with identical covariates can have different outcomes. More data does not remove it. It can be modelled by predicting a distribution rather than a point.</li>
+<li><strong>Epistemic uncertainty</strong> is uncertainty about the model or the parameters, arising from limited data. More data does reduce it. It is what a confidence interval is trying to express.</li>
+</ul>
+<p>The distinction is not cosmetic. A prediction interval for a new observation must include aleatoric noise; a confidence interval for the mean response need not. Networks often report one number and call it "uncertainty", which hides the question of which kind.</p>
+
+<h3>What the guarantees actually are</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Method</th><th>What you get</th><th>Guarantee</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>Classical CI (linear model)</td><td>Interval for a coefficient</td><td>Frequentist coverage under the model</td><td>Cheap, but the model must be right</td></tr>
+<tr><td>Sandwich / robust CI</td><td>Interval for a coefficient</td><td>Asymptotic coverage under weaker assumptions</td><td>Cheap</td></tr>
+<tr><td>Bootstrap</td><td>Interval for almost any statistic</td><td>Asymptotic, depends on resampling scheme</td><td>Moderate</td></tr>
+<tr><td>Bayesian posterior</td><td>Full distribution</td><td>Credible coverage, given prior and likelihood</td><td>Expensive (MCMC) or approximate</td></tr>
+<tr><td>Heteroscedastic NN</td><td>Mean and variance per case</td><td>None by itself; needs calibration</td><td>Cheap</td></tr>
+<tr><td>Quantile regression</td><td>Conditional quantiles</td><td>Consistency under the model; no finite-sample coverage</td><td>Cheap</td></tr>
+<tr><td>MC dropout</td><td>Predictive spread</td><td>Approximate variational inference</td><td>Cheap-ish</td></tr>
+<tr><td>Deep ensembles</td><td>Predictive spread</td><td>Empirical; no formal coverage</td><td>k times training</td></tr>
+<tr><td>Laplace approximation</td><td>Gaussian posterior around a mode</td><td>Local approximation</td><td>Moderate</td></tr>
+<tr><td>Conformal prediction</td><td>Prediction set or interval</td><td>Marginal coverage ≥ 1 − α under exchangeability</td><td>Cheap; needs calibration data</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>Conformal prediction, in plain terms</h3>
+<p>Split your data into a training set and a calibration set. Fit the model on the training set. On the calibration set, compute a nonconformity score for each example — for regression, usually the absolute residual. Take the <code>⌈(n+1)(1−α)⌉</code>-th smallest score as the margin. For a new input, output the interval <code>ŷ ± margin</code>. Under exchangeability, the true value falls inside with probability at least <code>1 − α</code>, on average over both the calibration and test draws.</p>
+<p>This is remarkable because it requires no assumption about the model, the distribution, or the number of parameters. The price is that the guarantee is <strong>marginal</strong>: it holds on average over all inputs, not for every subgroup or every region of the input space. It also breaks when the exchangeability assumption breaks — time series, distribution shift, and clustered data all need adapted versions.</p>
+
+<figure class="figure">
+<h3>Calibration: do the probabilities mean what they say?</h3>
+<p>A reliability diagram plots predicted probability against observed frequency. The diagonal is perfect calibration.</p>
+<div class="canvasbox"><canvas id="chartCal" aria-label="Line chart of calibration curves for well-calibrated, overconfident and underconfident models"></canvas></div>
+<figcaption>Schematic. Modern networks tend to sit below the diagonal in the middle and above it at the extremes: they are overconfident. Temperature scaling moves the curve toward the diagonal without changing the ranking.</figcaption>
+</figure>
+
+<h3>What to report</h3>
+<p>At minimum: a point estimate, an interval or set with a named guarantee, and a calibration check. "0.93 ± 0.01" over five seeds is not an uncertainty statement about the model's performance on new data; it is the variability of the training procedure. Those are different quantities and they are often confused in papers.</p>
+
+<div class="student">
+<h3>For your degree</h3>
+<p>You already know the difference between a confidence interval and a prediction interval. Hold on to it. When a paper reports "95% credible interval" from MC dropout, ask which coverage it has and under what assumptions. The honest answer is usually "approximate, and not checked". That is not a reason to discard the method; it is a reason to describe it correctly.</p>
+</div>
+</section>
+
+<section id="theory">
+<h2>Generalization theory: the unfinished bridge</h2>
+<p>Classical learning theory tried to explain why a model that fits its training data should work on new data. It produced beautiful results and a set of bounds that are, for modern networks, mostly vacuous. This is one of the most honest open problems in the field.</p>
+
+<h3>The classical machinery</h3>
+<ul>
+<li><strong>Bias–variance decomposition:</strong> expected squared error splits into irreducible noise, squared bias, and variance.</li>
+<li><strong>Capacity measures:</strong> VC dimension, Rademacher complexity, covering numbers. They measure how rich a function class is.</li>
+<li><strong>Uniform convergence:</strong> if the class is small enough, training error is close to test error for every member of the class, uniformly.</li>
+<li><strong>PAC learning:</strong> with enough samples, the model is probably approximately correct.</li>
+</ul>
+<p>These ideas are not wrong. They are the right answers to the question "how much data do you need to select a good model from this class?" They are the wrong answers to "why does this 100-million-parameter network generalize?" because the bounds scale with capacity, and capacity is enormous.</p>
+
+<figure class="figure">
+<h3>The trade-off, drawn</h3>
+<p>As capacity rises, bias falls and variance rises. Their sum is the classical U-curve.</p>
+<div class="canvasbox"><canvas id="chartBV" aria-label="Line chart of squared bias, variance and total error against model capacity"></canvas></div>
+<figcaption>Schematic. The decomposition is exact for squared error under the usual assumptions. For other losses, the same idea holds approximately but the additive formula does not.</figcaption>
+</figure>
+
+<h3>Why the bounds fail</h3>
+<p>Zhang and colleagues (2017) trained standard networks on images with completely random labels. The networks reached zero training error. If capacity alone explained generalization, a model that can memorize random labels should not generalize to real ones — yet the same architecture does both. Something about the data, the optimizer, and the architecture matters, and parameter counting does not capture it.</p>
+<p>Several research lines try to fill the gap:</p>
+<ul>
+<li><strong>Norm-based and margin bounds:</strong> the size of the weights, not just their number, controls complexity.</li>
+<li><strong>Stability:</strong> if the learned function changes little when one training point changes, it generalizes. Networks trained with SGD often have this property empirically.</li>
+<li><strong>PAC-Bayes:</strong> bounds in terms of a prior and a posterior over hypotheses. Closer to practice, still often loose.</li>
+<li><strong>Implicit regularization:</strong> SGD prefers certain solutions — smooth, low-norm, max-margin-like — and that preference acts as a prior.</li>
+<li><strong>Neural tangent kernel:</strong> in the infinite-width limit, training a network is kernel regression, and classical theory applies. Real networks leave that limit, and the theory does not follow them.</li>
+<li><strong>Benign overfitting:</strong> in some high-dimensional models, interpolating the data exactly can still give good test error because the interpolation is concentrated in directions that do not matter for prediction.</li>
+</ul>
+
+<h3>Double descent</h3>
+<p>The classical U-curve assumes you stop before interpolation. If you keep going, test error can rise sharply at the interpolation threshold and then fall again. This is <strong>double descent</strong>. It is not a universal law, and it depends on the model class and the data, but it is common enough in modern networks that the old rule "never fit the training data exactly" cannot be stated without qualification.</p>
+<p>The statistical reading: at the threshold, the model has just enough flexibility to fit the data and is maximally sensitive to noise; past it, many interpolating solutions exist and the optimizer's implicit preference selects a stable one. The practical reading: validation error, not parameter count, is the guide.</p>
+
+<h3>Scaling laws</h3>
+<p>Empirically, test loss often falls as a power law in model size, data size, and compute, over many orders of magnitude. These curves are useful for planning and remarkably regular. They are not a theory of generalization; they are a description of a trend, fitted to a particular family of models and tasks.</p>
+
+<div class="callout"><p><strong>The honest state of the theory.</strong> We can prove useful things about specific limits, specific architectures, and specific algorithms. We cannot yet prove, in general, why the networks people actually train generalize as well as they do. A statistician should find this familiar: we often have good asymptotic results and weak finite-sample guarantees. The difference is that machine learning has scaled the models far past the regime where the asymptotics were derived.</p></div>
+
+<div class="student">
+<h3>For your degree</h3>
+<p>Do not let the theory gap push you into nihilism. You can still do honest empirical work: nested cross-validation, held-out tests, learning curves, and bootstrap intervals. What you cannot do is claim a general guarantee you have not derived. The correct sentence is "we estimate the error on held-out data", not "the model is proven to generalize".</p>
+</div>
+</section>
+
+<section id="design">
+<h2>Design, sampling, and the statistics of evaluation</h2>
+<p>Statistics begins before the data arrives. Who is in the sample? How were they selected? What was randomized? What is the unit of observation? These questions decide what any model, neural or linear, can claim. Machine-learning practice often starts at the modelling stage and inherits whatever sample it was given, which is a quiet but serious limitation.</p>
+
+<h3>Cross-validation is an estimator</h3>
+<p>k-fold cross-validation estimates the expected out-of-sample loss. Like any estimator, it has a variance. With small <code>n</code> or highly variable data, two models can differ by more than the noise in that estimate. Reporting a single number to three decimal places is a false precision.</p>
+<ul>
+<li><strong>Repeated k-fold</strong> reduces the variance of the estimate.</li>
+<li><strong>Nested CV</strong> separates tuning from evaluation; without it, a tuned model's CV score is optimistic.</li>
+<li><strong>Grouped CV</strong> respects clustering: all records from one patient, household, school, or district stay in the same fold.</li>
+<li><strong>Time-series CV</strong> always predicts forward; random splits leak the future.</li>
+</ul>
+
+<h3>Leakage is a design failure</h3>
+<p>Every preprocessing step that uses the full dataset — scaling, imputation, feature selection, target encoding, oversampling — leaks information into the validation fold if it is done before splitting. The fix is a pipeline in which the split happens first and every learned transformation is fitted inside the training fold. This is not a software detail; it is the difference between an estimate and a fantasy.</p>
+
+<h3>Multiplicity and forking paths</h3>
+<p>If you try twenty architectures and report the best, your reported error is the minimum of twenty noisy estimates, which is biased downward. The same logic applies to trying many feature sets, thresholds, and preprocessing choices. In psychology this is called the garden of forking paths; in machine learning it appears as leaderboard overfitting and benchmark saturation.</p>
+<p>The remedies are old and unglamorous: pre-register the comparison, hold out a final test set, correct for multiple comparisons where appropriate, and report all the attempts, not just the winner.</p>
+
+<h3>Comparing two models</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Comparison</th><th>Statistical tool</th><th>Assumption</th></tr></thead>
+<tbody>
+<tr><td>Two classifiers, same test set</td><td>McNemar's test</td><td>Paired binary outcomes</td></tr>
+<tr><td>Any metric, paired predictions</td><td>Paired bootstrap</td><td>Exchangeable pairs</td></tr>
+<tr><td>Two AUCs, same data</td><td>DeLong test</td><td>Asymptotic normality</td></tr>
+<tr><td>Many models, one dataset</td><td>Friedman + post-hoc tests</td><td>Block design</td></tr>
+<tr><td>Nested models</td><td>Likelihood ratio (if a likelihood exists)</td><td>Correct model specification</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>Sampling weights and complex surveys</h3>
+<p>National surveys rarely use simple random sampling. They use strata, clusters, and unequal probabilities, and they provide weights. If you train a network on survey data and ignore the weights, you are fitting the sample, not the population. The fix is straightforward in principle — weight the loss, or fit a population model and post-stratify — but it is rarely done in applied machine learning.</p>
+
+<h3>Missing data and measurement error</h3>
+<p>Rubin's taxonomy still applies: MCAR (missing completely at random), MAR (missing at random, given observed variables), and MNAR (missing not at random, depending on unobserved values). Dropping incomplete rows is valid only under MCAR, and even then it loses information. Multiple imputation is the standard under MAR; deep imputation models can be useful but they inherit the same assumptions and need the same sensitivity analysis.</p>
+<p>Measurement error is the quieter problem. If a covariate is measured with noise, its estimated coefficient is attenuated toward zero — regression dilution. A flexible model can fit the noisy values very well and still estimate the wrong relationship. Statistics has a mature theory of errors-in-variables; most network training ignores it.</p>
+
+<h3>Monitoring as statistical process control</h3>
+<p>A deployed model is a process. Inputs drift, labels change meaning, and the population shifts. The classical tools — control charts, change-point detection, sequential tests — were built for exactly this. Modern practice often replaces them with ad hoc dashboards and threshold alerts that have no controlled false-alarm rate.</p>
+
+<div class="student">
+<h3>For your degree</h3>
+<p>Before you model, write one paragraph on how the data was produced. If you cannot, you do not yet know what the model can claim. This paragraph will save you more time than any architecture search.</p>
+</div>
+</section>
+
+<section id="causal">
+<h2>Causality: prediction is not intervention</h2>
+<p>A network learns <code>P(y | x)</code>. A causal question asks about <code>P(y | do(x))</code>. These are different objects, and no amount of predictive accuracy turns the first into the second. This is the sharpest conceptual boundary between the fields, and also one of the most active bridges.</p>
+
+<h3>The basic problem</h3>
+<p>Suppose a job-training programme is offered to motivated people. A model predicts earnings well from programme participation. Does the programme raise earnings? Not necessarily: motivation affects both participation and earnings, and the model has learned the association, including the confounding. The prediction can be excellent and the causal conclusion wrong.</p>
+<p>The potential-outcomes framework writes <code>Y(1)</code> and <code>Y(0)</code> for the outcomes under treatment and control. The average treatment effect is <code>E[Y(1) − Y(0)]</code>. One of these is observed per person; the other is counterfactual. Identification requires assumptions — exchangeability, positivity, consistency, no interference — that no algorithm can supply from data alone.</p>
+
+<h3>Where networks enter</h3>
+<p>The modern pattern is to use flexible learners for the <em>nuisance functions</em> and keep the causal parameter low-dimensional:</p>
+<ul>
+<li><strong>Propensity score:</strong> estimate <code>e(x) = P(A = 1 | x)</code> with a network, then use inverse probability weighting or matching.</li>
+<li><strong>Outcome regression:</strong> estimate <code>E[Y | A, x]</code> with a network, then standardize over the covariate distribution.</li>
+<li><strong>Doubly robust:</strong> combine both; consistent if either model is right.</li>
+<li><strong>Double/debiased machine learning (DML):</strong> use cross-fitting and a Neyman-orthogonal score so that small errors in the nuisance estimates do not bias the target parameter. This gives asymptotic normality and valid confidence intervals even when the nuisance learner is a neural network.</li>
+<li><strong>Targeted maximum likelihood (TMLE):</strong> a plug-in estimator with a targeting step that removes first-order bias.</li>
+</ul>
+
+<div class="formula"><code>ψ = E[ m(1, X) − m(0, X) ]</code><br><code>m(a, x) = E[Y | A = a, X = x]</code><span class="note">The causal estimand is an average of a learned outcome function. The learning can be flexible; the averaging and the identification assumptions do the causal work.</span></div>
+
+<h3>Why naive plug-in fails</h3>
+<p>If you estimate <code>m</code> with a heavily regularized network and plug it in, the regularization bias does not vanish at the usual rate, and the confidence interval is wrong. DML's orthogonal score is designed so that the first-order effect of nuisance error disappears; cross-fitting prevents the learner from overfitting its own residuals. This is one of the clearest examples of statistics and machine learning genuinely combining rather than merely coexisting.</p>
+
+<h3>Heterogeneous effects and policy learning</h3>
+<p>Often the question is not the average effect but who benefits. Causal forests, meta-learners (T-learner, S-learner, X-learner), and neural architectures such as TARNet and Dragonnet estimate conditional average treatment effects. Policy learning turns estimated effects into decision rules. All of these inherit the identification assumptions; the flexibility of the learner does not relax them.</p>
+
+<h3>Sensitivity analysis</h3>
+<p>Because unmeasured confounding cannot be ruled out from data alone, good practice reports how strong a confounder would have to be to overturn the conclusion. The E-value is a simple summary: the minimum strength of association an unmeasured confounder would need with both treatment and outcome to explain away the effect. A network paper that reports an effect with no sensitivity analysis has skipped a step that epidemiology takes for granted.</p>
+
+<div class="callout"><p><strong>Accuracy and causal validity are different axes.</strong> A model can be the best predictor in the world and still give a biased treatment effect. Conversely, a modest model with a valid design can give a defensible causal answer. Do not let a good AUC persuade you that you have identified a cause.</p></div>
+</section>
+
+<section id="gaps">
+<h2>Where they split: the connections that are missing</h2>
+<p>The bridges above are real. The gaps below are equally real, and knowing them will keep you from overclaiming. These are not minor technicalities; several of them are the reason a network result can be useless in a policy or scientific setting.</p>
+
+<div class="tablewrap">
+<table>
+<thead><tr><th>Gap</th><th>What statistics would ask</th><th>What deep learning usually gives</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td>Parameter inference</td><td>Standard error, interval, test</td><td>A fitted weight vector</td><td>Not connected</td></tr>
+<tr><td>Post-selection inference</td><td>Valid inference after model choice</td><td>Select, then report naively</td><td>Partial, rare</td></tr>
+<tr><td>Model diagnostics</td><td>Residuals, influence, goodness of fit</td><td>Loss curves and sample outputs</td><td>Weak</td></tr>
+<tr><td>Identifiability</td><td>Which parameters are uniquely determined</td><td>Weights are not identified</td><td>Structural</td></tr>
+<tr><td>Small tabular data</td><td>Efficiency, parsimony</td><td>Data-hungry flexibility</td><td>Trees usually win</td></tr>
+<tr><td>Benchmark statistics</td><td>Sampling frame, intervals, multiplicity</td><td>Leaderboards, reused test sets</td><td>Poor</td></tr>
+<tr><td>Dependence</td><td>Clustered, spatial, temporal CV</td><td>Random splits by default</td><td>Often wrong</td></tr>
+<tr><td>Survey design</td><td>Weights, strata, primary sampling units</td><td>Unweighted loss</td><td>Rare</td></tr>
+<tr><td>Missing data</td><td>MCAR / MAR / MNAR, sensitivity analysis</td><td>Impute and proceed</td><td>Partial</td></tr>
+<tr><td>Measurement error</td><td>Errors-in-variables, attenuation</td><td>Ignored</td><td>Rare</td></tr>
+<tr><td>Distribution shift</td><td>Transportability, coverage under shift</td><td>Retrain and hope</td><td>Partial</td></tr>
+<tr><td>Fairness</td><td>Measurement model, subgroup inference</td><td>Parity metrics without intervals</td><td>Partial</td></tr>
+<tr><td>LLM evaluation</td><td>Construct validity, sampling, annotator models</td><td>Benchmark scores and vibes</td><td>Poor</td></tr>
+<tr><td>Interpretability</td><td>Sampling distribution of an attribution</td><td>A single SHAP number</td><td>Weak</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>No standard errors for the weights</h3>
+<p>You can compute a standard error for a network weight in principle — the observed Fisher information is defined — but it is usually not meaningful. The likelihood surface has flat directions, the parameters are not identified, and the usual asymptotics assume a fixed model while the architecture was chosen from the data. A confidence interval for "the weight between hidden unit 7 and output unit 2" answers a question nobody asked.</p>
+<p>What can be done: inference for a low-dimensional functional of the model (a prediction, an average effect, a subgroup gap), using the bootstrap, conformal methods, or semiparametric theory. That is a different and more useful target.</p>
+
+<h3>Identifiability</h3>
+<p>Permute the hidden units of a network and the function is unchanged. Multiply one layer by 2 and divide the next by 2 and the function is unchanged. The weights are therefore not unique, and any interpretation of an individual weight is unstable by construction. Statistical models can also be non-identified, but they are usually checked and parameterized to avoid it. Networks are non-identified by design.</p>
+
+<h3>Post-selection inference</h3>
+<p>If you try fifty architectures and report a confidence interval for the winner, the interval is too narrow: it ignores the selection. The same problem appears in stepwise regression, and statistics developed a literature on it. Deep learning mostly ignores it, which means reported comparisons between architectures are optimistic in a way that is hard to quantify.</p>
+
+<h3>Diagnostics</h3>
+<p>A regression workflow checks residual plots, leverage, influence, and lack of fit. A network workflow checks training curves, a few predictions, and maybe a saliency map. The richer diagnostic toolkit is rarely applied because the model is too flexible for the classical plots to be interpretable — which is itself a finding, not an excuse.</p>
+
+<h3>Benchmarks are not samples</h3>
+<p>ImageNet, GLUE, and their successors are reused thousands of times. The test set is not a fresh sample from a population; it is a fixed benchmark that the community has optimized against, sometimes implicitly through architecture search. A one-point improvement with no interval, on a benchmark that has been used for years, is weak evidence. Meta-analysis of reported results is almost never done.</p>
+
+<h3>Dependence and leakage</h3>
+<p>Random cross-validation assumes exchangeable observations. Medical records from the same patient, students in the same school, sensors in the same city, and consecutive days are not exchangeable. Random splits leak information and produce optimistic estimates. Grouped and temporal splits exist and are easy to implement, but they are not the default in tutorials, so they are not the default in practice.</p>
+
+<h3>Small, structured, tabular data</h3>
+<p>Grinsztajn and colleagues (2022) compared tree-based models and deep networks on a large collection of tabular datasets. Trees won on most of them, especially with medium-sized samples. The reasons are plausible: tabular features are heterogeneous, uninformative features are common, and axis-aligned splits handle both well. A network is not automatically the stronger model; on this data type it often is not.</p>
+
+<h3>Evaluation of language models</h3>
+<p>An LLM benchmark has no sampling frame, no stable population, and no guarantee that the test items were not in the training data. Human evaluation adds annotator variance. The field is slowly importing survey methodology and item response theory, but the standard reporting is still far from what an official statistics office would accept for a survey estimate.</p>
+
+<div class="callout"><p><strong>The pattern behind the gaps.</strong> Statistics asks "what can you claim, and under what assumptions?" Deep learning asks "how well does it work on the test set?" Both questions are legitimate. The trouble starts when the second is used to answer the first.</p></div>
+</section>
+
+<section id="open">
+<h2>Where it could connect but has not yet</h2>
+<p>This is the constructive half. Each item below is a place where the statistical machinery already exists, the machine-learning need is obvious, and the two have not yet been properly joined. Some are active research areas; some are almost untouched. All of them are reasonable places to build a thesis, a project, or a career.</p>
+
+<ol>
+<li><strong>Design-based evaluation of deployed models.</strong> Models are usually evaluated on whatever data is at hand. Official statistics has a better tool: probability samples with known inclusion probabilities. Combine the two and you get performance estimates for a defined population, with design-corrected intervals. Almost nobody does this for production models.</li>
+<li><strong>Sequential monitoring with valid error rates.</strong> Drift detection is ad hoc: a dashboard, a threshold, an alert. Sequential analysis and statistical process control give false-alarm guarantees. A monitoring system that controls its error rate the way a clinical trial does is an open engineering and statistical problem.</li>
+<li><strong>Pre-registered benchmarks and meta-analysis.</strong> Report every architecture tried, not the best one. Pool results across studies with random-effects meta-analysis. Correct for the number of comparisons. The tools exist; the culture does not.</li>
+<li><strong>Hierarchical priors for transfer learning.</strong> Multilevel models shrink group estimates toward a population mean by an amount learned from the data. Transfer learning and few-shot learning need exactly this, but usually implement it as fine-tuning rather than as a hierarchical model with partial pooling and a stated prior.</li>
+<li><strong>Conformal prediction under dependence and shift.</strong> The exchangeability assumption fails for time series, spatial data, and drifted populations. Weighted conformal, block conformal, and adaptive versions exist, but they are rarely part of a standard pipeline. Coverage guarantees under realistic dependence are still being worked out.</li>
+<li><strong>Semiparametric efficiency with deep nuisances.</strong> Double machine learning handles a low-dimensional parameter with a flexible nuisance. Extending the efficiency theory to complex estimands — mediation, longitudinal effects, policy values — with deep learners is active and incomplete.</li>
+<li><strong>Causal representation learning.</strong> If a network learns a representation, which parts of it correspond to causal variables? Invariance across environments, independent causal mechanisms, and identifiable latent-variable models offer partial answers. A general identification theory does not exist.</li>
+<li><strong>Inference on embeddings.</strong> Two sets of embeddings differ. Is the difference real, or is it sampling noise? Two-sample tests on representations, with valid null distributions under dependence, are a natural statistical problem that is barely addressed.</li>
+<li><strong>Measurement-error-aware training.</strong> Errors-in-variables models are standard in econometrics. Networks that train on noisy covariates, especially in health and survey data, usually ignore attenuation. A principled deep errors-in-variables model with a sensitivity analysis would be genuinely useful.</li>
+<li><strong>Survey-weighted deep learning and small-area estimation.</strong> National statistical offices want estimates for small domains. Classical small-area models borrow strength across areas; networks could learn the borrowing structure. The combination — design weights, hierarchical structure, and flexible prediction — is mostly unexplored.</li>
+<li><strong>LLM evaluation as survey methodology.</strong> Sampling frames for prompts, annotator models with measurement error, item response theory for difficulty, and design effects for correlated evaluations. The evaluation literature is reinventing pieces of survey statistics without the theory.</li>
+<li><strong>Decision theory at deployment.</strong> A calibrated probability is not a decision. The threshold should minimize expected cost, and the cost should include asymmetric errors and the value of information. Decision-curve analysis exists in medicine; it is rare in machine-learning papers.</li>
+<li><strong>Active learning and optimal experimental design.</strong> Which unlabelled point should you label next? Classical D-optimal and Bayesian experimental design answer a version of this. Active learning usually uses heuristics. The bridge is natural and underused.</li>
+<li><strong>Simulation-based calibration for Bayesian deep learning.</strong> Before trusting a posterior approximation, check that it recovers known parameters on simulated data. This is standard in Bayesian statistics and rare in approximate deep inference.</li>
+<li><strong>Probabilistic record linkage.</strong> Fellegi–Sunter gives a principled model for matching records without a unique identifier. Learned matchers are now common in practice, but usually without the probabilistic error model or the associated false-match rate estimates.</li>
+<li><strong>State-space and deep sequence models.</strong> Kalman filters and structural time-series models give interpretable latent states and exact likelihoods. Deep sequence models give flexibility. Hybrids exist but are not standard, and the statistical properties of the learned state are rarely analysed.</li>
+</ol>
+
+<p>Notice the pattern. The missing connections are rarely about better function approximation. They are about <em>design</em>, <em>identification</em>, <em>uncertainty</em>, and <em>population</em> — the things statistics has been thinking about for a century and machine learning has been able to ignore because its main benchmark tasks were clean and large.</p>
+
+<div class="student">
+<h3>For your degree</h3>
+<p>Any one of the sixteen items above is a viable final-year project or a master's thesis, if you scope it small enough. Pick one dataset, one statistical guarantee, and one flexible model. The contribution is the guarantee, not the architecture. That framing also makes the work publishable in a statistics venue, where the competition is less crowded than on leaderboards.</p>
+</div>
+</section>
+
+<section id="seam">
+<h2>How to work at the seam</h2>
+<p>Working across the two fields is a sequence of habits, not a single skill. The habits below are ordered; skipping the early ones is why so much applied machine learning is statistically fragile.</p>
+
+<ol class="steps">
+<li><b>Write the estimand before the model.</b><span>What quantity do you want to know? A prediction, an average effect, a subgroup gap, a probability, a rank? Different estimands need different validation and different uncertainty.</span></li>
+<li><b>Write the identification argument.</b><span>Why would this quantity be recoverable from this data? Randomization, conditional exchangeability, a natural experiment, or an explicit assumption. If you cannot write it, you are describing an association.</span></li>
+<li><b>Describe how the data was produced.</b><span>Sampling frame, inclusion probabilities, clustering, measurement, missingness, time. This paragraph determines what any model can claim.</span></li>
+<li><b>Choose the likelihood, then the loss.</b><span>Write the probability model for one observation. Derive the negative log-likelihood. If you deliberately use a different loss, say why and what it estimates.</span></li>
+<li><b>Fit the boring baseline.</b><span>Mean, median, logistic regression, a GLM, a boosted tree. Report it. A flexible model has to beat it by more than the noise.</span></li>
+<li><b>Validate like a statistician.</b><span>Split first. Fit preprocessing inside the fold. Use grouped or temporal splits when the data demands it. Nested CV if you tune. A final test set used once.</span></li>
+<li><b>Quantify uncertainty.</b><span>Bootstrap the metric. Conformal interval if you need a prediction guarantee. Posterior or ensemble spread if you need a distribution. Calibration plot if probabilities are used.</span></li>
+<li><b>Do sensitivity analysis.</b><span>What would change the conclusion? An unmeasured confounder, a different split, a different prior, a different threshold. Report it.</span></li>
+</ol>
+
+<h3>Which tool for which question</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Question</th><th>Classical answer</th><th>Flexible answer</th><th>The seam</th></tr></thead>
+<tbody>
+<tr><td>Does X predict Y?</td><td>Regression coefficient, CI</td><td>Feature importance</td><td>Permutation importance with CI</td></tr>
+<tr><td>How well will it predict?</td><td>CV error, interval</td><td>Held-out error</td><td>Nested CV + bootstrap</td></tr>
+<tr><td>How sure is one prediction?</td><td>Prediction interval</td><td>Ensemble spread</td><td>Conformal interval</td></tr>
+<tr><td>Does treatment change Y?</td><td>RCT, IV, DiD</td><td>Causal ML</td><td>DML / TMLE</td></tr>
+<tr><td>Which subgroup is worse off?</td><td>Stratified estimate, test</td><td>Slice metrics</td><td>Stratified estimate + interval</td></tr>
+<tr><td>Is the model stable over time?</td><td>Control chart</td><td>Drift detector</td><td>Sequential test with controlled error</td></tr>
+<tr><td>Which features matter?</td><td>Inference on coefficients</td><td>SHAP, ablation</td><td>Attribution with stability check</td></tr>
+<tr><td>What is the population value?</td><td>Survey-weighted estimate</td><td>Weighted training</td><td>Design-weighted loss + post-stratification</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>A learning order that works</h3>
+<ol>
+<li><strong>Probability and inference.</strong> Estimation, standard errors, confidence intervals, hypothesis tests, likelihood. Without this, the rest is button-pressing.</li>
+<li><strong>Linear models and GLMs.</strong> The language that the network output layer speaks.</li>
+<li><strong>Statistical learning.</strong> Bias–variance, cross-validation, regularization, model selection.</li>
+<li><strong>Optimization and neural networks.</strong> Backpropagation, SGD, architecture, training craft.</li>
+<li><strong>Probabilistic machine learning.</strong> Latent variables, variational inference, Gaussian processes, generative models.</li>
+<li><strong>Causal inference.</strong> Potential outcomes, identification, DML, sensitivity analysis.</li>
+<li><strong>Uncertainty quantification.</strong> Conformal, calibration, Bayesian approximations, proper scoring rules.</li>
+</ol>
+<p>You can compress this, but you cannot skip step one. Most of the confusion in cross-disciplinary work comes from people who learned the flexible model first and are now reverse-engineering the statistics from blog posts.</p>
+
+<h3>Three project shapes</h3>
+<ul>
+<li><strong>Prediction with an honest interval.</strong> Take a tabular dataset, fit a gradient-boosted baseline and a small network, compare with nested CV, and add conformal prediction. Report coverage by subgroup. The deliverable is a comparison with uncertainty, not a leaderboard entry.</li>
+<li><strong>An effect, flexibly estimated.</strong> Use a survey or observational dataset with a plausible identification strategy, estimate the effect with a GLM and with double machine learning, and compare. Report the sensitivity analysis. The deliverable is a defensible number with a caveat.</li>
+<li><strong>A measurement study.</strong> Take a benchmark or a deployed model, resample it properly, and ask how much of the reported improvement survives an honest interval. The deliverable is a correction to a claim, which is often more useful than a new model.</li>
+</ul>
+
+<div class="student">
+<h3>For your degree</h3>
+<p>Data sources that reward this skill set: DHS and BBS surveys (design weights, clustering, missingness), air-quality and weather feeds (temporal dependence), crop prices (mixed frequency, nowcasting), health records (measurement error, confounding), and BTRC or telecom data (selection bias). Each one has a statistical trap that a plain network will fall into and a design-aware analysis can avoid.</p>
+</div>
+</section>
+
+<section id="myths">
+<h2>Myths worth dropping</h2>
+<details>
+<summary>"Neural networks have replaced statistics."</summary>
+<p>They are built out of it. Every standard loss is a likelihood, every penalty is a prior or a regularizer, every evaluation is an estimate from a sample. What has changed is the function class and the compute, not the logic of inference. The parts of statistics that networks ignore — design, identification, coverage, multiplicity — are exactly the parts that keep causing expensive mistakes.</p>
+</details>
+<details>
+<summary>"A neural network makes no assumptions, so it cannot be wrong in the way a model can."</summary>
+<p>It makes assumptions about the architecture, the loss, the augmentation, the independence of the data, and the representativeness of the sample. It can be wrong in all the usual ways, and its flexibility makes some errors harder to see. "Nonparametric" does not mean "assumption-free"; it means the assumptions are weaker or differently placed.</p>
+</details>
+<details>
+<summary>"P-values are useless once you have big data."</summary>
+<p>Big data makes some tests over-powered and others meaningless, but it does not remove the need to distinguish signal from noise. With many comparisons, the multiple-testing problem gets worse, not better. The right response is better design and effect sizes, not abandoning inference.</p>
+</details>
+<details>
+<summary>"If it predicts well, it understands the problem."</summary>
+<p>Shortcut learning is the counterexample. A model can classify pneumonia from the hospital's scanner type, or cows from grass, and still score well on the test set. Prediction is evidence of a usable pattern, not evidence of the mechanism. Error analysis and external validation are how you tell the difference.</p>
+</details>
+<details>
+<summary>"More parameters always mean more overfitting."</summary>
+<p>Double descent and the success of overparameterized networks show that the relationship is not monotone. Regularization, early stopping, architecture, and the optimizer all change where the effective complexity sits. Parameter count is a rough proxy, not a verdict.</p>
+</details>
+<details>
+<summary>"Bayesian methods are too slow to be practical for deep learning."</summary>
+<p>Exact MCMC is slow. Variational inference, Laplace approximations, MC dropout, and deep ensembles are not, and they give useful uncertainty estimates. The real issue is that "Bayesian" covers a range of approximations with different guarantees, and the guarantees are often weaker than the label suggests.</p>
+</details>
+<details>
+<summary>"Cross-validation settles whether a model is good."</summary>
+<p>Cross-validation estimates performance under a particular resampling scheme. It does not fix a biased sample, a leaked feature, a non-exchangeable split, or a metric that does not match the decision. It is a good estimator of the wrong thing if the design is wrong.</p>
+</details>
+<details>
+<summary>"Deep learning cannot give confidence intervals."</summary>
+<p>It can give intervals, sets, and predictive distributions. The question is what they cover and under what assumptions. Conformal prediction gives a distribution-free marginal guarantee. Bayesian approximations give a posterior under a model. Both are useful; neither is a free lunch.</p>
+</details>
+<details>
+<summary>"The two fields are merging into one."</summary>
+<p>Methodologically, they overlap more every year. Institutionally, they remain separate: different journals, different conferences, different reward systems, different default assumptions. The overlap is real but uneven, which is why the gaps in section 10 persist. You can work in the overlap; you cannot assume everyone else does.</p>
+</details>
+<details>
+<summary>"A black box cannot be interpreted, so interpretation is pointless."</summary>
+<p>You can measure calibration, stability, subgroup behaviour, feature dependence, and counterfactual sensitivity without claiming to recover a structural parameter. That is a weaker and more honest kind of interpretation, and it is often enough for a decision. "Not fully interpretable" is not the same as "opaque".</p>
+</details>
+</section>
+
+<hr class="rule">
+<section id="resources">
+<h2>Books, papers, and other resources</h2>
+<p class="src">Everything below is a starting point, not a syllabus. Links were checked at the time of writing; free PDFs are marked. If a publisher link fails, search the exact title — most of these have an open version.</p>
+
+<h3>Books: statistics and inference</h3>
+<ul class="reslist">
+<li><b>Hastie, Tibshirani &amp; Friedman — <em>The Elements of Statistical Learning</em></b> (2nd ed., Springer). <a href="https://link.springer.com/book/10.1007/978-0-387-84858-7">link.springer.com</a><span class="why">The reference for statistical learning: bias–variance, model selection, kernels, trees, and a neural-network chapter. Dense; use it as a desk reference.</span></li>
+<li><b>James, Witten, Hastie &amp; Tibshirani — <em>An Introduction to Statistical Learning</em></b>. <a href="https://www.statlearning.com/">statlearning.com</a><span class="why">Free PDF and labs. The easiest serious on-ramp to the ESL material.</span></li>
+<li><b>Wasserman — <em>All of Statistics</em></b> (Springer). <a href="https://link.springer.com/book/10.1007/978-0-387-21736-9">link.springer.com</a><span class="why">Compact, broad coverage of probability, inference, and nonparametrics. Good for filling gaps quickly.</span></li>
+<li><b>Efron &amp; Hastie — <em>Computer Age Statistical Inference</em></b>. <a href="https://web.stanford.edu/~hastie/CASI_files/PDF/casi.pdf">free PDF</a><span class="why">The best single book on how classical inference meets modern computation. Directly relevant to this page.</span></li>
+<li><b>Gelman, Carlin, Stern, Dunson, Vehtari &amp; Rubin — <em>Bayesian Data Analysis</em></b> (3rd ed.). <a href="https://stat.columbia.edu/~gelman/book/">stat.columbia.edu/~gelman/book</a><span class="why">Priors, hierarchical models, model checking, and the workflow that most Bayesian deep learning lacks.</span></li>
+<li><b>Rasmussen &amp; Williams — <em>Gaussian Processes for Machine Learning</em></b>. <a href="https://gaussianprocess.org/gpml/">gaussianprocess.org/gpml</a><span class="why">The kernel view of regression, and the limit in which a wide network becomes a Gaussian process.</span></li>
+<li><b>Murphy — <em>Probabilistic Machine Learning: An Introduction</em></b> (MIT Press). <a href="https://probml.github.io/pml-book/">probml.github.io/pml-book</a><span class="why">A modern, unified treatment with free PDFs. The best single textbook for this intersection.</span></li>
+<li><b>Murphy — <em>Probabilistic Machine Learning: Advanced Topics</em></b>. Same site.<span class="why">Causal inference, latent-variable models, and advanced approximate inference.</span></li>
+<li><b>Bishop — <em>Pattern Recognition and Machine Learning</em></b>. <a href="https://www.microsoft.com/en-us/research/uploads/prod/2006/01/Bishop-Pattern-Recognition-and-Machine-Learning-2006.pdf">free PDF</a><span class="why">The Bayesian view of pattern recognition. Older, still excellent on graphical models.</span></li>
+<li><b>van der Laan &amp; Rose — <em>Targeted Learning</em></b> (Springer). <a href="https://link.springer.com/book/10.1007/978-1-4419-9782-1">link.springer.com</a><span class="why">TMLE and the formal case for flexible learners inside a valid causal estimator.</span></li>
+<li><b>Hernán &amp; Robins — <em>Causal Inference: What If</em></b>. <a href="https://miguelhernan.org/whatifbook">miguelhernan.org/whatifbook</a><span class="why">Free, clear, and the standard course text for potential outcomes and identification.</span></li>
+<li><b>McElreath — <em>Statistical Rethinking</em></b>. <a href="https://xcelab.net/rm/statistical-rethinking/">xcelab.net/rm</a><span class="why">Bayesian workflow with code and a strong emphasis on model checking.</span></li>
+<li><b>Gelman, Hill &amp; Vehtari — <em>Regression and Other Stories</em></b>. <a href="https://avehtari.github.io/ROS-Examples/">avehtari.github.io/ROS-Examples</a><span class="why">Applied regression with honest uncertainty; the companion examples are free.</span></li>
+<li><b>Hyndman &amp; Athanasopoulos — <em>Forecasting: Principles and Practice</em></b>. <a href="https://otexts.com/fpp3/">otexts.com/fpp3</a><span class="why">Time-series evaluation, state-space models, and the dependence problems that random CV ignores.</span></li>
+<li><b>Molnar — <em>Interpretable Machine Learning</em></b>. <a href="https://christophm.github.io/interpretable-ml-book/">christophm.github.io/interpretable-ml-book</a><span class="why">Attribution methods and their limitations, written for practitioners.</span></li>
+<li><b>Facure — <em>Causal Inference for the Brave and True</em></b>. <a href="https://matheusfacure.github.io/python-causality-handbook/landing-page.html">free online</a><span class="why">Code-first causal machine learning; good after the Hernán–Robins book.</span></li>
+<li><b>MacKay — <em>Information Theory, Inference, and Learning Algorithms</em></b>. <a href="https://www.inference.org.uk/mackay/itila/">free PDF</a><span class="why">The deepest single bridge between inference and learning. Demanding but rewarding.</span></li>
+<li><b>Mohri, Rostamizadeh &amp; Talwalkar — <em>Foundations of Machine Learning</em></b>. <a href="https://cs.nyu.edu/~mohri/mlbook/">cs.nyu.edu/~mohri/mlbook</a><span class="why">VC dimension, Rademacher complexity, PAC learning — the machinery behind section 7.</span></li>
+</ul>
+
+<h3>Books: neural networks and deep learning</h3>
+<ul class="reslist">
+<li><b>Goodfellow, Bengio &amp; Courville — <em>Deep Learning</em></b> (MIT Press). <a href="https://www.deeplearningbook.org/">deeplearningbook.org</a><span class="why">Free. The standard reference for foundations, regularization, and optimization.</span></li>
+<li><b>Zhang, Lipton, Li &amp; Smola — <em>Dive into Deep Learning</em></b>. <a href="https://d2l.ai/">d2l.ai</a><span class="why">Free, interactive, code-first. Good for learning the engineering alongside the theory.</span></li>
+<li><b>Nielsen — <em>Neural Networks and Deep Learning</em></b>. <a href="http://neuralnetworksanddeeplearning.com/">free online</a><span class="why">The clearest conceptual introduction to backpropagation and gradient descent.</span></li>
+<li><b>Chollet — <em>Deep Learning with Python</em></b> (2nd ed., Manning). <a href="https://www.manning.com/books/deep-learning-with-python-second-edition">manning.com</a><span class="why">Practical workflow in Keras; useful for the craft in section 9 of the companion page.</span></li>
+<li><b>Neal — <em>Bayesian Learning for Neural Networks</em></b> (PhD thesis, 1995). <a href="https://www.cs.toronto.edu/~radford/ftp/thesis.pdf">free PDF</a><span class="why">Where the neural-network / Gaussian-process connection was worked out. Historically important.</span></li>
+<li><b>Bishop — <em>Neural Networks for Pattern Recognition</em></b> (1995).<span class="why">Older, but the statistical framing of networks is unusually clear. Useful if you find modern texts skip the inference.</span></li>
+</ul>
+
+<h3>Papers that define the connections</h3>
+<ol class="refs">
+<li>Breiman, L. (2001). Statistical modeling: the two cultures. <em>Statistical Science</em> 16(3), 199–231. <a href="https://projecteuclid.org/journals/statistical-science/volume-16/issue-3/Statistical-Modeling-The-Two-Cultures/10.1214/ss/1009213726.full">projecteuclid.org</a></li>
+<li>LeCun, Y., Bengio, Y. &amp; Hinton, G. (2015). Deep learning. <em>Nature</em> 521, 436–444. <a href="https://www.nature.com/articles/nature14539">nature.com</a></li>
+<li>Zhang, C., Bengio, S., Hardt, M., Recht, B. &amp; Vinyals, O. (2017). Understanding deep learning requires rethinking generalization. <a href="https://arxiv.org/abs/1611.03530">arXiv:1611.03530</a></li>
+<li>Belkin, M., Hsu, D., Ma, S. &amp; Mandal, S. (2019). Reconciling modern machine-learning practice and the classical bias–variance trade-off. <em>PNAS</em> 116(32). <a href="https://arxiv.org/abs/1812.11118">arXiv:1812.11118</a></li>
+<li>Jacot, A., Gabriel, F. &amp; Hongler, C. (2018). Neural tangent kernel: convergence and generalization in neural networks. <a href="https://arxiv.org/abs/1806.07572">arXiv:1806.07572</a></li>
+<li>Kaplan, J. et al. (2020). Scaling laws for neural language models. <a href="https://arxiv.org/abs/2001.08361">arXiv:2001.08361</a></li>
+<li>Bartlett, P., Long, P., Lugosi, G. &amp; Tsigler, A. (2020). Benign overfitting in linear regression. <em>PNAS</em>. <a href="https://arxiv.org/abs/1906.11300">arXiv:1906.11300</a></li>
+<li>Schmidt-Hieber, J. (2020). Nonparametric regression using deep neural networks with ReLU activation function. <em>Annals of Statistics</em> 48(4). <a href="https://arxiv.org/abs/1708.06633">arXiv:1708.06633</a></li>
+<li>Grinsztajn, L., Oyallon, E. &amp; Varoquaux, G. (2022). Why do tree-based models still outperform deep learning on typical tabular data? <a href="https://arxiv.org/abs/2207.08815">arXiv:2207.08815</a></li>
+<li>Guo, C., Pleiss, G., Sun, Y. &amp; Weinberger, K. (2017). On calibration of modern neural networks. <a href="https://arxiv.org/abs/1706.04599">arXiv:1706.04599</a></li>
+<li>Gal, Y. &amp; Ghahramani, Z. (2016). Dropout as a Bayesian approximation: representing model uncertainty in deep learning. <a href="https://arxiv.org/abs/1506.02142">arXiv:1506.02142</a></li>
+<li>Lakshminarayanan, B., Pritzel, A. &amp; Blundell, C. (2017). Simple and scalable predictive uncertainty estimation using deep ensembles. <a href="https://arxiv.org/abs/1612.01474">arXiv:1612.01474</a></li>
+<li>Abdar, M. et al. (2021). A review of uncertainty quantification in deep learning. <a href="https://arxiv.org/abs/2011.06225">arXiv:2011.06225</a></li>
+<li>Angelopoulos, A. &amp; Bates, S. (2021). A gentle introduction to conformal prediction and distribution-free uncertainty quantification. <a href="https://arxiv.org/abs/2107.07511">arXiv:2107.07511</a></li>
+<li>Chernozhukov, V. et al. (2018). Double/debiased machine learning for treatment and structural parameters. <em>Econometrics Journal</em> 21(1). <a href="https://arxiv.org/abs/1608.00060">arXiv:1608.00060</a></li>
+<li>Rosenbaum, P. &amp; Rubin, D. (1983). The central role of the propensity score in observational studies for causal effects. <em>Biometrika</em> 70(1), 41–55. <a href="https://doi.org/10.1093/biomet/70.1.41">doi.org/10.1093/biomet/70.1.41</a></li>
+<li>Lee, J., Sun, D., Sun, Y. &amp; Taylor, J. (2016). Exact post-selection inference, with application to the lasso. <em>Annals of Statistics</em> 44(3). <a href="https://arxiv.org/abs/1311.6238">arXiv:1311.6238</a></li>
+<li>Simmons, J., Nelson, L. &amp; Simonsohn, U. (2011). False-positive psychology: undisclosed flexibility in data collection and analysis. <em>Psychological Science</em> 22(11). <a href="https://journals.sagepub.com/doi/10.1177/0956797611417632">doi.org/10.1177/0956797611417632</a></li>
+<li>Gneiting, T. &amp; Raftery, A. (2007). Strictly proper scoring rules, prediction, and estimation. <em>JASA</em> 102(477). <a href="https://doi.org/10.1198/016214506000001437">doi.org/10.1198/016214506000001437</a></li>
+<li>Hyvärinen, A. (2005). Estimation of non-normalized statistical models by score matching. <em>JMLR</em> 6, 695–709. <a href="https://jmlr.org/papers/v6/hyvarinen05a.html">jmlr.org</a></li>
+<li>Kingma, D. &amp; Welling, M. (2013). Auto-encoding variational Bayes. <a href="https://arxiv.org/abs/1312.6114">arXiv:1312.6114</a></li>
+<li>Goodfellow, I. et al. (2014). Generative adversarial nets. <a href="https://arxiv.org/abs/1406.2661">arXiv:1406.2661</a></li>
+<li>Vaswani, A. et al. (2017). Attention is all you need. <a href="https://arxiv.org/abs/1706.03762">arXiv:1706.03762</a></li>
+<li>He, K., Zhang, X., Ren, S. &amp; Sun, J. (2016). Deep residual learning for image recognition. <a href="https://arxiv.org/abs/1512.03385">arXiv:1512.03385</a></li>
+</ol>
+
+<h3>Courses, notes, and living resources</h3>
+<ul class="reslist">
+<li><b>fast.ai — Practical Deep Learning for Coders</b>. <a href="https://course.fast.ai/">course.fast.ai</a><span class="why">Free, top-down, code-first. Good for building the engineering intuition quickly.</span></li>
+<li><b>Distill</b>. <a href="https://distill.pub/">distill.pub</a><span class="why">Visual, carefully edited explanations of specific ideas. Quality over quantity.</span></li>
+<li><b>StatQuest</b>. <a href="https://statquest.org/">statquest.org</a><span class="why">Short videos on statistics and machine-learning basics. Useful when a term will not stick.</span></li>
+<li><b>Shalizi — Advanced Data Analysis from an Elementary Point of View</b>. <a href="https://www.stat.cmu.edu/~cshalizi/ADAfaEPoV/">stat.cmu.edu/~cshalizi</a><span class="why">A free book-length course that takes the statistical view of modern prediction seriously.</span></li>
+<li><b>Awesome Conformal Prediction</b>. <a href="https://github.com/valeman/awesome-conformal-prediction">github.com/valeman</a><span class="why">A maintained list of papers, code, and tutorials on distribution-free uncertainty.</span></li>
+<li><b>Papers with Code</b>. <a href="https://paperswithcode.com/">paperswithcode.com</a><span class="why">Benchmarks and implementations. Read the leaderboard, then read the caveats in section 10.</span></li>
+<li><b>Cross Validated</b>. <a href="https://stats.stackexchange.com/">stats.stackexchange.com</a><span class="why">The best place to ask a precise statistical question and get a sourced answer.</span></li>
+</ul>
+
+<h3>Software you will actually use</h3>
+<ul class="reslist">
+<li><b>scikit-learn</b>. <a href="https://scikit-learn.org/stable/">scikit-learn.org</a><span class="why">Baselines, pipelines, cross-validation, calibration, and metrics. The statistical plumbing.</span></li>
+<li><b>PyTorch</b>. <a href="https://pytorch.org/docs/stable/index.html">pytorch.org</a><span class="why">Automatic differentiation and the standard research stack.</span></li>
+<li><b>statsmodels</b>. <a href="https://www.statsmodels.org/stable/index.html">statsmodels.org</a><span class="why">GLMs, mixed models, survival, and the inference output that network libraries omit.</span></li>
+<li><b>PyMC</b>. <a href="https://www.pymc.io/">pymc.io</a><span class="why">Bayesian modelling with MCMC and variational inference in Python.</span></li>
+<li><b>Stan</b>. <a href="https://mc-stan.org/">mc-stan.org</a><span class="why">The reference probabilistic programming language; excellent diagnostics.</span></li>
+<li><b>MAPIE</b>. <a href="https://github.com/scikit-learn-contrib/MAPIE">github.com/scikit-learn-contrib/MAPIE</a><span class="why">Conformal prediction that works with any scikit-learn model.</span></li>
+<li><b>EconML</b>. <a href="https://econml.azurewebsites.net/">econml.azurewebsites.net</a><span class="why">Double machine learning and heterogeneous treatment effects.</span></li>
+<li><b>DoWhy</b>. <a href="https://py-why.github.io/dowhy/">py-why.github.io/dowhy</a><span class="why">Causal graphs, identification, and refutation tests.</span></li>
+<li><b>Pyro / NumPyro</b>. <a href="https://pyro.ai/">pyro.ai</a>, <a href="https://num.pyro.ai/">num.pyro.ai</a><span class="why">Probabilistic programming on top of PyTorch/JAX; variational inference at scale.</span></li>
+<li><b>SHAP</b>. <a href="https://shap.readthedocs.io/">shap.readthedocs.io</a><span class="why">Feature attributions. Useful, but treat a single value as an estimate without an interval.</span></li>
+<li><b>lifelines</b>. <a href="https://lifelines.readthedocs.io/">lifelines.readthedocs.io</a><span class="why">Survival analysis in Python; the classical counterpart to a Cox loss.</span></li>
+</ul>
+
+<h3>Where the work is published</h3>
+<p class="src">Statistics: <a href="https://projecteuclid.org/journals/annals-of-statistics">Annals of Statistics</a>, <a href="https://projecteuclid.org/journals/statistical-science">Statistical Science</a>, <a href="https://academic.oup.com/jrsssb">JRSS-B</a>, <a href="https://academic.oup.com/biomet">Biometrika</a>, <a href="https://projecteuclid.org/journals/bayesian-analysis">Bayesian Analysis</a>. Machine learning: <a href="https://jmlr.org/">JMLR</a>, <a href="https://neurips.cc/">NeurIPS</a>, <a href="https://icml.cc/">ICML</a>, <a href="https://aistats.org/">AISTATS</a>. The seam shows up in all of them, and increasingly in econometrics and biostatistics journals.</p>
+
+<h3>If you only read five things</h3>
+<ol>
+<li>Breiman's <em>Two Cultures</em> — to understand why the split exists.</li>
+<li>Murphy's <em>Probabilistic Machine Learning</em>, the chapters on regression, neural networks, and latent variables — to see the unified treatment.</li>
+<li>Hernán and Robins, the first ten chapters of <em>What If</em> — to understand why prediction is not causation.</li>
+<li>Angelopoulos and Bates on conformal prediction — to see what a real uncertainty guarantee looks like.</li>
+<li>Zhang et al. on rethinking generalization, and Belkin et al. on double descent — to see where the classical theory runs out.</li>
+</ol>
+
+<div class="callout"><p><strong>The short version.</strong> The two fields share a likelihood, a loss, and a parameter vector. Statistics adds design, identification, and coverage; machine learning adds flexibility, scale, and engineering. Use the flexible model when the question needs it, and keep the statistical discipline around it: define the estimand, split honestly, report uncertainty, check calibration, and do the sensitivity analysis. The gaps in section 10 are not reasons to choose a side. They are the work.</p></div>
+</section>
+</main>
+
+<footer class="footer">
+<div class="footer-inner">
+<p><strong>Statistics and neural networks</strong> — a plain-language map for an applied statistics and data science student. Single HTML file; charts load from a public CDN, everything else works offline.</p>
+<p>The page separates what is established, what is partial, and what is still open. Where a claim depends on an assumption, the assumption is named. Links lead to the original papers or the canonical book page where one exists.</p>
+<p>Read the companion page, <a href="neural_network.html"><em>Neural Networks from the Ground Up</em></a>, first if terms like backpropagation, logit, and double descent are new.</p>
+</div>
+</footer>
+
+<script>
+const chartFont = {family:'-apple-system, Segoe UI, Roboto, sans-serif', size:12};
+const gridCol = '#e6dfd0';
+
+new Chart(document.getElementById('chartCal'), {
+  type: 'line',
+  data: {
+    labels: ['0','0.1','0.2','0.3','0.4','0.5','0.6','0.7','0.8','0.9','1.0'],
+    datasets: [
+      {label:'perfect calibration', data:[0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.0], borderColor:'#22314f', borderWidth:2, borderDash:[6,4], pointRadius:0, tension:0},
+      {label:'overconfident network', data:[0,0.02,0.05,0.10,0.18,0.30,0.45,0.62,0.80,0.92,1.0], borderColor:'#a4502d', borderWidth:2.5, pointRadius:0, tension:0.25},
+      {label:'underconfident model', data:[0,0.15,0.28,0.42,0.55,0.66,0.78,0.88,0.95,0.98,1.0], borderColor:'#cf9c3f', borderWidth:2.5, pointRadius:0, tension:0.25}
+    ]
+  },
+  options: {
+    animation:false, responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom', labels:{boxWidth:14, font:chartFont}}},
+    scales:{
+      x:{title:{display:true, text:'predicted probability'}, grid:{color:gridCol}, ticks:{font:chartFont}},
+      y:{min:0, max:1, title:{display:true, text:'observed frequency'}, grid:{color:gridCol}, ticks:{font:chartFont}}
+    }
+  }
+});
+
+new Chart(document.getElementById('chartBV'), {
+  type: 'line',
+  data: {
+    labels: ['1','2','3','4','5','6','7','8','9'],
+    datasets: [
+      {label:'bias²', data:[0.40,0.30,0.22,0.16,0.11,0.08,0.055,0.04,0.03], borderColor:'#22314f', borderWidth:2.5, pointRadius:0, tension:0.3},
+      {label:'variance', data:[0.02,0.03,0.05,0.08,0.12,0.18,0.26,0.36,0.48], borderColor:'#cf9c3f', borderWidth:2.5, pointRadius:0, tension:0.3},
+      {label:'total error', data:[0.42,0.33,0.27,0.24,0.23,0.26,0.315,0.40,0.51], borderColor:'#a4502d', borderWidth:2.5, pointRadius:0, tension:0.3}
+    ]
+  },
+  options: {
+    animation:false, responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom', labels:{boxWidth:14, font:chartFont}}},
+    scales:{
+      x:{title:{display:true, text:'model capacity (schematic)'}, grid:{color:gridCol}, ticks:{font:chartFont}},
+      y:{beginAtZero:true, max:0.6, title:{display:true, text:'error'}, grid:{color:gridCol}, ticks:{font:chartFont}}
+    }
+  }
+});
+
+addEventListener('scroll', function () {
+  const h = document.documentElement;
+  const p = h.scrollTop / (h.scrollHeight - h.clientHeight || 1);
+  document.getElementById('progress').style.width = (p * 100) + '%';
+}, {passive: true});
+
+const navLinks = [...document.querySelectorAll('.topnav a')];
+const navSections = navLinks
+  .map(a => document.querySelector(a.getAttribute('href')))
+  .filter(Boolean);
+
+let navTick = false;
+function updateActiveLink() {
+  navTick = false;
+  const mark = window.scrollY + 140;
+  let current = navSections[0];
+  for (const section of navSections) {
+    if (section.offsetTop <= mark) current = section;
+  }
+  if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+    current = navSections[navSections.length - 1];
+  }
+  navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + current.id));
+}
+
+addEventListener('scroll', () => {
+  if (navTick) return;
+  navTick = true;
+  requestAnimationFrame(updateActiveLink);
+}, {passive: true});
+
+updateActiveLink();
+</script>
+</body>
+</html>

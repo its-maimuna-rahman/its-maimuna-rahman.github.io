@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Neural Networks from the Ground Up</title>
+<meta name="description" content="A plain-language foundation in neural networks for a statistics and data science student: the neuron, activations, loss, gradient descent, backpropagation, generalization, evaluation, and the honest limits.">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.js"></script>
+<style>
+:root{
+--paper:#f4f0e7; --card:#fbf8f2; --ink:#22231f; --muted:#66645a; --line:#ddd6c6;
+--navy:#22314f; --navy-soft:#e4e8f0; --copper:#a4502d; --copper-deep:#7d3a1e;
+--copper-soft:#f6e5dc; --gold:#cf9c3f; --gold-soft:#fbf1d9; --sand:#ece5d5;
+--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+--serif:Georgia,"Times New Roman",serif;
+--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--serif);font-size:18.5px;line-height:1.78;-webkit-font-smoothing:antialiased}
+a{color:var(--copper);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{color:var(--copper-deep)}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+::selection{background:#e8d3b6}
+
+.hero{background:var(--navy);color:#f3eede;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.075) 1px,transparent 1px);background-size:16px 16px;pointer-events:none}
+.hero-inner{max-width:980px;margin:0 auto;padding:68px 26px 58px;position:relative}
+.kicker{font-family:var(--sans);font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin:0 0 20px;display:flex;align-items:center;gap:12px}
+.kicker::before{content:"";width:28px;height:2px;background:var(--gold);display:block}
+h1{font-family:var(--sans);font-size:clamp(2.7rem,7.5vw,4.6rem);line-height:.98;letter-spacing:-.045em;font-weight:800;margin:0 0 22px;max-width:12ch}
+h1 em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--gold);letter-spacing:-.02em}
+.dek{font-size:1.16rem;line-height:1.6;color:#d9d3c2;margin:0;max-width:54ch}
+.meta{font-family:var(--sans);font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:#a9b3c4;margin:28px 0 0}
+.meta span{margin:0 9px;color:#74849c}
+
+.topnav{position:sticky;top:0;z-index:20;background:rgba(244,240,231,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.topnav-inner{max-width:980px;margin:0 auto;padding:0 20px;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.topnav-inner::-webkit-scrollbar{display:none}
+.topnav a{flex:0 0 auto;font-family:var(--sans);font-size:.76rem;color:var(--muted);text-decoration:none;padding:14px 9px 12px;border-bottom:2px solid transparent;white-space:nowrap}
+.topnav a span{color:var(--copper);font-size:.62rem;font-weight:700;margin-right:4px;letter-spacing:.04em}
+.topnav a:hover{color:var(--ink);border-bottom-color:var(--copper)}
+.topnav a.active{color:var(--ink);border-bottom-color:var(--copper)}
+.topnav a.active span{color:var(--copper-deep)}
+
+main{counter-reset:sec;max-width:760px;margin:0 auto;padding:26px 26px 84px;min-width:0}
+h2{font-family:var(--sans);font-size:clamp(1.55rem,3.6vw,2.05rem);line-height:1.18;letter-spacing:-.025em;font-weight:750;margin:54px 0 16px;padding-top:22px;border-top:1px solid var(--line);scroll-margin-top:64px}
+h2::before{counter-increment:sec;content:counter(sec,decimal-leading-zero);display:block;font-size:.7rem;font-weight:700;letter-spacing:.16em;color:var(--copper);margin-bottom:8px}
+main section:first-of-type h2{margin-top:8px;border-top:0;padding-top:0}
+h3{font-family:var(--sans);font-size:1.06rem;line-height:1.4;font-weight:700;letter-spacing:-.01em;margin:34px 0 8px;scroll-margin-top:64px}
+h4{font-family:var(--sans);font-size:.94rem;font-weight:700;margin:24px 0 6px}
+p{margin:0 0 17px}
+ul,ol{margin:0 0 20px;padding-left:22px}
+li{margin-bottom:8px}
+li::marker{color:var(--copper)}
+small,.src{font-size:.8rem;color:var(--muted);line-height:1.55}
+code{font-family:var(--mono);font-size:.86em;background:#efe9da;padding:1px 5px;border-radius:2px}
+
+.callout{background:var(--sand);border:1px solid #ded3bc;padding:22px 24px;margin:30px 0;position:relative;box-shadow:5px 5px 0 #e7ddc8}
+.callout::before{content:"";position:absolute;left:0;top:0;width:34px;height:4px;background:var(--copper)}
+.callout p{margin:0;font-size:1.02rem;line-height:1.72}
+.callout p:last-child{margin-bottom:0}
+
+.student{background:var(--gold-soft);border:1px dashed #d3ad5c;padding:20px 22px;margin:28px 0}
+.student h3,.local h3{font-family:var(--sans);font-size:.64rem;letter-spacing:.16em;text-transform:uppercase;color:var(--copper);margin:0 0 9px;font-weight:800}
+.student p,.student li,.local p,.local li{font-size:.96rem;line-height:1.68}
+.student p:last-child,.student ul:last-child,.student ol:last-child{margin-bottom:0}
+.local{background:var(--copper-soft);border:1px solid #e5c3b5;border-top:4px solid var(--copper);padding:20px 22px;margin:28px 0}
+.local h3{color:var(--copper-deep)}
+.local p:last-child,.local ul:last-child{margin-bottom:0}
+.local a{color:var(--copper-deep)}
+
+.figure{margin:32px 0;background:var(--card);border:1px solid var(--line);padding:22px 22px 14px;box-shadow:5px 5px 0 #e7ddc8}
+.figure h3{margin:0 0 3px;font-size:.98rem}
+.figure p{font-family:var(--sans);font-size:.85rem;color:var(--muted);margin-bottom:16px;line-height:1.5}
+.canvasbox{height:250px}
+figcaption,.figcap{font-family:var(--sans);font-size:.78rem;color:var(--muted);margin-top:14px;line-height:1.55;border-top:1px solid var(--line);padding-top:10px}
+
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);background:var(--navy);color:#f2ecdc;margin:32px 0;font-family:var(--sans)}
+.kpi{padding:22px 18px;border-left:1px solid rgba(243,237,221,.16)}
+.kpi:first-child{border-left:0}
+.kpi b{display:block;font-size:1.62rem;line-height:1.05;font-weight:800;color:var(--gold);letter-spacing:-.03em}
+.kpi span{display:block;font-size:.76rem;line-height:1.5;margin-top:8px;color:#cfd6e2}
+
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:22px 0 28px;border:1px solid var(--line)}
+.tablewrap table{margin:0;min-width:540px}
+table{width:100%;border-collapse:collapse;font-family:var(--sans);font-size:.86rem;line-height:1.5}
+th{background:#e9e1ce;color:#3a382f;text-align:left;font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;font-weight:800;padding:11px 13px;vertical-align:bottom}
+td{padding:12px 13px;border-top:1px solid #e4dccb;vertical-align:top}
+tbody tr:nth-child(even){background:#faf6ec}
+tbody tr:hover{background:#f2ebda}
+
+.steps{list-style:none;padding:0;margin:24px 0;font-family:var(--sans);counter-reset:step}
+.steps li{position:relative;padding:0 0 20px 46px;margin:0;counter-increment:step}
+.steps li::before{content:counter(step,decimal-leading-zero);position:absolute;left:0;top:0;width:30px;height:30px;background:var(--copper);color:#f7f1e2;font-size:.68rem;font-weight:800;display:flex;align-items:center;justify-content:center;border-radius:2px}
+.steps li:not(:last-child)::after{content:"";position:absolute;left:14.5px;top:34px;bottom:0;width:1px;border-left:1px dashed #c9bda5}
+.steps b{display:block;font-size:.93rem;margin-bottom:2px;letter-spacing:-.01em}
+.steps span{display:block;color:var(--muted);font-size:.87rem;line-height:1.55}
+
+.checklist{list-style:none;padding-left:0;font-family:var(--sans);font-size:.93rem}
+.checklist li{padding-left:26px;position:relative;margin-bottom:9px}
+.checklist li::before{content:"";position:absolute;left:0;top:4px;width:13px;height:13px;border:1.5px solid var(--copper);border-radius:1px}
+
+#myths details{border:1px solid var(--line);background:var(--card);margin:0 0 10px;padding:0}
+#myths summary{list-style:none;cursor:pointer;font-family:var(--sans);font-weight:650;font-size:.94rem;padding:16px 46px 16px 18px;position:relative}
+#myths summary::-webkit-details-marker{display:none}
+#myths summary::after{content:"+";position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:1.25rem;font-weight:400;color:var(--copper);line-height:1}
+#myths details[open] summary::after{content:"–"}
+#myths details[open] summary{border-bottom:1px solid var(--line);background:var(--sand)}
+#myths details p{margin:0;padding:16px 18px 18px;font-size:.95rem;line-height:1.7}
+#myths details ul{margin:10px 0 0;padding:0 18px 16px 38px;font-size:.93rem}
+
+.formula{font-family:var(--serif);font-size:1rem;background:#f1ebdc;border-left:3px solid var(--navy);padding:14px 18px;margin:20px 0;overflow-x:auto;line-height:1.7}
+.formula code{background:none;padding:0;font-size:.88em}
+.formula .note{display:block;font-family:var(--sans);font-size:.78rem;color:var(--muted);margin-top:6px;line-height:1.5}
+
+.gloss{display:grid;grid-template-columns:1fr 1fr;gap:0 26px;margin:20px 0}
+.gloss div{border-top:1px solid var(--line);padding:10px 0}
+.gloss dt{font-family:var(--sans);font-weight:700;font-size:.87rem;margin:0}
+.gloss dd{margin:2px 0 0;font-size:.88rem;line-height:1.55;color:#3c3a32}
+
+.refs{font-size:.87rem;color:#3c3a32;line-height:1.62}
+.refs li{margin-bottom:12px}
+.refs li::marker{color:var(--copper);font-weight:700}
+.refs a{word-break:break-word}
+
+.rule{display:none}
+.progress{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:var(--copper);z-index:2;transition:width .08s linear}
+
+.footer{background:var(--navy);color:#cfd6e2;font-family:var(--sans);font-size:.78rem;line-height:1.65;padding:36px 26px}
+.footer-inner{max-width:760px;margin:0 auto}
+.footer p{margin:0 0 12px}
+.footer p:last-child{margin:0}
+.footer strong{color:#f2ecdc}
+.footer a{color:var(--gold)}
+
+@media(max-width:860px){
+body{font-size:17.5px}
+.hero-inner{padding:52px 24px 46px}
+main{padding:18px 24px 70px}
+.kpis{grid-template-columns:repeat(2,1fr)}
+.kpi:nth-child(odd){border-left:0}
+.kpi:nth-child(n+3){border-top:1px solid rgba(243,237,221,.16)}
+.meta{font-size:.63rem;letter-spacing:.04em;margin-top:24px}
+.gloss{grid-template-columns:1fr}
+}
+@media(max-width:520px){
+.kpis{grid-template-columns:1fr}
+.kpi{border-left:0;border-top:1px solid rgba(243,237,221,.16)}
+.kpi:first-child{border-top:0}
+.canvasbox{height:290px}
+h1{font-size:2.9rem}
+.topnav a{font-size:.72rem;padding:12px 8px 10px}
+main{padding:14px 20px 60px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.progress{transition:none}}
+@media print{
+.topnav,.progress{display:none}
+.hero{background:#fff;color:#000;border-bottom:2px solid #000}
+.hero::before{display:none}
+.dek,.meta{color:#333}
+h1 em{color:#000}
+body{background:#fff}
+.figure,.callout{box-shadow:none}
+a{color:#000}
+}
+</style>
+</head>
+<body>
+<header class="hero">
+<div class="hero-inner">
+<p class="kicker">Foundations · Study notes</p>
+<h1>Neural <em>networks</em></h1>
+<p class="dek">Everything you need before the statistical side makes sense: what a neuron computes, how a network learns, why the loss you choose is a probability model in disguise, and where the honest limits sit. Plain words, small numbers, no hype.</p>
+<p class="meta">14 sections <span>·</span> about 40 minutes <span>·</span> formulas kept small <span>·</span> sources with links</p>
+</div>
+</header>
+<nav class="topnav" aria-label="Contents">
+<div class="topnav-inner">
+<a href="#what" class="active"><span>01</span>The idea</a>
+<a href="#neuron"><span>02</span>The neuron</a>
+<a href="#activation"><span>03</span>Activation</a>
+<a href="#architecture"><span>04</span>Architecture</a>
+<a href="#forward"><span>05</span>Forward pass</a>
+<a href="#loss"><span>06</span>Loss</a>
+<a href="#learning"><span>07</span>Learning</a>
+<a href="#backprop"><span>08</span>Backprop</a>
+<a href="#craft"><span>09</span>Training craft</a>
+<a href="#generalization"><span>10</span>Generalization</a>
+<a href="#evaluation"><span>11</span>Evaluation</a>
+<a href="#workflow"><span>12</span>Workflow</a>
+<a href="#myths"><span>13</span>Misunderstandings</a>
+<a href="#refs"><span>14</span>Terms &amp; sources</a>
+</div>
+<div class="progress" id="progress"></div>
+</nav>
+<main>
+
+<section id="what">
+<h2>What a neural network actually is</h2>
+<p>A neural network is a function with a large number of adjustable numbers inside it. You choose the shape of the function. Training chooses the numbers. That is the whole idea, and almost everything else in this page is a detail of how the shape is chosen, how the numbers are fitted, and how you know whether the result is any good.</p>
+<p>Three things define a network:</p>
+<ol>
+<li><strong>The architecture</strong> — how the units are wired together, and how many there are.</li>
+<li><strong>The parameters</strong> — the weights and biases, the numbers that get fitted.</li>
+<li><strong>The learning rule</strong> — how the parameters are updated after each look at the data.</li>
+</ol>
+<p>A regression model also has these three things. A linear regression has an architecture (one weighted sum), parameters (the coefficients), and a learning rule (least squares, or maximum likelihood). A neural network is not a different species. It is the same species with a much more flexible architecture and a different fitting routine. The flexibility is real, and so is the cost: more parameters, more data needed, less interpretability, more ways to fool yourself.</p>
+
+<div class="kpis" aria-label="Key numbers">
+<div class="kpi"><b>25.6M</b><span>parameters in ResNet-50, a standard image network from 2015</span></div>
+<div class="kpi"><b>175B</b><span>parameters reported for GPT-3, a large language model</span></div>
+<div class="kpi"><b>3.57%</b><span>top-5 error of ResNet on ImageNet in 2015, down from about 28% in 2010</span></div>
+<div class="kpi"><b>2</b><span>passes per training step: one forward to predict, one backward to assign blame</span></div>
+</div>
+<p class="src">Parameter counts are from the original papers and vary by implementation. The error figure is the competition's top-5 metric, not a claim about human-level vision.</p>
+
+<h3>Forward and backward</h3>
+<p>Every training step does two things. The <strong>forward pass</strong> takes an input, pushes it through the layers, and produces a prediction. The <strong>backward pass</strong> compares that prediction with the truth, asks which parameters made the error worse, and nudges them. After enough steps, the predictions get better on the data you showed it. Whether they get better on data you did not show it is the subject of section 10, and it is the only question that really matters.</p>
+
+<div class="callout"><p><strong>The one-sentence version.</strong> A neural network is a flexible model with many parameters, fitted by minimizing a chosen loss with gradient-based optimization. Everything else — depth, convolution, attention, dropout — is a choice about the shape of that model or the way it is fitted.</p></div>
+
+<h3>What it is not</h3>
+<ul>
+<li><strong>Not a simulation of the brain.</strong> The word "neuron" is a loose borrowing. A biological neuron is vastly more complicated, and backpropagation is not how brains learn.</li>
+<li><strong>Not assumption-free.</strong> Architecture, activation, loss, and regularization are all assumptions. You just write them in code instead of in a model formula.</li>
+<li><strong>Not automatically causal.</strong> A network learns associations in the training data. If the data is confounded, the network learns the confounding too.</li>
+<li><strong>Not always the right tool.</strong> On small tabular datasets, a well-specified regression or a gradient-boosted tree often wins.</li>
+</ul>
+
+<div class="student">
+<h3>For your degree</h3>
+<p>You already know the skeleton: a model, a loss, and a way to fit it. What is new is composition — many simple functions stacked — and scale — millions of parameters fitted by stochastic gradients. Keep that frame. When a paper says "we train a network end to end", it means one loss is minimized over all the layers at once, not that something mysterious happens.</p>
+</div>
+</section>
+
+<section id="neuron">
+<h2>The single neuron, in full</h2>
+<p>Start with one unit. It receives numbers, multiplies each by a weight, adds them up, adds a constant, and passes the result through a simple function.</p>
+<div class="formula"><code>z = w₁x₁ + w₂x₂ + … + w_dx_d + b</code><br><code>a = φ(z)</code><span class="note">z is the pre-activation (also called the logit when the output is a probability). a is the activation, the unit's output. φ is the activation function.</span></div>
+<p>Read the weights as sensitivities. If <code>w₁ = 2</code> and <code>x₁</code> rises by 1, then <code>z</code> rises by 2, before the activation. The bias <code>b</code> shifts the whole thing: it sets the input level at which the unit starts responding. Without a bias, every unit's boundary would pass through the origin, which is a strong and usually unwanted restriction.</p>
+<p>With many units in a layer, the same computation is a matrix product:</p>
+<div class="formula"><code>Z = XW + b</code><span class="note">X is n × d (n examples, d inputs). W is d × h (h units). b is length h and is added to every row. Z is n × h.</span></div>
+<p>This is exactly the shape of a multivariate linear model, except the output is not the final answer — it is passed through an activation and sent to the next layer. A layer of neurons is a set of linear projections followed by a shared nonlinearity.</p>
+
+<div class="tablewrap">
+<table>
+<thead><tr><th>Piece</th><th>What it does</th><th>Shape in a batch</th></tr></thead>
+<tbody>
+<tr><td>Input <code>X</code></td><td>One row per example, one column per feature</td><td>n × d</td></tr>
+<tr><td>Weights <code>W</code></td><td>One column per unit; each column is that unit's weights</td><td>d × h</td></tr>
+<tr><td>Bias <code>b</code></td><td>One number per unit, broadcast across the batch</td><td>h</td></tr>
+<tr><td>Pre-activation <code>Z</code></td><td>Weighted sums before the nonlinearity</td><td>n × h</td></tr>
+<tr><td>Activation <code>A</code></td><td>Elementwise φ applied to Z</td><td>n × h</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>A naming trap worth knowing</h3>
+<p>The <strong>bias</strong> in a neural network is not the statistical bias of an estimator. It is an intercept, the constant term. The statistical bias — the gap between the expected estimate and the true value — is a different idea and appears in section 10. The collision of names confuses a lot of people, including people who should know better. When someone says "the model has high bias", ask which bias they mean.</p>
+
+<h3>One neuron is a model you already know</h3>
+<p>If φ is the identity, one neuron is a linear regression. If φ is the sigmoid and the loss is cross-entropy, one neuron is logistic regression. If φ is the softmax over several outputs, one layer is multinomial logistic regression. This is not a cute coincidence; it is the reason the statistical reading of neural networks works at all. Section 6 and the <a href="stat_and_nn.html">companion page on statistics</a> make the link explicit.</p>
+
+<div class="student">
+<h3>For your degree</h3>
+<p>Write the neuron as <code>E[y | x] = φ(wᵀx + b)</code> and it looks like a generalized linear model with a chosen link. That habit — reading a network layer as a mean function — will save you hours when you later try to attach a likelihood, a variance, or a confidence interval to a network.</p>
+</div>
+</section>
+
+<section id="activation">
+<h2>Activation functions: where the flexibility comes from</h2>
+<p>Stack two linear layers and nothing happens:</p>
+<div class="formula"><code>W₂(W₁x) = (W₂W₁)x</code><span class="note">A product of matrices is another matrix. Two linear layers are exactly one linear layer.</span></div>
+<p>So depth only buys something if there is a nonlinear function between the layers. The activation is not decoration. It is the reason a deep network can represent curves, interactions, and regions that a linear model cannot.</p>
+
+<h3>The common ones</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Name</th><th>Formula</th><th>Range</th><th>Typical use</th><th>Main problem</th></tr></thead>
+<tbody>
+<tr><td>Sigmoid</td><td>1 / (1 + e<sup>−z</sup>)</td><td>(0, 1)</td><td>Binary output; historically hidden layers</td><td>Saturates; derivative at most 0.25; not zero-centred</td></tr>
+<tr><td>Tanh</td><td>(e<sup>z</sup> − e<sup>−z</sup>) / (e<sup>z</sup> + e<sup>−z</sup>)</td><td>(−1, 1)</td><td>Hidden layers in small networks</td><td>Still saturates at both ends</td></tr>
+<tr><td>ReLU</td><td>max(0, z)</td><td>[0, ∞)</td><td>Default for hidden layers</td><td>"Dead" units that output zero forever</td></tr>
+<tr><td>Leaky ReLU</td><td>max(αz, z), small α</td><td>(−∞, ∞)</td><td>When ReLU units die</td><td>One more hyperparameter</td></tr>
+<tr><td>GELU / SiLU</td><td>Smooth variants of ReLU</td><td>≈(−0.17, ∞)</td><td>Transformers and modern networks</td><td>More expensive; less standard</td></tr>
+<tr><td>Softmax</td><td>e<sup>z_k</sup> / Σ e<sup>z_j</sup></td><td>(0, 1), sums to 1</td><td>Multiclass output layer</td><td>Only for outputs, not hidden layers</td></tr>
+<tr><td>Identity</td><td>z</td><td>(−∞, ∞)</td><td>Regression output</td><td>No nonlinearity at all</td></tr>
+</tbody>
+</table>
+</div>
+
+<figure class="figure">
+<h3>Three shapes, three behaviours</h3>
+<p>Sigmoid and tanh flatten at the ends. ReLU is flat on the left and linear on the right.</p>
+<div class="canvasbox"><canvas id="chartAct" aria-label="Line chart comparing sigmoid, tanh and ReLU activation functions"></canvas></div>
+<figcaption>The flat regions are the problem. Where the curve is flat, its derivative is near zero, so the gradient that flows backward is near zero too. That is the vanishing-gradient story in one picture.</figcaption>
+</figure>
+
+<h3>Why nonlinearity is not optional</h3>
+<p>The <strong>universal approximation theorem</strong> says a network with one hidden layer and enough units can approximate any continuous function on a bounded region as closely as you like. That sounds like a guarantee. It is not one, for three reasons:</p>
+<ul>
+<li><strong>It says nothing about learning.</strong> It says a good set of weights exists. It does not say gradient descent will find it.</li>
+<li><strong>It says nothing about sample size.</strong> The number of units needed may be enormous, and you may not have enough data to pin them down.</li>
+<li><strong>It says nothing about depth.</strong> Some functions need exponentially many units in one layer but only polynomially many in a deep network. Depth is a statistical and computational advantage, not just a fashion.</li>
+</ul>
+<p>This is the first place where the statistics enters. Approximation is a fact about functions. Estimation is a fact about data. A network can be a perfect approximator and a terrible estimator.</p>
+
+<h3>Softmax, carefully</h3>
+<p>For <code>K</code> classes, the network produces <code>K</code> numbers called logits, then</p>
+<div class="formula"><code>p_k = exp(z_k) / Σ_j exp(z_j)</code><span class="note">The outputs are positive and sum to 1, so they can be read as probabilities. Adding a constant to every logit does not change the probabilities.</span></div>
+<p>Because of that shift-invariance, implementations subtract the maximum logit before exponentiating. This is pure numerical hygiene: it prevents overflow and changes nothing mathematically. If you ever compute softmax by hand and get <code>inf/inf</code>, that is why.</p>
+
+<div class="student">
+<h3>For your degree</h3>
+<p>Choosing an activation is choosing a link function and a shape assumption at once. Sigmoid on the output plus cross-entropy is the Bernoulli model. Softmax plus cross-entropy is the categorical model. Identity plus squared error is the Gaussian model. None of these is "just engineering"; each carries a likelihood and a set of assumptions you can check.</p>
+</div>
+</section>
+
+<section id="architecture">
+<h2>Architecture: the shape of the function</h2>
+<p>Architecture is the set of choices about how units connect. Two numbers matter first: <strong>width</strong> (units per layer) and <strong>depth</strong> (number of layers). A network with one hidden layer is "shallow"; with many, "deep". For a plain fully connected network with input size <code>d</code>, one hidden layer of width <code>h</code>, and one output, the parameter count is roughly <code>d·h + h + h + 1</code>. That arithmetic grows fast, which is why architecture is also a budget decision.</p>
+
+<h3>The main families</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Family</th><th>Built-in assumption</th><th>Typical data</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>MLP (fully connected)</td><td>Any input feature can interact with any other</td><td>Tabular, small images, general baselines</td><td>Many parameters</td></tr>
+<tr><td>CNN</td><td>Nearby values matter together; the same pattern can appear anywhere</td><td>Images, audio, signals, some text</td><td>Efficient through weight sharing</td></tr>
+<tr><td>RNN / LSTM / GRU</td><td>Order matters; a running memory helps</td><td>Sequences, streaming sensor data</td><td>Sequential, hard to parallelize</td></tr>
+<tr><td>Transformer</td><td>Any token can attend to any other; position is added separately</td><td>Text, code, long sequences, multimodal</td><td>Quadratic in sequence length</td></tr>
+<tr><td>Autoencoder</td><td>A compressed representation is enough to reconstruct the input</td><td>Dimension reduction, denoising, anomaly detection</td><td>Depends on backbone</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>Convolutional networks</h3>
+<p>A convolution layer slides a small filter over the input and computes a weighted sum at each position. Two ideas make it powerful. <strong>Local connectivity</strong> assumes that pixels near each other matter together. <strong>Weight sharing</strong> uses the same filter at every position, so a cat detector learned in one corner works in another. This is why a CNN can have far fewer parameters than a dense network on the same image.</p>
+<p>Pooling shrinks the spatial size by summarizing small regions, usually with a maximum or an average. Stride controls how far the filter moves per step, and padding controls the output size at the edges. A modern CNN is a stack of convolution, normalization, and nonlinearity, often with residual connections (section 8).</p>
+
+<h3>Recurrent networks</h3>
+<p>An RNN reads a sequence one step at a time and carries a hidden state:</p>
+<div class="formula"><code>h_t = φ(W_x x_t + W_h h_{t−1} + b)</code><span class="note">The same weights are used at every step. The hidden state is the memory.</span></div>
+<p>Plain RNNs struggle with long sequences because gradients are multiplied through many steps and tend to vanish or explode. LSTM and GRU cells add gates that decide what to keep, what to write, and what to read. They worked well for years and are still used in streaming and embedded settings, but transformers have largely replaced them for large-scale sequence modelling.</p>
+
+<h3>Transformers, in one paragraph</h3>
+<p>A transformer turns each token into a vector, then lets every token look at every other token through <strong>attention</strong>. Each token produces a query, a key, and a value. The match between a query and a key produces a weight, and the output is a weighted average of values. Multiple heads learn different kinds of matches. Because attention has no built-in order, a positional encoding is added. Residual connections and layer normalization hold the stack together. The price is that attention compares every pair of tokens, so cost grows with the square of sequence length.</p>
+
+<h3>Embeddings</h3>
+<p>An <strong>embedding</strong> layer is a lookup table: each category (a word, a user, a district) gets a learned vector. It is a convenient way to feed categorical data into a network, and it is also a latent-variable model in disguise — categories that behave similarly end up with similar vectors. Keep that thought for the statistics page, where it reappears as factor analysis and matrix factorization.</p>
+
+<div class="callout"><p><strong>Architecture is a prior.</strong> A CNN "believes" that patterns are local and repeat. A transformer "believes" that any two positions might be relevant. An MLP "believes" nothing much, which is why it needs more data. When the belief is right, the model learns from less data. When it is wrong, the model fights the data.</p></div>
+</section>
+
+<section id="forward">
+<h2>The forward pass, with real numbers</h2>
+<p>This is the least mysterious part. Take an input, multiply, add, apply the activation, repeat, and read the output. Here is a full example with two inputs, one hidden layer of two ReLU units, and one sigmoid output.</p>
+
+<h4>Setup</h4>
+<div class="formula"><code>x = (1, 2)</code><br><code>W₁ = [[0.5, −0.3], [0.2, 0.8]]</code>, <code>b₁ = (0.1, −0.1)</code><br><code>w₂ = (0.4, −0.6)</code>, <code>b₂ = 0.05</code></div>
+
+<h4>Hidden layer</h4>
+<div class="formula"><code>z₁ = 0.5(1) + 0.2(2) + 0.1 = 1.0</code><br><code>z₂ = −0.3(1) + 0.8(2) − 0.1 = 1.2</code><br><code>a = (ReLU(1.0), ReLU(1.2)) = (1.0, 1.2)</code></div>
+
+<h4>Output layer</h4>
+<div class="formula"><code>z = 0.4(1.0) − 0.6(1.2) + 0.05 = −0.27</code><br><code>p = sigmoid(−0.27) = 1 / (1 + e<sup>0.27</sup>) ≈ 0.433</code></div>
+<p>So the network says: 43.3% chance the label is 1. If the true label is 1, the binary cross-entropy for this example is <code>−log(0.433) ≈ 0.837</code>. That single number is what the backward pass will try to reduce.</p>
+
+<h3>Logits, probabilities, decisions</h3>
+<p>The output before the final activation is the <strong>logit</strong>. Probabilities are a monotone transform of logits, so ranking is unchanged, but the probability scale carries meaning and can be wrong even when the ranking is right. A classifier can rank well and be badly <strong>calibrated</strong>: it says 0.9 and is right 60% of the time. Section 11 comes back to this.</p>
+<p>The decision rule is separate from the model. For binary classification the default is "predict 1 if p &gt; 0.5", but 0.5 is only appropriate when the two kinds of error cost the same. In a screening test, you may prefer a lower threshold to catch more cases, and you should choose that threshold from the costs, not from habit.</p>
+
+<h3>Batch, shapes, and inference mode</h3>
+<p>In practice you push a batch of examples through at once: <code>X</code> is <code>n × d</code>, and every layer preserves the leading dimension <code>n</code>. Two settings change behaviour between training and inference:</p>
+<ul>
+<li><strong>Dropout</strong> is active only during training. At inference it is switched off, and the outputs are scaled to compensate (inverted dropout does the scaling during training instead, which is the modern convention).</li>
+<li><strong>Batch normalization</strong> uses batch statistics during training and stored running statistics at inference. If you forget to switch modes, predictions become batch-dependent and quietly wrong.</li>
+</ul>
+<p>Both are common sources of the classic bug: great validation numbers during training, nonsense in production. The forward pass is deterministic only when the model is in evaluation mode and the weights are fixed.</p>
+
+<div class="student">
+<h3>For your degree</h3>
+<p>When a network misbehaves, print the shapes and one forward pass by hand. Most "the model is broken" problems are shape errors, a missing activation, a loss applied to logits that were already passed through a sigmoid, or normalization left in training mode. Debugging the forward pass is ordinary arithmetic, not deep magic.</p>
+</div>
+</section>
+
+<section id="loss">
+<h2>Loss functions: the number the model minimizes</h2>
+<p>A <strong>loss</strong> scores one prediction. A <strong>cost</strong> is the average loss over a batch. Training minimizes the cost. The choice of loss is the most consequential decision in the whole pipeline, because it defines what "good" means.</p>
+<p>Here is the part that matters for the rest of your studies: <strong>most standard losses are negative log-likelihoods in disguise.</strong> Choosing a loss is choosing a probability model for the target, whether you say so or not.</p>
+
+<div class="tablewrap">
+<table>
+<thead><tr><th>Task</th><th>Output activation</th><th>Loss</th><th>Implied model</th></tr></thead>
+<tbody>
+<tr><td>Regression, Gaussian errors</td><td>Identity</td><td>Mean squared error</td><td>Normal likelihood, constant variance</td></tr>
+<tr><td>Regression, outliers</td><td>Identity</td><td>Mean absolute error</td><td>Laplace likelihood</td></tr>
+<tr><td>Binary classification</td><td>Sigmoid</td><td>Binary cross-entropy</td><td>Bernoulli likelihood</td></tr>
+<tr><td>Multiclass classification</td><td>Softmax</td><td>Categorical cross-entropy</td><td>Categorical likelihood</td></tr>
+<tr><td>Counts</td><td>Exponential</td><td>Poisson deviance</td><td>Poisson likelihood</td></tr>
+<tr><td>Quantile regression</td><td>Identity</td><td>Pinball loss</td><td>Asymmetric Laplace likelihood</td></tr>
+<tr><td>Survival, proportional hazards</td><td>Hazard function</td><td>Cox partial likelihood</td><td>Cox model</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>The formulas you should know</h3>
+<div class="formula"><code>MSE = (1/n) Σ (y_i − ŷ_i)²</code><span class="note">Penalizes large errors heavily. Sensitive to outliers. Same units as y squared.</span></div>
+<div class="formula"><code>BCE = −(1/n) Σ [ y_i log p_i + (1 − y_i) log(1 − p_i) ]</code><span class="note">The negative log-likelihood of n Bernoulli observations.</span></div>
+<div class="formula"><code>CE = −(1/n) Σ Σ_k y_ik log p_ik</code><span class="note">For one-hot labels, only the term for the true class survives.</span></div>
+
+<h3>Why cross-entropy, and not accuracy</h3>
+<p>Accuracy is a step function: a prediction is either right or wrong, and small changes in the weights usually do not change it. Its gradient is zero almost everywhere, so gradient descent has nothing to follow. Cross-entropy is smooth and it punishes confidence: predicting 0.99 for the wrong class costs much more than predicting 0.6 for the wrong class. That pressure is what makes a classifier's probabilities useful rather than merely its ranking.</p>
+<p>There is a second reason. Cross-entropy is the likelihood of the labels under the model. Maximizing it is maximum likelihood estimation. You are not doing something foreign to statistics; you are doing the thing you already know, with a more flexible mean function.</p>
+
+<h3>Class imbalance and label noise</h3>
+<p>With rare positives, plain cross-entropy can reach high accuracy by predicting "negative" everywhere. <strong>Weighted cross-entropy</strong> puts more weight on the rare class. <strong>Focal loss</strong> down-weights examples the model already handles well. Both change the effective target: a weighted loss is not estimating the same population quantity as the unweighted one, so report which one you used and why.</p>
+<p>Label noise is the other trap. A large network can memorize noisy labels and still fit the training set perfectly. <strong>Label smoothing</strong> replaces hard 0/1 targets with slightly softer values and reduces overconfidence. It helps, but it is a patch; the better fix is to find out why the labels are noisy.</p>
+
+<div class="callout"><p><strong>Write the likelihood first.</strong> If you can write down a probability model for one observation, you can write its negative log-likelihood and you have a loss. If you cannot write the likelihood, you do not yet know what your model is claiming about the data.</p></div>
+
+<div class="student">
+<h3>For your degree</h3>
+<p>This is the cleanest bridge between the two fields. In a GLM you pick a distribution and a link; in a network you pick a loss and an output activation. They are the same two choices. The network just lets the linear predictor be a deep nonlinear function instead of <code>Xβ</code>.</p>
+</div>
+</section>
+
+<section id="learning">
+<h2>Learning is optimization</h2>
+<p>Training means finding parameters that make the average loss small. The average loss over the training set is the <strong>empirical risk</strong>. Everything below is a way to minimize it.</p>
+<p>The gradient tells you which way the loss rises fastest. Move the other way, by a small amount, and repeat:</p>
+<div class="formula"><code>θ ← θ − η · ∇L(θ)</code><span class="note">θ is the full parameter vector, ∇L is the gradient, η is the learning rate. One step per batch.</span></div>
+
+<h3>A two-step example you can check</h3>
+<p>Minimize <code>L(w) = (w − 3)²</code> with learning rate 0.1, starting at <code>w = 0</code>. The gradient is <code>2(w − 3)</code>.</p>
+<ul>
+<li>Step 1: gradient <code>2(0 − 3) = −6</code>. New <code>w = 0 − 0.1(−6) = 0.6</code>.</li>
+<li>Step 2: gradient <code>2(0.6 − 3) = −4.8</code>. New <code>w = 0.6 + 0.48 = 1.08</code>.</li>
+</ul>
+<p>The parameter walks toward 3. That is all gradient descent is. The complication in a network is that there are millions of parameters and the loss surface is not a bowl.</p>
+
+<h3>Batch, mini-batch, and stochastic</h3>
+<p><strong>Batch gradient descent</strong> computes the gradient over the whole training set. It is accurate but slow. <strong>Stochastic gradient descent (SGD)</strong> uses one example at a time. It is noisy but cheap. In practice everyone uses <strong>mini-batches</strong> of 32 to a few thousand examples: enough to use the hardware efficiently, noisy enough to keep moving.</p>
+<p>The noise is not only a nuisance. It helps the optimizer escape saddle points and flat regions, and it acts as a mild regularizer. This is one reason the batch size is a real modelling choice, not just a speed setting.</p>
+
+<h3>Vocabulary that people mix up</h3>
+<ul>
+<li><strong>Step (iteration):</strong> one parameter update, usually on one batch.</li>
+<li><strong>Epoch:</strong> one pass over the whole training set.</li>
+<li><strong>Batch size:</strong> examples per step. An epoch contains about <code>n / batch_size</code> steps.</li>
+</ul>
+
+<figure class="figure">
+<h3>The learning rate decides whether you arrive</h3>
+<p>Three schematic runs on the same problem. The shape is illustrative; the failure modes are real.</p>
+<div class="canvasbox"><canvas id="chartLR" aria-label="Line chart of training loss under small, suitable and large learning rates"></canvas></div>
+<figcaption>Too small: steady but slow. Suitable: fast drop, then flattening. Too large: the loss jumps around or diverges. The learning rate is the first hyperparameter to tune and the one most likely to waste your day.</figcaption>
+</figure>
+
+<h3>Better optimizers</h3>
+<p>Plain SGD struggles when parameters have very different gradient scales. <strong>Momentum</strong> accumulates a moving average of past gradients, which smooths the path and pushes through small flat regions. <strong>Adam</strong> keeps a per-parameter moving average of the gradient and of its square, and divides one by the square root of the other. That adapts the step size per parameter. It is the default for most deep learning, though well-tuned SGD with momentum still matches it on some vision tasks.</p>
+<p><strong>AdamW</strong> fixes a subtle issue: in Adam, adding L2 regularization to the loss interacts badly with the adaptive scaling. AdamW applies weight decay directly to the parameters instead. If you use Adam with weight decay, use AdamW.</p>
+
+<h3>Non-convexity, honestly</h3>
+<p>The loss surface of a neural network is not convex. Classical guarantees do not apply. In high dimensions, however, exact local minima are rare; saddle points and long plateaus are the practical obstacles, and stochastic gradients help with both. The honest statement is: optimization usually works well enough, we do not have a complete theory of why, and "converged" means the training loss stopped improving, not that you found a global optimum.</p>
+
+<div class="student">
+<h3>For your degree</h3>
+<p>You have met this before as numerical maximum likelihood: Newton–Raphson, Fisher scoring, EM. Neural training is the same idea with a stochastic gradient and a much larger parameter vector. The convergence diagnostics are also familiar — loss curves, gradient norms, and a check that the step size is not too large.</p>
+</div>
+</section>
+
+<section id="backprop">
+<h2>Backpropagation: how blame is assigned</h2>
+<p>To update a parameter, you need the derivative of the loss with respect to that parameter. A network may have millions of them. Computing each derivative separately would be impossibly slow. Backpropagation computes all of them in one backward sweep, at roughly the cost of two forward passes.</p>
+
+<h3>The chain rule, on a graph</h3>
+<p>Every network is a chain of simple operations. Each operation knows its local derivative. The chain rule multiplies the local derivatives along the path from the loss back to the parameter.</p>
+<p>Take the smallest interesting case: <code>z = wx + b</code>, <code>a = ReLU(z)</code>, <code>L = (a − y)²</code>.</p>
+<div class="formula"><code>∂L/∂a = 2(a − y)</code><br><code>∂a/∂z = 1 if z &gt; 0, else 0</code><br><code>∂z/∂w = x</code>, &nbsp; <code>∂z/∂b = 1</code><br><code>∂L/∂w = 2(a − y) · 1{z &gt; 0} · x</code></div>
+<p>That is the entire algorithm, repeated over every node in reverse order. The forward pass stores the intermediate values; the backward pass reuses them.</p>
+
+<h3>Why it is fast</h3>
+<p>Reverse-mode automatic differentiation computes the gradient of one scalar output with respect to all inputs in a single pass. Numerical differentiation would need one full forward pass per parameter — millions of passes. Symbolic differentiation would produce enormous expressions. Backpropagation is the right algorithm for the shape of the problem: many inputs, one scalar output.</p>
+<p>Every major framework — PyTorch, TensorFlow, JAX — builds a computation graph and runs this automatically. You write the forward pass; the framework records it and gives you the gradients. That convenience is also a risk: it is easy to use a gradient you do not understand, and easy to break the graph with an in-place operation or a detached tensor.</p>
+
+<h3>Gradient checking</h3>
+<p>For a small model, compare the analytic gradient with a finite-difference estimate:</p>
+<div class="formula"><code>(L(θ + ε) − L(θ − ε)) / (2ε) ≈ ∂L/∂θ</code><span class="note">Use ε around 1e−5 in double precision. A relative error near 1e−7 is fine; a large mismatch means a bug.</span></div>
+<p>Nobody does this on a full network, but it is the standard way to test a custom layer or a hand-written loss.</p>
+
+<h3>Vanishing and exploding gradients</h3>
+<p>In a deep network the backward pass multiplies many Jacobians together. If the typical factor is 0.1, after thirty layers the gradient is <code>0.1³⁰</code>, which is nothing. If it is 2, the gradient explodes. Sigmoid and tanh both saturate, which makes the small-factor case common; that is why deep sigmoid networks were hard to train.</p>
+<p>The standard fixes:</p>
+<ul>
+<li><strong>ReLU and its variants</strong>, whose derivative is exactly 1 on the active side.</li>
+<li><strong>Careful initialization</strong> that keeps the variance of activations and gradients roughly constant across layers.</li>
+<li><strong>Normalization</strong> layers that re-centre and re-scale activations.</li>
+<li><strong>Residual connections</strong>: <code>a = f(a_prev) + a_prev</code>. The identity path gives the gradient a direct route to earlier layers. This one idea made very deep networks trainable.</li>
+<li><strong>Gradient clipping</strong>: rescale the gradient if its norm exceeds a threshold. Essential for recurrent networks.</li>
+<li><strong>Gating</strong> in LSTM and GRU cells, which learn when to let gradients through.</li>
+</ul>
+
+<div class="callout"><p><strong>Backpropagation is not a learning theory.</strong> It is a way to compute derivatives efficiently. It tells you how to change the weights to reduce the loss on the data you have. It does not tell you whether the model will generalize, whether the loss is the right one, or whether the data is representative.</p></div>
+</section>
+
+<section id="craft">
+<h2>Training craft: the knobs that decide success</h2>
+<p>Two people can use the same architecture and get very different results. The difference is usually in the details below, not in the cleverness of the model.</p>
+
+<h3>Initialization</h3>
+<p>Starting all weights at zero is a bad idea: every unit in a layer computes the same thing and receives the same gradient, so they stay identical forever. Random initialization breaks the symmetry. The scale matters too: too small and activations shrink layer by layer; too large and they blow up.</p>
+<ul>
+<li><strong>Xavier / Glorot</strong> initialization sets the variance from both fan-in and fan-out. It suits tanh and sigmoid.</li>
+<li><strong>He</strong> initialization uses <code>2 / fan_in</code>, which accounts for ReLU zeroing half the inputs. It is the default for ReLU networks.</li>
+</ul>
+
+<h3>Normalization layers</h3>
+<p><strong>Batch normalization</strong> standardizes each feature across the batch, then applies a learned scale and shift. It stabilizes and speeds training, and it allows higher learning rates. It also introduces a train/eval difference, depends on batch size, and behaves poorly with very small batches.</p>
+<p><strong>Layer normalization</strong> standardizes across the features of each example instead of across the batch. It has no batch-size dependence and is the standard choice in transformers. The original explanation of why normalization helps — "internal covariate shift" — is contested; the empirical effect is real even if the story is not settled.</p>
+
+<h3>Learning-rate schedules</h3>
+<p>A constant learning rate is rarely optimal. Common patterns:</p>
+<ul>
+<li><strong>Warmup:</strong> start small and increase for the first few hundred or thousand steps. This prevents early instability, especially with adaptive optimizers and large batches.</li>
+<li><strong>Step decay:</strong> multiply the rate by 0.1 at fixed milestones.</li>
+<li><strong>Cosine decay:</strong> smooth decrease to near zero over the run. Popular and robust.</li>
+<li><strong>One-cycle:</strong> rise then fall within a fixed budget, often with good results and less tuning.</li>
+</ul>
+
+<h3>Regularization</h3>
+<p>Regularization is anything that discourages the model from fitting noise. The main tools:</p>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Tool</th><th>What it does</th><th>Watch out for</th></tr></thead>
+<tbody>
+<tr><td>L2 / weight decay</td><td>Shrinks weights toward zero</td><td>Scale differs from feature scaling; tune it</td></tr>
+<tr><td>L1</td><td>Pushes some weights to exactly zero</td><td>Sparse but unstable with correlated features</td></tr>
+<tr><td>Dropout</td><td>Randomly zeroes units during training</td><td>Off at inference; interacts badly with batch norm</td></tr>
+<tr><td>Early stopping</td><td>Stops when validation loss stops improving</td><td>Needs a clean validation set</td></tr>
+<tr><td>Data augmentation</td><td>Creates plausible variations of inputs</td><td>Must preserve the label; wrong augmentation teaches wrong invariances</td></tr>
+<tr><td>Label smoothing</td><td>Softens hard targets</td><td>Changes the meaning of predicted probabilities</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>Hyperparameters and honesty</h3>
+<p>Hyperparameters — learning rate, batch size, width, depth, dropout rate, weight decay — are not fitted by the gradient. You search over them. Random search beats grid search when only a few matter, because it explores more distinct values of each. Coarse-to-fine is usually enough.</p>
+<p>The trap is that every time you look at the validation set and change a hyperparameter, you spend a little of its honesty. If you tune for a week on the same validation set, your final number is optimistic. The test set is the last reserve; use it once. For a serious comparison, use nested cross-validation (section 10).</p>
+
+<h3>Reproducibility</h3>
+<p>Fix random seeds, record library versions, version the data, and log the exact command. Even then, GPU operations can be non-deterministic. A result that cannot be reproduced is an anecdote, not a finding — a principle statistics has held for a long time and machine learning is still learning.</p>
+</section>
+
+<section id="generalization">
+<h2>Generalization: the only question that matters</h2>
+<p>Fitting the training data is easy. A big enough network can memorize random labels and reach zero training error, a result demonstrated by Zhang and colleagues in 2017. The real question is performance on new data from the same process.</p>
+
+<h3>Underfitting and overfitting</h3>
+<ul>
+<li><strong>Underfitting:</strong> the model is too simple or undertrained; both training and validation error are high.</li>
+<li><strong>Overfitting:</strong> the model fits idiosyncrasies of the training set; training error is low and validation error is high.</li>
+</ul>
+<p>The classical picture is a U-shaped curve: as capacity grows, bias falls and variance rises, and validation error bottoms out somewhere in the middle.</p>
+
+<figure class="figure">
+<h3>The classical U-curve</h3>
+<p>Training error keeps falling. Validation error falls, bottoms out, then rises as the model starts fitting noise.</p>
+<div class="canvasbox"><canvas id="chartGen" aria-label="Line chart of training and validation error against model capacity"></canvas></div>
+<figcaption>Schematic. The location of the minimum is what model selection is trying to find. The curves are smooth in theory and noisy in practice.</figcaption>
+</figure>
+
+<div class="formula"><code>E[(y − f̂(x))²] = σ² + Bias(f̂)² + Variance(f̂)</code><span class="note">σ² is irreducible noise. Bias is how far the average model is from the truth. Variance is how much the model moves when the data changes.</span></div>
+<p>This decomposition is exact for squared error and approximately right in spirit for other losses. It is the reason regularization helps: it trades a little bias for a lot of variance.</p>
+
+<h3>Double descent</h3>
+<p>Modern networks complicate the classical picture. If you keep increasing capacity past the point where the model can interpolate the training data, test error often goes down again, sometimes below the classical minimum. The curve has two descents, hence <strong>double descent</strong>. Belkin and colleagues described this in 2019; related observations go back further.</p>
+<p>At the interpolation threshold the model has just enough capacity to fit the training data exactly, and it is maximally sensitive to noise. Beyond it, many solutions fit the data, and gradient descent tends to find smooth, simple ones. This is <strong>implicit regularization</strong>: the optimizer's preferences act like a prior.</p>
+<p>What this does not mean: that bigger is always better, that classical statistics is wrong, or that you can ignore validation. It means the old rule "keep capacity below the data size" is not the whole story for modern models.</p>
+
+<h3>Validation done properly</h3>
+<ul>
+<li><strong>Holdout:</strong> split once into train, validation, test. Simple, but the estimate is noisy.</li>
+<li><strong>k-fold cross-validation:</strong> rotate the validation fold, average the results. Better estimate, k times the cost.</li>
+<li><strong>Stratified k-fold:</strong> preserve class proportions in each fold.</li>
+<li><strong>Grouped k-fold:</strong> keep all observations from one patient, school, or district in the same fold. Essential when observations are clustered.</li>
+<li><strong>Time-series split:</strong> always train on the past and validate on the future. Random splits leak the future.</li>
+<li><strong>Nested cross-validation:</strong> an inner loop tunes hyperparameters, an outer loop estimates performance. This is the only clean way to report a tuned model's error.</li>
+</ul>
+
+<h3>Leakage</h3>
+<p>Leakage is when information from the test set (or from the future) sneaks into training. It is the most common reason a model looks brilliant and fails in production. Standard forms:</p>
+<ul>
+<li>Scaling, imputing, or selecting features before splitting the data.</li>
+<li>Duplicate rows split across train and test.</li>
+<li>Using a future variable as a predictor.</li>
+<li>Target leakage: a feature that is a consequence of the outcome.</li>
+<li>Tuning on the test set, repeatedly.</li>
+</ul>
+<p>The fix is a pipeline: split first, then fit every preprocessing step inside the training fold only.</p>
+
+<div class="student">
+<h3>For your degree</h3>
+<p>Your instincts are right here. Cross-validation is a resampling estimator, and it has a variance. A single 80/20 split can differ from another by several points. If two models differ by less than the noise in your estimate, you have not shown that one is better. Section 11 and the statistics page go further into how to put an interval on a metric.</p>
+</div>
+</section>
+
+<section id="evaluation">
+<h2>Evaluation: choosing the right number</h2>
+<p>Pick the metric before you build the model. If you pick it afterward, you will unconsciously pick the one that flatters your result.</p>
+
+<h3>Classification</h3>
+<p>Four counts come first: true positives (TP), true negatives (TN), false positives (FP), false negatives (FN).</p>
+<div class="formula"><code>Precision = TP / (TP + FP)</code> &nbsp; <code>Recall = TP / (TP + FN)</code><br><code>F1 = 2 · Precision · Recall / (Precision + Recall)</code></div>
+<ul>
+<li><strong>Precision</strong> answers: when the model says positive, how often is it right?</li>
+<li><strong>Recall</strong> (sensitivity) answers: of the real positives, how many did it find?</li>
+<li><strong>F1</strong> is the harmonic mean. It weights precision and recall equally, which is a choice, not a law.</li>
+<li><strong>Accuracy</strong> is <code>(TP + TN) / n</code>. With 1% positives, a model that always says "negative" gets 99% accuracy and is useless.</li>
+</ul>
+
+<h3>Threshold-free measures</h3>
+<p><strong>ROC-AUC</strong> is the probability that a randomly chosen positive is scored above a randomly chosen negative. It measures ranking, not calibration, and it can look excellent when positives are rare. <strong>PR-AUC</strong> (average precision) focuses on the positive class and is usually more informative under heavy imbalance. Report the baseline: for a 1% positive rate, a random classifier has ROC-AUC 0.5 but PR-AUC of about 0.01.</p>
+<p><strong>Log loss</strong> and the <strong>Brier score</strong> evaluate the probabilities themselves. They punish both wrong and overconfident predictions. If the decision depends on the probability — pricing, triage, risk scoring — these are the metrics to report.</p>
+
+<h3>Calibration</h3>
+<p>A model is calibrated if, among all cases where it predicts 0.8, about 80% are positive. Plot predicted probability against observed frequency and you get a <strong>reliability diagram</strong>. Modern networks are often overconfident: they say 0.99 and are right 0.9 of the time. <strong>Temperature scaling</strong> — dividing the logits by a single fitted constant — is a cheap and effective fix. It changes the probabilities, not the ranking.</p>
+
+<h3>Regression</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Metric</th><th>Formula</th><th>Use when</th><th>Trap</th></tr></thead>
+<tbody>
+<tr><td>RMSE</td><td>√(mean squared error)</td><td>Large errors matter more</td><td>Same units as y; dominated by outliers</td></tr>
+<tr><td>MAE</td><td>mean absolute error</td><td>Robust to outliers</td><td>Not differentiable at zero; understates tail risk</td></tr>
+<tr><td>R²</td><td>1 − SSE/SST</td><td>Comparing to a mean baseline</td><td>Can be negative; inflated by small test sets</td></tr>
+<tr><td>MAPE</td><td>mean |error| / |y|</td><td>Relative error matters</td><td>Explodes when y is near zero</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>Look at the errors, not only the score</h3>
+<p>Aggregate metrics hide the cases that matter. Slice the data by district, sex, age group, device, or time. Find the confusion pairs a multiclass model mixes up. Inspect the examples with the largest loss. A single number tells you how much you are wrong on average; error analysis tells you where and why.</p>
+<p>This is also where fairness questions enter. A model can have good overall accuracy and much worse recall for a minority group. Aggregate accuracy will never show you that. You have to look.</p>
+
+<div class="tablewrap">
+<table>
+<thead><tr><th>Metric</th><th>Answers</th><th>Main trap</th></tr></thead>
+<tbody>
+<tr><td>Accuracy</td><td>How often right?</td><td>Useless under imbalance</td></tr>
+<tr><td>Precision</td><td>How trustworthy are positives?</td><td>Ignores missed positives</td></tr>
+<tr><td>Recall</td><td>How many positives found?</td><td>Can be gamed by predicting positive often</td></tr>
+<tr><td>ROC-AUC</td><td>How well does it rank?</td><td>Looks fine with rare positives</td></tr>
+<tr><td>PR-AUC</td><td>How well does it rank positives?</td><td>Baseline depends on prevalence</td></tr>
+<tr><td>Log loss</td><td>How good are the probabilities?</td><td>Punishes confidence; ignores decisions</td></tr>
+<tr><td>Calibration error</td><td>Do probabilities mean what they say?</td><td>Binning choices change the number</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="student">
+<h3>For your degree</h3>
+<p>Report an interval on your metric, not just a point. A bootstrap over the test set is a few lines of code and it turns "0.87" into "0.87, 95% CI 0.84 to 0.90". It also stops you from claiming that a 0.004 improvement is real. The statistics page gives the details.</p>
+</div>
+</section>
+
+<section id="workflow">
+<h2>A workflow that survives contact with data</h2>
+<p>The model is a small part of the job. Most of the value, and most of the failure, is in the steps around it.</p>
+<ol class="steps">
+<li><b>State the question and the decision.</b><span>Who will use the output, and what will they do differently? "Predict churn" is not a question until you say what action follows.</span></li>
+<li><b>Choose the metric and the baseline.</b><span>Write down the metric before modelling. Compute the trivial baseline: mean, median, majority class, logistic regression, or a gradient-boosted tree.</span></li>
+<li><b>Audit the data.</b><span>How was it collected? Who is missing? Is the sample representative? Are labels measured consistently? Are there duplicates and leaks?</span></li>
+<li><b>Build a simple model first.</b><span>Logistic regression or a small tree ensemble. It is fast, interpretable, and often hard to beat. A network has to earn its place.</span></li>
+<li><b>Do error analysis.</b><span>Look at the worst predictions and the worst slices. Fix the data before adding layers.</span></li>
+<li><b>Increase capacity carefully.</b><span>One change at a time. Track validation error. Stop when improvements are smaller than the noise.</span></li>
+<li><b>Validate honestly.</b><span>Nested CV or a held-out test set. No tuning on the test set. Report uncertainty.</span></li>
+<li><b>Deploy and monitor.</b><span>Inputs drift. Live performance is the only performance that counts. Set up checks and a rollback plan.</span></li>
+</ol>
+
+<h3>When not to use a network</h3>
+<ul>
+<li><strong>Small tabular data.</strong> A few hundred rows with a dozen columns: regression or gradient boosting usually wins.</li>
+<li><strong>You need inference, not prediction.</strong> If the deliverable is a coefficient, a confidence interval, or a causal effect, a network is the wrong default.</li>
+<li><strong>You need auditability.</strong> Regulated decisions may require a model a human can read.</li>
+<li><strong>No compute or no maintenance.</strong> A model nobody can retrain is a liability.</li>
+<li><strong>The baseline already meets the need.</strong> Extra complexity must buy something a user can see.</li>
+</ul>
+
+<h3>A small project shape</h3>
+<p>Take a dataset you can explain and a question with a decision behind it. Predict child malnutrition from DHS survey variables, or crop yield from weather and district data, or air quality from sensor readings. Start with a baseline, then a small network, then compare honestly. The comparison is the project. "I trained a neural network" is not a finding; "the network improved RMSE by 4% over the boosted-tree baseline, with a bootstrap interval that excludes zero" is.</p>
+
+<h3>The one-page checklist</h3>
+<ul class="checklist">
+<li>The metric was chosen before the model.</li>
+<li>A trivial baseline exists and is reported.</li>
+<li>The split matches the deployment setting (time, group, geography).</li>
+<li>All preprocessing is fitted inside the training fold.</li>
+<li>Training and validation curves are inspected, not just the final loss.</li>
+<li>The test set was used once.</li>
+<li>Metrics have intervals.</li>
+<li>Errors were examined by slice, not only in aggregate.</li>
+<li>The seed, data version, and code are recorded.</li>
+<li>Someone can explain what the model does in one paragraph.</li>
+</ul>
+</section>
+
+<section id="myths">
+<h2>Misunderstandings worth dropping</h2>
+<details>
+<summary>"A neural network learns like a brain."</summary>
+<p>The borrowing is metaphorical. A biological neuron integrates inputs in time, uses spikes, and is embedded in a network with feedback and neuromodulation. Backpropagation is not biologically plausible in the standard form. The engineering works; the analogy should not be pushed further than that.</p>
+</details>
+<details>
+<summary>"More layers always mean a better model."</summary>
+<p>Depth helps when the data has structure that composition can capture, and when you have enough data and the right regularization. On small datasets, a deep network overfits or fails to train. Depth is a hypothesis about the data, not a virtue.</p>
+</details>
+<details>
+<summary>"If the training loss is low, the model is good."</summary>
+<p>Training loss measures memorization, not generalization. A network can drive training loss to zero on random labels. Validation error, error analysis, and calibration are the real evidence.</p>
+</details>
+<details>
+<summary>"Neural networks make no assumptions."</summary>
+<p>They make many: the architecture, the activation, the loss, the regularization, and the i.i.d. (or temporal) structure of the data. The assumptions are expressed in code rather than in a model formula, which makes them easier to forget and harder to defend.</p>
+</details>
+<details>
+<summary>"With enough data, any model works."</summary>
+<p>Data helps, but it does not fix a wrong target, a biased sample, label noise, or leakage. A model trained on a non-representative sample learns a non-representative pattern with great confidence. Data quantity is not data quality.</p>
+</details>
+<details>
+<summary>"Backpropagation is how humans learn."</summary>
+<p>It is a credit-assignment algorithm for differentiable functions. The brain does credit assignment too, but not by storing a computation graph and sweeping backward through it. Confusing the two leads to bad claims about both.</p>
+</details>
+<details>
+<summary>"A neural network is a black box, so nothing can be said about it."</summary>
+<p>Not nothing. You can measure calibration, compute feature attributions, run ablation studies, inspect embeddings, and test invariance. What you usually cannot get is a finite-sample confidence interval for a structural parameter. "Limited" is the accurate word, not "impossible".</p>
+</details>
+<details>
+<summary>"Dropout is just noise, so it always hurts accuracy."</summary>
+<p>Dropout is a regularizer. It often lowers training accuracy and raises test accuracy by preventing co-adaptation. It is less useful in very large, well-regularized models, which is why modern transformers use it sparingly.</p>
+</details>
+<details>
+<summary>"A higher AUC means a better model for my decision."</summary>
+<p>AUC measures ranking across all thresholds. Your decision uses one threshold and specific costs. A model with lower AUC can be better at the operating point you actually use. Always evaluate at the decision, and report the confusion matrix there.</p>
+</details>
+</section>
+
+<hr class="rule">
+<section id="refs">
+<h2>Terms and sources</h2>
+<h3>Quick glossary</h3>
+<div class="gloss">
+<div><dt>Parameter</dt><dd>A number learned from data: a weight or bias.</dd></div>
+<div><dt>Hyperparameter</dt><dd>A number you set before training: learning rate, width, dropout rate.</dd></div>
+<div><dt>Logit</dt><dd>The pre-activation score, before sigmoid or softmax.</dd></div>
+<div><dt>Epoch</dt><dd>One full pass over the training set.</dd></div>
+<div><dt>Batch</dt><dd>The examples used in one update.</dd></div>
+<div><dt>Learning rate</dt><dd>Step size in the parameter update.</dd></div>
+<div><dt>Gradient</dt><dd>The vector of partial derivatives of the loss.</dd></div>
+<div><dt>Backpropagation</dt><dd>Reverse-mode application of the chain rule through the network.</dd></div>
+<div><dt>Vanishing gradient</dt><dd>Gradients shrinking toward zero in deep or recurrent stacks.</dd></div>
+<div><dt>Softmax</dt><dd>Turns scores into probabilities that sum to one.</dd></div>
+<div><dt>Embedding</dt><dd>A learned dense vector for a category or token.</dd></div>
+<div><dt>Dropout</dt><dd>Randomly zeroing units during training as a regularizer.</dd></div>
+<div><dt>Weight decay</dt><dd>Shrinking weights toward zero, usually L2.</dd></div>
+<div><dt>Early stopping</dt><dd>Ending training when validation loss stops improving.</dd></div>
+<div><dt>Capacity</dt><dd>Roughly, how flexible the model is.</dd></div>
+<div><dt>Generalization</dt><dd>Performance on data not used for training.</dd></div>
+<div><dt>Data leakage</dt><dd>Information from outside the training fold contaminating training.</dd></div>
+<div><dt>Calibration</dt><dd>Agreement between predicted probabilities and observed frequencies.</dd></div>
+<div><dt>Log loss</dt><dd>Negative log-likelihood of the true labels; a proper scoring rule.</dd></div>
+<div><dt>Double descent</dt><dd>Test error falling again after the interpolation threshold.</dd></div>
+<div><dt>Residual connection</dt><dd>Adding a layer's input to its output to ease gradient flow.</dd></div>
+<div><dt>Attention</dt><dd>Weighted averaging of values based on query–key similarity.</dd></div>
+<div><dt>Temperature scaling</dt><dd>Dividing logits by a constant to fix calibration.</dd></div>
+<div><dt>Inductive bias</dt><dd>The assumptions built into an architecture.</dd></div>
+</div>
+
+<h3>Reading list</h3>
+<ol class="refs">
+<li>Goodfellow, I., Bengio, Y. and Courville, A. (2016). <em>Deep Learning</em>. MIT Press. Free online: <a href="https://www.deeplearningbook.org/">deeplearningbook.org</a>.</li>
+<li>Bishop, C.M. (2006). <em>Pattern Recognition and Machine Learning</em>. Springer. PDF: <a href="https://www.microsoft.com/en-us/research/uploads/prod/2006/01/Bishop-Pattern-Recognition-and-Machine-Learning-2006.pdf">microsoft.com</a>.</li>
+<li>Hastie, T., Tibshirani, R. and Friedman, J. (2009). <em>The Elements of Statistical Learning</em>, 2nd ed. Springer: <a href="https://link.springer.com/book/10.1007/978-0-387-84858-7">link.springer.com</a>.</li>
+<li>Murphy, K.P. (2022). <em>Probabilistic Machine Learning: An Introduction</em>. MIT Press. Free: <a href="https://probml.github.io/pml-book/">probml.github.io/pml-book</a>.</li>
+<li>Nielsen, M. (2015). <em>Neural Networks and Deep Learning</em>. Free online: <a href="http://neuralnetworksanddeeplearning.com/">neuralnetworksanddeeplearning.com</a>.</li>
+<li>Zhang, A. et al. (2021). <em>Dive into Deep Learning</em>. Free: <a href="https://d2l.ai/">d2l.ai</a>.</li>
+<li>LeCun, Y., Bengio, Y. and Hinton, G. (2015). Deep learning. <em>Nature</em> 521, 436–444. <a href="https://www.nature.com/articles/nature14539">nature.com/articles/nature14539</a>.</li>
+<li>Rumelhart, D.E., Hinton, G.E. and Williams, R.J. (1986). Learning representations by back-propagating errors. <em>Nature</em> 323, 533–536. <a href="https://doi.org/10.1038/323533a0">doi.org/10.1038/323533a0</a>.</li>
+<li>Cybenko, G. (1989). Approximation by superpositions of a sigmoidal function. <em>Mathematics of Control, Signals and Systems</em> 2, 303–314. <a href="https://doi.org/10.1007/BF02551274">doi.org/10.1007/BF02551274</a>.</li>
+<li>Glorot, X. and Bengio, Y. (2010). Understanding the difficulty of training deep feedforward neural networks. <em>AISTATS</em>. <a href="https://proceedings.mlr.press/v9/glorot10a.html">proceedings.mlr.press/v9/glorot10a</a>.</li>
+<li>He, K. et al. (2015). Delving deep into rectifiers: surpassing human-level performance on ImageNet classification. <a href="https://arxiv.org/abs/1502.01852">arXiv:1502.01852</a>.</li>
+<li>Ioffe, S. and Szegedy, C. (2015). Batch normalization. <a href="https://arxiv.org/abs/1502.03167">arXiv:1502.03167</a>.</li>
+<li>Ba, J.L., Kiros, J.R. and Hinton, G.E. (2016). Layer normalization. <a href="https://arxiv.org/abs/1607.06450">arXiv:1607.06450</a>.</li>
+<li>Srivastava, N. et al. (2014). Dropout: a simple way to prevent neural networks from overfitting. <em>JMLR</em> 15, 1929–1958. <a href="https://jmlr.org/papers/v15/srivastava14a.html">jmlr.org/papers/v15/srivastava14a</a>.</li>
+<li>Kingma, D.P. and Ba, J. (2014). Adam: a method for stochastic optimization. <a href="https://arxiv.org/abs/1412.6980">arXiv:1412.6980</a>.</li>
+<li>Loshchilov, I. and Hutter, F. (2017). Decoupled weight decay regularization. <a href="https://arxiv.org/abs/1711.05101">arXiv:1711.05101</a>.</li>
+<li>He, K. et al. (2015). Deep residual learning for image recognition. <a href="https://arxiv.org/abs/1512.03385">arXiv:1512.03385</a>.</li>
+<li>Krizhevsky, A., Sutskever, I. and Hinton, G.E. (2012). ImageNet classification with deep convolutional neural networks. <em>NeurIPS</em>. <a href="https://papers.nips.cc/paper_files/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html">papers.nips.cc</a>.</li>
+<li>Hochreiter, S. and Schmidhuber, J. (1997). Long short-term memory. <em>Neural Computation</em> 9(8), 1735–1780. <a href="https://doi.org/10.1162/neco.1997.9.8.1735">doi.org/10.1162/neco.1997.9.8.1735</a>.</li>
+<li>Vaswani, A. et al. (2017). Attention is all you need. <a href="https://arxiv.org/abs/1706.03762">arXiv:1706.03762</a>.</li>
+<li>Zhang, C. et al. (2017). Understanding deep learning requires rethinking generalization. <a href="https://arxiv.org/abs/1611.03530">arXiv:1611.03530</a>.</li>
+<li>Belkin, M. et al. (2019). Reconciling modern machine-learning practice and the classical bias–variance trade-off. <em>PNAS</em> 116(32). <a href="https://arxiv.org/abs/1812.11118">arXiv:1812.11118</a>.</li>
+<li>Jacot, A., Gabriel, F. and Hongler, C. (2018). Neural tangent kernel: convergence and generalization in neural networks. <a href="https://arxiv.org/abs/1806.07572">arXiv:1806.07572</a>.</li>
+<li>Gal, Y. and Ghahramani, Z. (2016). Dropout as a Bayesian approximation. <a href="https://arxiv.org/abs/1506.02142">arXiv:1506.02142</a>.</li>
+<li>Guo, C. et al. (2017). On calibration of modern neural networks. <a href="https://arxiv.org/abs/1706.04599">arXiv:1706.04599</a>.</li>
+</ol>
+<p class="src">A note on depth: this page covers the concepts you need before the statistical connections make sense. The companion page, <a href="stat_and_nn.html"><em>Statistics and Neural Networks</em></a>, takes the likelihood, regularization, uncertainty, and causal threads further. Neither page is a substitute for fitting models on real data.</p>
+</section>
+</main>
+
+<footer class="footer">
+<div class="footer-inner">
+<p><strong>Neural networks from the ground up</strong> — a plain-language foundation for an applied statistics and data science student. Single HTML file; charts load from a public CDN, everything else works offline.</p>
+<p>Formulas are given for understanding, not for memorizing. If a term is unfamiliar, the glossary at the end is the fastest way back.</p>
+</div>
+</footer>
+
+<script>
+const chartFont = {family:'-apple-system, Segoe UI, Roboto, sans-serif', size:12};
+const gridCol = '#e6dfd0';
+
+new Chart(document.getElementById('chartAct'), {
+  type: 'line',
+  data: {
+    labels: ['-4','-3','-2','-1','0','1','2','3','4'],
+    datasets: [
+      {label:'sigmoid', data:[0.018,0.047,0.119,0.269,0.5,0.731,0.881,0.953,0.982], borderColor:'#22314f', backgroundColor:'#22314f', borderWidth:2.5, pointRadius:0, tension:0.3},
+      {label:'tanh', data:[-0.999,-0.964,-0.834,-0.462,0,0.462,0.834,0.964,0.999], borderColor:'#a4502d', backgroundColor:'#a4502d', borderWidth:2.5, pointRadius:0, tension:0.3},
+      {label:'ReLU', data:[0,0,0,0,0,1,2,3,4], borderColor:'#cf9c3f', backgroundColor:'#cf9c3f', borderWidth:2.5, pointRadius:0, tension:0}
+    ]
+  },
+  options: {
+    animation:false, responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom', labels:{boxWidth:14, font:chartFont}}},
+    scales:{
+      x:{title:{display:true, text:'z'}, grid:{color:gridCol}, ticks:{font:chartFont}},
+      y:{min:-1.2, max:4.2, title:{display:true, text:'activation'}, grid:{color:gridCol}, ticks:{font:chartFont}}
+    }
+  }
+});
+
+new Chart(document.getElementById('chartLR'), {
+  type: 'line',
+  data: {
+    labels: ['0','5','10','15','20','25','30','35','40','45','50'],
+    datasets: [
+      {label:'too small (0.001)', data:[1.0,0.93,0.87,0.81,0.76,0.71,0.66,0.62,0.58,0.54,0.50], borderColor:'#22314f', borderWidth:2.5, pointRadius:0, tension:0.3},
+      {label:'suitable (0.1)', data:[1.0,0.62,0.40,0.27,0.19,0.14,0.11,0.09,0.075,0.065,0.06], borderColor:'#a4502d', borderWidth:2.5, pointRadius:0, tension:0.3},
+      {label:'too large (1.5)', data:[1.0,1.6,2.4,2.0,3.1,4.6,3.0,5.2,2.4,6.5,3.0], borderColor:'#cf9c3f', borderWidth:2.5, pointRadius:0, tension:0.25}
+    ]
+  },
+  options: {
+    animation:false, responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom', labels:{boxWidth:14, font:chartFont}}},
+    scales:{
+      x:{title:{display:true, text:'step'}, grid:{color:gridCol}, ticks:{font:chartFont}},
+      y:{beginAtZero:true, max:7, title:{display:true, text:'training loss (schematic)'}, grid:{color:gridCol}, ticks:{font:chartFont}}
+    }
+  }
+});
+
+new Chart(document.getElementById('chartGen'), {
+  type: 'line',
+  data: {
+    labels: ['1','2','3','4','5','6','7','8','9'],
+    datasets: [
+      {label:'training error', data:[0.62,0.50,0.40,0.31,0.24,0.17,0.11,0.06,0.03], borderColor:'#22314f', borderWidth:2.5, pointRadius:0, tension:0.3, borderDash:[5,4]},
+      {label:'validation error', data:[0.66,0.54,0.45,0.39,0.38,0.41,0.48,0.58,0.70], borderColor:'#a4502d', borderWidth:2.5, pointRadius:0, tension:0.3}
+    ]
+  },
+  options: {
+    animation:false, responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom', labels:{boxWidth:14, font:chartFont}}},
+    scales:{
+      x:{title:{display:true, text:'model capacity (schematic)'}, grid:{color:gridCol}, ticks:{font:chartFont}},
+      y:{beginAtZero:true, max:0.8, title:{display:true, text:'error'}, grid:{color:gridCol}, ticks:{font:chartFont}}
+    }
+  }
+});
+
+addEventListener('scroll', function () {
+  const h = document.documentElement;
+  const p = h.scrollTop / (h.scrollHeight - h.clientHeight || 1);
+  document.getElementById('progress').style.width = (p * 100) + '%';
+}, {passive: true});
+
+const navLinks = [...document.querySelectorAll('.topnav a')];
+const navSections = navLinks
+  .map(a => document.querySelector(a.getAttribute('href')))
+  .filter(Boolean);
+
+let navTick = false;
+function updateActiveLink() {
+  navTick = false;
+  const mark = window.scrollY + 140;
+  let current = navSections[0];
+  for (const section of navSections) {
+    if (section.offsetTop <= mark) current = section;
+  }
+  if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+    current = navSections[navSections.length - 1];
+  }
+  navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + current.id));
+}
+
+addEventListener('scroll', () => {
+  if (navTick) return;
+  navTick = true;
+  requestAnimationFrame(updateActiveLink);
+}, {passive: true});
+
+updateActiveLink();
+</script>
+</body>
+</html>
