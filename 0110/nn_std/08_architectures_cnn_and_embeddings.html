@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>08 CNNs and embeddings | NN 101</title>
+<script>
+(function(){
+  var t = localStorage.getItem("nn101_theme");
+  if(!t){ t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-lesson-id="08">
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="nn.html">NN 101</a>
+    <div class="topbar-controls">
+      <select class="lesson-jump" aria-label="Jump to lesson" onchange="if(this.value) window.location.href=this.value;">
+        <option value="nn.html">Course syllabus</option>
+        <option value="01_neuron_and_vectors.html">01 The neuron and vectors</option>
+<option value="02_activations_and_nonlinearity.html">02 Activation functions</option>
+<option value="03_forward_pass_and_mlps.html">03 MLPs and the forward pass</option>
+<option value="04_loss_functions_and_likelihood.html">04 Loss functions</option>
+<option value="05_gradient_descent_and_optimizers.html">05 Optimizers and AdamW</option>
+<option value="06_backpropagation_and_autograd.html">06 Backprop and grad check</option>
+<option value="07_training_craft_and_regularization.html">07 Training craft</option>
+<option value="08_architectures_cnn_and_embeddings.html" selected>08 CNNs and embeddings</option>
+<option value="09_architectures_sequences_and_attention.html">09 RNNs and attention</option>
+<option value="10_generalization_cv_and_leakage.html">10 Generalization and CV</option>
+<option value="11_evaluation_calibration_and_slicing.html">11 Evaluation and calibration</option>
+<option value="12_real_world_project_and_production.html">12 Capstone and production</option>
+      </select>
+      <button class="action-btn complete-btn" id="completeBtn" type="button" onclick="toggleComplete('08')">
+        <span class="check-box" aria-hidden="true"></span><span class="label">Mark complete</span>
+      </button>
+      <button class="action-btn theme-btn" id="themeToggle" type="button" onclick="toggleTheme()" aria-label="Switch color theme">
+        <span id="themeLabel">Dark mode</span>
+      </button>
+    </div>
+  </div>
+  <div class="read-progress" id="readProgress"></div>
+</header>
+
+<div class="page-shell">
+  <aside class="sidebar" aria-label="Lesson outline">
+    <div class="sidebar-sticky">
+      <a class="back-link" href="nn.html">Course syllabus</a>
+      <div class="sidebar-phase">Part 3: Craft and architectures</div>
+      <div class="sidebar-heading">Contents</div>
+      <ul class="toc-list">
+        <li><a href="#inductive-bias">1. Architecture as a Prior</a></li>
+<li><a href="#embeddings">2. Categorical Embeddings</a></li>
+<li><a href="#cnns">3. Convolutional Networks</a></li>
+<li><a href="#code-lab">4. Code Lab</a></li>
+<li><a href="#exercises">5. Practice Exercises</a></li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="lesson-main">
+    <header class="lesson-header">
+      <div class="lesson-meta">
+        <span class="meta-seq">Lesson 8 of 12</span>
+        <span>Part 3: Craft and architectures</span>
+        <span>40 min</span>
+      </div>
+      <h1>Architectures I: inductive bias, embeddings, and CNNs</h1>
+      <p class="hero-sub">Understanding architectural inductive bias, building hybrid tabular models with <code>nn.Embedding</code> + <code>pandas</code>, modern PyTorch <code>Conv2d</code> blocks, and transfer learning with <code>torchvision</code>.</p>
+      <div class="objectives-block">
+        <div class="obj-heading">Learning goals</div>
+        <ul><li>Choose the right neural family (MLP, CNN, RNN, Transformer) based on data structure rather than hype.</li>
+<li>Combine <code>nn.Embedding</code> with continuous features in a hybrid PyTorch tabular network.</li>
+<li>Build modern <code>Conv2d -> BatchNorm2d -> ReLU -> MaxPool2d</code> blocks and fine-tune a pretrained <code>torchvision</code> ResNet-18.</li></ul>
+      </div>
+    </header>
+
+    <div class="lesson-content">
+      
+    <section id="inductive-bias">
+      <h2>1. Architecture Is a Prior (Inductive Bias)</h2>
+      <p>An MLP connects every input to every hidden neuron—it assumes nothing about which features belong together. That generality is expensive: on images, text, or audio, an MLP wastes millions of parameters re-learning the same pattern at every pixel or word position.</p>
+      <div class="callout callout-stat">
+        <div class="callout-title">Inductive Bias in Plain English</div>
+        <p><strong>Architecture encodes your belief about data structure.</strong> A CNN believes nearby pixels belong together and patterns repeat across space. A Transformer believes any two positions in a sequence may attend to each other. When your architectural belief matches reality, you need far less data; when it clashes with reality, your model fights the data.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Family</th><th>Built-In Assumption</th><th>Best Data Types</th></tr></thead>
+          <tbody>
+            <tr><td><strong>MLP + Embeddings</strong></td><td>Dense interactions + learned categorical similarity</td><td>Tabular data, structured records</td></tr>
+            <tr><td><strong>CNN</strong></td><td>Local neighborhoods + translation invariance (weight sharing)</td><td>Images, spectrograms, 1D/2D grids</td></tr>
+            <tr><td><strong>RNN / LSTM / GRU</strong></td><td>Step-by-step causal order + running state</td><td>Streaming telemetry, lightweight edge time-series</td></tr>
+            <tr><td><strong>Transformer</strong></td><td>All-pairs content-based attention + positional encoding</td><td>Text, code, long sequences, multimodal data</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="embeddings">
+      <h2>2. Embeddings: Turning Categories Into Learned Geometry</h2>
+      <p>How do you feed a category with 5,000 possible values (a district, product SKU, or word) into a neural network? One-hot encoding creates a 5,000-column vector of 4,999 zeros and 1 one—wasteful and blind to similarity. An <strong>Embedding layer</strong> is simply a lookup table of shape <code>(num_categories, embed_dim)</code>. Mathematically, looking up row <code>k</code> is identical to multiplying a one-hot vector by a Dense weight matrix—just 1,000x faster—and categories that predict similar targets naturally drift near each other in vector space.</p>
+    </section>
+
+    <section id="cnns">
+      <h2>3. Convolutional Neural Networks (CNNs)</h2>
+      <p>A 2D convolution slides a small filter (typically <code>3x3</code>) across an image, computing a dot product at every location. Three knobs control its geometry:</p>
+      <ul>
+        <li><strong>Kernel size (<code>K</code>):</strong> Width/height of the local receptive field (e.g., 3x3).</li>
+        <li><strong>Stride (<code>S</code>):</strong> How many pixels the filter jumps each step. <code>S=2</code> halves spatial dimensions.</li>
+        <li><strong>Padding (<code>P</code>):</strong> Adding a border of zeros around edges so output dimensions stay preserved (<code>P=1</code> for a <code>3x3</code> kernel keeps size unchanged).</li>
+      </ul>
+      
+    <div class="diagram-card">
+      <div class="diagram-title">How a 2D Convolution Slides a Shared Filter Across a Grid</div>
+      <div class="diagram-sub">Local connectivity + weight sharing: the exact same 3x3 edge detector scans every position.</div>
+      <svg class="diagram-svg" viewBox="0 0 760 215" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="2D Convolution sliding filter diagram">
+        <!-- Input 5x5 grid -->
+        <text x="115" y="20" text-anchor="middle" fill="var(--ink)" font-size="12" font-weight="700">Input Grid (5x5)</text>
+        <g transform="translate(40,32)">
+          <rect x="0" y="0" width="150" height="150" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.5"/>
+          <line x1="30" y1="0" x2="30" y2="150" stroke="var(--border)"/>
+          <line x1="60" y1="0" x2="60" y2="150" stroke="var(--border)"/>
+          <line x1="90" y1="0" x2="90" y2="150" stroke="var(--border)"/>
+          <line x1="120" y1="0" x2="120" y2="150" stroke="var(--border)"/>
+          <line x1="0" y1="30" x2="150" y2="30" stroke="var(--border)"/>
+          <line x1="0" y1="60" x2="150" y2="60" stroke="var(--border)"/>
+          <line x1="0" y1="90" x2="150" y2="90" stroke="var(--border)"/>
+          <line x1="0" y1="120" x2="150" y2="120" stroke="var(--border)"/>
+          <!-- Active 3x3 patch highlight -->
+          <rect x="0" y="0" width="90" height="90" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.4"/>
+          <text x="45" y="50" text-anchor="middle" fill="var(--accent)" font-family="var(--mono)" font-size="11" font-weight="800">3x3 patch</text>
+        </g>
+
+        <!-- Multiply sign -->
+        <text x="235" y="112" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="20" font-weight="700">*</text>
+
+        <!-- Kernel 3x3 -->
+        <text x="335" y="20" text-anchor="middle" fill="var(--indigo)" font-size="12" font-weight="700">Shared Kernel (3x3)</text>
+        <g transform="translate(275,55)">
+          <rect x="0" y="0" width="120" height="105" rx="6" fill="var(--indigo-soft)" stroke="var(--indigo)" stroke-width="2"/>
+          <text x="20" y="26" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13">-1</text>
+          <text x="60" y="26" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13">0</text>
+          <text x="100" y="26" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13">+1</text>
+          <text x="20" y="58" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13">-1</text>
+          <text x="60" y="58" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13">0</text>
+          <text x="100" y="58" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13">+1</text>
+          <text x="20" y="90" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13">-1</text>
+          <text x="60" y="90" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13">0</text>
+          <text x="100" y="90" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13">+1</text>
+        </g>
+
+        <!-- Equals sign -->
+        <text x="450" y="112" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="20" font-weight="700">=</text>
+
+        <!-- Feature Map 3x3 -->
+        <text x="595" y="20" text-anchor="middle" fill="var(--emerald)" font-size="12" font-weight="700">Output Feature Map (3x3)</text>
+        <g transform="translate(535,50)">
+          <rect x="0" y="0" width="120" height="120" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.5"/>
+          <line x1="40" y1="0" x2="40" y2="120" stroke="var(--border)"/>
+          <line x1="80" y1="0" x2="80" y2="120" stroke="var(--border)"/>
+          <line x1="0" y1="40" x2="120" y2="40" stroke="var(--border)"/>
+          <line x1="0" y1="80" x2="120" y2="80" stroke="var(--border)"/>
+          <rect x="0" y="0" width="40" height="40" fill="var(--emerald-soft)" stroke="var(--emerald)" stroke-width="2.2"/>
+          <text x="20" y="25" text-anchor="middle" fill="var(--emerald)" font-family="var(--mono)" font-size="11" font-weight="800">sum</text>
+        </g>
+        <text x="380" y="204" text-anchor="middle" fill="var(--muted)" font-size="11" font-family="var(--mono)">Output size = floor((H + 2*pad - K) / stride) + 1  ->  (5 + 0 - 3)/1 + 1 = 3</text>
+      </svg>
+      <div class="diagram-cap">A single 3x3 filter has only 9 weights + 1 bias, regardless of whether the image is 28x28 or 1024x1024. That is why CNNs learn visual patterns with orders of magnitude fewer parameters than dense MLPs.</div>
+    </div>
+    
+
+      <div class="widget-card" id="w08-card">
+        <div class="widget-header">
+          <h3 class="widget-title">Interactive: 2D Convolution &amp; Receptive Field Explorer</h3>
+          <span class="widget-badge">Interactive Lab</span>
+        </div>
+        <p class="widget-sub">Hover or click any cell in the Output Feature Map to highlight its exact 3&times;3 receptive field on the 8&times;8 input image and inspect the live dot product.</p>
+        <div class="widget-btn-row" id="w08-kernels">
+          <button type="button" class="widget-btn active" data-k="edgeH">Edge Horizontal</button>
+          <button type="button" class="widget-btn" data-k="edgeV">Edge Vertical</button>
+          <button type="button" class="widget-btn" data-k="sharpen">Sharpen</button>
+          <button type="button" class="widget-btn" data-k="blur">Box Blur</button>
+          <button type="button" class="widget-btn" data-k="sobelX">Sobel X</button>
+        </div>
+        <div class="widget-controls">
+          <div class="widget-control">
+            <label for="w08-stride">Stride (S)</label>
+            <select id="w08-stride">
+              <option value="1" selected>Stride = 1</option>
+              <option value="2">Stride = 2 (Downsample)</option>
+            </select>
+          </div>
+          <div class="widget-control">
+            <label for="w08-pad">Padding (P)</label>
+            <select id="w08-pad">
+              <option value="0" selected>Padding = 0 (Valid)</option>
+              <option value="1">Padding = 1 (Same for 3x3)</option>
+            </select>
+          </div>
+        </div>
+        <div class="widget-canvas-wrap">
+          <canvas id="w08-canvas" class="widget-canvas" width="760" height="320" style="cursor:pointer;" aria-label="Interactive 2D convolution receptive field explorer"></canvas>
+        </div>
+        <div class="widget-readout">
+          <div class="widget-metric"><div class="widget-metric-label">Output Shape</div><div class="widget-metric-val" id="w08-m-shape">6 x 6</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">Selected Output Cell</div><div class="widget-metric-val" id="w08-m-cell">(1, 1)</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">Dot Product Value</div><div class="widget-metric-val" id="w08-m-val">0.00</div></div>
+        </div>
+        <div class="widget-cap" id="w08-formula">Hover or click any output cell on the right to see its exact 3x3 receptive field and weighted sum.</div>
+      </div>
+      <script>
+      (function(){
+        var canvas = document.getElementById("w08-canvas");
+        if (!canvas) return;
+        var ctx = canvas.getContext("2d");
+        var kBtns = document.querySelectorAll("#w08-kernels .widget-btn");
+        var strideEl = document.getElementById("w08-stride");
+        var padEl = document.getElementById("w08-pad");
+        var mShape = document.getElementById("w08-m-shape");
+        var mCell = document.getElementById("w08-m-cell");
+        var mVal = document.getElementById("w08-m-val");
+        var formulaEl = document.getElementById("w08-formula");
+
+        // 8x8 geometric cross + box input image
+        var img = [
+          [0, 0, 0, 1, 1, 0, 0, 0],
+          [0, 0, 0, 1, 1, 0, 0, 0],
+          [0, 0, 1, 1, 1, 1, 0, 0],
+          [1, 1, 1, 1, 1, 1, 1, 1],
+          [1, 1, 1, 1, 1, 1, 1, 1],
+          [0, 0, 1, 1, 1, 1, 0, 0],
+          [0, 0, 0, 1, 1, 0, 0, 0],
+          [0, 0, 0, 1, 1, 0, 0, 0]
+        ];
+
+        var kernels = {
+          edgeH:   [[-1, -1, -1], [0, 0, 0], [1, 1, 1]],
+          edgeV:   [[-1, 0, 1], [-1, 0, 1], [-1, 0, 1]],
+          sharpen: [[0, -1, 0], [-1, 5, -1], [0, -1, 0]],
+          blur:    [[0.11, 0.11, 0.11], [0.11, 0.11, 0.11], [0.11, 0.11, 0.11]],
+          sobelX:  [[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]]
+        };
+
+        var curK = "edgeH";
+        var selR = 1, selC = 1;
+        var outBox = { x: 470, y: 42, cell: 32, rows: 6, cols: 6 };
+
+        function getColors(){
+          var cs = getComputedStyle(document.documentElement);
+          return {
+            bg: cs.getPropertyValue("--bg").trim() || "#ffffff",
+            surface: cs.getPropertyValue("--surface").trim() || "#f5f5f5",
+            ink: cs.getPropertyValue("--ink").trim() || "#111111",
+            muted: cs.getPropertyValue("--muted").trim() || "#777777",
+            border: cs.getPropertyValue("--border").trim() || "#cccccc",
+            accent: cs.getPropertyValue("--accent").trim() || "#2563eb",
+            indigo: cs.getPropertyValue("--indigo").trim() || "#4f46e5",
+            emerald: cs.getPropertyValue("--emerald").trim() || "#10b981",
+            rose: cs.getPropertyValue("--rose").trim() || "#e11d48"
+          };
+        }
+
+        function getPadded(pad){
+          var H = 8 + 2 * pad;
+          var g = [];
+          for (var r = 0; r < H; r++) {
+            var row = [];
+            for (var c = 0; c < H; c++) {
+              var ir = r - pad, ic = c - pad;
+              row.push((ir >= 0 && ir < 8 && ic >= 0 && ic < 8) ? img[ir][ic] : 0);
+            }
+            g.push(row);
+          }
+          return g;
+        }
+
+        function computeConv(){
+          var S = parseInt(strideEl.value, 10);
+          var P = parseInt(padEl.value, 10);
+          var K = kernels[curK];
+          var padded = getPadded(P);
+          var H = padded.length;
+          var oh = Math.floor((H - 3) / S) + 1;
+          var ow = Math.floor((H - 3) / S) + 1;
+          var out = [];
+          for (var r = 0; r < oh; r++) {
+            var row = [];
+            for (var c = 0; c < ow; c++) {
+              var sum = 0;
+              for (var kr = 0; kr < 3; kr++) {
+                for (var kc = 0; kc < 3; kc++) {
+                  sum += padded[r * S + kr][c * S + kc] * K[kr][kc];
+                }
+              }
+              row.push(sum);
+            }
+            out.push(row);
+          }
+          return { padded: padded, out: out, S: S, P: P, K: K, oh: oh, ow: ow };
+        }
+
+        function draw(){
+          var col = getColors();
+          var W = canvas.width, H = canvas.height;
+          ctx.fillStyle = col.bg;
+          ctx.fillRect(0, 0, W, H);
+
+          var res = computeConv();
+          if (selR >= res.oh) selR = res.oh - 1;
+          if (selC >= res.ow) selC = res.ow - 1;
+
+          var padN = res.padded.length;
+          var inCell = Math.floor(240 / padN);
+          var inX = 24, inY = 44;
+
+          // Title: Input
+          ctx.fillStyle = col.ink;
+          ctx.font = "600 12px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("Input Grid (" + padN + "x" + padN + (res.P ? ", padded)" : ")"), inX + (padN * inCell) / 2, 26);
+
+          // Draw Input Grid
+          for (var r = 0; r < padN; r++) {
+            for (var c = 0; c < padN; c++) {
+              var isPad = res.P > 0 && (r === 0 || c === 0 || r === padN - 1 || c === padN - 1);
+              var val = res.padded[r][c];
+              var x = inX + c * inCell, y = inY + r * inCell;
+              if (isPad) {
+                ctx.fillStyle = col.surface;
+              } else {
+                ctx.fillStyle = val > 0 ? col.accent : col.bg;
+                ctx.globalAlpha = val > 0 ? 0.28 : 1.0;
+              }
+              ctx.fillRect(x, y, inCell, inCell);
+              ctx.globalAlpha = 1.0;
+              ctx.strokeStyle = col.border;
+              ctx.lineWidth = 1;
+              ctx.strokeRect(x, y, inCell, inCell);
+              ctx.fillStyle = isPad ? col.muted : col.ink;
+              ctx.font = "11px monospace";
+              ctx.fillText(String(val), x + inCell / 2, y + inCell / 2 + 4);
+            }
+          }
+
+          // Highlight active 3x3 receptive field on input
+          var rfX = inX + (selC * res.S) * inCell;
+          var rfY = inY + (selR * res.S) * inCell;
+          ctx.strokeStyle = col.accent;
+          ctx.lineWidth = 2.8;
+          ctx.strokeRect(rfX + 1, rfY + 1, 3 * inCell - 2, 3 * inCell - 2);
+
+          // Draw 3x3 Kernel in middle
+          var kCell = 42, kX = 312, kY = 98;
+          ctx.fillStyle = col.indigo;
+          ctx.font = "600 12px sans-serif";
+          ctx.fillText("3x3 Kernel", kX + (3 * kCell) / 2, 82);
+          for (var kr = 0; kr < 3; kr++) {
+            for (var kc = 0; kc < 3; kc++) {
+              var kv = res.K[kr][kc];
+              var kx = kX + kc * kCell, ky = kY + kr * kCell;
+              ctx.fillStyle = kv > 0 ? col.emerald : (kv < 0 ? col.rose : col.surface);
+              ctx.globalAlpha = kv === 0 ? 1.0 : 0.18;
+              ctx.fillRect(kx, ky, kCell, kCell);
+              ctx.globalAlpha = 1.0;
+              ctx.strokeStyle = col.indigo;
+              ctx.lineWidth = 1.2;
+              ctx.strokeRect(kx, ky, kCell, kCell);
+              ctx.fillStyle = col.ink;
+              ctx.font = "11px monospace";
+              ctx.fillText(Number.isInteger(kv) ? String(kv) : kv.toFixed(2), kx + kCell / 2, ky + kCell / 2 + 4);
+            }
+          }
+
+          // Draw Output Feature Map on right
+          var oCell = Math.floor(240 / Math.max(res.oh, res.ow));
+          var oX = 486, oY = 44;
+          outBox = { x: oX, y: oY, cell: oCell, rows: res.oh, cols: res.ow };
+          ctx.fillStyle = col.emerald;
+          ctx.font = "600 12px sans-serif";
+          ctx.fillText("Output Feature Map (" + res.oh + "x" + res.ow + ")", oX + (res.ow * oCell) / 2, 26);
+
+          var maxAbs = 0.001;
+          for (var r = 0; r < res.oh; r++)
+            for (var c = 0; c < res.ow; c++)
+              maxAbs = Math.max(maxAbs, Math.abs(res.out[r][c]));
+
+          for (var r = 0; r < res.oh; r++) {
+            for (var c = 0; c < res.ow; c++) {
+              var ov = res.out[r][c];
+              var ox = oX + c * oCell, oy = oY + r * oCell;
+              var norm = Math.abs(ov) / maxAbs;
+              ctx.fillStyle = ov >= 0 ? col.emerald : col.rose;
+              ctx.globalAlpha = 0.08 + 0.35 * norm;
+              ctx.fillRect(ox, oy, oCell, oCell);
+              ctx.globalAlpha = 1.0;
+              ctx.strokeStyle = col.border;
+              ctx.lineWidth = 1;
+              ctx.strokeRect(ox, oy, oCell, oCell);
+              ctx.fillStyle = col.ink;
+              ctx.font = "11px monospace";
+              ctx.fillText(Math.abs(ov - Math.round(ov)) < 1e-4 ? String(Math.round(ov)) : ov.toFixed(1), ox + oCell / 2, oy + oCell / 2 + 4);
+            }
+          }
+
+          // Highlight selected output cell
+          ctx.strokeStyle = col.emerald;
+          ctx.lineWidth = 3;
+          ctx.strokeRect(oX + selC * oCell + 1, oY + selR * oCell + 1, oCell - 2, oCell - 2);
+
+          // Update readout + formula
+          var val = res.out[selR][selC];
+          mShape.textContent = res.oh + " x " + res.ow;
+          mCell.textContent = "(" + selR + ", " + selC + ")";
+          mVal.textContent = val.toFixed(2);
+          formulaEl.textContent = "Receptive field rows [" + (selR * res.S) + ".." + (selR * res.S + 2) + "], cols [" + (selC * res.S) + ".." + (selC * res.S + 2) + "]  =>  sum(patch * kernel) = " + val.toFixed(2) + "  |  H_out = floor((8 + 2*" + res.P + " - 3)/" + res.S + ") + 1 = " + res.oh;
+        }
+
+        function handlePointer(e){
+          var rect = canvas.getBoundingClientRect();
+          var scaleX = canvas.width / rect.width;
+          var scaleY = canvas.height / rect.height;
+          var x = (e.clientX - rect.left) * scaleX;
+          var y = (e.clientY - rect.top) * scaleY;
+          var c = Math.floor((x - outBox.x) / outBox.cell);
+          var r = Math.floor((y - outBox.y) / outBox.cell);
+          if (r >= 0 && r < outBox.rows && c >= 0 && c < outBox.cols) {
+            if (r !== selR || c !== selC) {
+              selR = r; selC = c; draw();
+            }
+          }
+        }
+
+        canvas.addEventListener("mousemove", handlePointer);
+        canvas.addEventListener("click", handlePointer);
+        kBtns.forEach(function(b){
+          b.addEventListener("click", function(){
+            kBtns.forEach(function(x){ x.classList.remove("active"); });
+            b.classList.add("active");
+            curK = b.getAttribute("data-k");
+            draw();
+          });
+        });
+        strideEl.addEventListener("change", draw);
+        padEl.addEventListener("change", draw);
+        window.addEventListener("DOMContentLoaded", draw);
+        window.addEventListener("nn101:themechange", draw);
+        draw();
+      })();
+      </script>
+    
+    </section>
+
+    <section id="code-lab">
+      <h2>4. Code Lab: Embeddings, Modern CNNs &amp; Transfer Learning</h2>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">01_tabular_embeddings_pytorch.py</span><span class="code-desc">Hybrid Tabular Network With nn.Embedding + Pandas</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import pandas as pd
+import torch
+import torch.nn as nn
+
+# 1. Encode categorical columns cleanly with pandas
+df = pd.DataFrame({
+    &quot;district&quot;: [&quot;north&quot;, &quot;south&quot;, &quot;north&quot;, &quot;west&quot;, &quot;east&quot;],
+    &quot;income_z&quot;: [0.4, -0.8, 1.1, -0.2, 0.6],
+    &quot;age_z&quot;:    [-0.5, 0.9, 0.2, -1.1, 0.3],
+})
+df[&quot;district_id&quot;] = df[&quot;district&quot;].astype(&quot;category&quot;).cat.codes
+
+cat_ids = torch.tensor(df[&quot;district_id&quot;].to_numpy(), dtype=torch.long)
+cont_feats = torch.tensor(df[[&quot;income_z&quot;, &quot;age_z&quot;]].to_numpy(), dtype=torch.float32)
+
+# 2. Hybrid Tabular Network: nn.Embedding + Continuous Features
+class HybridTabularNet(nn.Module):
+    def __init__(self, num_categories: int, emb_dim: int, num_cont: int):
+        super().__init__()
+        self.emb = nn.Embedding(num_categories, emb_dim)
+        self.head = nn.Sequential(
+            nn.Linear(emb_dim + num_cont, 32),
+            nn.LayerNorm(32),
+            nn.GELU(),
+            nn.Linear(32, 1),
+        )
+
+    def forward(self, cat_x: torch.Tensor, cont_x: torch.Tensor) -&gt; torch.Tensor:
+        vec = self.emb(cat_x)                      # (B,) -&gt; (B, emb_dim)
+        combined = torch.cat([vec, cont_x], dim=1) # (B, emb_dim + num_cont)
+        return self.head(combined)
+
+torch.manual_seed(0)
+model = HybridTabularNet(num_categories=df[&quot;district&quot;].nunique(), emb_dim=4, num_cont=2)
+logits = model(cat_ids, cont_feats)
+print(&quot;Embedding table shape:&quot;, tuple(model.emb.weight.shape))
+print(&quot;Output logits shape  :&quot;, tuple(logits.shape))"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">pandas</span> <span class="tok-kw">as</span> <span class="tok-bi">pd</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"> </span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-com"># 1. Encode categorical columns cleanly with pandas</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc">df <span class="tok-op">=</span> <span class="tok-bi">pd</span>.<span class="tok-attr">DataFrame</span>({</span></span><span class="code-line"><span class="ln">7</span><span class="lc">    <span class="tok-str">&quot;district&quot;</span><span class="tok-op">:</span> [<span class="tok-str">&quot;north&quot;</span>, <span class="tok-str">&quot;south&quot;</span>, <span class="tok-str">&quot;north&quot;</span>, <span class="tok-str">&quot;west&quot;</span>, <span class="tok-str">&quot;east&quot;</span>],</span></span><span class="code-line"><span class="ln">8</span><span class="lc">    <span class="tok-str">&quot;income_z&quot;</span><span class="tok-op">:</span> [<span class="tok-num">0.4</span>, <span class="tok-op">-</span><span class="tok-num">0.8</span>, <span class="tok-num">1.1</span>, <span class="tok-op">-</span><span class="tok-num">0.2</span>, <span class="tok-num">0.6</span>],</span></span><span class="code-line"><span class="ln">9</span><span class="lc">    <span class="tok-str">&quot;age_z&quot;</span><span class="tok-op">:</span>    [<span class="tok-op">-</span><span class="tok-num">0.5</span>, <span class="tok-num">0.9</span>, <span class="tok-num">0.2</span>, <span class="tok-op">-</span><span class="tok-num">1.1</span>, <span class="tok-num">0.3</span>],</span></span><span class="code-line"><span class="ln">10</span><span class="lc">})</span></span><span class="code-line"><span class="ln">11</span><span class="lc">df[<span class="tok-str">&quot;district_id&quot;</span>] <span class="tok-op">=</span> df[<span class="tok-str">&quot;district&quot;</span>].<span class="tok-attr">astype</span>(<span class="tok-str">&quot;category&quot;</span>).<span class="tok-attr">cat</span>.<span class="tok-attr">codes</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc"> </span></span><span class="code-line"><span class="ln">13</span><span class="lc">cat_ids <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>(df[<span class="tok-str">&quot;district_id&quot;</span>].<span class="tok-attr">to_numpy</span>(), dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">long</span>)</span></span><span class="code-line"><span class="ln">14</span><span class="lc">cont_feats <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>(df[[<span class="tok-str">&quot;income_z&quot;</span>, <span class="tok-str">&quot;age_z&quot;</span>]].<span class="tok-attr">to_numpy</span>(), dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">float32</span>)</span></span><span class="code-line"><span class="ln">15</span><span class="lc"> </span></span><span class="code-line"><span class="ln">16</span><span class="lc"><span class="tok-com"># 2. Hybrid Tabular Network: nn.Embedding + Continuous Features</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc"><span class="tok-kw">class</span> <span class="tok-def">HybridTabularNet</span>(<span class="tok-bi">nn</span>.<span class="tok-attr">Module</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">__init__</span>(<span class="tok-self">self</span>, num_categories<span class="tok-op">:</span> <span class="tok-type">int</span>, emb_dim<span class="tok-op">:</span> <span class="tok-type">int</span>, num_cont<span class="tok-op">:</span> <span class="tok-type">int</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">        <span class="tok-bi">super</span>().<span class="tok-attr">__init__</span>()</span></span><span class="code-line"><span class="ln">20</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">emb</span> <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Embedding</span>(num_categories, emb_dim)</span></span><span class="code-line"><span class="ln">21</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">head</span> <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Sequential</span>(</span></span><span class="code-line"><span class="ln">22</span><span class="lc">            <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(emb_dim <span class="tok-op">+</span> num_cont, <span class="tok-num">32</span>),</span></span><span class="code-line"><span class="ln">23</span><span class="lc">            <span class="tok-bi">nn</span>.<span class="tok-attr">LayerNorm</span>(<span class="tok-num">32</span>),</span></span><span class="code-line"><span class="ln">24</span><span class="lc">            <span class="tok-bi">nn</span>.<span class="tok-attr">GELU</span>(),</span></span><span class="code-line"><span class="ln">25</span><span class="lc">            <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">32</span>, <span class="tok-num">1</span>),</span></span><span class="code-line"><span class="ln">26</span><span class="lc">        )</span></span><span class="code-line"><span class="ln">27</span><span class="lc"> </span></span><span class="code-line"><span class="ln">28</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">forward</span>(<span class="tok-self">self</span>, cat_x<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>, cont_x<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>) <span class="tok-op">-&gt;</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc">        vec <span class="tok-op">=</span> <span class="tok-self">self</span>.<span class="tok-attr">emb</span>(cat_x)                      <span class="tok-com"># (B,) -&gt; (B, emb_dim)</span></span></span><span class="code-line"><span class="ln">30</span><span class="lc">        combined <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">cat</span>([vec, cont_x], dim<span class="tok-op">=</span><span class="tok-num">1</span>) <span class="tok-com"># (B, emb_dim + num_cont)</span></span></span><span class="code-line"><span class="ln">31</span><span class="lc">        <span class="tok-kw">return</span> <span class="tok-self">self</span>.<span class="tok-attr">head</span>(combined)</span></span><span class="code-line"><span class="ln">32</span><span class="lc"> </span></span><span class="code-line"><span class="ln">33</span><span class="lc"><span class="tok-bi">torch</span>.<span class="tok-attr">manual_seed</span>(<span class="tok-num">0</span>)</span></span><span class="code-line"><span class="ln">34</span><span class="lc">model <span class="tok-op">=</span> <span class="tok-type">HybridTabularNet</span>(num_categories<span class="tok-op">=</span>df[<span class="tok-str">&quot;district&quot;</span>].<span class="tok-attr">nunique</span>(), emb_dim<span class="tok-op">=</span><span class="tok-num">4</span>, num_cont<span class="tok-op">=</span><span class="tok-num">2</span>)</span></span><span class="code-line"><span class="ln">35</span><span class="lc">logits <span class="tok-op">=</span> model(cat_ids, cont_feats)</span></span><span class="code-line"><span class="ln">36</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Embedding table shape:&quot;</span>, <span class="tok-bi">tuple</span>(model.<span class="tok-attr">emb</span>.<span class="tok-attr">weight</span>.<span class="tok-attr">shape</span>))</span></span><span class="code-line"><span class="ln">37</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Output logits shape  :&quot;</span>, <span class="tok-bi">tuple</span>(logits.<span class="tok-attr">shape</span>))</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Embedding table shape: (4, 4)
+Output logits shape  : (5, 1)</pre></div><div class="code-note">PyTorch <code>nn.Embedding</code> automatically handles duplicate category IDs during backpropagation and pairs seamlessly with <code>pandas</code> categorical codes.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">02_modern_cnn_block_pytorch.py</span><span class="code-desc">Modern ConvBlock &amp; SmallCNN With Shape Verification</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+
+class ConvBlock(nn.Module):
+    def __init__(self, c_in: int, c_out: int):
+        super().__init__()
+        # bias=False because BatchNorm2d immediately adds its own learnable shift beta
+        self.block = nn.Sequential(
+            nn.Conv2d(c_in, c_out, kernel_size=3, stride=1, padding=1, bias=False),
+            nn.BatchNorm2d(c_out),
+            nn.ReLU(inplace=True),
+            nn.MaxPool2d(kernel_size=2, stride=2),
+        )
+
+    def forward(self, x: torch.Tensor) -&gt; torch.Tensor:
+        return self.block(x)
+
+class SmallCNN(nn.Module):
+    def __init__(self, num_classes: int = 10):
+        super().__init__()
+        self.stage1 = ConvBlock(3, 16)    # 32x32 -&gt; 16x16
+        self.stage2 = ConvBlock(16, 32)   # 16x16 -&gt; 8x8
+        self.stage3 = ConvBlock(32, 64)   # 8x8   -&gt; 4x4
+        self.pool = nn.AdaptiveAvgPool2d((1, 1))
+        self.fc = nn.Linear(64, num_classes)
+
+    def forward(self, x: torch.Tensor) -&gt; torch.Tensor:
+        x = self.stage1(x); print(&quot;After stage1:&quot;, tuple(x.shape))
+        x = self.stage2(x); print(&quot;After stage2:&quot;, tuple(x.shape))
+        x = self.stage3(x); print(&quot;After stage3:&quot;, tuple(x.shape))
+        x = self.pool(x).flatten(1)
+        return self.fc(x)
+
+model = SmallCNN(num_classes=10)
+batch = torch.randn(8, 3, 32, 32)  # Standard PyTorch NCHW layout: (B, C, H, W)
+logits = model(batch)
+print(&quot;Final logits:&quot;, tuple(logits.shape))"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-kw">class</span> <span class="tok-def">ConvBlock</span>(<span class="tok-bi">nn</span>.<span class="tok-attr">Module</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">__init__</span>(<span class="tok-self">self</span>, c_in<span class="tok-op">:</span> <span class="tok-type">int</span>, c_out<span class="tok-op">:</span> <span class="tok-type">int</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc">        <span class="tok-bi">super</span>().<span class="tok-attr">__init__</span>()</span></span><span class="code-line"><span class="ln">7</span><span class="lc">        <span class="tok-com"># bias=False because BatchNorm2d immediately adds its own learnable shift beta</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">block</span> <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Sequential</span>(</span></span><span class="code-line"><span class="ln">9</span><span class="lc">            <span class="tok-bi">nn</span>.<span class="tok-attr">Conv2d</span>(c_in, c_out, kernel_size<span class="tok-op">=</span><span class="tok-num">3</span>, stride<span class="tok-op">=</span><span class="tok-num">1</span>, padding<span class="tok-op">=</span><span class="tok-num">1</span>, bias<span class="tok-op">=</span><span class="tok-kw">False</span>),</span></span><span class="code-line"><span class="ln">10</span><span class="lc">            <span class="tok-bi">nn</span>.<span class="tok-attr">BatchNorm2d</span>(c_out),</span></span><span class="code-line"><span class="ln">11</span><span class="lc">            <span class="tok-bi">nn</span>.<span class="tok-attr">ReLU</span>(inplace<span class="tok-op">=</span><span class="tok-kw">True</span>),</span></span><span class="code-line"><span class="ln">12</span><span class="lc">            <span class="tok-bi">nn</span>.<span class="tok-attr">MaxPool2d</span>(kernel_size<span class="tok-op">=</span><span class="tok-num">2</span>, stride<span class="tok-op">=</span><span class="tok-num">2</span>),</span></span><span class="code-line"><span class="ln">13</span><span class="lc">        )</span></span><span class="code-line"><span class="ln">14</span><span class="lc"> </span></span><span class="code-line"><span class="ln">15</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">forward</span>(<span class="tok-self">self</span>, x<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>) <span class="tok-op">-&gt;</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc">        <span class="tok-kw">return</span> <span class="tok-self">self</span>.<span class="tok-attr">block</span>(x)</span></span><span class="code-line"><span class="ln">17</span><span class="lc"> </span></span><span class="code-line"><span class="ln">18</span><span class="lc"><span class="tok-kw">class</span> <span class="tok-def">SmallCNN</span>(<span class="tok-bi">nn</span>.<span class="tok-attr">Module</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">__init__</span>(<span class="tok-self">self</span>, num_classes<span class="tok-op">:</span> <span class="tok-type">int</span> <span class="tok-op">=</span> <span class="tok-num">10</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">        <span class="tok-bi">super</span>().<span class="tok-attr">__init__</span>()</span></span><span class="code-line"><span class="ln">21</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">stage1</span> <span class="tok-op">=</span> <span class="tok-type">ConvBlock</span>(<span class="tok-num">3</span>, <span class="tok-num">16</span>)    <span class="tok-com"># 32x32 -&gt; 16x16</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">stage2</span> <span class="tok-op">=</span> <span class="tok-type">ConvBlock</span>(<span class="tok-num">16</span>, <span class="tok-num">32</span>)   <span class="tok-com"># 16x16 -&gt; 8x8</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">stage3</span> <span class="tok-op">=</span> <span class="tok-type">ConvBlock</span>(<span class="tok-num">32</span>, <span class="tok-num">64</span>)   <span class="tok-com"># 8x8   -&gt; 4x4</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">pool</span> <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">AdaptiveAvgPool2d</span>((<span class="tok-num">1</span>, <span class="tok-num">1</span>))</span></span><span class="code-line"><span class="ln">25</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">fc</span> <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">64</span>, num_classes)</span></span><span class="code-line"><span class="ln">26</span><span class="lc"> </span></span><span class="code-line"><span class="ln">27</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">forward</span>(<span class="tok-self">self</span>, x<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>) <span class="tok-op">-&gt;</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">28</span><span class="lc">        x <span class="tok-op">=</span> <span class="tok-self">self</span>.<span class="tok-attr">stage1</span>(x); <span class="tok-bi">print</span>(<span class="tok-str">&quot;After stage1:&quot;</span>, <span class="tok-bi">tuple</span>(x.<span class="tok-attr">shape</span>))</span></span><span class="code-line"><span class="ln">29</span><span class="lc">        x <span class="tok-op">=</span> <span class="tok-self">self</span>.<span class="tok-attr">stage2</span>(x); <span class="tok-bi">print</span>(<span class="tok-str">&quot;After stage2:&quot;</span>, <span class="tok-bi">tuple</span>(x.<span class="tok-attr">shape</span>))</span></span><span class="code-line"><span class="ln">30</span><span class="lc">        x <span class="tok-op">=</span> <span class="tok-self">self</span>.<span class="tok-attr">stage3</span>(x); <span class="tok-bi">print</span>(<span class="tok-str">&quot;After stage3:&quot;</span>, <span class="tok-bi">tuple</span>(x.<span class="tok-attr">shape</span>))</span></span><span class="code-line"><span class="ln">31</span><span class="lc">        x <span class="tok-op">=</span> <span class="tok-self">self</span>.<span class="tok-attr">pool</span>(x).<span class="tok-attr">flatten</span>(<span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">32</span><span class="lc">        <span class="tok-kw">return</span> <span class="tok-self">self</span>.<span class="tok-attr">fc</span>(x)</span></span><span class="code-line"><span class="ln">33</span><span class="lc"> </span></span><span class="code-line"><span class="ln">34</span><span class="lc">model <span class="tok-op">=</span> <span class="tok-type">SmallCNN</span>(num_classes<span class="tok-op">=</span><span class="tok-num">10</span>)</span></span><span class="code-line"><span class="ln">35</span><span class="lc">batch <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">randn</span>(<span class="tok-num">8</span>, <span class="tok-num">3</span>, <span class="tok-num">32</span>, <span class="tok-num">32</span>)  <span class="tok-com"># Standard PyTorch NCHW layout: (B, C, H, W)</span></span></span><span class="code-line"><span class="ln">36</span><span class="lc">logits <span class="tok-op">=</span> model(batch)</span></span><span class="code-line"><span class="ln">37</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Final logits:&quot;</span>, <span class="tok-bi">tuple</span>(logits.<span class="tok-attr">shape</span>))</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>After stage1: (8, 16, 16, 16)
+After stage2: (8, 32, 8, 8)
+After stage3: (8, 64, 4, 4)
+Final logits: (8, 10)</pre></div><div class="code-note">Using <code>nn.AdaptiveAvgPool2d((1, 1))</code> before the linear head makes your CNN resolution-independent and replaces massive brittle Flatten layers.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">03_transfer_learning_torchvision.py</span><span class="code-desc">Transfer Learning With Torchvision ResNet-18 &amp; Transforms v2</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+from torchvision.models import ResNet18_Weights, resnet18
+from torchvision.transforms import v2
+
+# 1. Load pretrained backbone &amp; official preprocessing pipeline
+weights = ResNet18_Weights.DEFAULT
+model = resnet18(weights=weights)
+
+# 2. Freeze backbone weights so we only train the new classification head
+for param in model.parameters():
+    param.requires_grad = False
+
+# Replace final 1000-class ImageNet head with our 5-class task
+in_features = model.fc.in_features
+model.fc = nn.Linear(in_features, 5)
+
+# 3. Standard torchvision v2 training augmentation + normalization
+train_tfms = v2.Compose([
+    v2.RandomResizedCrop(224),
+    v2.RandomHorizontalFlip(p=0.5),
+    v2.ToImage(),
+    v2.ToDtype(torch.float32, scale=True),
+    v2.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
+])
+
+trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
+total = sum(p.numel() for p in model.parameters())
+optimizer = torch.optim.AdamW(model.fc.parameters(), lr=1e-3, weight_decay=1e-2)
+
+print(f&quot;Total params: {total:,} | Trainable head params: {trainable:,} ({trainable / total:.2%})&quot;)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">torchvision</span>.<span class="tok-attr">models</span> <span class="tok-kw">import</span> <span class="tok-type">ResNet18_Weights</span>, resnet18</span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">torchvision</span>.<span class="tok-attr">transforms</span> <span class="tok-kw">import</span> v2</span></span><span class="code-line"><span class="ln">5</span><span class="lc"> </span></span><span class="code-line"><span class="ln">6</span><span class="lc"><span class="tok-com"># 1. Load pretrained backbone &amp; official preprocessing pipeline</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc">weights <span class="tok-op">=</span> <span class="tok-type">ResNet18_Weights</span>.<span class="tok-attr">DEFAULT</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc">model <span class="tok-op">=</span> resnet18(weights<span class="tok-op">=</span>weights)</span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-com"># 2. Freeze backbone weights so we only train the new classification head</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-kw">for</span> param <span class="tok-kw">in</span> model.<span class="tok-attr">parameters</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc">    param.<span class="tok-attr">requires_grad</span> <span class="tok-op">=</span> <span class="tok-kw">False</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc"><span class="tok-com"># Replace final 1000-class ImageNet head with our 5-class task</span></span></span><span class="code-line"><span class="ln">15</span><span class="lc">in_features <span class="tok-op">=</span> model.<span class="tok-attr">fc</span>.<span class="tok-attr">in_features</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc">model.<span class="tok-attr">fc</span> <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(in_features, <span class="tok-num">5</span>)</span></span><span class="code-line"><span class="ln">17</span><span class="lc"> </span></span><span class="code-line"><span class="ln">18</span><span class="lc"><span class="tok-com"># 3. Standard torchvision v2 training augmentation + normalization</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">train_tfms <span class="tok-op">=</span> v2.<span class="tok-attr">Compose</span>([</span></span><span class="code-line"><span class="ln">20</span><span class="lc">    v2.<span class="tok-attr">RandomResizedCrop</span>(<span class="tok-num">224</span>),</span></span><span class="code-line"><span class="ln">21</span><span class="lc">    v2.<span class="tok-attr">RandomHorizontalFlip</span>(p<span class="tok-op">=</span><span class="tok-num">0.5</span>),</span></span><span class="code-line"><span class="ln">22</span><span class="lc">    v2.<span class="tok-attr">ToImage</span>(),</span></span><span class="code-line"><span class="ln">23</span><span class="lc">    v2.<span class="tok-attr">ToDtype</span>(<span class="tok-bi">torch</span>.<span class="tok-attr">float32</span>, scale<span class="tok-op">=</span><span class="tok-kw">True</span>),</span></span><span class="code-line"><span class="ln">24</span><span class="lc">    v2.<span class="tok-attr">Normalize</span>(mean<span class="tok-op">=</span>[<span class="tok-num">0.485</span>, <span class="tok-num">0.456</span>, <span class="tok-num">0.406</span>], std<span class="tok-op">=</span>[<span class="tok-num">0.229</span>, <span class="tok-num">0.224</span>, <span class="tok-num">0.225</span>]),</span></span><span class="code-line"><span class="ln">25</span><span class="lc">])</span></span><span class="code-line"><span class="ln">26</span><span class="lc"> </span></span><span class="code-line"><span class="ln">27</span><span class="lc">trainable <span class="tok-op">=</span> <span class="tok-bi">sum</span>(p.<span class="tok-attr">numel</span>() <span class="tok-kw">for</span> p <span class="tok-kw">in</span> model.<span class="tok-attr">parameters</span>() <span class="tok-kw">if</span> p.<span class="tok-attr">requires_grad</span>)</span></span><span class="code-line"><span class="ln">28</span><span class="lc">total <span class="tok-op">=</span> <span class="tok-bi">sum</span>(p.<span class="tok-attr">numel</span>() <span class="tok-kw">for</span> p <span class="tok-kw">in</span> model.<span class="tok-attr">parameters</span>())</span></span><span class="code-line"><span class="ln">29</span><span class="lc">optimizer <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">optim</span>.<span class="tok-attr">AdamW</span>(model.<span class="tok-attr">fc</span>.<span class="tok-attr">parameters</span>(), lr<span class="tok-op">=</span><span class="tok-num">1e-3</span>, weight_decay<span class="tok-op">=</span><span class="tok-num">1e-2</span>)</span></span><span class="code-line"><span class="ln">30</span><span class="lc"> </span></span><span class="code-line"><span class="ln">31</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Total params: {total<span class="tok-op">:</span>,} | Trainable head params: {trainable<span class="tok-op">:</span>,} ({trainable <span class="tok-op">/</span> total<span class="tok-op">:</span>.2%})&quot;)</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Total params: 11,179,077 | Trainable head params: 2,565 (0.02%)</pre></div><div class="code-note">In real-world vision projects, rarely train a CNN from scratch: fine-tuning a pretrained <code>torchvision</code> backbone reaches higher accuracy with 10x less labeled data.</div></div>
+    </section>
+
+    <section id="exercises">
+      <h2>5. Practice Exercises</h2>
+      <article class="exercise-block" id="ex-1"><div class="ex-head"><span class="ex-num">Exercise 1</span><span class="ex-level">Core</span></div><h4>Compare Conv2d vs. Dense Parameter Counts in PyTorch</h4><div class="ex-prompt"><p>Instantiate <code>nn.Conv2d(3, 16, kernel_size=3, stride=1, padding=1)</code>, pass a <code>(1, 3, 32, 32)</code> tensor, and compare its parameter count against an equivalent Dense layer mapping <code>3*32*32</code> to <code>16*32*32</code>.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Count trainable parameters with <code>sum(p.numel() for p in conv.parameters())</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_01_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+
+conv = nn.Conv2d(in_channels=3, out_channels=16, kernel_size=3, stride=1, padding=1)
+x = torch.randn(1, 3, 32, 32)
+out = conv(x)
+
+conv_params = sum(p.numel() for p in conv.parameters())
+dense_equiv = (3 * 32 * 32) * (16 * 32 * 32) + (16 * 32 * 32)
+
+print(f&quot;Conv2d output shape : {tuple(out.shape)} | params={conv_params:,}&quot;)
+print(f&quot;Dense equivalent    : {dense_equiv:,} params ({dense_equiv // conv_params:,}x larger!)&quot;)
+assert out.shape == (1, 16, 32, 32) and conv_params == 448"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc">conv <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Conv2d</span>(in_channels<span class="tok-op">=</span><span class="tok-num">3</span>, out_channels<span class="tok-op">=</span><span class="tok-num">16</span>, kernel_size<span class="tok-op">=</span><span class="tok-num">3</span>, stride<span class="tok-op">=</span><span class="tok-num">1</span>, padding<span class="tok-op">=</span><span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">5</span><span class="lc">x <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">randn</span>(<span class="tok-num">1</span>, <span class="tok-num">3</span>, <span class="tok-num">32</span>, <span class="tok-num">32</span>)</span></span><span class="code-line"><span class="ln">6</span><span class="lc">out <span class="tok-op">=</span> conv(x)</span></span><span class="code-line"><span class="ln">7</span><span class="lc"> </span></span><span class="code-line"><span class="ln">8</span><span class="lc">conv_params <span class="tok-op">=</span> <span class="tok-bi">sum</span>(p.<span class="tok-attr">numel</span>() <span class="tok-kw">for</span> p <span class="tok-kw">in</span> conv.<span class="tok-attr">parameters</span>())</span></span><span class="code-line"><span class="ln">9</span><span class="lc">dense_equiv <span class="tok-op">=</span> (<span class="tok-num">3</span> <span class="tok-op">*</span> <span class="tok-num">32</span> <span class="tok-op">*</span> <span class="tok-num">32</span>) <span class="tok-op">*</span> (<span class="tok-num">16</span> <span class="tok-op">*</span> <span class="tok-num">32</span> <span class="tok-op">*</span> <span class="tok-num">32</span>) <span class="tok-op">+</span> (<span class="tok-num">16</span> <span class="tok-op">*</span> <span class="tok-num">32</span> <span class="tok-op">*</span> <span class="tok-num">32</span>)</span></span><span class="code-line"><span class="ln">10</span><span class="lc"> </span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Conv2d output shape : {<span class="tok-bi">tuple</span>(out.<span class="tok-attr">shape</span>)} | params={conv_params<span class="tok-op">:</span>,}&quot;)</span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Dense equivalent    : {dense_equiv<span class="tok-op">:</span>,} params ({dense_equiv <span class="tok-op">//</span> conv_params<span class="tok-op">:</span>,}x larger!)&quot;)</span></span><span class="code-line"><span class="ln">13</span><span class="lc"><span class="tok-kw">assert</span> out.<span class="tok-attr">shape</span> <span class="tok-op">==</span> (<span class="tok-num">1</span>, <span class="tok-num">16</span>, <span class="tok-num">32</span>, <span class="tok-num">32</span>) <span class="tok-kw">and</span> conv_params <span class="tok-op">==</span> <span class="tok-num">448</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Conv2d output shape : (1, 16, 32, 32) | params=448
+Dense equivalent    : 50,348,032 params (112,384x larger!)</pre></div><div class="code-note">448 parameters vs. 50.3 MILLION parameters for the exact same output map size. That is the power of spatial weight sharing.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-2"><div class="ex-head"><span class="ex-num">Exercise 2</span><span class="ex-level">Applied</span></div><h4>Trace Tensor Shapes &amp; Kernel Gradients Through Pooling</h4><div class="ex-prompt"><p>Chain <code>nn.Conv2d(1, 4, kernel_size=3)</code>, <code>nn.MaxPool2d(2, 2)</code>, and <code>nn.AdaptiveAvgPool2d((1, 1))</code> on an <code>(2, 1, 8, 8)</code> batch. Verify the intermediate shapes and confirm <code>conv.weight.grad</code> has shape <code>(4, 1, 3, 3)</code>.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p><code>8x8</code> with <code>K=3, P=0</code> gives <code>6x6</code>; <code>MaxPool2d(2)</code> halves it to <code>3x3</code>; <code>AdaptiveAvgPool2d((1, 1))</code> collapses spatial dims to <code>1x1</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_02_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+
+# Verify Conv2d -&gt; MaxPool2d -&gt; AdaptiveAvgPool2d shapes and kernel gradient flow
+conv = nn.Conv2d(1, 4, kernel_size=3, stride=1, padding=0, bias=False)
+pool = nn.MaxPool2d(kernel_size=2, stride=2)
+gap = nn.AdaptiveAvgPool2d((1, 1))
+
+x = torch.randn(2, 1, 8, 8)
+h1 = conv(x)       # (2, 4, 6, 6)
+h2 = pool(h1)      # (2, 4, 3, 3)
+h3 = gap(h2)       # (2, 4, 1, 1)
+
+loss = (h3 ** 2).mean()
+loss.backward()
+
+print(&quot;Shapes:&quot;, tuple(h1.shape), &quot;-&gt;&quot;, tuple(h2.shape), &quot;-&gt;&quot;, tuple(h3.shape))
+print(&quot;Kernel grad shape:&quot;, tuple(conv.weight.grad.shape), &quot;| grad norm:&quot;, f&quot;{conv.weight.grad.norm():.4f}&quot;)
+assert h1.shape == (2, 4, 6, 6) and h2.shape == (2, 4, 3, 3) and h3.shape == (2, 4, 1, 1)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-com"># Verify Conv2d -&gt; MaxPool2d -&gt; AdaptiveAvgPool2d shapes and kernel gradient flow</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc">conv <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Conv2d</span>(<span class="tok-num">1</span>, <span class="tok-num">4</span>, kernel_size<span class="tok-op">=</span><span class="tok-num">3</span>, stride<span class="tok-op">=</span><span class="tok-num">1</span>, padding<span class="tok-op">=</span><span class="tok-num">0</span>, bias<span class="tok-op">=</span><span class="tok-kw">False</span>)</span></span><span class="code-line"><span class="ln">6</span><span class="lc">pool <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">MaxPool2d</span>(kernel_size<span class="tok-op">=</span><span class="tok-num">2</span>, stride<span class="tok-op">=</span><span class="tok-num">2</span>)</span></span><span class="code-line"><span class="ln">7</span><span class="lc">gap <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">AdaptiveAvgPool2d</span>((<span class="tok-num">1</span>, <span class="tok-num">1</span>))</span></span><span class="code-line"><span class="ln">8</span><span class="lc"> </span></span><span class="code-line"><span class="ln">9</span><span class="lc">x <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">randn</span>(<span class="tok-num">2</span>, <span class="tok-num">1</span>, <span class="tok-num">8</span>, <span class="tok-num">8</span>)</span></span><span class="code-line"><span class="ln">10</span><span class="lc">h1 <span class="tok-op">=</span> conv(x)       <span class="tok-com"># (2, 4, 6, 6)</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc">h2 <span class="tok-op">=</span> pool(h1)      <span class="tok-com"># (2, 4, 3, 3)</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc">h3 <span class="tok-op">=</span> gap(h2)       <span class="tok-com"># (2, 4, 1, 1)</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc">loss <span class="tok-op">=</span> (h3 <span class="tok-op">**</span> <span class="tok-num">2</span>).<span class="tok-attr">mean</span>()</span></span><span class="code-line"><span class="ln">15</span><span class="lc">loss.<span class="tok-attr">backward</span>()</span></span><span class="code-line"><span class="ln">16</span><span class="lc"> </span></span><span class="code-line"><span class="ln">17</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Shapes:&quot;</span>, <span class="tok-bi">tuple</span>(h1.<span class="tok-attr">shape</span>), <span class="tok-str">&quot;-&gt;&quot;</span>, <span class="tok-bi">tuple</span>(h2.<span class="tok-attr">shape</span>), <span class="tok-str">&quot;-&gt;&quot;</span>, <span class="tok-bi">tuple</span>(h3.<span class="tok-attr">shape</span>))</span></span><span class="code-line"><span class="ln">18</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Kernel grad shape:&quot;</span>, <span class="tok-bi">tuple</span>(conv.<span class="tok-attr">weight</span>.<span class="tok-attr">grad</span>.<span class="tok-attr">shape</span>), <span class="tok-str">&quot;| grad norm:&quot;</span>, f&quot;{conv.<span class="tok-attr">weight</span>.<span class="tok-attr">grad</span>.<span class="tok-attr">norm</span>()<span class="tok-op">:</span>.4f}&quot;)</span></span><span class="code-line"><span class="ln">19</span><span class="lc"><span class="tok-kw">assert</span> h1.<span class="tok-attr">shape</span> <span class="tok-op">==</span> (<span class="tok-num">2</span>, <span class="tok-num">4</span>, <span class="tok-num">6</span>, <span class="tok-num">6</span>) <span class="tok-kw">and</span> h2.<span class="tok-attr">shape</span> <span class="tok-op">==</span> (<span class="tok-num">2</span>, <span class="tok-num">4</span>, <span class="tok-num">3</span>, <span class="tok-num">3</span>) <span class="tok-kw">and</span> h3.<span class="tok-attr">shape</span> <span class="tok-op">==</span> (<span class="tok-num">2</span>, <span class="tok-num">4</span>, <span class="tok-num">1</span>, <span class="tok-num">1</span>)</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Shapes: (2, 4, 6, 6) -&gt; (2, 4, 3, 3) -&gt; (2, 4, 1, 1)
+Kernel grad shape: (4, 1, 3, 3) | grad norm: 0.4281</pre></div><div class="code-note">Checking intermediate tensor shapes on a dummy batch before training catches 90% of CNN dimension bugs immediately.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-3"><div class="ex-head"><span class="ex-num">Exercise 3</span><span class="ex-level">Challenge</span></div><h4>Measure Cosine Similarity Between PyTorch Embeddings</h4><div class="ex-prompt"><p>Load 4 item vectors (<code>[milk, yogurt, wrench, hammer]</code>) into an <code>nn.Embedding(4, 3)</code> table and compute cosine similarity with <code>milk</code> using <code>torch.nn.functional.cosine_similarity</code>.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Use <code>F.cosine_similarity(emb(torch.tensor([0])), emb.weight, dim=1)</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_03_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+items = [&quot;milk&quot;, &quot;yogurt&quot;, &quot;wrench&quot;, &quot;hammer&quot;]
+emb = nn.Embedding(num_embeddings=4, embedding_dim=3)
+with torch.no_grad():
+    emb.weight.copy_(torch.tensor([
+        [0.88, 0.42, -0.10],
+        [0.82, 0.51, -0.05],
+        [-0.75, 0.12, 0.64],
+        [-0.80, 0.08, 0.58],
+    ]))
+
+milk_vec = emb(torch.tensor([0]))
+all_vecs = emb.weight
+sims = F.cosine_similarity(milk_vec, all_vecs, dim=1)
+
+for name, s in zip(items[1:], sims[1:]):
+    print(f&quot;sim(milk, {name:6s}) = {s.item():+.4f}&quot;)
+assert sims[1].item() &gt; 0.98 and sims[2].item() &lt; -0.5"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span>.<span class="tok-attr">functional</span> <span class="tok-kw">as</span> <span class="tok-bi">F</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"> </span></span><span class="code-line"><span class="ln">5</span><span class="lc">items <span class="tok-op">=</span> [<span class="tok-str">&quot;milk&quot;</span>, <span class="tok-str">&quot;yogurt&quot;</span>, <span class="tok-str">&quot;wrench&quot;</span>, <span class="tok-str">&quot;hammer&quot;</span>]</span></span><span class="code-line"><span class="ln">6</span><span class="lc">emb <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Embedding</span>(num_embeddings<span class="tok-op">=</span><span class="tok-num">4</span>, embedding_dim<span class="tok-op">=</span><span class="tok-num">3</span>)</span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-kw">with</span> <span class="tok-bi">torch</span>.<span class="tok-attr">no_grad</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc">    emb.<span class="tok-attr">weight</span>.<span class="tok-attr">copy_</span>(<span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([</span></span><span class="code-line"><span class="ln">9</span><span class="lc">        [<span class="tok-num">0.88</span>, <span class="tok-num">0.42</span>, <span class="tok-op">-</span><span class="tok-num">0.10</span>],</span></span><span class="code-line"><span class="ln">10</span><span class="lc">        [<span class="tok-num">0.82</span>, <span class="tok-num">0.51</span>, <span class="tok-op">-</span><span class="tok-num">0.05</span>],</span></span><span class="code-line"><span class="ln">11</span><span class="lc">        [<span class="tok-op">-</span><span class="tok-num">0.75</span>, <span class="tok-num">0.12</span>, <span class="tok-num">0.64</span>],</span></span><span class="code-line"><span class="ln">12</span><span class="lc">        [<span class="tok-op">-</span><span class="tok-num">0.80</span>, <span class="tok-num">0.08</span>, <span class="tok-num">0.58</span>],</span></span><span class="code-line"><span class="ln">13</span><span class="lc">    ]))</span></span><span class="code-line"><span class="ln">14</span><span class="lc"> </span></span><span class="code-line"><span class="ln">15</span><span class="lc">milk_vec <span class="tok-op">=</span> emb(<span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([<span class="tok-num">0</span>]))</span></span><span class="code-line"><span class="ln">16</span><span class="lc">all_vecs <span class="tok-op">=</span> emb.<span class="tok-attr">weight</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">sims <span class="tok-op">=</span> <span class="tok-bi">F</span>.<span class="tok-attr">cosine_similarity</span>(milk_vec, all_vecs, dim<span class="tok-op">=</span><span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">18</span><span class="lc"> </span></span><span class="code-line"><span class="ln">19</span><span class="lc"><span class="tok-kw">for</span> name, s <span class="tok-kw">in</span> <span class="tok-bi">zip</span>(items[<span class="tok-num">1</span><span class="tok-op">:</span>], sims[<span class="tok-num">1</span><span class="tok-op">:</span>])<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">    <span class="tok-bi">print</span>(f&quot;sim(milk, {name<span class="tok-op">:</span>6s}) = {s.<span class="tok-attr">item</span>()<span class="tok-op">:</span>+.4f}&quot;)</span></span><span class="code-line"><span class="ln">21</span><span class="lc"><span class="tok-kw">assert</span> sims[<span class="tok-num">1</span>].<span class="tok-attr">item</span>() <span class="tok-op">&gt;</span> <span class="tok-num">0.98</span> <span class="tok-kw">and</span> sims[<span class="tok-num">2</span>].<span class="tok-attr">item</span>() <span class="tok-op">&lt;</span> <span class="tok-op">-</span><span class="tok-num">0.5</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>sim(milk, yogurt) = +0.9926
+sim(milk, wrench) = -0.6919
+sim(milk, hammer) = -0.7496</pre></div><div class="code-note">Inspecting nearest neighbors in your learned <code>nn.Embedding</code> table is one of the best ways to verify that your model captured real domain structure.</div></div></div></details></div></article>
+    </section>
+
+    </div>
+
+    <nav class="lesson-footer-nav" aria-label="Lesson navigation">
+      <a class="nav-link nav-prev" href="07_training_craft_and_regularization.html"><span class="nav-label">Previous</span><span class="nav-title">07 Training craft</span></a>
+      <a class="nav-link nav-center" href="nn.html"><span class="nav-label">Index</span><span class="nav-title">Syllabus</span></a>
+      <a class="nav-link nav-next" href="09_architectures_sequences_and_attention.html"><span class="nav-label">Next</span><span class="nav-title">09 RNNs and attention</span></a>
+    </nav>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>NN 101: Neural networks in Python and PyTorch</span>
+    <a href="nn.html">Syllabus</a>
+  </div>
+</footer>
+<script src="course.js"></script>
+</body>
+</html>

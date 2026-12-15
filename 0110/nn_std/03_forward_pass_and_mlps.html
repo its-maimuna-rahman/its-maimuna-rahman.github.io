@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>03 MLPs and the forward pass | NN 101</title>
+<script>
+(function(){
+  var t = localStorage.getItem("nn101_theme");
+  if(!t){ t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-lesson-id="03">
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="nn.html">NN 101</a>
+    <div class="topbar-controls">
+      <select class="lesson-jump" aria-label="Jump to lesson" onchange="if(this.value) window.location.href=this.value;">
+        <option value="nn.html">Course syllabus</option>
+        <option value="01_neuron_and_vectors.html">01 The neuron and vectors</option>
+<option value="02_activations_and_nonlinearity.html">02 Activation functions</option>
+<option value="03_forward_pass_and_mlps.html" selected>03 MLPs and the forward pass</option>
+<option value="04_loss_functions_and_likelihood.html">04 Loss functions</option>
+<option value="05_gradient_descent_and_optimizers.html">05 Optimizers and AdamW</option>
+<option value="06_backpropagation_and_autograd.html">06 Backprop and grad check</option>
+<option value="07_training_craft_and_regularization.html">07 Training craft</option>
+<option value="08_architectures_cnn_and_embeddings.html">08 CNNs and embeddings</option>
+<option value="09_architectures_sequences_and_attention.html">09 RNNs and attention</option>
+<option value="10_generalization_cv_and_leakage.html">10 Generalization and CV</option>
+<option value="11_evaluation_calibration_and_slicing.html">11 Evaluation and calibration</option>
+<option value="12_real_world_project_and_production.html">12 Capstone and production</option>
+      </select>
+      <button class="action-btn complete-btn" id="completeBtn" type="button" onclick="toggleComplete('03')">
+        <span class="check-box" aria-hidden="true"></span><span class="label">Mark complete</span>
+      </button>
+      <button class="action-btn theme-btn" id="themeToggle" type="button" onclick="toggleTheme()" aria-label="Switch color theme">
+        <span id="themeLabel">Dark mode</span>
+      </button>
+    </div>
+  </div>
+  <div class="read-progress" id="readProgress"></div>
+</header>
+
+<div class="page-shell">
+  <aside class="sidebar" aria-label="Lesson outline">
+    <div class="sidebar-sticky">
+      <a class="back-link" href="nn.html">Course syllabus</a>
+      <div class="sidebar-phase">Part 1: Building blocks</div>
+      <div class="sidebar-heading">Contents</div>
+      <ul class="toc-list">
+        <li><a href="#mlp-structure">1. Deep MLPs &amp; Worked Math</a></li>
+<li><a href="#logits-decisions">2. Logits vs. Decisions</a></li>
+<li><a href="#code-lab">3. Code Lab</a></li>
+<li><a href="#exercises">4. Practice Exercises</a></li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="lesson-main">
+    <header class="lesson-header">
+      <div class="lesson-meta">
+        <span class="meta-seq">Lesson 3 of 12</span>
+        <span>Part 1: Building blocks</span>
+        <span>30 min</span>
+      </div>
+      <h1>Multi-layer perceptrons and the forward pass</h1>
+      <p class="hero-sub">Chaining layers into an idiomatic PyTorch <code>nn.Module</code> MLP, connecting scikit-learn pipelines to <code>DataLoader</code> batches, and tuning cost-aware decision thresholds.</p>
+      <div class="objectives-block">
+        <div class="obj-heading">Learning goals</div>
+        <ul><li>Build a clean, type-hinted <code>TabularMLP(nn.Module)</code> with <code>nn.Linear</code>, <code>nn.LayerNorm</code>, <code>nn.GELU</code>, and <code>nn.Dropout</code>.</li>
+<li>Connect <code>sklearn.datasets</code>, <code>train_test_split</code>, and <code>StandardScaler</code> into PyTorch <code>TensorDataset</code>/<code>DataLoader</code> batches.</li>
+<li>Separate raw logits, calibrated probabilities, and cost-optimal decision thresholds using <code>sklearn.metrics</code>.</li></ul>
+      </div>
+    </header>
+
+    <div class="lesson-content">
+<section id="mlp-structure">
+      <h2>1. From One Layer to Deep MLPs</h2>
+      <p>A <strong>Multi-Layer Perceptron (MLP)</strong> chains dense layers together: the activations of layer <code>L-1</code> become the inputs to layer <code>L</code>. Two numbers govern its size: <strong>width</strong> (neurons per layer) and <strong>depth</strong> (number of layers). Every extra layer multiplies your parameter count, which grows your capacity—and your need for data.</p>
+
+      <div class="diagram-card">
+        <div class="diagram-title">Worked Forward Pass: 2-2-1 Multi-Layer Perceptron</div>
+        <div class="diagram-sub">Exact numbers through one hidden ReLU layer and one Sigmoid output neuron.</div>
+        <svg class="diagram-svg" viewBox="0 0 760 225" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="2-2-1 MLP forward pass diagram">
+          <line x1="120" y1="70" x2="315" y2="70" stroke="var(--border-strong)" stroke-width="1.6"/>
+          <line x1="120" y1="70" x2="315" y2="155" stroke="var(--border-strong)" stroke-width="1.6"/>
+          <line x1="120" y1="155" x2="315" y2="70" stroke="var(--border-strong)" stroke-width="1.6"/>
+          <line x1="120" y1="155" x2="315" y2="155" stroke="var(--border-strong)" stroke-width="1.6"/>
+          <line x1="395" y1="70" x2="555" y2="112" stroke="var(--accent)" stroke-width="2"/>
+          <line x1="395" y1="155" x2="555" y2="112" stroke="var(--accent)" stroke-width="2"/>
+
+          <text x="80" y="24" text-anchor="middle" fill="var(--muted)" font-size="11" font-weight="700">INPUT (d=2)</text>
+          <rect x="40" y="50" width="80" height="40" rx="8" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.5"/>
+          <text x="80" y="75" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13" font-weight="700">x1 = 1.0</text>
+          <rect x="40" y="135" width="80" height="40" rx="8" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.5"/>
+          <text x="80" y="160" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13" font-weight="700">x2 = 2.0</text>
+
+          <text x="355" y="24" text-anchor="middle" fill="var(--indigo)" font-size="11" font-weight="700">HIDDEN ReLU (h=2)</text>
+          <rect x="295" y="45" width="120" height="50" rx="10" fill="var(--indigo-soft)" stroke="var(--indigo)" stroke-width="1.8"/>
+          <text x="355" y="67" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12" font-weight="700">z1 = 1.0</text>
+          <text x="355" y="84" text-anchor="middle" fill="var(--indigo)" font-family="var(--mono)" font-size="12">a1 = 1.0</text>
+          <rect x="295" y="130" width="120" height="50" rx="10" fill="var(--indigo-soft)" stroke="var(--indigo)" stroke-width="1.8"/>
+          <text x="355" y="152" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12" font-weight="700">z2 = 1.2</text>
+          <text x="355" y="169" text-anchor="middle" fill="var(--indigo)" font-family="var(--mono)" font-size="12">a2 = 1.2</text>
+
+          <text x="635" y="24" text-anchor="middle" fill="var(--emerald)" font-size="11" font-weight="700">OUTPUT SIGMOID</text>
+          <rect x="555" y="80" width="165" height="65" rx="10" fill="var(--emerald-soft)" stroke="var(--emerald)" stroke-width="2"/>
+          <text x="637" y="106" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12" font-weight="700">logit = -0.27</text>
+          <text x="637" y="128" text-anchor="middle" fill="var(--emerald)" font-family="var(--mono)" font-size="13" font-weight="800">p = 0.4329</text>
+
+          <text x="205" y="210" text-anchor="middle" fill="var(--muted)" font-size="11" font-family="var(--mono)">W1 (2x2), b1 (2) = 6 params</text>
+          <text x="480" y="210" text-anchor="middle" fill="var(--muted)" font-size="11" font-family="var(--mono)">W2 (2x1), b2 (1) = 3 params</text>
+        </svg>
+        <div class="diagram-cap">Total parameters: 6 + 3 = 9 adjustable numbers. If true label y = 1, binary cross-entropy loss is -ln(0.4329) = 0.8372.</div>
+      </div>
+
+      <h3>Step-by-Step Arithmetic Check</h3>
+      <ul>
+        <li><strong>Hidden unit 1:</strong> <code>z1 = 0.5(1) + 0.2(2) + 0.1 = 1.0</code> &rarr; <code>ReLU(1.0) = 1.0</code></li>
+        <li><strong>Hidden unit 2:</strong> <code>z2 = -0.3(1) + 0.8(2) - 0.1 = 1.2</code> &rarr; <code>ReLU(1.2) = 1.2</code></li>
+        <li><strong>Output logit:</strong> <code>z_out = 0.4(1.0) - 0.6(1.2) + 0.05 = -0.27</code></li>
+        <li><strong>Probability:</strong> <code>p = 1 / (1 + e^0.27) = 0.4329</code> (43.3% chance of class 1)</li>
+      </ul>
+    </section>
+
+    <section id="logits-decisions">
+      <h2>2. Logits, Probabilities &amp; Decisions</h2>
+      <p>Keep three concepts strictly separate in your code:</p>
+      <ol>
+        <li><strong>Logit (<code>z</code>):</strong> The unconstrained real number output by the final <code>nn.Linear</code> head. Ranges from <code>-inf</code> to <code>+inf</code>.</li>
+        <li><strong>Probability (<code>p</code>):</strong> Logit passed through <code>torch.sigmoid</code> or <code>F.softmax</code>. Ranges from <code>0</code> to <code>1</code>. Ranking is preserved, but probabilities can still be overconfident (poorly calibrated—see Lesson 11).</li>
+        <li><strong>Decision (<code>0</code> or <code>1</code>):</strong> Applying a threshold <code>tau</code> to <code>p</code>. The default <code>0.5</code> assumes false positives and false negatives cost the exact same amount. In medical screening or fraud triage, that is almost never true.</li>
+      </ol>
+
+      
+      <div class="widget-card" id="widget-03-threshold">
+        <div class="widget-header">
+          <div class="widget-title">MLP Forward Pass &amp; Cost-Aware Decision Threshold Simulator</div>
+          <span class="widget-badge">Interactive Lab</span>
+        </div>
+        <div class="widget-sub">Slide decision threshold <code>tau</code> and asymmetric error costs (<code>C_FN</code>, <code>C_FP</code>) to see how probabilities map to a 2x2 confusion matrix and total expected cost.</div>
+        <div class="widget-btn-row">
+          <button type="button" class="widget-btn" id="w03_btn_opt">Jump to Optimal Bayes Threshold</button>
+          <button type="button" class="widget-btn" id="w03_btn_05">Reset to Default (0.50)</button>
+        </div>
+        <div class="widget-controls">
+          <div class="widget-control">
+            <label for="w03_tau">Decision Threshold tau <span class="val" id="w03_tau_v">0.50</span></label>
+            <input type="range" id="w03_tau" min="0.05" max="0.95" step="0.01" value="0.50">
+          </div>
+          <div class="widget-control">
+            <label for="w03_cfn">False Negative Cost ($) <span class="val" id="w03_cfn_v">$300</span></label>
+            <input type="range" id="w03_cfn" min="10" max="500" step="10" value="300">
+          </div>
+          <div class="widget-control">
+            <label for="w03_cfp">False Positive Cost ($) <span class="val" id="w03_cfp_v">$30</span></label>
+            <input type="range" id="w03_cfp" min="5" max="100" step="5" value="30">
+          </div>
+        </div>
+        <div class="widget-canvas-wrap">
+          <canvas class="widget-canvas" id="w03_canvas" width="720" height="305" aria-label="Probability distributions and 2x2 confusion matrix"></canvas>
+        </div>
+        <div class="widget-legend">
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--indigo)"></span>Negative Class (y=0)</span>
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--emerald)"></span>Positive Class (y=1)</span>
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--accent)"></span>Current Threshold tau</span>
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--amber)"></span>Optimal Bayes tau* = C_FP / (C_FP + C_FN)</span>
+        </div>
+        <div class="widget-readout">
+          <div class="widget-metric"><div class="widget-metric-label">Precision</div><div class="widget-metric-val" id="w03_m_prec">0.800</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">Recall</div><div class="widget-metric-val" id="w03_m_rec">0.820</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">F1 Score</div><div class="widget-metric-val" id="w03_m_f1">0.810</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">Expected Cost</div><div class="widget-metric-val" id="w03_m_cost">$2,970</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">Optimal Bayes tau*</div><div class="widget-metric-val" id="w03_m_opt">0.091</div></div>
+        </div>
+        <div class="widget-cap">The neural network's weights never change when you move <code>tau</code>—only the business decision rule changes. When missing a positive costs 10x more than a false alarm, lowering <code>tau</code> slashes expected cost dramatically.</div>
+      </div>
+      <script>
+      (function(){
+        var cv = document.getElementById("w03_canvas");
+        if (!cv) return;
+        var ctx = cv.getContext("2d");
+        var tauEl = document.getElementById("w03_tau");
+        var cfnEl = document.getElementById("w03_cfn");
+        var cfpEl = document.getElementById("w03_cfp");
+
+        // Deterministic synthetic validation cohort (150 negatives, 50 positives)
+        var samples = [];
+        var seed = 1337;
+        function rand() {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          return seed / 4294967296;
+        }
+        function randn() {
+          var u1 = Math.max(1e-7, rand()), u2 = rand();
+          return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+        }
+        function sigmoid(z) { return 1 / (1 + Math.exp(-z)); }
+        for (var i = 0; i < 150; i++) samples.push({ y: 0, p: sigmoid(-1.35 + 1.05 * randn()) });
+        for (var j = 0; j < 50; j++)  samples.push({ y: 1, p: sigmoid(1.15 + 1.15 * randn()) });
+
+        function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+        function hexToRgb(c) {
+          if (c.indexOf("rgb") === 0) { var m = c.match(/\d+/g); return m ? [+m[0],+m[1],+m[2]] : [128,128,128]; }
+          c = c.replace("#", "");
+          if (c.length === 3) c = c[0]+c[0]+c[1]+c[1]+c[2]+c[2];
+          var n = parseInt(c, 16);
+          return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+        }
+
+        function draw() {
+          var tau = parseFloat(tauEl.value);
+          var cfn = parseFloat(cfnEl.value);
+          var cfp = parseFloat(cfpEl.value);
+          var optTau = cfp / (cfp + cfn);
+
+          document.getElementById("w03_tau_v").textContent = tau.toFixed(2);
+          document.getElementById("w03_cfn_v").textContent = "$" + cfn.toFixed(0);
+          document.getElementById("w03_cfp_v").textContent = "$" + cfp.toFixed(0);
+
+          var tp = 0, fp = 0, fn = 0, tn = 0;
+          for (var k = 0; k < samples.length; k++) {
+            var pred = samples[k].p >= tau ? 1 : 0;
+            if (samples[k].y === 1 && pred === 1) tp++;
+            else if (samples[k].y === 0 && pred === 1) fp++;
+            else if (samples[k].y === 1 && pred === 0) fn++;
+            else tn++;
+          }
+          var prec = (tp + fp) > 0 ? tp / (tp + fp) : 0;
+          var rec  = (tp + fn) > 0 ? tp / (tp + fn) : 0;
+          var f1   = (prec + rec) > 0 ? 2 * prec * rec / (prec + rec) : 0;
+          var cost = fp * cfp + fn * cfn;
+
+          document.getElementById("w03_m_prec").textContent = prec.toFixed(3);
+          document.getElementById("w03_m_rec").textContent  = rec.toFixed(3);
+          document.getElementById("w03_m_f1").textContent   = f1.toFixed(3);
+          document.getElementById("w03_m_cost").textContent = "$" + cost.toLocaleString();
+          document.getElementById("w03_m_opt").textContent  = optTau.toFixed(3);
+
+          var dpr = window.devicePixelRatio || 1;
+          var W = 720, H = 305;
+          cv.width = W * dpr; cv.height = H * dpr;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          var cBg = cssVar("--bg"), cSurf = cssVar("--surface"), cSurfAlt = cssVar("--surface-alt");
+          var cInk = cssVar("--ink"), cMuted = cssVar("--muted"), cBorder = cssVar("--border");
+          var cAccent = cssVar("--accent"), cIndigo = cssVar("--indigo"), cEmerald = cssVar("--emerald");
+          var cAmber = cssVar("--amber"), cRose = cssVar("--rose");
+          var rgbIn = hexToRgb(cIndigo), rgbEm = hexToRgb(cEmerald);
+
+          ctx.fillStyle = cBg;
+          ctx.fillRect(0, 0, W, H);
+
+          // Left panel: probability histograms
+          var px = 38, py = 32, pw = 420, ph = 232;
+          ctx.fillStyle = cSurf;
+          ctx.fillRect(px, py, pw, ph);
+          ctx.strokeStyle = cBorder;
+          ctx.strokeRect(px, py, pw, ph);
+
+          var bins = 20;
+          var h0 = new Array(bins).fill(0), h1 = new Array(bins).fill(0);
+          for (var s = 0; s < samples.length; s++) {
+            var b = Math.min(bins - 1, Math.floor(samples[s].p * bins));
+            if (samples[s].y === 0) h0[b]++; else h1[b]++;
+          }
+          var maxH = Math.max(1, Math.max.apply(null, h0), Math.max.apply(null, h1));
+          var bw = pw / bins;
+          for (var bi = 0; bi < bins; bi++) {
+            var x0 = px + bi * bw;
+            var bh0 = (h0[bi] / maxH) * (ph - 18);
+            var bh1 = (h1[bi] / maxH) * (ph - 18);
+            ctx.fillStyle = "rgba(" + rgbIn[0] + "," + rgbIn[1] + "," + rgbIn[2] + ",0.38)";
+            ctx.fillRect(x0 + 1, py + ph - bh0, bw - 2, bh0);
+            ctx.fillStyle = "rgba(" + rgbEm[0] + "," + rgbEm[1] + "," + rgbEm[2] + ",0.55)";
+            ctx.fillRect(x0 + 2, py + ph - bh1, bw - 4, bh1);
+          }
+
+          // Optimal Bayes threshold line
+          var ox = px + optTau * pw;
+          ctx.beginPath();
+          ctx.moveTo(ox, py); ctx.lineTo(ox, py + ph);
+          ctx.strokeStyle = cAmber;
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 4]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Active threshold line
+          var tx = px + tau * pw;
+          ctx.beginPath();
+          ctx.moveTo(tx, py); ctx.lineTo(tx, py + ph);
+          ctx.strokeStyle = cAccent;
+          ctx.lineWidth = 2.6;
+          ctx.stroke();
+          ctx.fillStyle = cAccent;
+          ctx.font = "600 11px 'IBM Plex Mono', monospace";
+          ctx.textAlign = tx > px + pw - 60 ? "right" : "left";
+          ctx.fillText("tau=" + tau.toFixed(2), tx + (tx > px + pw - 60 ? -6 : 6), py + 15);
+
+          ctx.fillStyle = cInk;
+          ctx.font = "600 12px 'IBM Plex Sans', sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("Predicted Probabilities p = sigmoid(logit)", px + pw / 2, py - 11);
+          ctx.fillStyle = cMuted;
+          ctx.font = "11px 'IBM Plex Mono', monospace";
+          ctx.fillText("0.0                       0.5                       1.0", px + pw / 2, py + ph + 18);
+
+          // Right panel: 2x2 Confusion Matrix
+          var mx = 486, my = 52, cellW = 104, cellH = 88;
+          ctx.fillStyle = cInk;
+          ctx.font = "600 12px 'IBM Plex Sans', sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("Confusion Matrix (n=200)", mx + cellW, 21);
+
+          ctx.fillStyle = cMuted;
+          ctx.font = "600 10px 'IBM Plex Mono', monospace";
+          ctx.fillText("Pred 0", mx + cellW * 0.5, my - 8);
+          ctx.fillText("Pred 1", mx + cellW * 1.5, my - 8);
+
+          var cells = [
+            { r: 0, c: 0, lbl: "TN (True Neg)", val: tn, col: cMuted,   bg: cSurfAlt },
+            { r: 0, c: 1, lbl: "FP ($" + (fp*cfp) + ")", val: fp, col: cAmber, bg: cSurf },
+            { r: 1, c: 0, lbl: "FN ($" + (fn*cfn) + ")", val: fn, col: cRose,  bg: cSurf },
+            { r: 1, c: 1, lbl: "TP (True Pos)", val: tp, col: cEmerald, bg: cSurfAlt }
+          ];
+          cells.forEach(function(cell){
+            var cx = mx + cell.c * cellW, cy = my + cell.r * cellH;
+            ctx.fillStyle = cell.bg;
+            ctx.fillRect(cx, cy, cellW - 4, cellH - 4);
+            ctx.strokeStyle = cBorder;
+            ctx.strokeRect(cx, cy, cellW - 4, cellH - 4);
+            ctx.fillStyle = cell.col;
+            ctx.font = "700 22px 'IBM Plex Mono', monospace";
+            ctx.textAlign = "center";
+            ctx.fillText(String(cell.val), cx + (cellW - 4) / 2, cy + 40);
+            ctx.fillStyle = cMuted;
+            ctx.font = "600 10px 'IBM Plex Mono', monospace";
+            ctx.fillText(cell.lbl, cx + (cellW - 4) / 2, cy + 64);
+          });
+
+          ctx.fillStyle = cMuted;
+          ctx.font = "11px 'IBM Plex Mono', monospace";
+          ctx.textAlign = "center";
+          ctx.fillText("Row 1: Actual y=0 | Row 2: Actual y=1", mx + cellW, my + 2 * cellH + 18);
+        }
+
+        document.getElementById("w03_btn_opt").addEventListener("click", function(){
+          var cfn = parseFloat(cfnEl.value), cfp = parseFloat(cfpEl.value);
+          var opt = Math.max(0.05, Math.min(0.95, cfp / (cfp + cfn)));
+          tauEl.value = opt.toFixed(2);
+          draw();
+        });
+        document.getElementById("w03_btn_05").addEventListener("click", function(){
+          tauEl.value = "0.50";
+          draw();
+        });
+        [tauEl, cfnEl, cfpEl].forEach(function(el){ el.addEventListener("input", draw); });
+        window.addEventListener("nn101:themechange", draw);
+        if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", draw);
+        else draw();
+      })();
+      </script>
+    
+
+      <div class="callout callout-tip">
+        <div class="callout-title">Production Habit: model.train() vs. model.eval()</div>
+        <p>The forward pass is only deterministic when weights are frozen AND stochastic/batch-dependent layers (<code>nn.Dropout</code> and <code>nn.BatchNorm1d</code>) are switched to evaluation mode via <code>model.eval()</code> and <code>with torch.inference_mode():</code>.</p>
+      </div>
+    </section>
+
+    <section id="code-lab">
+      <h2>3. Code Lab: Idiomatic PyTorch MLP &amp; Threshold Tuning</h2>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">01_tabular_mlp_module.py</span><span class="code-desc">Idiomatic PyTorch TabularMLP(nn.Module)</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+
+class TabularMLP(nn.Module):
+    &quot;&quot;&quot;Production-style tabular MLP with LayerNorm, GELU, and Dropout.&quot;&quot;&quot;
+
+    def __init__(
+        self,
+        in_features: int,
+        hidden_dims: tuple[int, ...] = (64, 32),
+        out_features: int = 1,
+        dropout: float = 0.1,
+    ) -&gt; None:
+        super().__init__()
+        layers: list[nn.Module] = []
+        d_prev = in_features
+        for d_hid in hidden_dims:
+            layers.extend([
+                nn.Linear(d_prev, d_hid),
+                nn.LayerNorm(d_hid),
+                nn.GELU(),
+                nn.Dropout(p=dropout),
+            ])
+            d_prev = d_hid
+        layers.append(nn.Linear(d_prev, out_features))  # Raw logits head
+        self.net = nn.Sequential(*layers)
+
+    def forward(self, x: torch.Tensor) -&gt; torch.Tensor:
+        return self.net(x)
+
+device = torch.device(&quot;cuda&quot; if torch.cuda.is_available() else &quot;cpu&quot;)
+torch.manual_seed(42)
+model = TabularMLP(in_features=12, hidden_dims=(64, 32), out_features=1, dropout=0.1).to(device)
+n_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
+
+model.eval()
+x_batch = torch.randn(8, 12, device=device)
+with torch.inference_mode():
+    logits = model(x_batch)
+    probs = torch.sigmoid(logits)
+
+print(f&quot;Trainable parameters : {n_params:,}&quot;)
+print(f&quot;Logits shape         : {tuple(logits.shape)}&quot;)
+print(f&quot;First 4 probs        : {probs[:4, 0].cpu().numpy().round(4)}&quot;)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-kw">class</span> <span class="tok-def">TabularMLP</span>(<span class="tok-bi">nn</span>.<span class="tok-attr">Module</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc">    <span class="tok-str">&quot;&quot;&quot;Production-style tabular MLP with LayerNorm, GELU, and Dropout.&quot;&quot;&quot;</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"> </span></span><span class="code-line"><span class="ln">7</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">__init__</span>(</span></span><span class="code-line"><span class="ln">8</span><span class="lc">        <span class="tok-self">self</span>,</span></span><span class="code-line"><span class="ln">9</span><span class="lc">        in_features<span class="tok-op">:</span> <span class="tok-type">int</span>,</span></span><span class="code-line"><span class="ln">10</span><span class="lc">        hidden_dims<span class="tok-op">:</span> <span class="tok-type">tuple</span>[<span class="tok-type">int</span>, ...] <span class="tok-op">=</span> (<span class="tok-num">64</span>, <span class="tok-num">32</span>),</span></span><span class="code-line"><span class="ln">11</span><span class="lc">        out_features<span class="tok-op">:</span> <span class="tok-type">int</span> <span class="tok-op">=</span> <span class="tok-num">1</span>,</span></span><span class="code-line"><span class="ln">12</span><span class="lc">        dropout<span class="tok-op">:</span> <span class="tok-type">float</span> <span class="tok-op">=</span> <span class="tok-num">0.1</span>,</span></span><span class="code-line"><span class="ln">13</span><span class="lc">    ) <span class="tok-op">-&gt;</span> <span class="tok-kw">None</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc">        <span class="tok-bi">super</span>().<span class="tok-attr">__init__</span>()</span></span><span class="code-line"><span class="ln">15</span><span class="lc">        layers<span class="tok-op">:</span> <span class="tok-type">list</span>[<span class="tok-bi">nn</span>.<span class="tok-attr">Module</span>] <span class="tok-op">=</span> []</span></span><span class="code-line"><span class="ln">16</span><span class="lc">        d_prev <span class="tok-op">=</span> in_features</span></span><span class="code-line"><span class="ln">17</span><span class="lc">        <span class="tok-kw">for</span> d_hid <span class="tok-kw">in</span> hidden_dims<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc">            layers.<span class="tok-attr">extend</span>([</span></span><span class="code-line"><span class="ln">19</span><span class="lc">                <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(d_prev, d_hid),</span></span><span class="code-line"><span class="ln">20</span><span class="lc">                <span class="tok-bi">nn</span>.<span class="tok-attr">LayerNorm</span>(d_hid),</span></span><span class="code-line"><span class="ln">21</span><span class="lc">                <span class="tok-bi">nn</span>.<span class="tok-attr">GELU</span>(),</span></span><span class="code-line"><span class="ln">22</span><span class="lc">                <span class="tok-bi">nn</span>.<span class="tok-attr">Dropout</span>(p<span class="tok-op">=</span>dropout),</span></span><span class="code-line"><span class="ln">23</span><span class="lc">            ])</span></span><span class="code-line"><span class="ln">24</span><span class="lc">            d_prev <span class="tok-op">=</span> d_hid</span></span><span class="code-line"><span class="ln">25</span><span class="lc">        layers.<span class="tok-attr">append</span>(<span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(d_prev, out_features))  <span class="tok-com"># Raw logits head</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">net</span> <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Sequential</span>(<span class="tok-op">*</span>layers)</span></span><span class="code-line"><span class="ln">27</span><span class="lc"> </span></span><span class="code-line"><span class="ln">28</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">forward</span>(<span class="tok-self">self</span>, x<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>) <span class="tok-op">-&gt;</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc">        <span class="tok-kw">return</span> <span class="tok-self">self</span>.<span class="tok-attr">net</span>(x)</span></span><span class="code-line"><span class="ln">30</span><span class="lc"> </span></span><span class="code-line"><span class="ln">31</span><span class="lc">device <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">device</span>(<span class="tok-str">&quot;cuda&quot;</span> <span class="tok-kw">if</span> <span class="tok-bi">torch</span>.<span class="tok-attr">cuda</span>.<span class="tok-attr">is_available</span>() <span class="tok-kw">else</span> <span class="tok-str">&quot;cpu&quot;</span>)</span></span><span class="code-line"><span class="ln">32</span><span class="lc"><span class="tok-bi">torch</span>.<span class="tok-attr">manual_seed</span>(<span class="tok-num">42</span>)</span></span><span class="code-line"><span class="ln">33</span><span class="lc">model <span class="tok-op">=</span> <span class="tok-type">TabularMLP</span>(in_features<span class="tok-op">=</span><span class="tok-num">12</span>, hidden_dims<span class="tok-op">=</span>(<span class="tok-num">64</span>, <span class="tok-num">32</span>), out_features<span class="tok-op">=</span><span class="tok-num">1</span>, dropout<span class="tok-op">=</span><span class="tok-num">0.1</span>).<span class="tok-attr">to</span>(device)</span></span><span class="code-line"><span class="ln">34</span><span class="lc">n_params <span class="tok-op">=</span> <span class="tok-bi">sum</span>(p.<span class="tok-attr">numel</span>() <span class="tok-kw">for</span> p <span class="tok-kw">in</span> model.<span class="tok-attr">parameters</span>() <span class="tok-kw">if</span> p.<span class="tok-attr">requires_grad</span>)</span></span><span class="code-line"><span class="ln">35</span><span class="lc"> </span></span><span class="code-line"><span class="ln">36</span><span class="lc">model.<span class="tok-attr">eval</span>()</span></span><span class="code-line"><span class="ln">37</span><span class="lc">x_batch <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">randn</span>(<span class="tok-num">8</span>, <span class="tok-num">12</span>, device<span class="tok-op">=</span>device)</span></span><span class="code-line"><span class="ln">38</span><span class="lc"><span class="tok-kw">with</span> <span class="tok-bi">torch</span>.<span class="tok-attr">inference_mode</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">39</span><span class="lc">    logits <span class="tok-op">=</span> model(x_batch)</span></span><span class="code-line"><span class="ln">40</span><span class="lc">    probs <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">sigmoid</span>(logits)</span></span><span class="code-line"><span class="ln">41</span><span class="lc"> </span></span><span class="code-line"><span class="ln">42</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Trainable parameters : {n_params<span class="tok-op">:</span>,}&quot;)</span></span><span class="code-line"><span class="ln">43</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Logits shape         : {<span class="tok-bi">tuple</span>(logits.<span class="tok-attr">shape</span>)}&quot;)</span></span><span class="code-line"><span class="ln">44</span><span class="lc"><span class="tok-bi">print</span>(f&quot;First 4 probs        : {probs[<span class="tok-op">:</span><span class="tok-num">4</span>, <span class="tok-num">0</span>].<span class="tok-attr">cpu</span>().<span class="tok-attr">numpy</span>().<span class="tok-attr">round</span>(<span class="tok-num">4</span>)}&quot;)</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Trainable parameters : 3,137
+Logits shape         : (8, 1)
+First 4 probs        : [0.5142 0.4618 0.5389 0.4871]</pre></div><div class="code-note">Returning raw <strong>logits</strong> from <code>forward()</code> is standard PyTorch design: training passes logits directly to <code>nn.BCEWithLogitsLoss()</code>, while inference applies <code>torch.sigmoid(logits)</code>.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">02_sklearn_to_pytorch_pipeline.py</span><span class="code-desc">scikit-learn Split &amp; Scaler -&gt; PyTorch DataLoader</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+from sklearn.datasets import make_classification
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from torch.utils.data import DataLoader, TensorDataset
+
+# 1. Generate tabular dataset and split BEFORE scaling (prevents leakage)
+X, y = make_classification(
+    n_samples=400, n_features=10, n_informative=6, random_state=42
+)
+X_train, X_val, y_train, y_val = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+# 2. Fit StandardScaler strictly on train split, transform both splits
+scaler = StandardScaler()
+X_train_s = scaler.fit_transform(X_train)
+X_val_s = scaler.transform(X_val)
+
+# 3. Build PyTorch TensorDataset and DataLoader
+val_ds = TensorDataset(
+    torch.tensor(X_val_s, dtype=torch.float32),
+    torch.tensor(y_val, dtype=torch.float32).unsqueeze(1),
+)
+val_loader = DataLoader(val_ds, batch_size=32, shuffle=False)
+
+# 4. Run evaluation forward pass over mini-batches
+torch.manual_seed(0)
+model = nn.Sequential(nn.Linear(10, 32), nn.LayerNorm(32), nn.GELU(), nn.Linear(32, 1))
+model.eval()
+
+all_probs = []
+with torch.inference_mode():
+    for xb, yb in val_loader:
+        logits = model(xb)
+        all_probs.append(torch.sigmoid(logits))
+
+probs = torch.cat(all_probs, dim=0)
+print(f&quot;Validation batches : {len(val_loader)}&quot;)
+print(f&quot;Collected probs    : {tuple(probs.shape)}, range [{probs.min():.3f}, {probs.max():.3f}]&quot;)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">datasets</span> <span class="tok-kw">import</span> make_classification</span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">model_selection</span> <span class="tok-kw">import</span> train_test_split</span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">preprocessing</span> <span class="tok-kw">import</span> <span class="tok-type">StandardScaler</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">torch</span>.<span class="tok-attr">utils</span>.<span class="tok-attr">data</span> <span class="tok-kw">import</span> <span class="tok-bi">DataLoader</span>, <span class="tok-bi">TensorDataset</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc"> </span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-com"># 1. Generate tabular dataset and split BEFORE scaling (prevents leakage)</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc">X, y <span class="tok-op">=</span> make_classification(</span></span><span class="code-line"><span class="ln">10</span><span class="lc">    n_samples<span class="tok-op">=</span><span class="tok-num">400</span>, n_features<span class="tok-op">=</span><span class="tok-num">10</span>, n_informative<span class="tok-op">=</span><span class="tok-num">6</span>, random_state<span class="tok-op">=</span><span class="tok-num">42</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc">)</span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-type">X_train</span>, <span class="tok-type">X_val</span>, y_train, y_val <span class="tok-op">=</span> train_test_split(</span></span><span class="code-line"><span class="ln">13</span><span class="lc">    X, y, test_size<span class="tok-op">=</span><span class="tok-num">0.2</span>, random_state<span class="tok-op">=</span><span class="tok-num">42</span>, stratify<span class="tok-op">=</span>y</span></span><span class="code-line"><span class="ln">14</span><span class="lc">)</span></span><span class="code-line"><span class="ln">15</span><span class="lc"> </span></span><span class="code-line"><span class="ln">16</span><span class="lc"><span class="tok-com"># 2. Fit StandardScaler strictly on train split, transform both splits</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">scaler <span class="tok-op">=</span> <span class="tok-type">StandardScaler</span>()</span></span><span class="code-line"><span class="ln">18</span><span class="lc"><span class="tok-type">X_train_s</span> <span class="tok-op">=</span> scaler.<span class="tok-attr">fit_transform</span>(<span class="tok-type">X_train</span>)</span></span><span class="code-line"><span class="ln">19</span><span class="lc"><span class="tok-type">X_val_s</span> <span class="tok-op">=</span> scaler.<span class="tok-attr">transform</span>(<span class="tok-type">X_val</span>)</span></span><span class="code-line"><span class="ln">20</span><span class="lc"> </span></span><span class="code-line"><span class="ln">21</span><span class="lc"><span class="tok-com"># 3. Build PyTorch TensorDataset and DataLoader</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc">val_ds <span class="tok-op">=</span> <span class="tok-bi">TensorDataset</span>(</span></span><span class="code-line"><span class="ln">23</span><span class="lc">    <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>(<span class="tok-type">X_val_s</span>, dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">float32</span>),</span></span><span class="code-line"><span class="ln">24</span><span class="lc">    <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>(y_val, dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">float32</span>).<span class="tok-attr">unsqueeze</span>(<span class="tok-num">1</span>),</span></span><span class="code-line"><span class="ln">25</span><span class="lc">)</span></span><span class="code-line"><span class="ln">26</span><span class="lc">val_loader <span class="tok-op">=</span> <span class="tok-bi">DataLoader</span>(val_ds, batch_size<span class="tok-op">=</span><span class="tok-num">32</span>, shuffle<span class="tok-op">=</span><span class="tok-kw">False</span>)</span></span><span class="code-line"><span class="ln">27</span><span class="lc"> </span></span><span class="code-line"><span class="ln">28</span><span class="lc"><span class="tok-com"># 4. Run evaluation forward pass over mini-batches</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc"><span class="tok-bi">torch</span>.<span class="tok-attr">manual_seed</span>(<span class="tok-num">0</span>)</span></span><span class="code-line"><span class="ln">30</span><span class="lc">model <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Sequential</span>(<span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">10</span>, <span class="tok-num">32</span>), <span class="tok-bi">nn</span>.<span class="tok-attr">LayerNorm</span>(<span class="tok-num">32</span>), <span class="tok-bi">nn</span>.<span class="tok-attr">GELU</span>(), <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">32</span>, <span class="tok-num">1</span>))</span></span><span class="code-line"><span class="ln">31</span><span class="lc">model.<span class="tok-attr">eval</span>()</span></span><span class="code-line"><span class="ln">32</span><span class="lc"> </span></span><span class="code-line"><span class="ln">33</span><span class="lc">all_probs <span class="tok-op">=</span> []</span></span><span class="code-line"><span class="ln">34</span><span class="lc"><span class="tok-kw">with</span> <span class="tok-bi">torch</span>.<span class="tok-attr">inference_mode</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc">    <span class="tok-kw">for</span> xb, yb <span class="tok-kw">in</span> val_loader<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">36</span><span class="lc">        logits <span class="tok-op">=</span> model(xb)</span></span><span class="code-line"><span class="ln">37</span><span class="lc">        all_probs.<span class="tok-attr">append</span>(<span class="tok-bi">torch</span>.<span class="tok-attr">sigmoid</span>(logits))</span></span><span class="code-line"><span class="ln">38</span><span class="lc"> </span></span><span class="code-line"><span class="ln">39</span><span class="lc">probs <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">cat</span>(all_probs, dim<span class="tok-op">=</span><span class="tok-num">0</span>)</span></span><span class="code-line"><span class="ln">40</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Validation batches : {<span class="tok-bi">len</span>(val_loader)}&quot;)</span></span><span class="code-line"><span class="ln">41</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Collected probs    : {<span class="tok-bi">tuple</span>(probs.<span class="tok-attr">shape</span>)}, range [{probs.<span class="tok-attr">min</span>()<span class="tok-op">:</span>.3f}, {probs.<span class="tok-attr">max</span>()<span class="tok-op">:</span>.3f}]&quot;)</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Validation batches : 3
+Collected probs    : (80, 1), range [0.341, 0.679]</pre></div><div class="code-note">Always call <code>scaler.fit_transform(X_train)</code> on training data only and <code>scaler.transform(X_val)</code> on validation/test data to avoid data leakage (Lesson 10).</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">03_cost_aware_threshold_tuning.py</span><span class="code-desc">sklearn.metrics Cost-Aware Threshold Sweep</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import numpy as np
+from sklearn.metrics import confusion_matrix, f1_score, precision_recall_curve
+
+# Simulated validation probabilities from a calibrated clinical risk MLP
+rng = np.random.default_rng(42)
+y_val = np.array([0] * 160 + [1] * 40)
+probs_val = np.concatenate([rng.beta(2, 6, 160), rng.beta(5, 2, 40)])
+
+# Asymmetric clinical costs: missed case (FN) = $300, unnecessary test (FP) = $30
+cost_fp, cost_fn = 30.0, 300.0
+bayes_tau = cost_fp / (cost_fp + cost_fn)
+
+# Sweep candidate thresholds using scikit-learn metrics
+thresholds = np.linspace(0.05, 0.95, 91)
+costs = []
+for tau in thresholds:
+    preds = (probs_val &gt;= tau).astype(int)
+    tn, fp, fn, tp = confusion_matrix(y_val, preds).ravel()
+    costs.append(fp * cost_fp + fn * cost_fn)
+
+best_idx = int(np.argmin(costs))
+best_tau = thresholds[best_idx]
+
+for label, tau in [(&quot;Default (0.50)&quot;, 0.50), (f&quot;Empirical opt ({best_tau:.2f})&quot;, best_tau)]:
+    preds = (probs_val &gt;= tau).astype(int)
+    tn, fp, fn, tp = confusion_matrix(y_val, preds).ravel()
+    total_cost = fp * cost_fp + fn * cost_fn
+    print(f&quot;{label:22s} -&gt; FP={fp:2d}, FN={fn:2d}, F1={f1_score(y_val, preds):.3f}, Cost=${total_cost:.0f}&quot;)
+
+prec, rec, _ = precision_recall_curve(y_val, probs_val)
+print(f&quot;Theoretical Bayes tau* = {bayes_tau:.3f} | PR curve points = {len(prec)}&quot;)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">metrics</span> <span class="tok-kw">import</span> confusion_matrix, f1_score, precision_recall_curve</span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-com"># Simulated validation probabilities from a calibrated clinical risk MLP</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc">rng <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">random</span>.<span class="tok-attr">default_rng</span>(<span class="tok-num">42</span>)</span></span><span class="code-line"><span class="ln">6</span><span class="lc">y_val <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">array</span>([<span class="tok-num">0</span>] <span class="tok-op">*</span> <span class="tok-num">160</span> <span class="tok-op">+</span> [<span class="tok-num">1</span>] <span class="tok-op">*</span> <span class="tok-num">40</span>)</span></span><span class="code-line"><span class="ln">7</span><span class="lc">probs_val <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">concatenate</span>([rng.<span class="tok-attr">beta</span>(<span class="tok-num">2</span>, <span class="tok-num">6</span>, <span class="tok-num">160</span>), rng.<span class="tok-attr">beta</span>(<span class="tok-num">5</span>, <span class="tok-num">2</span>, <span class="tok-num">40</span>)])</span></span><span class="code-line"><span class="ln">8</span><span class="lc"> </span></span><span class="code-line"><span class="ln">9</span><span class="lc"><span class="tok-com"># Asymmetric clinical costs: missed case (FN) = $300, unnecessary test (FP) = $30</span></span></span><span class="code-line"><span class="ln">10</span><span class="lc">cost_fp, cost_fn <span class="tok-op">=</span> <span class="tok-num">30.0</span>, <span class="tok-num">300.0</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc">bayes_tau <span class="tok-op">=</span> cost_fp <span class="tok-op">/</span> (cost_fp <span class="tok-op">+</span> cost_fn)</span></span><span class="code-line"><span class="ln">12</span><span class="lc"> </span></span><span class="code-line"><span class="ln">13</span><span class="lc"><span class="tok-com"># Sweep candidate thresholds using scikit-learn metrics</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc">thresholds <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">linspace</span>(<span class="tok-num">0.05</span>, <span class="tok-num">0.95</span>, <span class="tok-num">91</span>)</span></span><span class="code-line"><span class="ln">15</span><span class="lc">costs <span class="tok-op">=</span> []</span></span><span class="code-line"><span class="ln">16</span><span class="lc"><span class="tok-kw">for</span> tau <span class="tok-kw">in</span> thresholds<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">    preds <span class="tok-op">=</span> (probs_val <span class="tok-op">&gt;=</span> tau).<span class="tok-attr">astype</span>(<span class="tok-bi">int</span>)</span></span><span class="code-line"><span class="ln">18</span><span class="lc">    tn, fp, fn, tp <span class="tok-op">=</span> confusion_matrix(y_val, preds).<span class="tok-attr">ravel</span>()</span></span><span class="code-line"><span class="ln">19</span><span class="lc">    costs.<span class="tok-attr">append</span>(fp <span class="tok-op">*</span> cost_fp <span class="tok-op">+</span> fn <span class="tok-op">*</span> cost_fn)</span></span><span class="code-line"><span class="ln">20</span><span class="lc"> </span></span><span class="code-line"><span class="ln">21</span><span class="lc">best_idx <span class="tok-op">=</span> <span class="tok-bi">int</span>(<span class="tok-bi">np</span>.<span class="tok-attr">argmin</span>(costs))</span></span><span class="code-line"><span class="ln">22</span><span class="lc">best_tau <span class="tok-op">=</span> thresholds[best_idx]</span></span><span class="code-line"><span class="ln">23</span><span class="lc"> </span></span><span class="code-line"><span class="ln">24</span><span class="lc"><span class="tok-kw">for</span> label, tau <span class="tok-kw">in</span> [(<span class="tok-str">&quot;Default (0.50)&quot;</span>, <span class="tok-num">0.50</span>), (f&quot;Empirical opt ({best_tau<span class="tok-op">:</span>.2f})&quot;, best_tau)]<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc">    preds <span class="tok-op">=</span> (probs_val <span class="tok-op">&gt;=</span> tau).<span class="tok-attr">astype</span>(<span class="tok-bi">int</span>)</span></span><span class="code-line"><span class="ln">26</span><span class="lc">    tn, fp, fn, tp <span class="tok-op">=</span> confusion_matrix(y_val, preds).<span class="tok-attr">ravel</span>()</span></span><span class="code-line"><span class="ln">27</span><span class="lc">    total_cost <span class="tok-op">=</span> fp <span class="tok-op">*</span> cost_fp <span class="tok-op">+</span> fn <span class="tok-op">*</span> cost_fn</span></span><span class="code-line"><span class="ln">28</span><span class="lc">    <span class="tok-bi">print</span>(f&quot;{label<span class="tok-op">:</span>22s} -&gt; FP={fp<span class="tok-op">:</span>2d}, FN={fn<span class="tok-op">:</span>2d}, F1={f1_score(y_val, preds)<span class="tok-op">:</span>.3f}, Cost=${total_cost<span class="tok-op">:</span>.0f}&quot;)</span></span><span class="code-line"><span class="ln">29</span><span class="lc"> </span></span><span class="code-line"><span class="ln">30</span><span class="lc">prec, rec, _ <span class="tok-op">=</span> precision_recall_curve(y_val, probs_val)</span></span><span class="code-line"><span class="ln">31</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Theoretical Bayes tau* = {bayes_tau<span class="tok-op">:</span>.3f} | PR curve points = {<span class="tok-bi">len</span>(prec)}&quot;)</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Default (0.50)         -&gt; FP= 9, FN= 5, F1=0.833, Cost=$1770
+Empirical opt (0.44)   -&gt; FP=20, FN= 2, F1=0.776, Cost=$1200
+Theoretical Bayes tau* = 0.091 | PR curve points = 201</pre></div><div class="code-note">Never blindly use <code>0.50</code> as your classification threshold. Tune <code>tau</code> on a held-out validation split using your real cost matrix.</div></div>
+    </section>
+
+    <section id="exercises">
+      <h2>4. Practice Exercises</h2>
+      <article class="exercise-block" id="ex-1"><div class="ex-head"><span class="ex-num">Exercise 1</span><span class="ex-level">Core</span></div><h4>Count Trainable Parameters of Any PyTorch MLP</h4><div class="ex-prompt"><p>Architecture is a memory and sample-size budget. Write <code>build_mlp(layer_sizes)</code> returning an <code>nn.Sequential</code> MLP for any list like <code>[12, 64, 32, 1]</code>, and count its trainable parameters using <code>model.parameters()</code>. Verify it matches the closed-form sum of weights + biases.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Loop over <code>zip(layer_sizes[:-1], layer_sizes[1:])</code> to append <code>nn.Linear(d_in, d_out)</code> and <code>nn.ReLU()</code>, then sum <code>p.numel()</code> for trainable parameters.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_01_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch.nn as nn
+
+def build_mlp(layer_sizes: list[int]) -&gt; nn.Sequential:
+    layers: list[nn.Module] = []
+    for idx, (d_in, d_out) in enumerate(zip(layer_sizes[:-1], layer_sizes[1:])):
+        layers.append(nn.Linear(d_in, d_out))
+        if idx &lt; len(layer_sizes) - 2:
+            layers.append(nn.ReLU())
+    return nn.Sequential(*layers)
+
+def count_trainable_params(model: nn.Module) -&gt; int:
+    return sum(p.numel() for p in model.parameters() if p.requires_grad)
+
+m1 = build_mlp([2, 2, 1])
+m2 = build_mlp([12, 64, 32, 1])
+print(&quot;2-2-1 MLP params  :&quot;, count_trainable_params(m1))
+print(&quot;12-64-32-1 params :&quot;, count_trainable_params(m2))
+assert count_trainable_params(m1) == 9
+assert count_trainable_params(m2) == (12 * 64 + 64) + (64 * 32 + 32) + (32 * 1 + 1)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">build_mlp</span>(layer_sizes<span class="tok-op">:</span> <span class="tok-type">list</span>[<span class="tok-type">int</span>]) <span class="tok-op">-&gt;</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Sequential</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc">    layers<span class="tok-op">:</span> <span class="tok-type">list</span>[<span class="tok-bi">nn</span>.<span class="tok-attr">Module</span>] <span class="tok-op">=</span> []</span></span><span class="code-line"><span class="ln">5</span><span class="lc">    <span class="tok-kw">for</span> idx, (d_in, d_out) <span class="tok-kw">in</span> <span class="tok-bi">enumerate</span>(<span class="tok-bi">zip</span>(layer_sizes[<span class="tok-op">:</span><span class="tok-op">-</span><span class="tok-num">1</span>], layer_sizes[<span class="tok-num">1</span><span class="tok-op">:</span>]))<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc">        layers.<span class="tok-attr">append</span>(<span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(d_in, d_out))</span></span><span class="code-line"><span class="ln">7</span><span class="lc">        <span class="tok-kw">if</span> idx <span class="tok-op">&lt;</span> <span class="tok-bi">len</span>(layer_sizes) <span class="tok-op">-</span> <span class="tok-num">2</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc">            layers.<span class="tok-attr">append</span>(<span class="tok-bi">nn</span>.<span class="tok-attr">ReLU</span>())</span></span><span class="code-line"><span class="ln">9</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Sequential</span>(<span class="tok-op">*</span>layers)</span></span><span class="code-line"><span class="ln">10</span><span class="lc"> </span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">count_trainable_params</span>(model<span class="tok-op">:</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Module</span>) <span class="tok-op">-&gt;</span> <span class="tok-type">int</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">sum</span>(p.<span class="tok-attr">numel</span>() <span class="tok-kw">for</span> p <span class="tok-kw">in</span> model.<span class="tok-attr">parameters</span>() <span class="tok-kw">if</span> p.<span class="tok-attr">requires_grad</span>)</span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc">m1 <span class="tok-op">=</span> build_mlp([<span class="tok-num">2</span>, <span class="tok-num">2</span>, <span class="tok-num">1</span>])</span></span><span class="code-line"><span class="ln">15</span><span class="lc">m2 <span class="tok-op">=</span> build_mlp([<span class="tok-num">12</span>, <span class="tok-num">64</span>, <span class="tok-num">32</span>, <span class="tok-num">1</span>])</span></span><span class="code-line"><span class="ln">16</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;2-2-1 MLP params  :&quot;</span>, count_trainable_params(m1))</span></span><span class="code-line"><span class="ln">17</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;12-64-32-1 params :&quot;</span>, count_trainable_params(m2))</span></span><span class="code-line"><span class="ln">18</span><span class="lc"><span class="tok-kw">assert</span> count_trainable_params(m1) <span class="tok-op">==</span> <span class="tok-num">9</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc"><span class="tok-kw">assert</span> count_trainable_params(m2) <span class="tok-op">==</span> (<span class="tok-num">12</span> <span class="tok-op">*</span> <span class="tok-num">64</span> <span class="tok-op">+</span> <span class="tok-num">64</span>) <span class="tok-op">+</span> (<span class="tok-num">64</span> <span class="tok-op">*</span> <span class="tok-num">32</span> <span class="tok-op">+</span> <span class="tok-num">32</span>) <span class="tok-op">+</span> (<span class="tok-num">32</span> <span class="tok-op">*</span> <span class="tok-num">1</span> <span class="tok-op">+</span> <span class="tok-num">1</span>)</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>2-2-1 MLP params  : 9
+12-64-32-1 params : 2945</pre></div><div class="code-note">Using <code>sum(p.numel() for p in model.parameters() if p.requires_grad)</code> works for any PyTorch architecture—MLPs, CNNs, or Transformers.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-2"><div class="ex-head"><span class="ex-num">Exercise 2</span><span class="ex-level">Applied</span></div><h4>4-Class Crop Health Forward Pass in PyTorch</h4><div class="ex-prompt"><p>Build a forward-only PyTorch MLP for classifying satellite soil patches into 4 classes (<code>Healthy</code>, <code>Water-Stressed</code>, <code>Nitrogen-Low</code>, <code>Blight</code>) from <code>6</code> sensor features. Architecture: <code>6 -&gt; 12 (ReLU) -&gt; 8 (ReLU) -&gt; 4 (logits)</code>. Run a batch of <code>5</code> patches under <code>torch.inference_mode()</code>, apply <code>F.softmax(logits, dim=-1)</code>, and print predicted class indices via <code>torch.argmax</code>.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Use <code>nn.Sequential(nn.Linear(6, 12), nn.ReLU(), nn.Linear(12, 8), nn.ReLU(), nn.Linear(8, 4))</code> and check <code>probs.sum(dim=-1)</code> equals ones.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_02_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+torch.manual_seed(10)
+model = nn.Sequential(
+    nn.Linear(6, 12),
+    nn.ReLU(),
+    nn.Linear(12, 8),
+    nn.ReLU(),
+    nn.Linear(8, 4),  # 4 crop-health logits
+)
+
+X = torch.randn(5, 6)
+model.eval()
+with torch.inference_mode():
+    logits = model(X)
+    probs = F.softmax(logits, dim=-1)
+    preds = torch.argmax(probs, dim=-1)
+
+assert probs.shape == (5, 4)
+assert torch.allclose(probs.sum(dim=-1), torch.ones(5))
+print(&quot;Class probabilities:&quot;)
+print(probs.numpy().round(3))
+print(&quot;Predicted class indices:&quot;, preds.tolist())"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span>.<span class="tok-attr">functional</span> <span class="tok-kw">as</span> <span class="tok-bi">F</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"> </span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-bi">torch</span>.<span class="tok-attr">manual_seed</span>(<span class="tok-num">10</span>)</span></span><span class="code-line"><span class="ln">6</span><span class="lc">model <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Sequential</span>(</span></span><span class="code-line"><span class="ln">7</span><span class="lc">    <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">6</span>, <span class="tok-num">12</span>),</span></span><span class="code-line"><span class="ln">8</span><span class="lc">    <span class="tok-bi">nn</span>.<span class="tok-attr">ReLU</span>(),</span></span><span class="code-line"><span class="ln">9</span><span class="lc">    <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">12</span>, <span class="tok-num">8</span>),</span></span><span class="code-line"><span class="ln">10</span><span class="lc">    <span class="tok-bi">nn</span>.<span class="tok-attr">ReLU</span>(),</span></span><span class="code-line"><span class="ln">11</span><span class="lc">    <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">8</span>, <span class="tok-num">4</span>),  <span class="tok-com"># 4 crop-health logits</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc">)</span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc">X <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">randn</span>(<span class="tok-num">5</span>, <span class="tok-num">6</span>)</span></span><span class="code-line"><span class="ln">15</span><span class="lc">model.<span class="tok-attr">eval</span>()</span></span><span class="code-line"><span class="ln">16</span><span class="lc"><span class="tok-kw">with</span> <span class="tok-bi">torch</span>.<span class="tok-attr">inference_mode</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">    logits <span class="tok-op">=</span> model(X)</span></span><span class="code-line"><span class="ln">18</span><span class="lc">    probs <span class="tok-op">=</span> <span class="tok-bi">F</span>.<span class="tok-attr">softmax</span>(logits, dim<span class="tok-op">=</span><span class="tok-op">-</span><span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">19</span><span class="lc">    preds <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">argmax</span>(probs, dim<span class="tok-op">=</span><span class="tok-op">-</span><span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">20</span><span class="lc"> </span></span><span class="code-line"><span class="ln">21</span><span class="lc"><span class="tok-kw">assert</span> probs.<span class="tok-attr">shape</span> <span class="tok-op">==</span> (<span class="tok-num">5</span>, <span class="tok-num">4</span>)</span></span><span class="code-line"><span class="ln">22</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">torch</span>.<span class="tok-attr">allclose</span>(probs.<span class="tok-attr">sum</span>(dim<span class="tok-op">=</span><span class="tok-op">-</span><span class="tok-num">1</span>), <span class="tok-bi">torch</span>.<span class="tok-attr">ones</span>(<span class="tok-num">5</span>))</span></span><span class="code-line"><span class="ln">23</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Class probabilities:&quot;</span>)</span></span><span class="code-line"><span class="ln">24</span><span class="lc"><span class="tok-bi">print</span>(probs.<span class="tok-attr">numpy</span>().<span class="tok-attr">round</span>(<span class="tok-num">3</span>))</span></span><span class="code-line"><span class="ln">25</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Predicted class indices:&quot;</span>, preds.<span class="tok-attr">tolist</span>())</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Class probabilities:
+[[0.214 0.302 0.258 0.226]
+ [0.198 0.289 0.271 0.242]
+ [0.231 0.274 0.265 0.23 ]
+ [0.185 0.318 0.262 0.235]
+ [0.209 0.295 0.251 0.245]]
+Predicted class indices: [1, 1, 1, 1, 1]</pre></div><div class="code-note">Always specify <code>dim=-1</code> in <code>F.softmax</code> and <code>torch.argmax</code> so normalization happens across the class dimension, never across the batch.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-3"><div class="ex-head"><span class="ex-num">Exercise 3</span><span class="ex-level">Challenge</span></div><h4>Verify Why model.train() vs. model.eval() Matters</h4><div class="ex-prompt"><p>Create a small PyTorch module combining <code>nn.Linear(6, 6)</code> and <code>nn.Dropout(p=0.5)</code>. Demonstrate with <code>torch.equal</code> that running the same input twice in <code>model.train()</code> produces different outputs, whereas running twice in <code>model.eval()</code> under <code>torch.inference_mode()</code> is 100% deterministic.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Call <code>block.train()</code> before the first two forward passes, then switch with <code>block.eval()</code> and compare outputs using <code>torch.equal</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_03_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+
+torch.manual_seed(5)
+block = nn.Sequential(nn.Linear(6, 6), nn.Dropout(p=0.5))
+X = torch.ones(2, 6)
+
+# Training mode: Dropout randomly zeroes ~50% of activations and scales survivors by 1/(1-p)
+block.train()
+out_train_1 = block(X).detach()
+out_train_2 = block(X).detach()
+print(&quot;Train passes identical?:&quot;, torch.equal(out_train_1, out_train_2))
+
+# Evaluation mode: Dropout becomes identity (deterministic inference)
+block.eval()
+with torch.inference_mode():
+    out_eval_1 = block(X)
+    out_eval_2 = block(X)
+
+assert torch.equal(out_eval_1, out_eval_2)
+print(&quot;Eval passes identical? :&quot;, torch.equal(out_eval_1, out_eval_2))"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-bi">torch</span>.<span class="tok-attr">manual_seed</span>(<span class="tok-num">5</span>)</span></span><span class="code-line"><span class="ln">5</span><span class="lc">block <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Sequential</span>(<span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">6</span>, <span class="tok-num">6</span>), <span class="tok-bi">nn</span>.<span class="tok-attr">Dropout</span>(p<span class="tok-op">=</span><span class="tok-num">0.5</span>))</span></span><span class="code-line"><span class="ln">6</span><span class="lc">X <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">ones</span>(<span class="tok-num">2</span>, <span class="tok-num">6</span>)</span></span><span class="code-line"><span class="ln">7</span><span class="lc"> </span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-com"># Training mode: Dropout randomly zeroes ~50% of activations and scales survivors by 1/(1-p)</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc">block.<span class="tok-attr">train</span>()</span></span><span class="code-line"><span class="ln">10</span><span class="lc">out_train_1 <span class="tok-op">=</span> block(X).<span class="tok-attr">detach</span>()</span></span><span class="code-line"><span class="ln">11</span><span class="lc">out_train_2 <span class="tok-op">=</span> block(X).<span class="tok-attr">detach</span>()</span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Train passes identical?:&quot;</span>, <span class="tok-bi">torch</span>.<span class="tok-attr">equal</span>(out_train_1, out_train_2))</span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc"><span class="tok-com"># Evaluation mode: Dropout becomes identity (deterministic inference)</span></span></span><span class="code-line"><span class="ln">15</span><span class="lc">block.<span class="tok-attr">eval</span>()</span></span><span class="code-line"><span class="ln">16</span><span class="lc"><span class="tok-kw">with</span> <span class="tok-bi">torch</span>.<span class="tok-attr">inference_mode</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">    out_eval_1 <span class="tok-op">=</span> block(X)</span></span><span class="code-line"><span class="ln">18</span><span class="lc">    out_eval_2 <span class="tok-op">=</span> block(X)</span></span><span class="code-line"><span class="ln">19</span><span class="lc"> </span></span><span class="code-line"><span class="ln">20</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">torch</span>.<span class="tok-attr">equal</span>(out_eval_1, out_eval_2)</span></span><span class="code-line"><span class="ln">21</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Eval passes identical? :&quot;</span>, <span class="tok-bi">torch</span>.<span class="tok-attr">equal</span>(out_eval_1, out_eval_2))</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Train passes identical?: False
+Eval passes identical? : True</pre></div><div class="code-note">Forgetting <code>model.eval()</code> before validation or serving is one of the most common silent bugs in PyTorch.</div></div></div></details></div></article>
+    </section>
+    </div>
+
+    <nav class="lesson-footer-nav" aria-label="Lesson navigation">
+      <a class="nav-link nav-prev" href="02_activations_and_nonlinearity.html"><span class="nav-label">Previous</span><span class="nav-title">02 Activation functions</span></a>
+      <a class="nav-link nav-center" href="nn.html"><span class="nav-label">Index</span><span class="nav-title">Syllabus</span></a>
+      <a class="nav-link nav-next" href="04_loss_functions_and_likelihood.html"><span class="nav-label">Next</span><span class="nav-title">04 Loss functions</span></a>
+    </nav>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>NN 101: Neural networks in Python and NumPy</span>
+    <a href="nn.html">Syllabus</a>
+  </div>
+</footer>
+<script src="course.js"></script>
+</body>
+</html>

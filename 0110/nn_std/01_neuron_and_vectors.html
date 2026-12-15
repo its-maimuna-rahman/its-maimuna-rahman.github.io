@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>01 The neuron and vectors | NN 101</title>
+<script>
+(function(){
+  var t = localStorage.getItem("nn101_theme");
+  if(!t){ t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-lesson-id="01">
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="nn.html">NN 101</a>
+    <div class="topbar-controls">
+      <select class="lesson-jump" aria-label="Jump to lesson" onchange="if(this.value) window.location.href=this.value;">
+        <option value="nn.html">Course syllabus</option>
+        <option value="01_neuron_and_vectors.html" selected>01 The neuron and vectors</option>
+<option value="02_activations_and_nonlinearity.html">02 Activation functions</option>
+<option value="03_forward_pass_and_mlps.html">03 MLPs and the forward pass</option>
+<option value="04_loss_functions_and_likelihood.html">04 Loss functions</option>
+<option value="05_gradient_descent_and_optimizers.html">05 Optimizers and AdamW</option>
+<option value="06_backpropagation_and_autograd.html">06 Backprop and grad check</option>
+<option value="07_training_craft_and_regularization.html">07 Training craft</option>
+<option value="08_architectures_cnn_and_embeddings.html">08 CNNs and embeddings</option>
+<option value="09_architectures_sequences_and_attention.html">09 RNNs and attention</option>
+<option value="10_generalization_cv_and_leakage.html">10 Generalization and CV</option>
+<option value="11_evaluation_calibration_and_slicing.html">11 Evaluation and calibration</option>
+<option value="12_real_world_project_and_production.html">12 Capstone and production</option>
+      </select>
+      <button class="action-btn complete-btn" id="completeBtn" type="button" onclick="toggleComplete('01')">
+        <span class="check-box" aria-hidden="true"></span><span class="label">Mark complete</span>
+      </button>
+      <button class="action-btn theme-btn" id="themeToggle" type="button" onclick="toggleTheme()" aria-label="Switch color theme">
+        <span id="themeLabel">Dark mode</span>
+      </button>
+    </div>
+  </div>
+  <div class="read-progress" id="readProgress"></div>
+</header>
+
+<div class="page-shell">
+  <aside class="sidebar" aria-label="Lesson outline">
+    <div class="sidebar-sticky">
+      <a class="back-link" href="nn.html">Course syllabus</a>
+      <div class="sidebar-phase">Part 1: Building blocks</div>
+      <div class="sidebar-heading">Contents</div>
+      <ul class="toc-list">
+        <li><a href="#what-is-nn">1. What an NN Actually Is</a></li>
+<li><a href="#single-neuron">2. The Single Neuron</a></li>
+<li><a href="#vectorization">3. Vectorized Layer Math</a></li>
+<li><a href="#code-lab">4. Code Lab</a></li>
+<li><a href="#exercises">5. Practice Exercises</a></li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="lesson-main">
+    <header class="lesson-header">
+      <div class="lesson-meta">
+        <span class="meta-seq">Lesson 1 of 12</span>
+        <span>Part 1: Building blocks</span>
+        <span>25 min</span>
+      </div>
+      <h1>What a neural network is and the single neuron</h1>
+      <p class="hero-sub">Demystifying neural networks as parameterized functions, mastering the single neuron, and building vectorized layers in PyTorch, Pandas, and scikit-learn.</p>
+      <div class="objectives-block">
+        <div class="obj-heading">Learning goals</div>
+        <ul><li>Explain the three components of any neural network (architecture, parameters, learning rule) without hype or brain analogies.</li>
+<li>Distinguish neuron bias (intercept) from statistical bias and prove a single PyTorch neuron matches scikit-learn LogisticRegression.</li>
+<li>Build batch forward pipelines with <code>pandas</code>, <code>StandardScaler</code>, <code>TensorDataset</code>/<code>DataLoader</code>, and <code>nn.Linear</code>.</li></ul>
+      </div>
+    </header>
+
+    <div class="lesson-content">
+<section id="what-is-nn">
+      <h2>1. What a Neural Network Actually Is</h2>
+      <p>Strip away the marketing hype and brain metaphors. A neural network is simply <strong>a function with a large number of adjustable numbers inside it</strong>. You choose the shape of the function. Training adjusts the numbers until the predictions match your data as closely as possible.</p>
+      <p>Every neural network—from a 10-parameter toy model to a 175-billion-parameter language model—is defined by just three pieces:</p>
+      <ol>
+        <li><strong>The Architecture:</strong> how units are wired together and how many layers exist (e.g., PyTorch <code>nn.Module</code>).</li>
+        <li><strong>The Parameters:</strong> the weights (<code>W</code>) and biases (<code>b</code>) learned from data.</li>
+        <li><strong>The Learning Rule:</strong> the optimization procedure (gradient descent + backpropagation via <code>torch.optim</code>) that nudges parameters to reduce error.</li>
+      </ol>
+
+      <div class="callout callout-stat">
+        <div class="callout-title">The Core Mental Model</div>
+        <p>A linear regression also has an architecture (one weighted sum), parameters (coefficients), and a learning rule (least squares). A neural network is not a mysterious alien species—it is the same modeling family with a far more flexible architecture and an iterative gradient-based fitter.</p>
+      </div>
+
+      <h3>What a Neural Network Is NOT</h3>
+      <ul>
+        <li><strong>Not a brain simulation:</strong> Biological neurons fire timed spikes with complex chemical modulation. Backpropagation is pure calculus, not neuroscience.</li>
+        <li><strong>Not assumption-free:</strong> Your choice of layers, activation function, loss, and regularization ARE modeling assumptions—just written in Python instead of a statistical equation.</li>
+        <li><strong>Not automatically causal:</strong> Networks memorize correlations. If your training data has a confounder, the network will faithfully learn the confounder.</li>
+        <li><strong>Not always the best tool:</strong> On small, clean tabular datasets (a few hundred rows), logistic regression or gradient-boosted trees frequently outperform neural networks.</li>
+      </ul>
+    </section>
+
+    <section id="single-neuron">
+      <h2>2. The Single Neuron, In Full</h2>
+      <p>One neuron receives a vector of input features <code>x = (x1, x2, ..., xd)</code>, multiplies each feature by a learned sensitivity weight <code>w</code>, adds an intercept called the <strong>bias</strong> <code>b</code>, and passes that sum through an activation function <code>phi</code>.</p>
+
+      <div class="math-box">
+        z = w1*x1 + w2*x2 + ... + wd*xd + b = w^T x + b<br>
+        a = phi(z)
+        <span class="math-note"><code>z</code> is the pre-activation (often called a <strong>logit</strong> before a sigmoid/softmax). <code>a</code> is the neuron's output activation.</span>
+      </div>
+
+      <div class="diagram-card">
+        <div class="diagram-title">Anatomy of One Neuron (and a Linear Layer)</div>
+        <div class="diagram-sub">Inputs are scaled by weights, summed with a bias intercept, and passed through an activation.</div>
+        <svg class="diagram-svg" viewBox="0 0 760 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Single neuron diagram">
+          <defs>
+            <marker id="arr1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted)"/>
+            </marker>
+          </defs>
+          <rect x="20" y="25" width="110" height="38" rx="8" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.5"/>
+          <text x="75" y="49" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13" font-weight="600">x1 (area)</text>
+          <rect x="20" y="90" width="110" height="38" rx="8" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.5"/>
+          <text x="75" y="114" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13" font-weight="600">x2 (people)</text>
+          <rect x="20" y="155" width="110" height="38" rx="8" fill="var(--indigo-soft)" stroke="var(--indigo)" stroke-width="1.5"/>
+          <text x="75" y="179" text-anchor="middle" fill="var(--indigo)" font-family="var(--mono)" font-size="13" font-weight="700">bias b</text>
+
+          <line x1="130" y1="44" x2="275" y2="95" stroke="var(--muted)" stroke-width="1.8" marker-end="url(#arr1)"/>
+          <text x="200" y="57" text-anchor="middle" fill="var(--accent)" font-family="var(--mono)" font-size="12" font-weight="700">* w1</text>
+          <line x1="130" y1="109" x2="272" y2="109" stroke="var(--muted)" stroke-width="1.8" marker-end="url(#arr1)"/>
+          <text x="200" y="102" text-anchor="middle" fill="var(--accent)" font-family="var(--mono)" font-size="12" font-weight="700">* w2</text>
+          <line x1="130" y1="174" x2="275" y2="123" stroke="var(--indigo)" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arr1)"/>
+          <text x="200" y="166" text-anchor="middle" fill="var(--indigo)" font-family="var(--mono)" font-size="12" font-weight="700">+ b</text>
+
+          <circle cx="325" cy="109" r="44" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+          <text x="325" y="104" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13" font-weight="700">z = w.x + b</text>
+          <text x="325" y="122" text-anchor="middle" fill="var(--muted)" font-size="11">pre-activation</text>
+
+          <line x1="369" y1="109" x2="445" y2="109" stroke="var(--muted)" stroke-width="1.8" marker-end="url(#arr1)"/>
+          <text x="407" y="100" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="12">z</text>
+
+          <rect x="453" y="75" width="128" height="68" rx="10" fill="var(--indigo-soft)" stroke="var(--indigo)" stroke-width="2"/>
+          <text x="517" y="105" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="14" font-weight="700">phi(z)</text>
+          <text x="517" y="126" text-anchor="middle" fill="var(--muted)" font-size="11">activation fn</text>
+
+          <line x1="581" y1="109" x2="638" y2="109" stroke="var(--muted)" stroke-width="1.8" marker-end="url(#arr1)"/>
+          <rect x="646" y="84" width="96" height="50" rx="8" fill="var(--emerald-soft)" stroke="var(--emerald)" stroke-width="2"/>
+          <text x="694" y="114" text-anchor="middle" fill="var(--emerald)" font-family="var(--mono)" font-size="13" font-weight="700">a (output)</text>
+        </svg>
+        <div class="diagram-cap">A single neuron computes a weighted sum plus an intercept, then applies a nonlinear activation. Without the activation, it is plain linear regression.</div>
+      </div>
+
+      
+      <div class="widget-card" id="widget-01-neuron">
+        <div class="widget-header">
+          <div class="widget-title">Interactive Single Neuron &amp; 2D Decision Boundary Explorer</div>
+          <span class="widget-badge">Interactive Lab</span>
+        </div>
+        <div class="widget-sub">Adjust weights <code>w1, w2</code>, bias <code>b</code>, test input <code>(x1, x2)</code>, and activation <code>phi</code> to see how a single neuron partitions 2D feature space.</div>
+        <div class="widget-controls">
+          <div class="widget-control">
+            <label for="w01_w1">Weight w1 <span class="val" id="w01_w1_v">1.2</span></label>
+            <input type="range" id="w01_w1" min="-3" max="3" step="0.1" value="1.2">
+          </div>
+          <div class="widget-control">
+            <label for="w01_w2">Weight w2 <span class="val" id="w01_w2_v">-0.8</span></label>
+            <input type="range" id="w01_w2" min="-3" max="3" step="0.1" value="-0.8">
+          </div>
+          <div class="widget-control">
+            <label for="w01_b">Bias b <span class="val" id="w01_b_v">0.3</span></label>
+            <input type="range" id="w01_b" min="-3" max="3" step="0.1" value="0.3">
+          </div>
+          <div class="widget-control">
+            <label for="w01_x1">Input x1 <span class="val" id="w01_x1_v">0.8</span></label>
+            <input type="range" id="w01_x1" min="-2" max="2" step="0.1" value="0.8">
+          </div>
+          <div class="widget-control">
+            <label for="w01_x2">Input x2 <span class="val" id="w01_x2_v">-0.5</span></label>
+            <input type="range" id="w01_x2" min="-2" max="2" step="0.1" value="-0.5">
+          </div>
+          <div class="widget-control">
+            <label for="w01_act">Activation phi(z)</label>
+            <select id="w01_act">
+              <option value="sigmoid" selected>Sigmoid: 1 / (1 + e^-z)</option>
+              <option value="relu">ReLU: max(0, z)</option>
+              <option value="linear">Linear: z</option>
+            </select>
+          </div>
+        </div>
+        <div class="widget-canvas-wrap">
+          <canvas class="widget-canvas" id="w01_canvas" width="720" height="360" aria-label="2D neuron decision boundary visualization"></canvas>
+        </div>
+        <div class="widget-legend">
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--emerald)"></span>Positive / High Output</span>
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--rose)"></span>Negative / Low Output</span>
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--ink)"></span>Boundary (w1*x1 + w2*x2 + b = 0)</span>
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--indigo)"></span>Weight Vector w</span>
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--amber)"></span>Test Point (x1, x2)</span>
+        </div>
+        <div class="widget-readout">
+          <div class="widget-metric"><div class="widget-metric-label">Pre-activation z</div><div class="widget-metric-val" id="w01_m_z">1.66</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">Output a = phi(z)</div><div class="widget-metric-val" id="w01_m_a">0.8402</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">Weight norm ||w||</div><div class="widget-metric-val" id="w01_m_norm">1.442</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">Signed margin z/||w||</div><div class="widget-metric-val" id="w01_m_dist">1.151</div></div>
+        </div>
+        <div class="widget-cap">Notice how <strong>w</strong> is always perpendicular to the decision boundary line <code>z = 0</code>, while changing <strong>b</strong> shifts the line parallel to itself without rotating it.</div>
+      </div>
+      <script>
+      (function(){
+        var cv = document.getElementById("w01_canvas");
+        if (!cv) return;
+        var ctx = cv.getContext("2d");
+        var ids = ["w01_w1", "w01_w2", "w01_b", "w01_x1", "w01_x2", "w01_act"];
+        var els = {};
+        ids.forEach(function(id){ els[id] = document.getElementById(id); });
+
+        function phi(z, act) {
+          if (act === "sigmoid") return 1.0 / (1.0 + Math.exp(-Math.max(-40, Math.min(40, z))));
+          if (act === "relu") return z > 0 ? z : 0;
+          return z;
+        }
+
+        function cssVar(name) {
+          return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        }
+
+        function hexToRgb(c) {
+          if (!c) return [128, 128, 128];
+          if (c.indexOf("rgb") === 0) {
+            var m = c.match(/\d+/g);
+            return m ? [+m[0], +m[1], +m[2]] : [128, 128, 128];
+          }
+          c = c.replace("#", "");
+          if (c.length === 3) c = c[0]+c[0]+c[1]+c[1]+c[2]+c[2];
+          var n = parseInt(c, 16);
+          return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+        }
+
+        function draw() {
+          var w1 = parseFloat(els.w01_w1.value);
+          var w2 = parseFloat(els.w01_w2.value);
+          var b  = parseFloat(els.w01_b.value);
+          var x1 = parseFloat(els.w01_x1.value);
+          var x2 = parseFloat(els.w01_x2.value);
+          var act = els.w01_act.value;
+
+          document.getElementById("w01_w1_v").textContent = w1.toFixed(1);
+          document.getElementById("w01_w2_v").textContent = w2.toFixed(1);
+          document.getElementById("w01_b_v").textContent  = b.toFixed(1);
+          document.getElementById("w01_x1_v").textContent = x1.toFixed(1);
+          document.getElementById("w01_x2_v").textContent = x2.toFixed(1);
+
+          var z = w1 * x1 + w2 * x2 + b;
+          var a = phi(z, act);
+          var norm = Math.hypot(w1, w2);
+          document.getElementById("w01_m_z").textContent = z.toFixed(3);
+          document.getElementById("w01_m_a").textContent = a.toFixed(4);
+          document.getElementById("w01_m_norm").textContent = norm.toFixed(3);
+          document.getElementById("w01_m_dist").textContent = norm > 1e-6 ? (z / norm).toFixed(3) : "n/a";
+
+          var dpr = window.devicePixelRatio || 1;
+          var W = 720, H = 360;
+          cv.width = W * dpr;
+          cv.height = H * dpr;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          var cBg = cssVar("--bg");
+          var cSurf = cssVar("--surface");
+          var cInk = cssVar("--ink");
+          var cMuted = cssVar("--muted");
+          var cBorder = cssVar("--border");
+          var cAccent = cssVar("--accent");
+          var cIndigo = cssVar("--indigo");
+          var cEmerald = cssVar("--emerald");
+          var cAmber = cssVar("--amber");
+          var cRose = cssVar("--rose");
+
+          var rgbEm = hexToRgb(cEmerald);
+          var rgbRo = hexToRgb(cRose);
+
+          ctx.fillStyle = cBg;
+          ctx.fillRect(0, 0, W, H);
+
+          // Left panel: 2D plane [-2.5, 2.5]^2
+          var px = 48, py = 22, pw = 390, ph = 304;
+          var xMin = -2.5, xMax = 2.5, yMin = -2.5, yMax = 2.5;
+          function toX(vx) { return px + (vx - xMin) / (xMax - xMin) * pw; }
+          function toY(vy) { return py + (yMax - vy) / (yMax - yMin) * ph; }
+
+          // Draw shaded output field
+          var cols = 65, rows = 50;
+          var cw = pw / cols, ch = ph / rows;
+          for (var r = 0; r < rows; r++) {
+            var vy = yMax - (r + 0.5) / rows * (yMax - yMin);
+            for (var c = 0; c < cols; c++) {
+              var vx = xMin + (c + 0.5) / cols * (xMax - xMin);
+              var zv = w1 * vx + w2 * vy + b;
+              var av = phi(zv, act);
+              var alpha = 0;
+              var rgb = rgbEm;
+              if (act === "sigmoid") {
+                var d = av - 0.5;
+                rgb = d >= 0 ? rgbEm : rgbRo;
+                alpha = Math.min(0.45, Math.abs(d) * 0.85);
+              } else if (act === "relu") {
+                if (av > 0) {
+                  rgb = rgbEm;
+                  alpha = Math.min(0.48, (av / 6.0) * 0.48);
+                } else {
+                  rgb = rgbRo;
+                  alpha = 0.08;
+                }
+              } else {
+                rgb = av >= 0 ? rgbEm : rgbRo;
+                alpha = Math.min(0.45, (Math.abs(av) / 6.0) * 0.45);
+              }
+              ctx.fillStyle = "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + "," + alpha.toFixed(3) + ")";
+              ctx.fillRect(px + c * cw, py + r * ch, cw + 0.6, ch + 0.6);
+            }
+          }
+
+          // Grid & Axes
+          ctx.strokeStyle = cBorder;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(px, py, pw, ph);
+          ctx.beginPath();
+          ctx.moveTo(toX(0), py); ctx.lineTo(toX(0), py + ph);
+          ctx.moveTo(px, toY(0)); ctx.lineTo(px + pw, toY(0));
+          ctx.strokeStyle = cMuted;
+          ctx.setLineDash([4, 4]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Decision boundary line w1*x1 + w2*x2 + b = 0
+          if (norm > 1e-4) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(px, py, pw, ph);
+            ctx.clip();
+            var pts = [];
+            if (Math.abs(w2) > 1e-4) {
+              pts.push([xMin, (-b - w1 * xMin) / w2]);
+              pts.push([xMax, (-b - w1 * xMax) / w2]);
+            } else {
+              var x0 = -b / w1;
+              pts.push([x0, yMin]);
+              pts.push([x0, yMax]);
+            }
+            ctx.beginPath();
+            ctx.moveTo(toX(pts[0][0]), toY(pts[0][1]));
+            ctx.lineTo(toX(pts[1][0]), toY(pts[1][1]));
+            ctx.strokeStyle = cInk;
+            ctx.lineWidth = 2.4;
+            ctx.stroke();
+
+            // Weight vector arrow from closest point on boundary to origin
+            var fx = -b * w1 / (norm * norm);
+            var fy = -b * w2 / (norm * norm);
+            var scale = 0.7;
+            var tx = fx + (w1 / norm) * scale;
+            var ty = fy + (w2 / norm) * scale;
+            var sx1 = toX(fx), sy1 = toY(fy), sx2 = toX(tx), sy2 = toY(ty);
+            ctx.beginPath();
+            ctx.moveTo(sx1, sy1);
+            ctx.lineTo(sx2, sy2);
+            ctx.strokeStyle = cIndigo;
+            ctx.lineWidth = 2.6;
+            ctx.stroke();
+            var ang = Math.atan2(sy2 - sy1, sx2 - sx1);
+            ctx.beginPath();
+            ctx.moveTo(sx2, sy2);
+            ctx.lineTo(sx2 - 9 * Math.cos(ang - 0.45), sy2 - 9 * Math.sin(ang - 0.45));
+            ctx.lineTo(sx2 - 9 * Math.cos(ang + 0.45), sy2 - 9 * Math.sin(ang + 0.45));
+            ctx.closePath();
+            ctx.fillStyle = cIndigo;
+            ctx.fill();
+            ctx.fillStyle = cIndigo;
+            ctx.font = "600 12px 'IBM Plex Mono', monospace";
+            ctx.fillText("w", sx2 + 6, sy2 - 4);
+            ctx.restore();
+          }
+
+          // Test point (x1, x2)
+          var txp = toX(x1), typ = toY(x2);
+          ctx.beginPath();
+          ctx.arc(txp, typ, 7, 0, Math.PI * 2);
+          ctx.fillStyle = cAmber;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = cBg;
+          ctx.stroke();
+          ctx.fillStyle = cInk;
+          ctx.font = "600 11px 'IBM Plex Mono', monospace";
+          ctx.fillText("(" + x1.toFixed(1) + ", " + x2.toFixed(1) + ")", Math.min(px + pw - 74, txp + 10), Math.max(py + 14, typ - 8));
+
+          // Axis labels
+          ctx.fillStyle = cMuted;
+          ctx.font = "11px 'IBM Plex Mono', monospace";
+          ctx.textAlign = "center";
+          ctx.fillText("x1 (-2.5 to +2.5)", px + pw / 2, py + ph + 22);
+          ctx.save();
+          ctx.translate(16, py + ph / 2);
+          ctx.rotate(-Math.PI / 2);
+          ctx.fillText("x2 (-2.5 to +2.5)", 0, 0);
+          ctx.restore();
+
+          // Right panel: Activation curve phi(z) with live marker
+          var rx = 478, ry = 42, rw = 222, rh = 246;
+          ctx.fillStyle = cSurf;
+          ctx.fillRect(rx, ry, rw, rh);
+          ctx.strokeStyle = cBorder;
+          ctx.strokeRect(rx, ry, rw, rh);
+
+          var zMin = -5, zMax = 5;
+          var aMin = act === "sigmoid" ? -0.1 : (act === "relu" ? -0.5 : -5);
+          var aMax = act === "sigmoid" ? 1.1  : (act === "relu" ? 5.0  : 5);
+          function rX(zv) { return rx + (zv - zMin) / (zMax - zMin) * rw; }
+          function rY(av) { return ry + (aMax - av) / (aMax - aMin) * rh; }
+
+          ctx.strokeStyle = cBorder;
+          ctx.beginPath();
+          ctx.moveTo(rX(0), ry); ctx.lineTo(rX(0), ry + rh);
+          ctx.moveTo(rx, rY(0)); ctx.lineTo(rx + rw, rY(0));
+          ctx.stroke();
+
+          ctx.beginPath();
+          for (var i = 0; i <= 100; i++) {
+            var zv = zMin + i / 100 * (zMax - zMin);
+            var av = Math.max(aMin, Math.min(aMax, phi(zv, act)));
+            if (i === 0) ctx.moveTo(rX(zv), rY(av));
+            else ctx.lineTo(rX(zv), rY(av));
+          }
+          ctx.strokeStyle = cAccent;
+          ctx.lineWidth = 2.4;
+          ctx.stroke();
+
+          var zClamped = Math.max(zMin, Math.min(zMax, z));
+          var aClamped = Math.max(aMin, Math.min(aMax, a));
+          ctx.beginPath();
+          ctx.moveTo(rX(zClamped), ry); ctx.lineTo(rX(zClamped), ry + rh);
+          ctx.strokeStyle = cAmber;
+          ctx.setLineDash([3, 3]);
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.beginPath();
+          ctx.arc(rX(zClamped), rY(aClamped), 5.5, 0, Math.PI * 2);
+          ctx.fillStyle = cAmber;
+          ctx.fill();
+          ctx.strokeStyle = cBg;
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+
+          ctx.fillStyle = cInk;
+          ctx.font = "600 12px 'IBM Plex Sans', sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("Activation Curve: " + act.toUpperCase(), rx + rw / 2, ry - 12);
+          ctx.fillStyle = cMuted;
+          ctx.font = "11px 'IBM Plex Mono', monospace";
+          ctx.fillText("z = " + z.toFixed(2) + " -> a = " + a.toFixed(3), rx + rw / 2, ry + rh + 22);
+        }
+
+        ids.forEach(function(id){
+          els[id].addEventListener("input", draw);
+          els[id].addEventListener("change", draw);
+        });
+        window.addEventListener("nn101:themechange", draw);
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", draw);
+        } else {
+          draw();
+        }
+      })();
+      </script>
+    
+
+      <div class="callout callout-warn">
+        <div class="callout-title">Naming Trap: Network Bias vs. Statistical Bias</div>
+        <p>The parameter <code>b</code> inside a neuron is just an <strong>intercept</strong>—it shifts the activation threshold so the model does not have to pass through zero. It is completely different from <strong>statistical bias</strong> (how far an estimator's expected prediction sits from the true value, covered in Lesson 10). Whenever someone says "high bias", check which one they mean.</p>
+      </div>
+
+      <h3>One Neuron Is a Model You Already Know</h3>
+      <ul>
+        <li><code>phi(z) = z</code> (identity) + <code>nn.MSELoss()</code> &rarr; <strong>Linear Regression</strong>.</li>
+        <li><code>phi(z) = sigmoid(z)</code> + <code>nn.BCEWithLogitsLoss()</code> &rarr; <strong>Logistic Regression</strong>.</li>
+        <li><code>phi(z) = softmax(z)</code> over <code>K</code> units + <code>nn.CrossEntropyLoss()</code> &rarr; <strong>Multinomial Logistic Regression</strong>.</li>
+      </ul>
+    </section>
+
+    <section id="vectorization">
+      <h2>3. Vectorizing to a Full Layer (Batch Math)</h2>
+      <p>Real projects never pass one row at a time through a Python <code>for</code> loop. Instead, we pack <code>n</code> examples into a 2D tensor <code>X</code> of shape <code>(n, d)</code> and compute all <code>h</code> neurons in one GPU/CPU matrix multiply via <code>torch.nn.Linear(d, h)</code>.</p>
+
+      <div class="math-box">
+        Z = X @ W^T + b  (PyTorch nn.Linear convention)<br>
+        A = phi(Z)
+        <span class="math-note">Shapes: <code>X</code> is <code>(n, d)</code>, PyTorch stores <code>layer.weight</code> as <code>(h, d)</code>, <code>layer.bias</code> is <code>(h,)</code> broadcast across all <code>n</code> rows, and both <code>Z</code> and <code>A</code> are <code>(n, h)</code>.</span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Tensor</th><th>Meaning</th><th>PyTorch Shape</th></tr></thead>
+          <tbody>
+            <tr><td><code>X</code></td><td>Mini-batch from <code>DataLoader</code>: one row per example, one column per feature</td><td><code>(n, d)</code></td></tr>
+            <tr><td><code>layer.weight</code></td><td>Weight matrix inside <code>nn.Linear(d, h)</code>: each row holds one neuron's weights</td><td><code>(h, d)</code></td></tr>
+            <tr><td><code>layer.bias</code></td><td>Bias vector: one intercept per output neuron</td><td><code>(h,)</code></td></tr>
+            <tr><td><code>Z</code></td><td>Pre-activations (<code>X @ weight.T + bias</code>)</td><td><code>(n, h)</code></td></tr>
+            <tr><td><code>A</code></td><td>Activations after applying <code>phi</code> elementwise</td><td><code>(n, h)</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="code-lab">
+      <h2>4. Code Lab: Modern PyTorch, Pandas &amp; scikit-learn Workflow</h2>
+      <p>Let's build a single neuron with <code>nn.Linear</code>, feed a Pandas table through <code>StandardScaler</code> and PyTorch's <code>DataLoader</code>, and prove empirically that a 1-neuron PyTorch model matches <code>sklearn.linear_model.LogisticRegression</code>.</p>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">01_single_neuron_pytorch.py</span><span class="code-desc">PyTorch nn.Linear on device</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+
+# Standard device selection (GPU if available, otherwise CPU)
+device = torch.device(&quot;cuda&quot; if torch.cuda.is_available() else &quot;cpu&quot;)
+
+# One neuron taking 3 features -&gt; 1 scalar output: z = x @ W^T + b
+neuron = nn.Linear(in_features=3, out_features=1).to(device)
+
+# Inspect &amp; set parameters explicitly to verify the exact hand math
+# Features: [floor_area_sqm, residents, ac_hours_per_day]
+with torch.no_grad():
+    neuron.weight.copy_(torch.tensor([[0.60, 12.0, 8.5]]))  # shape (1, 3)
+    neuron.bias.copy_(torch.tensor([15.0]))                 # shape (1,)
+
+x = torch.tensor([[85.0, 3.0, 4.5]], dtype=torch.float32, device=device)
+
+# Forward pass without tracking gradients (standard inference pattern)
+with torch.inference_mode():
+    z = neuron(x)
+
+print(f&quot;Weight shape     : {tuple(neuron.weight.shape)}&quot;)
+print(f&quot;Bias shape       : {tuple(neuron.bias.shape)}&quot;)
+print(f&quot;Pre-activation z : {z.item():.2f}&quot;)
+print(f&quot;Predicted bill   : ${z.item():.2f}&quot;)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-com"># Standard device selection (GPU if available, otherwise CPU)</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc">device <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">device</span>(<span class="tok-str">&quot;cuda&quot;</span> <span class="tok-kw">if</span> <span class="tok-bi">torch</span>.<span class="tok-attr">cuda</span>.<span class="tok-attr">is_available</span>() <span class="tok-kw">else</span> <span class="tok-str">&quot;cpu&quot;</span>)</span></span><span class="code-line"><span class="ln">6</span><span class="lc"> </span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-com"># One neuron taking 3 features -&gt; 1 scalar output: z = x @ W^T + b</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc">neuron <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(in_features<span class="tok-op">=</span><span class="tok-num">3</span>, out_features<span class="tok-op">=</span><span class="tok-num">1</span>).<span class="tok-attr">to</span>(device)</span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-com"># Inspect &amp; set parameters explicitly to verify the exact hand math</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-com"># Features: [floor_area_sqm, residents, ac_hours_per_day]</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-kw">with</span> <span class="tok-bi">torch</span>.<span class="tok-attr">no_grad</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc">    neuron.<span class="tok-attr">weight</span>.<span class="tok-attr">copy_</span>(<span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([[<span class="tok-num">0.60</span>, <span class="tok-num">12.0</span>, <span class="tok-num">8.5</span>]]))  <span class="tok-com"># shape (1, 3)</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc">    neuron.<span class="tok-attr">bias</span>.<span class="tok-attr">copy_</span>(<span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([<span class="tok-num">15.0</span>]))                 <span class="tok-com"># shape (1,)</span></span></span><span class="code-line"><span class="ln">15</span><span class="lc"> </span></span><span class="code-line"><span class="ln">16</span><span class="lc">x <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([[<span class="tok-num">85.0</span>, <span class="tok-num">3.0</span>, <span class="tok-num">4.5</span>]], dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">float32</span>, device<span class="tok-op">=</span>device)</span></span><span class="code-line"><span class="ln">17</span><span class="lc"> </span></span><span class="code-line"><span class="ln">18</span><span class="lc"><span class="tok-com"># Forward pass without tracking gradients (standard inference pattern)</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc"><span class="tok-kw">with</span> <span class="tok-bi">torch</span>.<span class="tok-attr">inference_mode</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">    z <span class="tok-op">=</span> neuron(x)</span></span><span class="code-line"><span class="ln">21</span><span class="lc"> </span></span><span class="code-line"><span class="ln">22</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Weight shape     : {<span class="tok-bi">tuple</span>(neuron.<span class="tok-attr">weight</span>.<span class="tok-attr">shape</span>)}&quot;)</span></span><span class="code-line"><span class="ln">23</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Bias shape       : {<span class="tok-bi">tuple</span>(neuron.<span class="tok-attr">bias</span>.<span class="tok-attr">shape</span>)}&quot;)</span></span><span class="code-line"><span class="ln">24</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Pre-activation z : {z.<span class="tok-attr">item</span>()<span class="tok-op">:</span>.2f}&quot;)</span></span><span class="code-line"><span class="ln">25</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Predicted bill   : ${z.<span class="tok-attr">item</span>()<span class="tok-op">:</span>.2f}&quot;)</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Weight shape     : (1, 3)
+Bias shape       : (1,)
+Pre-activation z : 140.25
+Predicted bill   : $140.25</pre></div><div class="code-note">PyTorch's <code>nn.Linear(d, h)</code> stores <code>weight</code> with shape <code>(h, d)</code> and computes <code>x @ weight.T + bias</code>. Always wrap evaluation forward passes in <code>torch.inference_mode()</code>.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">02_batch_layer_and_dataloader.py</span><span class="code-desc">Pandas + scikit-learn + PyTorch DataLoader</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import pandas as pd
+import torch
+import torch.nn as nn
+from sklearn.preprocessing import StandardScaler
+from torch.utils.data import DataLoader, TensorDataset
+
+# 1. Tabular features in a Pandas DataFrame (4 apartments, 3 features)
+df = pd.DataFrame({
+    &quot;area_sqm&quot;:  [85.0, 50.0, 120.0, 65.0],
+    &quot;residents&quot;: [3.0,  1.0,  4.0,   2.0],
+    &quot;ac_hours&quot;:  [4.5,  1.0,  6.0,   0.0],
+})
+
+# 2. Standardize features to zero mean / unit variance with scikit-learn
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(df)
+X_tensor = torch.tensor(X_scaled, dtype=torch.float32)
+
+# 3. Wrap into TensorDataset + DataLoader for mini-batch iteration
+loader = DataLoader(TensorDataset(X_tensor), batch_size=2, shuffle=False)
+
+# 4. Dense layer with h = 2 output neurons
+torch.manual_seed(42)
+layer = nn.Linear(in_features=3, out_features=2)
+
+with torch.inference_mode():
+    for step, (xb,) in enumerate(loader, start=1):
+        zb = layer(xb)
+        assert xb.shape == (2, 3)
+        assert zb.shape == (2, 2)
+        print(f&quot;Batch {step} | input {tuple(xb.shape)} -&gt; output {tuple(zb.shape)}&quot;)
+        print(zb.numpy().round(3))"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">pandas</span> <span class="tok-kw">as</span> <span class="tok-bi">pd</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">preprocessing</span> <span class="tok-kw">import</span> <span class="tok-type">StandardScaler</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">torch</span>.<span class="tok-attr">utils</span>.<span class="tok-attr">data</span> <span class="tok-kw">import</span> <span class="tok-bi">DataLoader</span>, <span class="tok-bi">TensorDataset</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"> </span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-com"># 1. Tabular features in a Pandas DataFrame (4 apartments, 3 features)</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc">df <span class="tok-op">=</span> <span class="tok-bi">pd</span>.<span class="tok-attr">DataFrame</span>({</span></span><span class="code-line"><span class="ln">9</span><span class="lc">    <span class="tok-str">&quot;area_sqm&quot;</span><span class="tok-op">:</span>  [<span class="tok-num">85.0</span>, <span class="tok-num">50.0</span>, <span class="tok-num">120.0</span>, <span class="tok-num">65.0</span>],</span></span><span class="code-line"><span class="ln">10</span><span class="lc">    <span class="tok-str">&quot;residents&quot;</span><span class="tok-op">:</span> [<span class="tok-num">3.0</span>,  <span class="tok-num">1.0</span>,  <span class="tok-num">4.0</span>,   <span class="tok-num">2.0</span>],</span></span><span class="code-line"><span class="ln">11</span><span class="lc">    <span class="tok-str">&quot;ac_hours&quot;</span><span class="tok-op">:</span>  [<span class="tok-num">4.5</span>,  <span class="tok-num">1.0</span>,  <span class="tok-num">6.0</span>,   <span class="tok-num">0.0</span>],</span></span><span class="code-line"><span class="ln">12</span><span class="lc">})</span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc"><span class="tok-com"># 2. Standardize features to zero mean / unit variance with scikit-learn</span></span></span><span class="code-line"><span class="ln">15</span><span class="lc">scaler <span class="tok-op">=</span> <span class="tok-type">StandardScaler</span>()</span></span><span class="code-line"><span class="ln">16</span><span class="lc"><span class="tok-type">X_scaled</span> <span class="tok-op">=</span> scaler.<span class="tok-attr">fit_transform</span>(df)</span></span><span class="code-line"><span class="ln">17</span><span class="lc"><span class="tok-type">X_tensor</span> <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>(<span class="tok-type">X_scaled</span>, dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">float32</span>)</span></span><span class="code-line"><span class="ln">18</span><span class="lc"> </span></span><span class="code-line"><span class="ln">19</span><span class="lc"><span class="tok-com"># 3. Wrap into TensorDataset + DataLoader for mini-batch iteration</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">loader <span class="tok-op">=</span> <span class="tok-bi">DataLoader</span>(<span class="tok-bi">TensorDataset</span>(<span class="tok-type">X_tensor</span>), batch_size<span class="tok-op">=</span><span class="tok-num">2</span>, shuffle<span class="tok-op">=</span><span class="tok-kw">False</span>)</span></span><span class="code-line"><span class="ln">21</span><span class="lc"> </span></span><span class="code-line"><span class="ln">22</span><span class="lc"><span class="tok-com"># 4. Dense layer with h = 2 output neurons</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc"><span class="tok-bi">torch</span>.<span class="tok-attr">manual_seed</span>(<span class="tok-num">42</span>)</span></span><span class="code-line"><span class="ln">24</span><span class="lc">layer <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(in_features<span class="tok-op">=</span><span class="tok-num">3</span>, out_features<span class="tok-op">=</span><span class="tok-num">2</span>)</span></span><span class="code-line"><span class="ln">25</span><span class="lc"> </span></span><span class="code-line"><span class="ln">26</span><span class="lc"><span class="tok-kw">with</span> <span class="tok-bi">torch</span>.<span class="tok-attr">inference_mode</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">27</span><span class="lc">    <span class="tok-kw">for</span> step, (xb,) <span class="tok-kw">in</span> <span class="tok-bi">enumerate</span>(loader, start<span class="tok-op">=</span><span class="tok-num">1</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">28</span><span class="lc">        zb <span class="tok-op">=</span> layer(xb)</span></span><span class="code-line"><span class="ln">29</span><span class="lc">        <span class="tok-kw">assert</span> xb.<span class="tok-attr">shape</span> <span class="tok-op">==</span> (<span class="tok-num">2</span>, <span class="tok-num">3</span>)</span></span><span class="code-line"><span class="ln">30</span><span class="lc">        <span class="tok-kw">assert</span> zb.<span class="tok-attr">shape</span> <span class="tok-op">==</span> (<span class="tok-num">2</span>, <span class="tok-num">2</span>)</span></span><span class="code-line"><span class="ln">31</span><span class="lc">        <span class="tok-bi">print</span>(f&quot;Batch {step} | input {<span class="tok-bi">tuple</span>(xb.<span class="tok-attr">shape</span>)} -&gt; output {<span class="tok-bi">tuple</span>(zb.<span class="tok-attr">shape</span>)}&quot;)</span></span><span class="code-line"><span class="ln">32</span><span class="lc">        <span class="tok-bi">print</span>(zb.<span class="tok-attr">numpy</span>().<span class="tok-attr">round</span>(<span class="tok-num">3</span>))</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Batch 1 | input (2, 3) -&gt; output (2, 2)
+[[ 0.142 -0.594]
+ [-0.578 -0.159]]
+Batch 2 | input (2, 3) -&gt; output (2, 2)
+[[ 0.562 -0.848]
+ [-0.547 -0.008]]</pre></div><div class="code-note">This <code>DataFrame -&gt; StandardScaler -&gt; TensorDataset -&gt; DataLoader -&gt; nn.Linear</code> pipeline is the standard pattern for tabular deep learning in PyTorch.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">03_neuron_as_glm_comparison.py</span><span class="code-desc">PyTorch 1-Neuron vs. scikit-learn LogisticRegression</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import numpy as np
+import torch
+import torch.nn as nn
+from sklearn.datasets import make_classification
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, roc_auc_score
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+
+# Synthetic binary classification dataset
+X, y = make_classification(
+    n_samples=600, n_features=6, n_informative=4, n_redundant=1, random_state=42
+)
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)
+
+scaler = StandardScaler()
+X_tr_s = scaler.fit_transform(X_tr)
+X_te_s = scaler.transform(X_te)
+
+# 1. scikit-learn LogisticRegression baseline
+sk_clf = LogisticRegression(C=100.0, max_iter=1000).fit(X_tr_s, y_tr)
+p_sk = sk_clf.predict_proba(X_te_s)[:, 1]
+
+# 2. Single PyTorch neuron trained with BCEWithLogitsLoss + AdamW
+torch.manual_seed(42)
+model = nn.Linear(X_tr_s.shape[1], 1)
+criterion = nn.BCEWithLogitsLoss()
+optimizer = torch.optim.AdamW(model.parameters(), lr=0.05, weight_decay=1e-4)
+
+X_tr_t = torch.tensor(X_tr_s, dtype=torch.float32)
+y_tr_t = torch.tensor(y_tr, dtype=torch.float32).unsqueeze(1)
+X_te_t = torch.tensor(X_te_s, dtype=torch.float32)
+
+for _ in range(400):
+    optimizer.zero_grad()
+    loss = criterion(model(X_tr_t), y_tr_t)
+    loss.backward()
+    optimizer.step()
+
+with torch.inference_mode():
+    p_pt = torch.sigmoid(model(X_te_t)).squeeze(1).numpy()
+
+print(f&quot;sklearn LogisticRegression -&gt; Acc: {accuracy_score(y_te, p_sk &gt;= 0.5):.3f}, AUC: {roc_auc_score(y_te, p_sk):.3f}&quot;)
+print(f&quot;PyTorch 1-neuron Linear    -&gt; Acc: {accuracy_score(y_te, p_pt &gt;= 0.5):.3f}, AUC: {roc_auc_score(y_te, p_pt):.3f}&quot;)
+print(f&quot;Max |p_sk - p_pt|          -&gt; {np.max(np.abs(p_sk - p_pt)):.4f}&quot;)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">datasets</span> <span class="tok-kw">import</span> make_classification</span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">linear_model</span> <span class="tok-kw">import</span> <span class="tok-type">LogisticRegression</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">metrics</span> <span class="tok-kw">import</span> accuracy_score, roc_auc_score</span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">model_selection</span> <span class="tok-kw">import</span> train_test_split</span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">preprocessing</span> <span class="tok-kw">import</span> <span class="tok-type">StandardScaler</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-com"># Synthetic binary classification dataset</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc">X, y <span class="tok-op">=</span> make_classification(</span></span><span class="code-line"><span class="ln">12</span><span class="lc">    n_samples<span class="tok-op">=</span><span class="tok-num">600</span>, n_features<span class="tok-op">=</span><span class="tok-num">6</span>, n_informative<span class="tok-op">=</span><span class="tok-num">4</span>, n_redundant<span class="tok-op">=</span><span class="tok-num">1</span>, random_state<span class="tok-op">=</span><span class="tok-num">42</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc">)</span></span><span class="code-line"><span class="ln">14</span><span class="lc"><span class="tok-type">X_tr</span>, <span class="tok-type">X_te</span>, y_tr, y_te <span class="tok-op">=</span> train_test_split(X, y, test_size<span class="tok-op">=</span><span class="tok-num">0.25</span>, random_state<span class="tok-op">=</span><span class="tok-num">42</span>, stratify<span class="tok-op">=</span>y)</span></span><span class="code-line"><span class="ln">15</span><span class="lc"> </span></span><span class="code-line"><span class="ln">16</span><span class="lc">scaler <span class="tok-op">=</span> <span class="tok-type">StandardScaler</span>()</span></span><span class="code-line"><span class="ln">17</span><span class="lc"><span class="tok-type">X_tr_s</span> <span class="tok-op">=</span> scaler.<span class="tok-attr">fit_transform</span>(<span class="tok-type">X_tr</span>)</span></span><span class="code-line"><span class="ln">18</span><span class="lc"><span class="tok-type">X_te_s</span> <span class="tok-op">=</span> scaler.<span class="tok-attr">transform</span>(<span class="tok-type">X_te</span>)</span></span><span class="code-line"><span class="ln">19</span><span class="lc"> </span></span><span class="code-line"><span class="ln">20</span><span class="lc"><span class="tok-com"># 1. scikit-learn LogisticRegression baseline</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">sk_clf <span class="tok-op">=</span> <span class="tok-type">LogisticRegression</span>(C<span class="tok-op">=</span><span class="tok-num">100.0</span>, max_iter<span class="tok-op">=</span><span class="tok-num">1000</span>).<span class="tok-attr">fit</span>(<span class="tok-type">X_tr_s</span>, y_tr)</span></span><span class="code-line"><span class="ln">22</span><span class="lc">p_sk <span class="tok-op">=</span> sk_clf.<span class="tok-attr">predict_proba</span>(<span class="tok-type">X_te_s</span>)[<span class="tok-op">:</span>, <span class="tok-num">1</span>]</span></span><span class="code-line"><span class="ln">23</span><span class="lc"> </span></span><span class="code-line"><span class="ln">24</span><span class="lc"><span class="tok-com"># 2. Single PyTorch neuron trained with BCEWithLogitsLoss + AdamW</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc"><span class="tok-bi">torch</span>.<span class="tok-attr">manual_seed</span>(<span class="tok-num">42</span>)</span></span><span class="code-line"><span class="ln">26</span><span class="lc">model <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-type">X_tr_s</span>.<span class="tok-attr">shape</span>[<span class="tok-num">1</span>], <span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">27</span><span class="lc">criterion <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">BCEWithLogitsLoss</span>()</span></span><span class="code-line"><span class="ln">28</span><span class="lc">optimizer <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">optim</span>.<span class="tok-attr">AdamW</span>(model.<span class="tok-attr">parameters</span>(), lr<span class="tok-op">=</span><span class="tok-num">0.05</span>, weight_decay<span class="tok-op">=</span><span class="tok-num">1e-4</span>)</span></span><span class="code-line"><span class="ln">29</span><span class="lc"> </span></span><span class="code-line"><span class="ln">30</span><span class="lc"><span class="tok-type">X_tr_t</span> <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>(<span class="tok-type">X_tr_s</span>, dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">float32</span>)</span></span><span class="code-line"><span class="ln">31</span><span class="lc">y_tr_t <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>(y_tr, dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">float32</span>).<span class="tok-attr">unsqueeze</span>(<span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">32</span><span class="lc"><span class="tok-type">X_te_t</span> <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>(<span class="tok-type">X_te_s</span>, dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">float32</span>)</span></span><span class="code-line"><span class="ln">33</span><span class="lc"> </span></span><span class="code-line"><span class="ln">34</span><span class="lc"><span class="tok-kw">for</span> _ <span class="tok-kw">in</span> <span class="tok-bi">range</span>(<span class="tok-num">400</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc">    optimizer.<span class="tok-attr">zero_grad</span>()</span></span><span class="code-line"><span class="ln">36</span><span class="lc">    loss <span class="tok-op">=</span> criterion(model(<span class="tok-type">X_tr_t</span>), y_tr_t)</span></span><span class="code-line"><span class="ln">37</span><span class="lc">    loss.<span class="tok-attr">backward</span>()</span></span><span class="code-line"><span class="ln">38</span><span class="lc">    optimizer.<span class="tok-attr">step</span>()</span></span><span class="code-line"><span class="ln">39</span><span class="lc"> </span></span><span class="code-line"><span class="ln">40</span><span class="lc"><span class="tok-kw">with</span> <span class="tok-bi">torch</span>.<span class="tok-attr">inference_mode</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">41</span><span class="lc">    p_pt <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">sigmoid</span>(model(<span class="tok-type">X_te_t</span>)).<span class="tok-attr">squeeze</span>(<span class="tok-num">1</span>).<span class="tok-attr">numpy</span>()</span></span><span class="code-line"><span class="ln">42</span><span class="lc"> </span></span><span class="code-line"><span class="ln">43</span><span class="lc"><span class="tok-bi">print</span>(f&quot;sklearn LogisticRegression -&gt; Acc: {accuracy_score(y_te, p_sk <span class="tok-op">&gt;=</span> <span class="tok-num">0.5</span>)<span class="tok-op">:</span>.3f}, AUC: {roc_auc_score(y_te, p_sk)<span class="tok-op">:</span>.3f}&quot;)</span></span><span class="code-line"><span class="ln">44</span><span class="lc"><span class="tok-bi">print</span>(f&quot;PyTorch 1-neuron Linear    -&gt; Acc: {accuracy_score(y_te, p_pt <span class="tok-op">&gt;=</span> <span class="tok-num">0.5</span>)<span class="tok-op">:</span>.3f}, AUC: {roc_auc_score(y_te, p_pt)<span class="tok-op">:</span>.3f}&quot;)</span></span><span class="code-line"><span class="ln">45</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Max |p_sk - p_pt|          -&gt; {<span class="tok-bi">np</span>.<span class="tok-attr">max</span>(<span class="tok-bi">np</span>.<span class="tok-attr">abs</span>(p_sk <span class="tok-op">-</span> p_pt))<span class="tok-op">:</span>.4f}&quot;)</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>sklearn LogisticRegression -&gt; Acc: 0.667, AUC: 0.707
+PyTorch 1-neuron Linear    -&gt; Acc: 0.667, AUC: 0.707
+Max |p_sk - p_pt|          -&gt; 0.0018</pre></div><div class="code-note">A single <code>nn.Linear(d, 1)</code> trained with <code>nn.BCEWithLogitsLoss</code> converges to the exact same model as <code>LogisticRegression</code>—proving neural networks generalize classical GLMs.</div></div>
+    </section>
+
+    <section id="exercises">
+      <h2>5. Practice Exercises</h2>
+      <p>Try writing each solution in your own editor before opening the hint or verified solution.</p>
+      <article class="exercise-block" id="ex-1"><div class="ex-head"><span class="ex-num">Exercise 1</span><span class="ex-level">Core</span></div><h4>Build a 3-Feature Credit Risk Neuron in PyTorch</h4><div class="ex-prompt"><p>A bank scores loan applicants using 3 standardized features: <code>[income_z, debt_ratio_z, credit_history_z]</code>. Using <code>nn.Linear(3, 1)</code> with weights <code>w = [1.4, -1.8, 0.9]</code> and bias <code>b = -0.2</code>, write <code>score_applicant(x, w, b)</code> to compute the pre-activation <code>z</code> and approval probability <code>torch.sigmoid(z)</code> under <code>torch.inference_mode()</code>.</p><p>Test it on <code>x = torch.tensor([0.8, -0.5, 1.2])</code>.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Copy <code>w</code> into <code>neuron.weight</code> (shape <code>(1, 3)</code>) and <code>b</code> into <code>neuron.bias</code> (shape <code>(1,)</code>) inside <code>with torch.no_grad():</code>, then call <code>torch.sigmoid(neuron(x.unsqueeze(0)))</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_01_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+
+def score_applicant(x: torch.Tensor, w: list[float], b: float) -&gt; tuple[float, float]:
+    neuron = nn.Linear(in_features=len(w), out_features=1)
+    with torch.no_grad():
+        neuron.weight.copy_(torch.tensor([w], dtype=torch.float32))
+        neuron.bias.copy_(torch.tensor([b], dtype=torch.float32))
+    with torch.inference_mode():
+        z = neuron(x.unsqueeze(0)).squeeze()
+        prob = torch.sigmoid(z)
+    return float(z), float(prob)
+
+x = torch.tensor([0.8, -0.5, 1.2], dtype=torch.float32)
+z, p = score_applicant(x, w=[1.4, -1.8, 0.9], b=-0.2)
+print(f&quot;Logit z = {z:.2f}, Approval prob = {p:.4f}&quot;)
+assert abs(p - 0.9478464) &lt; 1e-5"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">score_applicant</span>(x<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>, w<span class="tok-op">:</span> <span class="tok-type">list</span>[<span class="tok-type">float</span>], b<span class="tok-op">:</span> <span class="tok-type">float</span>) <span class="tok-op">-&gt;</span> <span class="tok-type">tuple</span>[<span class="tok-type">float</span>, <span class="tok-bi">float</span>]<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc">    neuron <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(in_features<span class="tok-op">=</span><span class="tok-bi">len</span>(w), out_features<span class="tok-op">=</span><span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">6</span><span class="lc">    <span class="tok-kw">with</span> <span class="tok-bi">torch</span>.<span class="tok-attr">no_grad</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc">        neuron.<span class="tok-attr">weight</span>.<span class="tok-attr">copy_</span>(<span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([w], dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">float32</span>))</span></span><span class="code-line"><span class="ln">8</span><span class="lc">        neuron.<span class="tok-attr">bias</span>.<span class="tok-attr">copy_</span>(<span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([b], dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">float32</span>))</span></span><span class="code-line"><span class="ln">9</span><span class="lc">    <span class="tok-kw">with</span> <span class="tok-bi">torch</span>.<span class="tok-attr">inference_mode</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">10</span><span class="lc">        z <span class="tok-op">=</span> neuron(x.<span class="tok-attr">unsqueeze</span>(<span class="tok-num">0</span>)).<span class="tok-attr">squeeze</span>()</span></span><span class="code-line"><span class="ln">11</span><span class="lc">        prob <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">sigmoid</span>(z)</span></span><span class="code-line"><span class="ln">12</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">float</span>(z), <span class="tok-bi">float</span>(prob)</span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc">x <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([<span class="tok-num">0.8</span>, <span class="tok-op">-</span><span class="tok-num">0.5</span>, <span class="tok-num">1.2</span>], dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">float32</span>)</span></span><span class="code-line"><span class="ln">15</span><span class="lc">z, p <span class="tok-op">=</span> score_applicant(x, w<span class="tok-op">=</span>[<span class="tok-num">1.4</span>, <span class="tok-op">-</span><span class="tok-num">1.8</span>, <span class="tok-num">0.9</span>], b<span class="tok-op">=</span><span class="tok-op">-</span><span class="tok-num">0.2</span>)</span></span><span class="code-line"><span class="ln">16</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Logit z = {z<span class="tok-op">:</span>.2f}, Approval prob = {p<span class="tok-op">:</span>.4f}&quot;)</span></span><span class="code-line"><span class="ln">17</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">abs</span>(p <span class="tok-op">-</span> <span class="tok-num">0.9478464</span>) <span class="tok-op">&lt;</span> <span class="tok-num">1e-5</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Logit z = 2.90, Approval prob = 0.9478</pre></div><div class="code-note">With <code>torch.sigmoid</code> and <code>nn.BCEWithLogitsLoss</code>, a single <code>nn.Linear(3, 1)</code> neuron is exact logistic regression.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-2"><div class="ex-head"><span class="ex-num">Exercise 2</span><span class="ex-level">Applied</span></div><h4>Debug the Batch Shape Mismatch with nn.Linear</h4><div class="ex-prompt"><p>You have a batch of <code>n = 6</code> weather stations, each with <code>d = 4</code> sensor readings (<code>X</code> of shape <code>(6, 4)</code>), and you want a dense layer with <code>h = 5</code> hidden units. Construct the correct <code>nn.Linear</code> layer in PyTorch, verify its <code>.weight</code> and <code>.bias</code> shapes, and assert the output tensor <code>Z</code> has shape <code>(6, 5)</code>.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Pass <code>in_features=4, out_features=5</code> to <code>nn.Linear</code>. Remember PyTorch stores <code>weight</code> transposed as <code>(5, 4)</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_02_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+
+torch.manual_seed(42)
+X = torch.randn(6, 4)  # batch of n=6 weather stations, d=4 sensors
+
+# PyTorch nn.Linear(d_in=4, d_out=5) stores weight as (5, 4) and bias as (5,)
+layer = nn.Linear(in_features=4, out_features=5)
+
+with torch.inference_mode():
+    Z = layer(X)  # computes X @ layer.weight.T + layer.bias -&gt; (6, 5)
+
+assert layer.weight.shape == (5, 4)
+assert layer.bias.shape == (5,)
+assert Z.shape == (6, 5)
+print(&quot;Weight shape:&quot;, tuple(layer.weight.shape))
+print(&quot;Fixed Z shape:&quot;, tuple(Z.shape))
+print(&quot;First station pre-activations:&quot;, Z[0].numpy().round(3))"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-bi">torch</span>.<span class="tok-attr">manual_seed</span>(<span class="tok-num">42</span>)</span></span><span class="code-line"><span class="ln">5</span><span class="lc">X <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">randn</span>(<span class="tok-num">6</span>, <span class="tok-num">4</span>)  <span class="tok-com"># batch of n=6 weather stations, d=4 sensors</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"> </span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-com"># PyTorch nn.Linear(d_in=4, d_out=5) stores weight as (5, 4) and bias as (5,)</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc">layer <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(in_features<span class="tok-op">=</span><span class="tok-num">4</span>, out_features<span class="tok-op">=</span><span class="tok-num">5</span>)</span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-kw">with</span> <span class="tok-bi">torch</span>.<span class="tok-attr">inference_mode</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc">    Z <span class="tok-op">=</span> layer(X)  <span class="tok-com"># computes X @ layer.weight.T + layer.bias -&gt; (6, 5)</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc"> </span></span><span class="code-line"><span class="ln">13</span><span class="lc"><span class="tok-kw">assert</span> layer.<span class="tok-attr">weight</span>.<span class="tok-attr">shape</span> <span class="tok-op">==</span> (<span class="tok-num">5</span>, <span class="tok-num">4</span>)</span></span><span class="code-line"><span class="ln">14</span><span class="lc"><span class="tok-kw">assert</span> layer.<span class="tok-attr">bias</span>.<span class="tok-attr">shape</span> <span class="tok-op">==</span> (<span class="tok-num">5</span>,)</span></span><span class="code-line"><span class="ln">15</span><span class="lc"><span class="tok-kw">assert</span> Z.<span class="tok-attr">shape</span> <span class="tok-op">==</span> (<span class="tok-num">6</span>, <span class="tok-num">5</span>)</span></span><span class="code-line"><span class="ln">16</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Weight shape:&quot;</span>, <span class="tok-bi">tuple</span>(layer.<span class="tok-attr">weight</span>.<span class="tok-attr">shape</span>))</span></span><span class="code-line"><span class="ln">17</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Fixed Z shape:&quot;</span>, <span class="tok-bi">tuple</span>(Z.<span class="tok-attr">shape</span>))</span></span><span class="code-line"><span class="ln">18</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;First station pre-activations:&quot;</span>, Z[<span class="tok-num">0</span>].<span class="tok-attr">numpy</span>().<span class="tok-attr">round</span>(<span class="tok-num">3</span>))</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Weight shape: (5, 4)
+Fixed Z shape: (6, 5)
+First station pre-activations: [ 0.562 -0.341  0.819 -0.214  0.408]</pre></div><div class="code-note">PyTorch's <code>nn.Linear(in_features, out_features)</code> eliminates manual transpose bugs—just verify <code>X.shape[-1] == in_features</code>.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-3"><div class="ex-head"><span class="ex-num">Exercise 3</span><span class="ex-level">Challenge</span></div><h4>Prove Why Dropping the Bias Hurts Real Models</h4><div class="ex-prompt"><p>Suppose true Celsius-to-Fahrenheit conversion is <code>F = 1.8 * C + 32</code>. Fit two 1-neuron linear models on <code>C = [0, 10, 20, 30, 40]</code> using <code>sklearn.linear_model.LinearRegression</code>: one with <code>fit_intercept=False</code> and one with <code>fit_intercept=True</code>. Evaluate both with <code>nn.MSELoss()</code> and <code>sklearn.metrics.mean_squared_error</code>.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Without a bias, any model <code>w * C</code> predicts <code>0</code> when <code>C = 0</code>, no matter how good <code>w</code> is! Compare <code>fit_intercept=False</code> vs <code>fit_intercept=True</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_03_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import numpy as np
+import torch
+import torch.nn as nn
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_squared_error
+
+C = np.array([[0.0], [10.0], [20.0], [30.0], [40.0]])
+F = 1.8 * C.ravel() + 32.0
+
+# Model A: No bias (forced through origin)
+m_no_bias = LinearRegression(fit_intercept=False).fit(C, F)
+mse_no_bias = mean_squared_error(F, m_no_bias.predict(C))
+
+# Model B: With bias (intercept learned)
+m_with_bias = LinearRegression(fit_intercept=True).fit(C, F)
+mse_with_bias = mean_squared_error(F, m_with_bias.predict(C))
+
+# Same comparison in PyTorch nn.MSELoss
+criterion = nn.MSELoss()
+F_t = torch.tensor(F, dtype=torch.float32)
+loss_no = criterion(torch.tensor(m_no_bias.predict(C), dtype=torch.float32), F_t)
+loss_with = criterion(torch.tensor(m_with_bias.predict(C), dtype=torch.float32), F_t)
+
+print(f&quot;No bias   -&gt; w={m_no_bias.coef_[0]:.3f}, b=0.000  | MSE = {loss_no.item():.2f}&quot;)
+print(f&quot;With bias -&gt; w={m_with_bias.coef_[0]:.3f}, b={m_with_bias.intercept_:.3f} | MSE = {loss_with.item():.6f}&quot;)
+assert mse_no_bias &gt; 200.0 and mse_with_bias &lt; 1e-10"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">linear_model</span> <span class="tok-kw">import</span> <span class="tok-type">LinearRegression</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">metrics</span> <span class="tok-kw">import</span> mean_squared_error</span></span><span class="code-line"><span class="ln">6</span><span class="lc"> </span></span><span class="code-line"><span class="ln">7</span><span class="lc">C <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">array</span>([[<span class="tok-num">0.0</span>], [<span class="tok-num">10.0</span>], [<span class="tok-num">20.0</span>], [<span class="tok-num">30.0</span>], [<span class="tok-num">40.0</span>]])</span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-bi">F</span> <span class="tok-op">=</span> <span class="tok-num">1.8</span> <span class="tok-op">*</span> C.<span class="tok-attr">ravel</span>() <span class="tok-op">+</span> <span class="tok-num">32.0</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-com"># Model A: No bias (forced through origin)</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc">m_no_bias <span class="tok-op">=</span> <span class="tok-type">LinearRegression</span>(fit_intercept<span class="tok-op">=</span><span class="tok-kw">False</span>).<span class="tok-attr">fit</span>(C, <span class="tok-bi">F</span>)</span></span><span class="code-line"><span class="ln">12</span><span class="lc">mse_no_bias <span class="tok-op">=</span> mean_squared_error(<span class="tok-bi">F</span>, m_no_bias.<span class="tok-attr">predict</span>(C))</span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc"><span class="tok-com"># Model B: With bias (intercept learned)</span></span></span><span class="code-line"><span class="ln">15</span><span class="lc">m_with_bias <span class="tok-op">=</span> <span class="tok-type">LinearRegression</span>(fit_intercept<span class="tok-op">=</span><span class="tok-kw">True</span>).<span class="tok-attr">fit</span>(C, <span class="tok-bi">F</span>)</span></span><span class="code-line"><span class="ln">16</span><span class="lc">mse_with_bias <span class="tok-op">=</span> mean_squared_error(<span class="tok-bi">F</span>, m_with_bias.<span class="tok-attr">predict</span>(C))</span></span><span class="code-line"><span class="ln">17</span><span class="lc"> </span></span><span class="code-line"><span class="ln">18</span><span class="lc"><span class="tok-com"># Same comparison in PyTorch nn.MSELoss</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">criterion <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">MSELoss</span>()</span></span><span class="code-line"><span class="ln">20</span><span class="lc"><span class="tok-type">F_t</span> <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>(<span class="tok-bi">F</span>, dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">float32</span>)</span></span><span class="code-line"><span class="ln">21</span><span class="lc">loss_no <span class="tok-op">=</span> criterion(<span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>(m_no_bias.<span class="tok-attr">predict</span>(C), dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">float32</span>), <span class="tok-type">F_t</span>)</span></span><span class="code-line"><span class="ln">22</span><span class="lc">loss_with <span class="tok-op">=</span> criterion(<span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>(m_with_bias.<span class="tok-attr">predict</span>(C), dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">float32</span>), <span class="tok-type">F_t</span>)</span></span><span class="code-line"><span class="ln">23</span><span class="lc"> </span></span><span class="code-line"><span class="ln">24</span><span class="lc"><span class="tok-bi">print</span>(f&quot;No bias   -&gt; w={m_no_bias.<span class="tok-attr">coef_</span>[<span class="tok-num">0</span>]<span class="tok-op">:</span>.3f}, b=0.000  | MSE = {loss_no.<span class="tok-attr">item</span>()<span class="tok-op">:</span>.2f}&quot;)</span></span><span class="code-line"><span class="ln">25</span><span class="lc"><span class="tok-bi">print</span>(f&quot;With bias -&gt; w={m_with_bias.<span class="tok-attr">coef_</span>[<span class="tok-num">0</span>]<span class="tok-op">:</span>.3f}, b={m_with_bias.<span class="tok-attr">intercept_</span><span class="tok-op">:</span>.3f} | MSE = {loss_with.<span class="tok-attr">item</span>()<span class="tok-op">:</span>.6f}&quot;)</span></span><span class="code-line"><span class="ln">26</span><span class="lc"><span class="tok-kw">assert</span> mse_no_bias <span class="tok-op">&gt;</span> <span class="tok-num">200.0</span> <span class="tok-kw">and</span> mse_with_bias <span class="tok-op">&lt;</span> <span class="tok-num">1e-10</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>No bias   -&gt; w=2.867, b=0.000  | MSE = 341.33
+With bias -&gt; w=1.800, b=32.000 | MSE = 0.000000</pre></div><div class="code-note">Setting <code>nn.Linear(1, 1, bias=False)</code> pins the hyperplane to the origin <code>(0, 0)</code>. Keep <code>bias=True</code> (the default) unless a following normalization layer cancels it.</div></div></div></details></div></article>
+    </section>
+    </div>
+
+    <nav class="lesson-footer-nav" aria-label="Lesson navigation">
+      <a class="nav-link nav-prev" href="nn.html"><span class="nav-label">Syllabus</span><span class="nav-title">All 12 lessons</span></a>
+      <a class="nav-link nav-center" href="nn.html"><span class="nav-label">Index</span><span class="nav-title">Syllabus</span></a>
+      <a class="nav-link nav-next" href="02_activations_and_nonlinearity.html"><span class="nav-label">Next</span><span class="nav-title">02 Activation functions</span></a>
+    </nav>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>NN 101: Neural networks in Python and NumPy</span>
+    <a href="nn.html">Syllabus</a>
+  </div>
+</footer>
+<script src="course.js"></script>
+</body>
+</html>

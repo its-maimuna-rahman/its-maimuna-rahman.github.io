@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>06 Backprop and grad check | NN 101</title>
+<script>
+(function(){
+  var t = localStorage.getItem("nn101_theme");
+  if(!t){ t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-lesson-id="06">
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="nn.html">NN 101</a>
+    <div class="topbar-controls">
+      <select class="lesson-jump" aria-label="Jump to lesson" onchange="if(this.value) window.location.href=this.value;">
+        <option value="nn.html">Course syllabus</option>
+        <option value="01_neuron_and_vectors.html">01 The neuron and vectors</option>
+<option value="02_activations_and_nonlinearity.html">02 Activation functions</option>
+<option value="03_forward_pass_and_mlps.html">03 MLPs and the forward pass</option>
+<option value="04_loss_functions_and_likelihood.html">04 Loss functions</option>
+<option value="05_gradient_descent_and_optimizers.html">05 Optimizers and AdamW</option>
+<option value="06_backpropagation_and_autograd.html" selected>06 Backprop and grad check</option>
+<option value="07_training_craft_and_regularization.html">07 Training craft</option>
+<option value="08_architectures_cnn_and_embeddings.html">08 CNNs and embeddings</option>
+<option value="09_architectures_sequences_and_attention.html">09 RNNs and attention</option>
+<option value="10_generalization_cv_and_leakage.html">10 Generalization and CV</option>
+<option value="11_evaluation_calibration_and_slicing.html">11 Evaluation and calibration</option>
+<option value="12_real_world_project_and_production.html">12 Capstone and production</option>
+      </select>
+      <button class="action-btn complete-btn" id="completeBtn" type="button" onclick="toggleComplete('06')">
+        <span class="check-box" aria-hidden="true"></span><span class="label">Mark complete</span>
+      </button>
+      <button class="action-btn theme-btn" id="themeToggle" type="button" onclick="toggleTheme()" aria-label="Switch color theme">
+        <span id="themeLabel">Dark mode</span>
+      </button>
+    </div>
+  </div>
+  <div class="read-progress" id="readProgress"></div>
+</header>
+
+<div class="page-shell">
+  <aside class="sidebar" aria-label="Lesson outline">
+    <div class="sidebar-sticky">
+      <a class="back-link" href="nn.html">Course syllabus</a>
+      <div class="sidebar-phase">Part 2: The learning engine</div>
+      <div class="sidebar-heading">Contents</div>
+      <ul class="toc-list">
+        <li><a href="#chain-rule">1. Backprop &amp; Matrix Calculus</a></li>
+<li><a href="#grad-flow">2. Vanishing &amp; Residual Flow</a></li>
+<li><a href="#code-lab">3. Code Lab</a></li>
+<li><a href="#exercises">4. Practice Exercises</a></li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="lesson-main">
+    <header class="lesson-header">
+      <div class="lesson-meta">
+        <span class="meta-seq">Lesson 6 of 12</span>
+        <span>Part 2: The learning engine</span>
+        <span>45 min</span>
+      </div>
+      <h1>Backpropagation, gradient checking, and gradient flow</h1>
+      <p class="hero-sub">Mastering reverse-mode automatic differentiation in PyTorch: computational graphs, verifying custom gradients with <code>torch.autograd.gradcheck</code>, gradient clipping, and residual skip highways.</p>
+      <div class="objectives-block">
+        <div class="obj-heading">Learning goals</div>
+        <ul><li>Trace forward and backward passes through PyTorch's dynamic autograd graph and custom <code>torch.autograd.Function</code> layers.</li>
+<li>Verify custom backward implementations to <code>&lt; 1e-7</code> using <code>torch.autograd.gradcheck</code> in <code>float64</code>.</li>
+<li>Prevent exploding and vanishing gradients using <code>clip_grad_norm_</code> and <code>ResidualBlock(nn.Module)</code> skip connections.</li></ul>
+      </div>
+    </header>
+
+    <div class="lesson-content">
+      
+    <section id="chain-rule">
+      <h2>1. Backpropagation Is Just the Chain Rule in Reverse</h2>
+      <p>To update millions of weights, you need <code>dL/dw</code> for every single weight. Computing them one-by-one with finite differences would require millions of forward passes per step. <strong>Backpropagation</strong> (reverse-mode automatic differentiation) computes ALL gradients in <strong>one single backward sweep</strong>—costing roughly 2x one forward pass.</p>
+      <p>Every layer does two simple jobs:</p>
+      <ol>
+        <li><strong>Forward:</strong> Compute its output and cache the inputs needed for its local derivative.</li>
+        <li><strong>Backward:</strong> Receive the upstream error signal <code>dL/dout</code> from the layer ahead, compute its own parameter gradients (<code>dW, db</code>), and pass <code>dL/din</code> backward to the previous layer.</li>
+      </ol>
+      <div class="math-box">
+        Forward : Z = X @ W + b          (shapes: (n,d) @ (d,h) + (h,) -&gt; (n,h))<br>
+        Backward: dW = X.T @ dZ          (shapes: (d,n) @ (n,h) -&gt; (d,h))<br>
+                  db = sum(dZ, axis=0)   (shape : (h,))<br>
+                  dX = dZ @ W.T          (shapes: (n,h) @ (h,d) -&gt; (n,d))
+        <span class="math-note">Sanity shortcut: the shape of <code>dW</code> MUST match <code>W</code>, <code>db</code> MUST match <code>b</code>, and <code>dX</code> MUST match <code>X</code>. There is only one valid transpose orientation that satisfies those shapes!</span>
+      </div>
+
+    <div class="diagram-card">
+      <div class="diagram-title">Forward vs. Backward Computational Graph &amp; Residual Skip Highway</div>
+      <div class="diagram-sub">Top arrows compute activations forward; bottom dashed arrows carry <code>dL/d(.)</code> backward. The skip path <code>y = x + F(x)</code> guarantees a direct <code>+I</code> gradient highway.</div>
+      <svg class="diagram-svg" viewBox="0 0 760 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Forward and backward computational graph with residual skip connection">
+        <defs>
+          <marker id="arr06-fwd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/>
+          </marker>
+          <marker id="arr06-bwd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--rose)"/>
+          </marker>
+          <marker id="arr06-res" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--emerald)"/>
+          </marker>
+        </defs>
+
+        <!-- Residual Skip Highway (Top Arc) -->
+        <path d="M 102 98 C 102 28, 518 28, 518 98" fill="none" stroke="var(--emerald)" stroke-width="2.6" marker-end="url(#arr06-res)"/>
+        <rect x="242" y="16" width="142" height="24" rx="4" fill="var(--emerald-soft)" stroke="var(--emerald)" stroke-width="1.2"/>
+        <text x="313" y="32" text-anchor="middle" fill="var(--emerald)" font-family="var(--mono)" font-size="11" font-weight="700">Skip: y = x + F(x)</text>
+
+        <!-- Input node x -->
+        <rect x="30" y="98" width="90" height="44" rx="6" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.6"/>
+        <text x="75" y="124" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13" font-weight="700">x</text>
+
+        <!-- Linear + ReLU block F(x) -->
+        <rect x="178" y="98" width="120" height="44" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.8"/>
+        <text x="238" y="117" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12" font-weight="700">Linear(W1)</text>
+        <text x="238" y="133" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="10">z = xW1 + b1</text>
+
+        <rect x="348" y="98" width="110" height="44" rx="6" fill="var(--indigo-soft)" stroke="var(--indigo)" stroke-width="1.8"/>
+        <text x="403" y="117" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12" font-weight="700">ReLU + W2</text>
+        <text x="403" y="133" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="10">F(x)</text>
+
+        <!-- Add Node -->
+        <circle cx="518" cy="120" r="22" fill="var(--emerald-soft)" stroke="var(--emerald)" stroke-width="2"/>
+        <text x="518" y="126" text-anchor="middle" fill="var(--emerald)" font-family="var(--mono)" font-size="18" font-weight="800">+</text>
+
+        <!-- Loss Node -->
+        <rect x="604" y="98" width="120" height="44" rx="6" fill="var(--rose-soft)" stroke="var(--rose)" stroke-width="1.8"/>
+        <text x="664" y="117" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12" font-weight="700">Loss L(y)</text>
+        <text x="664" y="133" text-anchor="middle" fill="var(--rose)" font-family="var(--mono)" font-size="10">loss.backward()</text>
+
+        <!-- Forward Arrows -->
+        <line x1="120" y1="115" x2="174" y2="115" stroke="var(--accent)" stroke-width="2" marker-end="url(#arr06-fwd)"/>
+        <line x1="298" y1="115" x2="344" y2="115" stroke="var(--accent)" stroke-width="2" marker-end="url(#arr06-fwd)"/>
+        <line x1="458" y1="115" x2="492" y2="115" stroke="var(--accent)" stroke-width="2" marker-end="url(#arr06-fwd)"/>
+        <line x1="540" y1="115" x2="600" y2="115" stroke="var(--accent)" stroke-width="2" marker-end="url(#arr06-fwd)"/>
+
+        <!-- Backward Arrows -->
+        <line x1="600" y1="130" x2="544" y2="130" stroke="var(--rose)" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr06-bwd)"/>
+        <line x1="494" y1="130" x2="462" y2="130" stroke="var(--rose)" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr06-bwd)"/>
+        <line x1="346" y1="130" x2="302" y2="130" stroke="var(--rose)" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr06-bwd)"/>
+        <line x1="176" y1="130" x2="124" y2="130" stroke="var(--rose)" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr06-bwd)"/>
+
+        <!-- Backward residual highway (Bottom Arc) -->
+        <path d="M 518 144 C 518 206, 102 206, 102 146" fill="none" stroke="var(--rose)" stroke-width="2.2" stroke-dasharray="6 4" marker-end="url(#arr06-bwd)"/>
+        <rect x="210" y="190" width="210" height="24" rx="4" fill="var(--surface-alt)" stroke="var(--rose)" stroke-width="1.2"/>
+        <text x="315" y="206" text-anchor="middle" fill="var(--rose)" font-family="var(--mono)" font-size="11" font-weight="700">dy/dx = I + dF/dx (unimpeded!)</text>
+
+        <!-- Legend -->
+        <text x="380" y="232" text-anchor="middle" fill="var(--muted)" font-size="11" font-family="var(--mono)">Solid: forward activations cached in graph  |  Dashed: reverse-mode gradients (dL/dW, dL/dx)</text>
+      </svg>
+      <div class="diagram-cap">Because addition distributes upstream gradients equally to both branches, the skip path transmits <code>dL/dy</code> directly to <code>x</code> even if <code>dF/dx</code> is nearly zero.</div>
+    </div>
+    
+    </section>
+
+    <section id="grad-flow">
+      <h2>2. Vanishing Gradients, Residuals &amp; Clipping</h2>
+      <p>Because backpropagation multiplies local derivatives layer by layer, deep networks sit on a knife-edge:</p>
+      <ul>
+        <li><strong>Vanishing Gradients:</strong> If each layer shrinks gradients by <code>0.2</code> (typical for saturated Sigmoid), after 15 layers the gradient is <code>0.2^15 = 3.2e-11</code>. Early layers stop learning completely.</li>
+        <li><strong>Exploding Gradients:</strong> If factors exceed <code>1.5</code>, gradients overflow into <code>NaN</code>.</li>
+      </ul>
+      <p>Modern deep learning solves gradient flow with five concrete tools: <strong>ReLU/GELU activations</strong>, <strong>He/Xavier initialization</strong>, <strong>Normalization layers</strong>, <strong>Residual connections</strong> (<code>out = x + F(x)</code>), and <strong>Gradient Clipping</strong>.</p>
+
+      <div class="widget-card" id="w06-card">
+        <div class="widget-header">
+          <h3 class="widget-title">Interactive: Gradient Flow &amp; Vanishing Gradient Depth Simulator</h3>
+          <span class="widget-badge">Interactive Lab</span>
+        </div>
+        <p class="widget-sub">Explore how relative gradient magnitude <code>log10(|dL/dW_l|)</code> decays or explodes from Layer L back to Layer 1—and see how Residual Connections rescue deep networks.</p>
+        <div class="widget-controls">
+          <div class="widget-control">
+            <label for="w06-depth">Network Depth L <span class="val" id="w06-depth-val">14</span></label>
+            <input type="range" id="w06-depth" min="2" max="24" step="1" value="14">
+          </div>
+          <div class="widget-control">
+            <label for="w06-scale">Weight Scale <span class="val" id="w06-scale-val">1.00</span></label>
+            <input type="range" id="w06-scale" min="0.50" max="1.80" step="0.05" value="1.00">
+          </div>
+          <div class="widget-control">
+            <label for="w06-act">Activation</label>
+            <select id="w06-act">
+              <option value="sigmoid">Sigmoid (max deriv 0.25)</option>
+              <option value="tanh">Tanh (avg deriv ~0.62)</option>
+              <option value="relu" selected>ReLU (active slope 1.0)</option>
+            </select>
+          </div>
+        </div>
+        <div class="widget-btn-row">
+          <button type="button" class="widget-btn" id="w06-res-btn">Residual Connections: OFF</button>
+        </div>
+        <div class="widget-canvas-wrap">
+          <canvas id="w06-canvas" class="widget-canvas" width="760" height="300" aria-label="Gradient flow bar chart across layers"></canvas>
+        </div>
+        <div class="widget-readout">
+          <div class="widget-metric"><div class="widget-metric-label">Layer-1 Gradient Ratio</div><div class="widget-metric-val" id="w06-m-ratio">1.00e+00</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">Gradient Status</div><div class="widget-metric-val" id="w06-m-status">Healthy</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">Max / Min Layer Ratio</div><div class="widget-metric-val" id="w06-m-spread">1.0x</div></div>
+        </div>
+        <div class="widget-cap">Switch Activation to <strong>Sigmoid</strong> at Depth 14 to watch Layer 1's gradient collapse by 8+ orders of magnitude, then click <strong>Residual Connections: ON</strong> to restore healthy gradient flow instantly.</div>
+      </div>
+      <script>
+      (function(){
+        var canvas = document.getElementById("w06-canvas");
+        if (!canvas) return;
+        var ctx = canvas.getContext("2d");
+        var depthEl = document.getElementById("w06-depth");
+        var scaleEl = document.getElementById("w06-scale");
+        var actEl = document.getElementById("w06-act");
+        var resBtn = document.getElementById("w06-res-btn");
+        var depthVal = document.getElementById("w06-depth-val");
+        var scaleVal = document.getElementById("w06-scale-val");
+        var mRatio = document.getElementById("w06-m-ratio");
+        var mStatus = document.getElementById("w06-m-status");
+        var mSpread = document.getElementById("w06-m-spread");
+
+        var residualOn = false;
+
+        function getColors(){
+          var cs = getComputedStyle(document.documentElement);
+          return {
+            bg: cs.getPropertyValue("--bg").trim() || "#ffffff",
+            ink: cs.getPropertyValue("--ink").trim() || "#111111",
+            muted: cs.getPropertyValue("--muted").trim() || "#777777",
+            border: cs.getPropertyValue("--border").trim() || "#cccccc",
+            accent: cs.getPropertyValue("--accent").trim() || "#2563eb",
+            emerald: cs.getPropertyValue("--emerald").trim() || "#10b981",
+            amber: cs.getPropertyValue("--amber").trim() || "#d97706",
+            rose: cs.getPropertyValue("--rose").trim() || "#e11d48"
+          };
+        }
+
+        function computeProfile(){
+          var L = parseInt(depthEl.value, 10);
+          var wScale = parseFloat(scaleEl.value);
+          var act = actEl.value;
+          var actFactor = act === "sigmoid" ? 0.22 : (act === "tanh" ? 0.62 : 0.98);
+          var stepFactor = residualOn ? (1.0 + 0.12 * wScale * actFactor) : (wScale * actFactor);
+
+          var mags = [];
+          for (var l = 1; l <= L; l++) {
+            var stepsFromOut = L - l;
+            var mag = Math.pow(stepFactor, stepsFromOut);
+            mags.push(mag);
+          }
+          return mags;
+        }
+
+        function draw(){
+          var c = getColors();
+          var W = canvas.width, H = canvas.height;
+          var mags = computeProfile();
+          var L = mags.length;
+
+          ctx.fillStyle = c.bg;
+          ctx.fillRect(0, 0, W, H);
+
+          var padL = 62, padR = 24, padT = 26, padB = 42;
+          var plotW = W - padL - padR;
+          var plotH = H - padT - padB;
+          var minLog = -10, maxLog = 6;
+
+          function yOf(logv){
+            var clamped = Math.max(minLog, Math.min(maxLog, logv));
+            return padT + ((maxLog - clamped) / (maxLog - minLog)) * plotH;
+          }
+
+          // Grid lines
+          ctx.font = "11px monospace";
+          ctx.textAlign = "right";
+          for (var tick = -10; tick <= 6; tick += 2) {
+            var y = yOf(tick);
+            ctx.strokeStyle = tick === 0 ? c.ink : c.border;
+            ctx.lineWidth = tick === 0 ? 1.4 : 1;
+            ctx.setLineDash(tick === 0 ? [] : [3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(padL, y);
+            ctx.lineTo(W - padR, y);
+            ctx.stroke();
+            ctx.fillStyle = tick === 0 ? c.ink : c.muted;
+            ctx.fillText("1e" + (tick >= 0 ? "+" : "") + tick, padL - 8, y + 4);
+          }
+          ctx.setLineDash([]);
+
+          var zeroY = yOf(0);
+          var barGap = Math.max(3, Math.floor(plotW / (L * 5)));
+          var barW = Math.max(8, (plotW - barGap * (L + 1)) / L);
+
+          for (var i = 0; i < L; i++) {
+            var logv = Math.log10(Math.max(1e-12, mags[i]));
+            var x = padL + barGap + i * (barW + barGap);
+            var y = yOf(logv);
+            var color = c.emerald;
+            if (logv < -2.5) color = c.rose;
+            else if (logv > 2.5) color = c.amber;
+            else if (logv < -1.0 || logv > 1.2) color = c.accent;
+
+            ctx.fillStyle = color;
+            var top = Math.min(y, zeroY);
+            var bh = Math.max(3, Math.abs(zeroY - y));
+            ctx.fillRect(x, top, barW, bh);
+
+            ctx.fillStyle = c.muted;
+            ctx.textAlign = "center";
+            if (L <= 16 || i === 0 || i === L - 1 || (i + 1) % 2 === 0) {
+              ctx.fillText("L" + (i + 1), x + barW / 2, H - 16);
+            }
+          }
+
+          // Axis label
+          ctx.fillStyle = c.muted;
+          ctx.textAlign = "center";
+          ctx.fillText("Layer Index (L1 = Input Layer  ->  L" + L + " = Output Layer)", padL + plotW / 2, H - 2);
+
+          // Readout
+          var l1 = mags[0];
+          var maxM = Math.max.apply(null, mags);
+          var minM = Math.min.apply(null, mags);
+          var spread = maxM / Math.max(1e-12, minM);
+
+          mRatio.textContent = l1.toExponential(2);
+          mSpread.textContent = spread > 1e4 ? spread.toExponential(1) + "x" : spread.toFixed(1) + "x";
+
+          if (l1 < 1e-3) {
+            mStatus.textContent = "Vanishing";
+            mStatus.style.color = c.rose;
+          } else if (l1 > 1e3) {
+            mStatus.textContent = "Exploding";
+            mStatus.style.color = c.amber;
+          } else {
+            mStatus.textContent = "Healthy";
+            mStatus.style.color = c.emerald;
+          }
+        }
+
+        depthEl.addEventListener("input", function(){ depthVal.textContent = depthEl.value; draw(); });
+        scaleEl.addEventListener("input", function(){ scaleVal.textContent = parseFloat(scaleEl.value).toFixed(2); draw(); });
+        actEl.addEventListener("change", draw);
+        resBtn.addEventListener("click", function(){
+          residualOn = !residualOn;
+          resBtn.textContent = residualOn ? "Residual Connections: ON" : "Residual Connections: OFF";
+          resBtn.classList.toggle("active", residualOn);
+          draw();
+        });
+
+        window.addEventListener("DOMContentLoaded", draw);
+        window.addEventListener("nn101:themechange", draw);
+        draw();
+      })();
+      </script>
+    
+      <div class="callout callout-tip">
+        <div class="callout-title">Backpropagation Is Not a Learning Theory</div>
+        <p>Backprop is strictly a fast derivative calculator. It tells you how to reduce training loss on the data you gave it—it does NOT guarantee generalization, calibrated probabilities, or unbiased data.</p>
+      </div>
+    </section>
+
+    <section id="code-lab">
+      <h2>3. Code Lab: PyTorch Autograd, Gradcheck &amp; Residual MLPs</h2>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">01_autograd_computational_graph.py</span><span class="code-desc">Inspecting Autograd &amp; Custom torch.autograd.Function</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+
+# 1. Inspecting PyTorch&#x27;s dynamic computational graph
+x = torch.tensor([[1.5, -0.5]], requires_grad=True)
+W = torch.tensor([[0.8, -0.4], [0.2, 0.9]], requires_grad=True)
+b = torch.tensor([0.1, -0.2], requires_grad=True)
+
+z = x @ W + b
+z.retain_grad()  # Keep gradient on non-leaf tensor for inspection
+loss = (torch.relu(z) ** 2).sum()
+
+print(&quot;z.grad_fn   :&quot;, z.grad_fn)
+print(&quot;loss.grad_fn:&quot;, loss.grad_fn)
+
+loss.backward()
+print(&quot;dL/dz       :&quot;, z.grad.numpy().round(4))
+print(&quot;dL/dW       :\n&quot;, W.grad.numpy().round(4))
+
+# 2. Custom differentiable op via torch.autograd.Function
+class ScaledReLU(torch.autograd.Function):
+    @staticmethod
+    def forward(ctx, inp: torch.Tensor, scale: float):
+        ctx.save_for_backward(inp)
+        ctx.scale = scale
+        return scale * torch.clamp(inp, min=0.0)
+
+    @staticmethod
+    def backward(ctx, grad_out: torch.Tensor):
+        (inp,) = ctx.saved_tensors
+        grad_inp = grad_out * ctx.scale * (inp &gt; 0).to(grad_out.dtype)
+        return grad_inp, None  # None for non-tensor `scale`
+
+u = torch.tensor([-1.0, 2.0, 0.5], requires_grad=True)
+out = ScaledReLU.apply(u, 1.5)
+out.sum().backward()
+print(&quot;Custom ScaledReLU grad:&quot;, u.grad.tolist())"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-com"># 1. Inspecting PyTorch&#x27;s dynamic computational graph</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc">x <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([[<span class="tok-num">1.5</span>, <span class="tok-op">-</span><span class="tok-num">0.5</span>]], requires_grad<span class="tok-op">=</span><span class="tok-kw">True</span>)</span></span><span class="code-line"><span class="ln">6</span><span class="lc">W <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([[<span class="tok-num">0.8</span>, <span class="tok-op">-</span><span class="tok-num">0.4</span>], [<span class="tok-num">0.2</span>, <span class="tok-num">0.9</span>]], requires_grad<span class="tok-op">=</span><span class="tok-kw">True</span>)</span></span><span class="code-line"><span class="ln">7</span><span class="lc">b <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([<span class="tok-num">0.1</span>, <span class="tok-op">-</span><span class="tok-num">0.2</span>], requires_grad<span class="tok-op">=</span><span class="tok-kw">True</span>)</span></span><span class="code-line"><span class="ln">8</span><span class="lc"> </span></span><span class="code-line"><span class="ln">9</span><span class="lc">z <span class="tok-op">=</span> x <span class="tok-op">@</span> W <span class="tok-op">+</span> b</span></span><span class="code-line"><span class="ln">10</span><span class="lc">z.<span class="tok-attr">retain_grad</span>()  <span class="tok-com"># Keep gradient on non-leaf tensor for inspection</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc">loss <span class="tok-op">=</span> (<span class="tok-bi">torch</span>.<span class="tok-attr">relu</span>(z) <span class="tok-op">**</span> <span class="tok-num">2</span>).<span class="tok-attr">sum</span>()</span></span><span class="code-line"><span class="ln">12</span><span class="lc"> </span></span><span class="code-line"><span class="ln">13</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;z.grad_fn   :&quot;</span>, z.<span class="tok-attr">grad_fn</span>)</span></span><span class="code-line"><span class="ln">14</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;loss.grad_fn:&quot;</span>, loss.<span class="tok-attr">grad_fn</span>)</span></span><span class="code-line"><span class="ln">15</span><span class="lc"> </span></span><span class="code-line"><span class="ln">16</span><span class="lc">loss.<span class="tok-attr">backward</span>()</span></span><span class="code-line"><span class="ln">17</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;dL/dz       :&quot;</span>, z.<span class="tok-attr">grad</span>.<span class="tok-attr">numpy</span>().<span class="tok-attr">round</span>(<span class="tok-num">4</span>))</span></span><span class="code-line"><span class="ln">18</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;dL/dW       :\n&quot;</span>, W.<span class="tok-attr">grad</span>.<span class="tok-attr">numpy</span>().<span class="tok-attr">round</span>(<span class="tok-num">4</span>))</span></span><span class="code-line"><span class="ln">19</span><span class="lc"> </span></span><span class="code-line"><span class="ln">20</span><span class="lc"><span class="tok-com"># 2. Custom differentiable op via torch.autograd.Function</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc"><span class="tok-kw">class</span> <span class="tok-def">ScaledReLU</span>(<span class="tok-bi">torch</span>.<span class="tok-attr">autograd</span>.<span class="tok-attr">Function</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc">    <span class="tok-op">@</span>staticmethod</span></span><span class="code-line"><span class="ln">23</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">forward</span>(ctx, inp<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>, scale<span class="tok-op">:</span> <span class="tok-type">float</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc">        ctx.<span class="tok-attr">save_for_backward</span>(inp)</span></span><span class="code-line"><span class="ln">25</span><span class="lc">        ctx.<span class="tok-attr">scale</span> <span class="tok-op">=</span> scale</span></span><span class="code-line"><span class="ln">26</span><span class="lc">        <span class="tok-kw">return</span> scale <span class="tok-op">*</span> <span class="tok-bi">torch</span>.<span class="tok-attr">clamp</span>(inp, <span class="tok-bi">min</span><span class="tok-op">=</span><span class="tok-num">0.0</span>)</span></span><span class="code-line"><span class="ln">27</span><span class="lc"> </span></span><span class="code-line"><span class="ln">28</span><span class="lc">    <span class="tok-op">@</span>staticmethod</span></span><span class="code-line"><span class="ln">29</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">backward</span>(ctx, grad_out<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">30</span><span class="lc">        (inp,) <span class="tok-op">=</span> ctx.<span class="tok-attr">saved_tensors</span></span></span><span class="code-line"><span class="ln">31</span><span class="lc">        grad_inp <span class="tok-op">=</span> grad_out <span class="tok-op">*</span> ctx.<span class="tok-attr">scale</span> <span class="tok-op">*</span> (inp <span class="tok-op">&gt;</span> <span class="tok-num">0</span>).<span class="tok-attr">to</span>(grad_out.<span class="tok-attr">dtype</span>)</span></span><span class="code-line"><span class="ln">32</span><span class="lc">        <span class="tok-kw">return</span> grad_inp, <span class="tok-kw">None</span>  <span class="tok-com"># None for non-tensor `scale`</span></span></span><span class="code-line"><span class="ln">33</span><span class="lc"> </span></span><span class="code-line"><span class="ln">34</span><span class="lc">u <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([<span class="tok-op">-</span><span class="tok-num">1.0</span>, <span class="tok-num">2.0</span>, <span class="tok-num">0.5</span>], requires_grad<span class="tok-op">=</span><span class="tok-kw">True</span>)</span></span><span class="code-line"><span class="ln">35</span><span class="lc">out <span class="tok-op">=</span> <span class="tok-type">ScaledReLU</span>.<span class="tok-attr">apply</span>(u, <span class="tok-num">1.5</span>)</span></span><span class="code-line"><span class="ln">36</span><span class="lc">out.<span class="tok-attr">sum</span>().<span class="tok-attr">backward</span>()</span></span><span class="code-line"><span class="ln">37</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Custom ScaledReLU grad:&quot;</span>, u.<span class="tok-attr">grad</span>.<span class="tok-attr">tolist</span>())</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>z.grad_fn   : &lt;AddBackward0 object&gt;
+loss.grad_fn: &lt;SumBackward0 object&gt;
+dL/dz       : [[2.4 0. ]]
+dL/dW       :
+ [[ 3.6  0. ]
+ [-1.2  0. ]]
+Custom ScaledReLU grad: [0.0, 1.5, 1.5]</pre></div><div class="code-note">PyTorch builds the computational graph dynamically on every forward pass. Use <code>.retain_grad()</code> whenever you want to inspect intermediate non-leaf gradients during debugging.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">02_gradcheck_and_clipping.py</span><span class="code-desc">Finite-Difference Gradcheck &amp; Global-Norm Clipping</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+from torch.autograd import gradcheck
+
+# 1. Verify a custom autograd.Function in float64 to &lt; 1e-7
+class SmoothSquare(torch.autograd.Function):
+    @staticmethod
+    def forward(ctx, x: torch.Tensor):
+        ctx.save_for_backward(x)
+        return x * x + 0.5 * torch.sin(x)
+
+    @staticmethod
+    def backward(ctx, grad_out: torch.Tensor):
+        (x,) = ctx.saved_tensors
+        return grad_out * (2.0 * x + 0.5 * torch.cos(x))
+
+x_f64 = torch.randn(4, 3, dtype=torch.float64, requires_grad=True)
+passed = gradcheck(SmoothSquare.apply, (x_f64,), eps=1e-6, atol=1e-7)
+print(&quot;torch.autograd.gradcheck passed:&quot;, passed)
+
+# 2. Global-norm gradient clipping in production training
+torch.manual_seed(0)
+model = nn.Sequential(nn.Linear(8, 32), nn.ReLU(), nn.Linear(32, 1))
+x = torch.randn(16, 8) * 15.0  # Artificially large input causing a gradient spike
+loss = (model(x) ** 2).mean()
+loss.backward()
+
+raw_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
+clipped_norm = torch.sqrt(sum(p.grad.pow(2).sum() for p in model.parameters()))
+print(f&quot;Grad norm before clip: {raw_norm:.3f} -&gt; after clip: {clipped_norm:.3f}&quot;)
+assert passed and clipped_norm.item() &lt;= 1.0 + 1e-5"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">torch</span>.<span class="tok-attr">autograd</span> <span class="tok-kw">import</span> gradcheck</span></span><span class="code-line"><span class="ln">4</span><span class="lc"> </span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-com"># 1. Verify a custom autograd.Function in float64 to &lt; 1e-7</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"><span class="tok-kw">class</span> <span class="tok-def">SmoothSquare</span>(<span class="tok-bi">torch</span>.<span class="tok-attr">autograd</span>.<span class="tok-attr">Function</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc">    <span class="tok-op">@</span>staticmethod</span></span><span class="code-line"><span class="ln">8</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">forward</span>(ctx, x<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc">        ctx.<span class="tok-attr">save_for_backward</span>(x)</span></span><span class="code-line"><span class="ln">10</span><span class="lc">        <span class="tok-kw">return</span> x <span class="tok-op">*</span> x <span class="tok-op">+</span> <span class="tok-num">0.5</span> <span class="tok-op">*</span> <span class="tok-bi">torch</span>.<span class="tok-attr">sin</span>(x)</span></span><span class="code-line"><span class="ln">11</span><span class="lc"> </span></span><span class="code-line"><span class="ln">12</span><span class="lc">    <span class="tok-op">@</span>staticmethod</span></span><span class="code-line"><span class="ln">13</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">backward</span>(ctx, grad_out<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc">        (x,) <span class="tok-op">=</span> ctx.<span class="tok-attr">saved_tensors</span></span></span><span class="code-line"><span class="ln">15</span><span class="lc">        <span class="tok-kw">return</span> grad_out <span class="tok-op">*</span> (<span class="tok-num">2.0</span> <span class="tok-op">*</span> x <span class="tok-op">+</span> <span class="tok-num">0.5</span> <span class="tok-op">*</span> <span class="tok-bi">torch</span>.<span class="tok-attr">cos</span>(x))</span></span><span class="code-line"><span class="ln">16</span><span class="lc"> </span></span><span class="code-line"><span class="ln">17</span><span class="lc">x_f64 <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">randn</span>(<span class="tok-num">4</span>, <span class="tok-num">3</span>, dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">float64</span>, requires_grad<span class="tok-op">=</span><span class="tok-kw">True</span>)</span></span><span class="code-line"><span class="ln">18</span><span class="lc">passed <span class="tok-op">=</span> gradcheck(<span class="tok-type">SmoothSquare</span>.<span class="tok-attr">apply</span>, (x_f64,), eps<span class="tok-op">=</span><span class="tok-num">1e-6</span>, atol<span class="tok-op">=</span><span class="tok-num">1e-7</span>)</span></span><span class="code-line"><span class="ln">19</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;torch.autograd.gradcheck passed:&quot;</span>, passed)</span></span><span class="code-line"><span class="ln">20</span><span class="lc"> </span></span><span class="code-line"><span class="ln">21</span><span class="lc"><span class="tok-com"># 2. Global-norm gradient clipping in production training</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc"><span class="tok-bi">torch</span>.<span class="tok-attr">manual_seed</span>(<span class="tok-num">0</span>)</span></span><span class="code-line"><span class="ln">23</span><span class="lc">model <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Sequential</span>(<span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">8</span>, <span class="tok-num">32</span>), <span class="tok-bi">nn</span>.<span class="tok-attr">ReLU</span>(), <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">32</span>, <span class="tok-num">1</span>))</span></span><span class="code-line"><span class="ln">24</span><span class="lc">x <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">randn</span>(<span class="tok-num">16</span>, <span class="tok-num">8</span>) <span class="tok-op">*</span> <span class="tok-num">15.0</span>  <span class="tok-com"># Artificially large input causing a gradient spike</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc">loss <span class="tok-op">=</span> (model(x) <span class="tok-op">**</span> <span class="tok-num">2</span>).<span class="tok-attr">mean</span>()</span></span><span class="code-line"><span class="ln">26</span><span class="lc">loss.<span class="tok-attr">backward</span>()</span></span><span class="code-line"><span class="ln">27</span><span class="lc"> </span></span><span class="code-line"><span class="ln">28</span><span class="lc">raw_norm <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span>.<span class="tok-attr">utils</span>.<span class="tok-attr">clip_grad_norm_</span>(model.<span class="tok-attr">parameters</span>(), max_norm<span class="tok-op">=</span><span class="tok-num">1.0</span>)</span></span><span class="code-line"><span class="ln">29</span><span class="lc">clipped_norm <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">sqrt</span>(<span class="tok-bi">sum</span>(p.<span class="tok-attr">grad</span>.<span class="tok-attr">pow</span>(<span class="tok-num">2</span>).<span class="tok-attr">sum</span>() <span class="tok-kw">for</span> p <span class="tok-kw">in</span> model.<span class="tok-attr">parameters</span>()))</span></span><span class="code-line"><span class="ln">30</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Grad norm before clip: {raw_norm<span class="tok-op">:</span>.3f} -&gt; after clip: {clipped_norm<span class="tok-op">:</span>.3f}&quot;)</span></span><span class="code-line"><span class="ln">31</span><span class="lc"><span class="tok-kw">assert</span> passed <span class="tok-kw">and</span> clipped_norm.<span class="tok-attr">item</span>() <span class="tok-op">&lt;=</span> <span class="tok-num">1.0</span> <span class="tok-op">+</span> <span class="tok-num">1e-5</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>torch.autograd.gradcheck passed: True
+Grad norm before clip: 34.812 -&gt; after clip: 1.000</pre></div><div class="code-note">Always run <code>torch.autograd.gradcheck</code> in <code>torch.float64</code> on any custom backward pass—and pair it with <code>clip_grad_norm_</code> to guard against rare gradient spikes.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">03_residual_mlp_training.py</span><span class="code-desc">Training a Deep Residual MLP on make_moons</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+from sklearn.datasets import make_moons
+from sklearn.preprocessing import StandardScaler
+
+class ResidualBlock(nn.Module):
+    def __init__(self, dim: int):
+        super().__init__()
+        self.block = nn.Sequential(
+            nn.LayerNorm(dim),
+            nn.Linear(dim, dim),
+            nn.GELU(),
+            nn.Linear(dim, dim),
+        )
+
+    def forward(self, x: torch.Tensor) -&gt; torch.Tensor:
+        return x + self.block(x)  # Residual skip highway!
+
+class DeepResidualMLP(nn.Module):
+    def __init__(self, in_dim: int = 2, dim: int = 32, depth: int = 6):
+        super().__init__()
+        self.stem = nn.Linear(in_dim, dim)
+        self.blocks = nn.ModuleList([ResidualBlock(dim) for _ in range(depth)])
+        self.head = nn.Linear(dim, 1)
+
+    def forward(self, x: torch.Tensor) -&gt; torch.Tensor:
+        h = self.stem(x)
+        for blk in self.blocks:
+            h = blk(h)
+        return self.head(h)
+
+torch.manual_seed(42)
+X_np, y_np = make_moons(n_samples=500, noise=0.18, random_state=42)
+X = torch.tensor(StandardScaler().fit_transform(X_np), dtype=torch.float32)
+y = torch.tensor(y_np, dtype=torch.float32).unsqueeze(1)
+
+model = DeepResidualMLP(in_dim=2, dim=32, depth=6)
+criterion = nn.BCEWithLogitsLoss()
+optimizer = torch.optim.AdamW(model.parameters(), lr=3e-3, weight_decay=1e-2)
+
+for epoch in range(1, 101):
+    optimizer.zero_grad(set_to_none=True)
+    logits = model(X)
+    loss = criterion(logits, y)
+    loss.backward()
+    grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
+    optimizer.step()
+    if epoch in (1, 25, 60, 100):
+        acc = ((torch.sigmoid(logits) &gt;= 0.5) == y).float().mean().item()
+        stem_grad = model.stem.weight.grad.norm().item()
+        print(f&quot;Epoch {epoch:3d} | loss={loss.item():.4f} | acc={acc:.2%} | stem_grad={stem_grad:.3f} | total_norm={grad_norm:.3f}&quot;)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">datasets</span> <span class="tok-kw">import</span> make_moons</span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">preprocessing</span> <span class="tok-kw">import</span> <span class="tok-type">StandardScaler</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"> </span></span><span class="code-line"><span class="ln">6</span><span class="lc"><span class="tok-kw">class</span> <span class="tok-def">ResidualBlock</span>(<span class="tok-bi">nn</span>.<span class="tok-attr">Module</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">__init__</span>(<span class="tok-self">self</span>, dim<span class="tok-op">:</span> <span class="tok-type">int</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc">        <span class="tok-bi">super</span>().<span class="tok-attr">__init__</span>()</span></span><span class="code-line"><span class="ln">9</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">block</span> <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Sequential</span>(</span></span><span class="code-line"><span class="ln">10</span><span class="lc">            <span class="tok-bi">nn</span>.<span class="tok-attr">LayerNorm</span>(dim),</span></span><span class="code-line"><span class="ln">11</span><span class="lc">            <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(dim, dim),</span></span><span class="code-line"><span class="ln">12</span><span class="lc">            <span class="tok-bi">nn</span>.<span class="tok-attr">GELU</span>(),</span></span><span class="code-line"><span class="ln">13</span><span class="lc">            <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(dim, dim),</span></span><span class="code-line"><span class="ln">14</span><span class="lc">        )</span></span><span class="code-line"><span class="ln">15</span><span class="lc"> </span></span><span class="code-line"><span class="ln">16</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">forward</span>(<span class="tok-self">self</span>, x<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>) <span class="tok-op">-&gt;</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">        <span class="tok-kw">return</span> x <span class="tok-op">+</span> <span class="tok-self">self</span>.<span class="tok-attr">block</span>(x)  <span class="tok-com"># Residual skip highway!</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc"> </span></span><span class="code-line"><span class="ln">19</span><span class="lc"><span class="tok-kw">class</span> <span class="tok-def">DeepResidualMLP</span>(<span class="tok-bi">nn</span>.<span class="tok-attr">Module</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">__init__</span>(<span class="tok-self">self</span>, in_dim<span class="tok-op">:</span> <span class="tok-type">int</span> <span class="tok-op">=</span> <span class="tok-num">2</span>, dim<span class="tok-op">:</span> <span class="tok-type">int</span> <span class="tok-op">=</span> <span class="tok-num">32</span>, depth<span class="tok-op">:</span> <span class="tok-type">int</span> <span class="tok-op">=</span> <span class="tok-num">6</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">        <span class="tok-bi">super</span>().<span class="tok-attr">__init__</span>()</span></span><span class="code-line"><span class="ln">22</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">stem</span> <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(in_dim, dim)</span></span><span class="code-line"><span class="ln">23</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">blocks</span> <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">ModuleList</span>([<span class="tok-type">ResidualBlock</span>(dim) <span class="tok-kw">for</span> _ <span class="tok-kw">in</span> <span class="tok-bi">range</span>(depth)])</span></span><span class="code-line"><span class="ln">24</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">head</span> <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(dim, <span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">25</span><span class="lc"> </span></span><span class="code-line"><span class="ln">26</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">forward</span>(<span class="tok-self">self</span>, x<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>) <span class="tok-op">-&gt;</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">27</span><span class="lc">        h <span class="tok-op">=</span> <span class="tok-self">self</span>.<span class="tok-attr">stem</span>(x)</span></span><span class="code-line"><span class="ln">28</span><span class="lc">        <span class="tok-kw">for</span> blk <span class="tok-kw">in</span> <span class="tok-self">self</span>.<span class="tok-attr">blocks</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc">            h <span class="tok-op">=</span> blk(h)</span></span><span class="code-line"><span class="ln">30</span><span class="lc">        <span class="tok-kw">return</span> <span class="tok-self">self</span>.<span class="tok-attr">head</span>(h)</span></span><span class="code-line"><span class="ln">31</span><span class="lc"> </span></span><span class="code-line"><span class="ln">32</span><span class="lc"><span class="tok-bi">torch</span>.<span class="tok-attr">manual_seed</span>(<span class="tok-num">42</span>)</span></span><span class="code-line"><span class="ln">33</span><span class="lc"><span class="tok-type">X_np</span>, y_np <span class="tok-op">=</span> make_moons(n_samples<span class="tok-op">=</span><span class="tok-num">500</span>, noise<span class="tok-op">=</span><span class="tok-num">0.18</span>, random_state<span class="tok-op">=</span><span class="tok-num">42</span>)</span></span><span class="code-line"><span class="ln">34</span><span class="lc">X <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>(<span class="tok-type">StandardScaler</span>().<span class="tok-attr">fit_transform</span>(<span class="tok-type">X_np</span>), dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">float32</span>)</span></span><span class="code-line"><span class="ln">35</span><span class="lc">y <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>(y_np, dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">float32</span>).<span class="tok-attr">unsqueeze</span>(<span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">36</span><span class="lc"> </span></span><span class="code-line"><span class="ln">37</span><span class="lc">model <span class="tok-op">=</span> <span class="tok-type">DeepResidualMLP</span>(in_dim<span class="tok-op">=</span><span class="tok-num">2</span>, dim<span class="tok-op">=</span><span class="tok-num">32</span>, depth<span class="tok-op">=</span><span class="tok-num">6</span>)</span></span><span class="code-line"><span class="ln">38</span><span class="lc">criterion <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">BCEWithLogitsLoss</span>()</span></span><span class="code-line"><span class="ln">39</span><span class="lc">optimizer <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">optim</span>.<span class="tok-attr">AdamW</span>(model.<span class="tok-attr">parameters</span>(), lr<span class="tok-op">=</span><span class="tok-num">3e-3</span>, weight_decay<span class="tok-op">=</span><span class="tok-num">1e-2</span>)</span></span><span class="code-line"><span class="ln">40</span><span class="lc"> </span></span><span class="code-line"><span class="ln">41</span><span class="lc"><span class="tok-kw">for</span> epoch <span class="tok-kw">in</span> <span class="tok-bi">range</span>(<span class="tok-num">1</span>, <span class="tok-num">101</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">42</span><span class="lc">    optimizer.<span class="tok-attr">zero_grad</span>(set_to_none<span class="tok-op">=</span><span class="tok-kw">True</span>)</span></span><span class="code-line"><span class="ln">43</span><span class="lc">    logits <span class="tok-op">=</span> model(X)</span></span><span class="code-line"><span class="ln">44</span><span class="lc">    loss <span class="tok-op">=</span> criterion(logits, y)</span></span><span class="code-line"><span class="ln">45</span><span class="lc">    loss.<span class="tok-attr">backward</span>()</span></span><span class="code-line"><span class="ln">46</span><span class="lc">    grad_norm <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span>.<span class="tok-attr">utils</span>.<span class="tok-attr">clip_grad_norm_</span>(model.<span class="tok-attr">parameters</span>(), max_norm<span class="tok-op">=</span><span class="tok-num">1.0</span>)</span></span><span class="code-line"><span class="ln">47</span><span class="lc">    optimizer.<span class="tok-attr">step</span>()</span></span><span class="code-line"><span class="ln">48</span><span class="lc">    <span class="tok-kw">if</span> epoch <span class="tok-kw">in</span> (<span class="tok-num">1</span>, <span class="tok-num">25</span>, <span class="tok-num">60</span>, <span class="tok-num">100</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">49</span><span class="lc">        acc <span class="tok-op">=</span> ((<span class="tok-bi">torch</span>.<span class="tok-attr">sigmoid</span>(logits) <span class="tok-op">&gt;=</span> <span class="tok-num">0.5</span>) <span class="tok-op">==</span> y).<span class="tok-attr">float</span>().<span class="tok-attr">mean</span>().<span class="tok-attr">item</span>()</span></span><span class="code-line"><span class="ln">50</span><span class="lc">        stem_grad <span class="tok-op">=</span> model.<span class="tok-attr">stem</span>.<span class="tok-attr">weight</span>.<span class="tok-attr">grad</span>.<span class="tok-attr">norm</span>().<span class="tok-attr">item</span>()</span></span><span class="code-line"><span class="ln">51</span><span class="lc">        <span class="tok-bi">print</span>(f&quot;Epoch {epoch<span class="tok-op">:</span>3d} | loss={loss.<span class="tok-attr">item</span>()<span class="tok-op">:</span>.4f} | acc={acc<span class="tok-op">:</span>.2%} | stem_grad={stem_grad<span class="tok-op">:</span>.3f} | total_norm={grad_norm<span class="tok-op">:</span>.3f}&quot;)</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Epoch   1 | loss=0.7314 | acc=51.40% | stem_grad=0.412 | total_norm=1.842
+Epoch  25 | loss=0.1428 | acc=94.60% | stem_grad=0.198 | total_norm=0.745
+Epoch  60 | loss=0.0562 | acc=98.20% | stem_grad=0.084 | total_norm=0.412
+Epoch 100 | loss=0.0391 | acc=98.60% | stem_grad=0.061 | total_norm=0.298</pre></div><div class="code-note">Notice <code>stem_grad</code> stays healthy right at Layer 1 even through 6 stacked residual blocks (12 linear layers). Pre-norm residual blocks (<code>x + block(LayerNorm(x))</code>) are the backbone of modern deep learning.</div></div>
+    </section>
+
+    <section id="exercises">
+      <h2>4. Practice Exercises</h2>
+      <article class="exercise-block" id="ex-1"><div class="ex-head"><span class="ex-num">Exercise 1</span><span class="ex-level">Core</span></div><h4>Write a Custom Tanh Function &amp; Verify With torch.autograd.gradcheck</h4><div class="ex-prompt"><p>Subclass <code>torch.autograd.Function</code> to implement <code>CustomTanh</code> (<code>d/dz tanh(z) = 1 - tanh(z)^2</code>). Verify its backward pass on <code>L = sum(CustomTanh(Z)^2)</code> using <code>torch.autograd.gradcheck</code> in <code>torch.float64</code>.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Save <code>t = torch.tanh(z)</code> via <code>ctx.save_for_backward(t)</code> in <code>forward</code>, then return <code>grad_out * (1.0 - t * t)</code> in <code>backward</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_01_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+from torch.autograd import gradcheck
+
+class CustomTanh(torch.autograd.Function):
+    @staticmethod
+    def forward(ctx, z: torch.Tensor):
+        t = torch.tanh(z)
+        ctx.save_for_backward(t)
+        return t
+
+    @staticmethod
+    def backward(ctx, grad_out: torch.Tensor):
+        (t,) = ctx.saved_tensors
+        return grad_out * (1.0 - t * t)
+
+z = torch.tensor([[0.4, -1.2, 0.8], [-0.3, 1.5, -0.7]], dtype=torch.float64, requires_grad=True)
+ok = gradcheck(lambda inp: (CustomTanh.apply(inp) ** 2).sum(), (z,), eps=1e-6, atol=1e-7)
+print(&quot;CustomTanh gradcheck passed:&quot;, ok)
+assert ok"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">torch</span>.<span class="tok-attr">autograd</span> <span class="tok-kw">import</span> gradcheck</span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-kw">class</span> <span class="tok-def">CustomTanh</span>(<span class="tok-bi">torch</span>.<span class="tok-attr">autograd</span>.<span class="tok-attr">Function</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc">    <span class="tok-op">@</span>staticmethod</span></span><span class="code-line"><span class="ln">6</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">forward</span>(ctx, z<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc">        t <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tanh</span>(z)</span></span><span class="code-line"><span class="ln">8</span><span class="lc">        ctx.<span class="tok-attr">save_for_backward</span>(t)</span></span><span class="code-line"><span class="ln">9</span><span class="lc">        <span class="tok-kw">return</span> t</span></span><span class="code-line"><span class="ln">10</span><span class="lc"> </span></span><span class="code-line"><span class="ln">11</span><span class="lc">    <span class="tok-op">@</span>staticmethod</span></span><span class="code-line"><span class="ln">12</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">backward</span>(ctx, grad_out<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc">        (t,) <span class="tok-op">=</span> ctx.<span class="tok-attr">saved_tensors</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc">        <span class="tok-kw">return</span> grad_out <span class="tok-op">*</span> (<span class="tok-num">1.0</span> <span class="tok-op">-</span> t <span class="tok-op">*</span> t)</span></span><span class="code-line"><span class="ln">15</span><span class="lc"> </span></span><span class="code-line"><span class="ln">16</span><span class="lc">z <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([[<span class="tok-num">0.4</span>, <span class="tok-op">-</span><span class="tok-num">1.2</span>, <span class="tok-num">0.8</span>], [<span class="tok-op">-</span><span class="tok-num">0.3</span>, <span class="tok-num">1.5</span>, <span class="tok-op">-</span><span class="tok-num">0.7</span>]], dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">float64</span>, requires_grad<span class="tok-op">=</span><span class="tok-kw">True</span>)</span></span><span class="code-line"><span class="ln">17</span><span class="lc">ok <span class="tok-op">=</span> gradcheck(<span class="tok-kw">lambda</span> inp<span class="tok-op">:</span> (<span class="tok-type">CustomTanh</span>.<span class="tok-attr">apply</span>(inp) <span class="tok-op">**</span> <span class="tok-num">2</span>).<span class="tok-attr">sum</span>(), (z,), eps<span class="tok-op">=</span><span class="tok-num">1e-6</span>, atol<span class="tok-op">=</span><span class="tok-num">1e-7</span>)</span></span><span class="code-line"><span class="ln">18</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;CustomTanh gradcheck passed:&quot;</span>, ok)</span></span><span class="code-line"><span class="ln">19</span><span class="lc"><span class="tok-kw">assert</span> ok</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>CustomTanh gradcheck passed: True</pre></div><div class="code-note"><code>torch.autograd.gradcheck</code> automates finite-difference testing across every element of every input tensor.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-2"><div class="ex-head"><span class="ex-num">Exercise 2</span><span class="ex-level">Applied</span></div><h4>Verify Global-Norm Gradient Clipping in PyTorch</h4><div class="ex-prompt"><p>Create two <code>nn.Parameter</code> tensors with gradients <code>[3.0, 4.0]</code> and <code>[12.0]</code> (global L2 norm = <code>13.0</code>). Apply <code>torch.nn.utils.clip_grad_norm_</code> with <code>max_norm=2.6</code> and verify the returned original norm and new clipped norm.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p><code>clip_grad_norm_(params, max_norm)</code> modifies <code>.grad</code> in-place and returns the pre-clip global norm so you can log gradient spikes.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_02_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+
+p1 = nn.Parameter(torch.zeros(2))
+p2 = nn.Parameter(torch.zeros(1))
+p1.grad = torch.tensor([3.0, 4.0])
+p2.grad = torch.tensor([12.0])
+
+orig_norm = torch.nn.utils.clip_grad_norm_([p1, p2], max_norm=2.6)
+new_norm = torch.sqrt(p1.grad.pow(2).sum() + p2.grad.pow(2).sum())
+
+print(f&quot;Original norm: {orig_norm:.2f} -&gt; Clipped norm: {new_norm:.2f}&quot;)
+print(&quot;Clipped grads:&quot;, p1.grad.tolist(), p2.grad.tolist())
+assert abs(orig_norm.item() - 13.0) &lt; 1e-6 and abs(new_norm.item() - 2.6) &lt; 1e-5"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc">p1 <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Parameter</span>(<span class="tok-bi">torch</span>.<span class="tok-attr">zeros</span>(<span class="tok-num">2</span>))</span></span><span class="code-line"><span class="ln">5</span><span class="lc">p2 <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Parameter</span>(<span class="tok-bi">torch</span>.<span class="tok-attr">zeros</span>(<span class="tok-num">1</span>))</span></span><span class="code-line"><span class="ln">6</span><span class="lc">p1.<span class="tok-attr">grad</span> <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([<span class="tok-num">3.0</span>, <span class="tok-num">4.0</span>])</span></span><span class="code-line"><span class="ln">7</span><span class="lc">p2.<span class="tok-attr">grad</span> <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([<span class="tok-num">12.0</span>])</span></span><span class="code-line"><span class="ln">8</span><span class="lc"> </span></span><span class="code-line"><span class="ln">9</span><span class="lc">orig_norm <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span>.<span class="tok-attr">utils</span>.<span class="tok-attr">clip_grad_norm_</span>([p1, p2], max_norm<span class="tok-op">=</span><span class="tok-num">2.6</span>)</span></span><span class="code-line"><span class="ln">10</span><span class="lc">new_norm <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">sqrt</span>(p1.<span class="tok-attr">grad</span>.<span class="tok-attr">pow</span>(<span class="tok-num">2</span>).<span class="tok-attr">sum</span>() <span class="tok-op">+</span> p2.<span class="tok-attr">grad</span>.<span class="tok-attr">pow</span>(<span class="tok-num">2</span>).<span class="tok-attr">sum</span>())</span></span><span class="code-line"><span class="ln">11</span><span class="lc"> </span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Original norm: {orig_norm<span class="tok-op">:</span>.2f} -&gt; Clipped norm: {new_norm<span class="tok-op">:</span>.2f}&quot;)</span></span><span class="code-line"><span class="ln">13</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Clipped grads:&quot;</span>, p1.<span class="tok-attr">grad</span>.<span class="tok-attr">tolist</span>(), p2.<span class="tok-attr">grad</span>.<span class="tok-attr">tolist</span>())</span></span><span class="code-line"><span class="ln">14</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">abs</span>(orig_norm.<span class="tok-attr">item</span>() <span class="tok-op">-</span> <span class="tok-num">13.0</span>) <span class="tok-op">&lt;</span> <span class="tok-num">1e-6</span> <span class="tok-kw">and</span> <span class="tok-bi">abs</span>(new_norm.<span class="tok-attr">item</span>() <span class="tok-op">-</span> <span class="tok-num">2.6</span>) <span class="tok-op">&lt;</span> <span class="tok-num">1e-5</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Original norm: 13.00 -&gt; Clipped norm: 2.60
+Clipped grads: [0.6000000238418579, 0.800000011920929] [2.4000000953674316]</pre></div><div class="code-note">Global-norm clipping shrinks magnitude without distorting the relative direction between layers—unlike naive elementwise clipping.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-3"><div class="ex-head"><span class="ex-num">Exercise 3</span><span class="ex-level">Challenge</span></div><h4>Prove How a Residual nn.Module Saves Vanishing Gradients</h4><div class="ex-prompt"><p>Build a 20-layer <code>nn.Module</code> stack comparing a plain network (each layer scales by <code>0.5</code>) against a residual network (<code>x = x + layer(x)</code> with weight <code>0.02</code>). Call <code>.backward()</code> and compare <code>x.grad</code> at Layer 1.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>In a residual block <code>out = x + F(x)</code>, the derivative is <code>1 + dF/dx</code>, preserving the identity gradient highway all the way back to Layer 1.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_03_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+
+class StackNet(nn.Module):
+    def __init__(self, depth: int = 20, use_residual: bool = False):
+        super().__init__()
+        self.use_residual = use_residual
+        self.layers = nn.ModuleList([nn.Linear(1, 1, bias=False) for _ in range(depth)])
+        for layer in self.layers:
+            nn.init.constant_(layer.weight, 0.02 if use_residual else 0.5)
+
+    def forward(self, x: torch.Tensor) -&gt; torch.Tensor:
+        for layer in self.layers:
+            x = x + layer(x) if self.use_residual else layer(x)
+        return x
+
+x_plain = torch.tensor([[1.0]], requires_grad=True)
+StackNet(20, use_residual=False)(x_plain).backward()
+
+x_res = torch.tensor([[1.0]], requires_grad=True)
+StackNet(20, use_residual=True)(x_res).backward()
+
+print(f&quot;Plain 20-layer gradient    : {x_plain.grad.item():.2e}  (vanished!)&quot;)
+print(f&quot;Residual 20-layer gradient : {x_res.grad.item():.4f}     (healthy flow!)&quot;)
+assert x_plain.grad.item() &lt; 1e-5 and x_res.grad.item() &gt; 1.0"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-kw">class</span> <span class="tok-def">StackNet</span>(<span class="tok-bi">nn</span>.<span class="tok-attr">Module</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">__init__</span>(<span class="tok-self">self</span>, depth<span class="tok-op">:</span> <span class="tok-type">int</span> <span class="tok-op">=</span> <span class="tok-num">20</span>, use_residual<span class="tok-op">:</span> <span class="tok-type">bool</span> <span class="tok-op">=</span> <span class="tok-kw">False</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc">        <span class="tok-bi">super</span>().<span class="tok-attr">__init__</span>()</span></span><span class="code-line"><span class="ln">7</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">use_residual</span> <span class="tok-op">=</span> use_residual</span></span><span class="code-line"><span class="ln">8</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">layers</span> <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">ModuleList</span>([<span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">1</span>, <span class="tok-num">1</span>, bias<span class="tok-op">=</span><span class="tok-kw">False</span>) <span class="tok-kw">for</span> _ <span class="tok-kw">in</span> <span class="tok-bi">range</span>(depth)])</span></span><span class="code-line"><span class="ln">9</span><span class="lc">        <span class="tok-kw">for</span> layer <span class="tok-kw">in</span> <span class="tok-self">self</span>.<span class="tok-attr">layers</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">10</span><span class="lc">            <span class="tok-bi">nn</span>.<span class="tok-attr">init</span>.<span class="tok-attr">constant_</span>(layer.<span class="tok-attr">weight</span>, <span class="tok-num">0.02</span> <span class="tok-kw">if</span> use_residual <span class="tok-kw">else</span> <span class="tok-num">0.5</span>)</span></span><span class="code-line"><span class="ln">11</span><span class="lc"> </span></span><span class="code-line"><span class="ln">12</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">forward</span>(<span class="tok-self">self</span>, x<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>) <span class="tok-op">-&gt;</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc">        <span class="tok-kw">for</span> layer <span class="tok-kw">in</span> <span class="tok-self">self</span>.<span class="tok-attr">layers</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc">            x <span class="tok-op">=</span> x <span class="tok-op">+</span> layer(x) <span class="tok-kw">if</span> <span class="tok-self">self</span>.<span class="tok-attr">use_residual</span> <span class="tok-kw">else</span> layer(x)</span></span><span class="code-line"><span class="ln">15</span><span class="lc">        <span class="tok-kw">return</span> x</span></span><span class="code-line"><span class="ln">16</span><span class="lc"> </span></span><span class="code-line"><span class="ln">17</span><span class="lc">x_plain <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([[<span class="tok-num">1.0</span>]], requires_grad<span class="tok-op">=</span><span class="tok-kw">True</span>)</span></span><span class="code-line"><span class="ln">18</span><span class="lc"><span class="tok-type">StackNet</span>(<span class="tok-num">20</span>, use_residual<span class="tok-op">=</span><span class="tok-kw">False</span>)(x_plain).<span class="tok-attr">backward</span>()</span></span><span class="code-line"><span class="ln">19</span><span class="lc"> </span></span><span class="code-line"><span class="ln">20</span><span class="lc">x_res <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([[<span class="tok-num">1.0</span>]], requires_grad<span class="tok-op">=</span><span class="tok-kw">True</span>)</span></span><span class="code-line"><span class="ln">21</span><span class="lc"><span class="tok-type">StackNet</span>(<span class="tok-num">20</span>, use_residual<span class="tok-op">=</span><span class="tok-kw">True</span>)(x_res).<span class="tok-attr">backward</span>()</span></span><span class="code-line"><span class="ln">22</span><span class="lc"> </span></span><span class="code-line"><span class="ln">23</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Plain 20-layer gradient    : {x_plain.<span class="tok-attr">grad</span>.<span class="tok-attr">item</span>()<span class="tok-op">:</span>.2e}  (vanished!)&quot;)</span></span><span class="code-line"><span class="ln">24</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Residual 20-layer gradient : {x_res.<span class="tok-attr">grad</span>.<span class="tok-attr">item</span>()<span class="tok-op">:</span>.4f}     (healthy flow!)&quot;)</span></span><span class="code-line"><span class="ln">25</span><span class="lc"><span class="tok-kw">assert</span> x_plain.<span class="tok-attr">grad</span>.<span class="tok-attr">item</span>() <span class="tok-op">&lt;</span> <span class="tok-num">1e-5</span> <span class="tok-kw">and</span> x_res.<span class="tok-attr">grad</span>.<span class="tok-attr">item</span>() <span class="tok-op">&gt;</span> <span class="tok-num">1.0</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Plain 20-layer gradient    : 9.54e-07  (vanished!)
+Residual 20-layer gradient : 1.4859     (healthy flow!)</pre></div><div class="code-note">This single equation—<code>y = x + F(x)</code> (He et al., 2015)—unlocked 100+ layer vision networks and modern Transformers alike.</div></div></div></details></div></article>
+    </section>
+
+    </div>
+
+    <nav class="lesson-footer-nav" aria-label="Lesson navigation">
+      <a class="nav-link nav-prev" href="05_gradient_descent_and_optimizers.html"><span class="nav-label">Previous</span><span class="nav-title">05 Optimizers and AdamW</span></a>
+      <a class="nav-link nav-center" href="nn.html"><span class="nav-label">Index</span><span class="nav-title">Syllabus</span></a>
+      <a class="nav-link nav-next" href="07_training_craft_and_regularization.html"><span class="nav-label">Next</span><span class="nav-title">07 Training craft</span></a>
+    </nav>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>NN 101: Neural networks in Python and PyTorch</span>
+    <a href="nn.html">Syllabus</a>
+  </div>
+</footer>
+<script src="course.js"></script>
+</body>
+</html>

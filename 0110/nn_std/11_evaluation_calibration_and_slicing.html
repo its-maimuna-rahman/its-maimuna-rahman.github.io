@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>11 Evaluation and calibration | NN 101</title>
+<script>
+(function(){
+  var t = localStorage.getItem("nn101_theme");
+  if(!t){ t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-lesson-id="11">
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="nn.html">NN 101</a>
+    <div class="topbar-controls">
+      <select class="lesson-jump" aria-label="Jump to lesson" onchange="if(this.value) window.location.href=this.value;">
+        <option value="nn.html">Course syllabus</option>
+        <option value="01_neuron_and_vectors.html">01 The neuron and vectors</option>
+<option value="02_activations_and_nonlinearity.html">02 Activation functions</option>
+<option value="03_forward_pass_and_mlps.html">03 MLPs and the forward pass</option>
+<option value="04_loss_functions_and_likelihood.html">04 Loss functions</option>
+<option value="05_gradient_descent_and_optimizers.html">05 Optimizers and AdamW</option>
+<option value="06_backpropagation_and_autograd.html">06 Backprop and grad check</option>
+<option value="07_training_craft_and_regularization.html">07 Training craft</option>
+<option value="08_architectures_cnn_and_embeddings.html">08 CNNs and embeddings</option>
+<option value="09_architectures_sequences_and_attention.html">09 RNNs and attention</option>
+<option value="10_generalization_cv_and_leakage.html">10 Generalization and CV</option>
+<option value="11_evaluation_calibration_and_slicing.html" selected>11 Evaluation and calibration</option>
+<option value="12_real_world_project_and_production.html">12 Capstone and production</option>
+      </select>
+      <button class="action-btn complete-btn" id="completeBtn" type="button" onclick="toggleComplete('11')">
+        <span class="check-box" aria-hidden="true"></span><span class="label">Mark complete</span>
+      </button>
+      <button class="action-btn theme-btn" id="themeToggle" type="button" onclick="toggleTheme()" aria-label="Switch color theme">
+        <span id="themeLabel">Dark mode</span>
+      </button>
+    </div>
+  </div>
+  <div class="read-progress" id="readProgress"></div>
+</header>
+
+<div class="page-shell">
+  <aside class="sidebar" aria-label="Lesson outline">
+    <div class="sidebar-sticky">
+      <a class="back-link" href="nn.html">Course syllabus</a>
+      <div class="sidebar-phase">Part 4: Real-world mastery</div>
+      <div class="sidebar-heading">Contents</div>
+      <ul class="toc-list">
+        <li><a href="#metrics">1. Choosing Honest Metrics</a></li>
+<li><a href="#calibration">2. Calibration &amp; Temp Scaling</a></li>
+<li><a href="#slicing-ci">3. Bootstrap CIs &amp; Slicing</a></li>
+<li><a href="#code-lab">4. Code Lab</a></li>
+<li><a href="#exercises">5. Practice Exercises</a></li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="lesson-main">
+    <header class="lesson-header">
+      <div class="lesson-meta">
+        <span class="meta-seq">Lesson 11 of 12</span>
+        <span>Part 4: Real-world mastery</span>
+        <span>40 min</span>
+      </div>
+      <h1>Honest evaluation: metrics, calibration, CIs, and error slicing</h1>
+      <p class="hero-sub">Evaluating neural networks like a senior practitioner: choosing honest imbalance metrics, fixing overconfidence with Temperature Scaling, bootstrapping 95% CIs, and slicing errors.</p>
+      <div class="objectives-block">
+        <div class="obj-heading">Learning goals</div>
+        <ul><li>Evaluate imbalanced classifiers honestly with <code>sklearn.metrics</code> (<code>roc_auc_score</code>, <code>average_precision_score</code>, <code>brier_score_loss</code>).</li>
+<li>Calibrate overconfident PyTorch logits with a learnable <code>TemperatureScaler(nn.Module)</code> optimized via <code>torch.optim.LBFGS</code>.</li>
+<li>Compute paired 95% confidence intervals using <code>scipy.stats.bootstrap</code> and slice subgroup errors with <code>pandas.DataFrame.groupby</code>.</li></ul>
+      </div>
+    </header>
+
+    <div class="lesson-content">
+      
+    <section id="metrics">
+      <h2>1. Pick the Metric Before You Touch the Model</h2>
+      <p>If you choose your evaluation metric after training, you will subconsciously pick whichever number flatters your experiment. Write down your primary metric—and your naive baseline—first.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Metric</th><th>What Question It Answers</th><th>Primary Real-World Trap</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Accuracy</strong></td><td>What fraction of predictions matched?</td><td>Completely misleading under class imbalance</td></tr>
+            <tr><td><strong>Precision</strong></td><td>When the model raises an alarm, how often is it right?</td><td>Ignores missed positives</td></tr>
+            <tr><td><strong>Recall</strong></td><td>Of all true positives, how many did we catch?</td><td>Easy to game by flagging everything positive</td></tr>
+            <tr><td><strong>ROC-AUC</strong></td><td>How well does it rank positives above negatives?</td><td>Looks deceptively high when positives are rare</td></tr>
+            <tr><td><strong>PR-AUC</strong></td><td>How well does precision hold as recall rises?</td><td>Random baseline equals positive prevalence, not 0.5</td></tr>
+            <tr><td><strong>Log Loss / Brier</strong></td><td>Are the predicted probabilities accurate?</td><td>Measures probability quality, not your threshold cost</td></tr>
+            <tr><td><strong>RMSE / MAE</strong></td><td>How far off are numeric predictions?</td><td>RMSE amplifies outliers; MAPE explodes near <code>y = 0</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="calibration">
+      <h2>2. Calibration &amp; Temperature Scaling</h2>
+      <p>A classifier can achieve 0.95 ROC-AUC (great ranking) and still be horribly <strong>miscalibrated</strong>—saying "99% confident" when it is only right 85% of the time. If downstream humans, pricing engines, or medical triage rely on the probability itself, calibration is non-negotiable.</p>
+      
+    <div class="diagram-card">
+      <div class="diagram-title">Reliability Diagram: Raw Overconfident NN vs. Temperature Scaling</div>
+      <div class="diagram-sub">A calibrated model hugs the diagonal: when it predicts 0.80, roughly 80% of those cases truly happen.</div>
+      <svg class="diagram-svg" viewBox="0 0 760 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Calibration reliability diagram">
+        <rect x="190" y="22" width="380" height="170" fill="var(--surface-alt)" stroke="var(--border)" stroke-width="1"/>
+        <!-- Perfect diagonal -->
+        <line x1="190" y1="192" x2="570" y2="22" stroke="var(--muted)" stroke-width="1.8" stroke-dasharray="5 4"/>
+        <!-- Raw overconfident S-curve (high pred -> lower true freq; low pred -> higher true freq) -->
+        <path d="M 205,172 C 290,155 340,120 380,107 C 430,94 495,90 555,58" fill="none" stroke="var(--rose)" stroke-width="2.8"/>
+        <!-- Temperature-scaled calibrated curve -->
+        <path d="M 205,184 C 290,148 345,123 380,107 C 430,85 495,55 555,29" fill="none" stroke="var(--accent)" stroke-width="2.8"/>
+
+        <text x="380" y="210" text-anchor="middle" fill="var(--muted)" font-size="11" font-family="var(--mono)">Mean Predicted Probability (0.0 to 1.0)</text>
+        <text x="168" y="108" text-anchor="middle" fill="var(--muted)" font-size="11" transform="rotate(-90 168 108)">Observed Positive Rate</text>
+
+        <line x1="130" y1="229" x2="155" y2="229" stroke="var(--muted)" stroke-width="2.5" stroke-dasharray="5 3"/>
+        <text x="162" y="233" fill="var(--ink-secondary)" font-size="12">Perfect Calibration</text>
+        <line x1="305" y1="229" x2="330" y2="229" stroke="var(--rose)" stroke-width="3"/>
+        <text x="337" y="233" fill="var(--ink-secondary)" font-size="12">Raw NN (overconfident)</text>
+        <line x1="500" y1="229" x2="525" y2="229" stroke="var(--accent)" stroke-width="3"/>
+        <text x="532" y="233" fill="var(--ink-secondary)" font-size="12">After Temp Scaling (T &gt; 1)</text>
+      </svg>
+      <div class="diagram-cap">Temperature scaling divides logits by a single scalar T fitted on the validation set. It preserves exact ranking (ROC-AUC and PR-AUC stay identical) while fixing overconfident probabilities!</div>
+    </div>
+    
+      <p><strong>Temperature Scaling</strong> fits one positive scalar <code>T</code> on the validation set to minimize cross-entropy of <code>sigmoid(logits / T)</code> (or <code>softmax(logits / T)</code>). When <code>T &gt; 1</code>, it softens overconfident logits without altering a single ranking order.</p>
+    
+    <div class="widget-card" id="cal11_card">
+      <div class="widget-header">
+        <h3 class="widget-title">Interactive Calibration, Temperature Scaling &amp; Imbalance Lab</h3>
+        <span class="widget-badge">Interactive Lab</span>
+      </div>
+      <p class="widget-sub">Sweep Temperature <code>T</code> to calibrate an overconfident neural network on the Reliability Diagram (left), and lower Positive Class Prevalence to watch ROC-AUC stay flattering while PR-AUC reveals the true precision drop (right).</p>
+
+      <div class="widget-controls">
+        <div class="widget-control">
+          <label for="cal11_temp">Temperature T <span class="val" id="cal11_temp_val">1.00</span></label>
+          <input type="range" id="cal11_temp" min="0.30" max="3.00" step="0.05" value="1.00">
+        </div>
+        <div class="widget-control">
+          <label for="cal11_prev">Positive Class Prevalence <span class="val" id="cal11_prev_val">5%</span></label>
+          <input type="range" id="cal11_prev" min="1" max="50" step="1" value="5">
+        </div>
+      </div>
+
+      <div class="widget-canvas-wrap">
+        <canvas class="widget-canvas" id="cal11_canvas" width="760" height="315"></canvas>
+      </div>
+
+      <div class="widget-readout">
+        <div class="widget-metric"><div class="widget-metric-label">Temperature T</div><div class="widget-metric-val" id="cal11_m_t">—</div></div>
+        <div class="widget-metric"><div class="widget-metric-label">ECE (Lower Better)</div><div class="widget-metric-val" id="cal11_m_ece">—</div></div>
+        <div class="widget-metric"><div class="widget-metric-label">Brier Score</div><div class="widget-metric-val" id="cal11_m_brier">—</div></div>
+        <div class="widget-metric"><div class="widget-metric-label">ROC-AUC</div><div class="widget-metric-val" id="cal11_m_roc">—</div></div>
+        <div class="widget-metric"><div class="widget-metric-label">PR-AUC (Avg Prec)</div><div class="widget-metric-val" id="cal11_m_pr">—</div></div>
+      </div>
+
+      <div class="widget-legend">
+        <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--accent)"></span>Observed Accuracy per Bin</span>
+        <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--rose)"></span>Calibration Gap</span>
+        <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--indigo)"></span>ROC-AUC</span>
+        <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--emerald)"></span>PR-AUC</span>
+      </div>
+      <div class="widget-cap">Notice two critical properties: (1) Changing <code>T</code> dramatically reduces ECE and Brier Score (try <code>T &approx; 2.20</code>) while leaving ROC-AUC and PR-AUC <strong>100% unchanged</strong>; (2) Dropping prevalence from 50% to 1% barely moves ROC-AUC, yet PR-AUC plunges sharply!</div>
+    </div>
+
+    <script>
+    (function() {
+      const tempEl = document.getElementById("cal11_temp");
+      const prevEl = document.getElementById("cal11_prev");
+      const tempVal = document.getElementById("cal11_temp_val");
+      const prevVal = document.getElementById("cal11_prev_val");
+      const canvas = document.getElementById("cal11_canvas");
+      const mT = document.getElementById("cal11_m_t");
+      const mEce = document.getElementById("cal11_m_ece");
+      const mBrier = document.getElementById("cal11_m_brier");
+      const mRoc = document.getElementById("cal11_m_roc");
+      const mPr = document.getElementById("cal11_m_pr");
+      if (!canvas) return;
+
+      function mulberry32(a) {
+        return function() {
+          a |= 0; a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      function randn(rng) {
+        let u = 0, v = 0;
+        while (u === 0) u = rng();
+        while (v === 0) v = rng();
+        return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+      }
+      function sigmoid(z) {
+        if (z >= 0) return 1 / (1 + Math.exp(-z));
+        const e = Math.exp(z);
+        return e / (1 + e);
+      }
+
+      // 1. Calibration dataset (N=1200, balanced, overconfident logits = 2.2 * true_logit)
+      const rngCal = mulberry32(1101);
+      const N_CAL = 1200;
+      const CAL_LOGITS = new Float64Array(N_CAL);
+      const CAL_Y = new Uint8Array(N_CAL);
+      for (let i = 0; i < N_CAL; i++) {
+        const trueL = 1.55 * randn(rngCal);
+        CAL_Y[i] = rngCal() < sigmoid(trueL) ? 1 : 0;
+        CAL_LOGITS[i] = 2.2 * trueL; // 2.2x overconfident!
+      }
+
+      // 2. Imbalance dataset pool (fixed pos/neg score distributions so ROC-AUC is invariant to prevalence)
+      const rngImb = mulberry32(1102);
+      const POOL_N = 1000;
+      const POS_SCORES = Array.from({ length: POOL_N }, () => 1.85 + 1.0 * randn(rngImb));
+      const NEG_SCORES = Array.from({ length: POOL_N }, () => 0.0 + 1.0 * randn(rngImb));
+
+      function computeRocAndPr(prevPct) {
+        const total = 1000;
+        const nPos = Math.max(5, Math.round((prevPct / 100) * total));
+        const nNeg = total - nPos;
+        const items = [];
+        for (let i = 0; i < nPos; i++) items.push({ s: POS_SCORES[i], y: 1 });
+        for (let i = 0; i < nNeg; i++) items.push({ s: NEG_SCORES[i], y: 0 });
+        items.sort((a, b) => b.s - a.s);
+
+        let tp = 0, fp = 0;
+        let apSum = 0;
+        let rocArea = 0;
+        let prevFpr = 0, prevTpr = 0;
+        for (let i = 0; i < items.length; i++) {
+          if (items[i].y === 1) {
+            tp++;
+            apSum += tp / (i + 1);
+          } else {
+            fp++;
+          }
+          const tpr = tp / nPos;
+          const fpr = fp / nNeg;
+          rocArea += (fpr - prevFpr) * (tpr + prevTpr) * 0.5;
+          prevFpr = fpr;
+          prevTpr = tpr;
+        }
+        return { roc: rocArea, pr: apSum / nPos, base: nPos / total };
+      }
+
+      function getColors() {
+        const s = getComputedStyle(document.documentElement);
+        return {
+          bg: s.getPropertyValue("--bg").trim() || "#FBFBFB",
+          surfaceAlt: s.getPropertyValue("--surface-alt").trim() || "#F1F3F5",
+          ink: s.getPropertyValue("--ink").trim() || "#111827",
+          inkSec: s.getPropertyValue("--ink-secondary").trim() || "#374151",
+          muted: s.getPropertyValue("--muted").trim() || "#6B7280",
+          border: s.getPropertyValue("--border").trim() || "#E5E7EB",
+          accent: s.getPropertyValue("--accent").trim() || "#2563EB",
+          indigo: s.getPropertyValue("--indigo").trim() || "#4F46E5",
+          emerald: s.getPropertyValue("--emerald").trim() || "#059669",
+          amber: s.getPropertyValue("--amber").trim() || "#D97706",
+          rose: s.getPropertyValue("--rose").trim() || "#E11D48"
+        };
+      }
+
+      function draw() {
+        const T = parseFloat(tempEl.value);
+        const prev = parseInt(prevEl.value, 10);
+        tempVal.textContent = T.toFixed(2);
+        prevVal.textContent = prev + "%";
+
+        // Bin calibration probabilities into 10 equal-width bins
+        const nBins = 10;
+        const binCount = new Array(nBins).fill(0);
+        const binConf = new Array(nBins).fill(0);
+        const binAcc = new Array(nBins).fill(0);
+        let brierSum = 0;
+        for (let i = 0; i < N_CAL; i++) {
+          const p = sigmoid(CAL_LOGITS[i] / T);
+          const y = CAL_Y[i];
+          brierSum += (p - y) * (p - y);
+          const b = Math.min(nBins - 1, Math.floor(p * nBins));
+          binCount[b]++;
+          binConf[b] += p;
+          binAcc[b] += y;
+        }
+        let ece = 0;
+        for (let b = 0; b < nBins; b++) {
+          if (binCount[b] > 0) {
+            const cMean = binConf[b] / binCount[b];
+            const aMean = binAcc[b] / binCount[b];
+            ece += (binCount[b] / N_CAL) * Math.abs(aMean - cMean);
+          }
+        }
+        const brier = brierSum / N_CAL;
+        const imb = computeRocAndPr(prev);
+
+        const ctx = canvas.getContext("2d");
+        const c = getColors();
+        const W = canvas.width, H = canvas.height;
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = c.bg;
+        ctx.fillRect(0, 0, W, H);
+
+        // LEFT PANEL: Reliability Diagram
+        const lx = 48, ly = 34, lw = 340, lh = H - 72;
+        ctx.fillStyle = c.surfaceAlt;
+        ctx.fillRect(lx, ly, lw, lh);
+        ctx.strokeStyle = c.border;
+        ctx.strokeRect(lx, ly, lw, lh);
+
+        ctx.font = "600 12px 'IBM Plex Sans', sans-serif";
+        ctx.fillStyle = c.ink;
+        ctx.textAlign = "left";
+        ctx.fillText(`Reliability Diagram (T = ${T.toFixed(2)})`, lx, 20);
+
+        // Grid & ticks
+        ctx.font = "500 10px 'IBM Plex Mono', monospace";
+        ctx.fillStyle = c.muted;
+        for (let g = 0; g <= 5; g++) {
+          const frac = g / 5;
+          const gy = ly + lh - frac * lh;
+          ctx.strokeStyle = c.border;
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(lx, gy); ctx.lineTo(lx + lw, gy); ctx.stroke();
+          ctx.textAlign = "right";
+          ctx.fillText(frac.toFixed(1), lx - 6, gy + 3);
+          const gx = lx + frac * lw;
+          ctx.textAlign = "center";
+          ctx.fillText(frac.toFixed(1), gx, ly + lh + 15);
+        }
+        ctx.fillText("Predicted Probability", lx + lw / 2, H - 8);
+
+        // Draw 10 bin bars + gap shading
+        const bw = lw / nBins;
+        for (let b = 0; b < nBins; b++) {
+          if (binCount[b] === 0) continue;
+          const acc = binAcc[b] / binCount[b];
+          const mid = (b + 0.5) / nBins;
+          const bx = lx + b * bw + 3;
+          const barW = bw - 6;
+          const accY = ly + lh - acc * lh;
+          const midY = ly + lh - mid * lh;
+
+          // Observed accuracy bar
+          ctx.fillStyle = c.accent;
+          ctx.globalAlpha = 0.82;
+          ctx.fillRect(bx, accY, barW, ly + lh - accY);
+          ctx.globalAlpha = 1.0;
+
+          // Calibration gap highlight
+          const gapTop = Math.min(accY, midY);
+          const gapH = Math.abs(accY - midY);
+          if (gapH > 1.5) {
+            ctx.fillStyle = c.rose;
+            ctx.globalAlpha = 0.35;
+            ctx.fillRect(bx, gapTop, barW, gapH);
+            ctx.globalAlpha = 1.0;
+            ctx.strokeStyle = c.rose;
+            ctx.lineWidth = 1.2;
+            ctx.strokeRect(bx, gapTop, barW, gapH);
+          }
+        }
+
+        // Perfect calibration diagonal
+        ctx.strokeStyle = c.ink;
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(lx, ly + lh);
+        ctx.lineTo(lx + lw, ly);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // RIGHT PANEL: ROC-AUC vs PR-AUC bars
+        const rx = 435, ry = 34, rw = W - rx - 24, rh = H - 72;
+        ctx.fillStyle = c.surfaceAlt;
+        ctx.fillRect(rx, ry, rw, rh);
+        ctx.strokeStyle = c.border;
+        ctx.strokeRect(rx, ry, rw, rh);
+
+        ctx.font = "600 12px 'IBM Plex Sans', sans-serif";
+        ctx.fillStyle = c.ink;
+        ctx.textAlign = "left";
+        ctx.fillText(`Imbalance Effect (Prevalence = ${prev}%)`, rx, 20);
+
+        for (let g = 0; g <= 5; g++) {
+          const frac = g / 5;
+          const gy = ry + rh - frac * rh;
+          ctx.strokeStyle = c.border;
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(rx, gy); ctx.lineTo(rx + rw, gy); ctx.stroke();
+          ctx.font = "500 10px 'IBM Plex Mono', monospace";
+          ctx.fillStyle = c.muted;
+          ctx.textAlign = "right";
+          ctx.fillText(frac.toFixed(1), rx - 6, gy + 3);
+        }
+
+        const bars = [
+          { label: "ROC-AUC", val: imb.roc, color: c.indigo },
+          { label: "PR-AUC", val: imb.pr, color: c.emerald },
+          { label: "Random PR", val: imb.base, color: c.amber }
+        ];
+        const colW = rw / bars.length;
+        bars.forEach((b, idx) => {
+          const bw2 = Math.min(62, colW * 0.56);
+          const bx = rx + idx * colW + (colW - bw2) / 2;
+          const bh = b.val * rh;
+          const by = ry + rh - bh;
+          ctx.fillStyle = b.color;
+          ctx.fillRect(bx, by, bw2, bh);
+
+          ctx.font = "700 11.5px 'IBM Plex Mono', monospace";
+          ctx.fillStyle = c.ink;
+          ctx.textAlign = "center";
+          ctx.fillText(b.val.toFixed(3), bx + bw2 / 2, Math.max(ry + 14, by - 6));
+
+          ctx.font = "600 11px 'IBM Plex Sans', sans-serif";
+          ctx.fillStyle = c.inkSec;
+          ctx.fillText(b.label, bx + bw2 / 2, ry + rh + 17);
+        });
+
+        mT.textContent = T.toFixed(2);
+        mEce.textContent = ece.toFixed(4);
+        mBrier.textContent = brier.toFixed(4);
+        mRoc.textContent = imb.roc.toFixed(3);
+        mPr.textContent = imb.pr.toFixed(3);
+      }
+
+      tempEl.addEventListener("input", draw);
+      prevEl.addEventListener("input", draw);
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", draw);
+      else draw();
+      window.addEventListener("nn101:themechange", draw);
+    })();
+    </script>
+
+    </section>
+
+    <section id="slicing-ci">
+      <h2>3. Uncertainty Intervals &amp; Error Slicing</h2>
+      <ul>
+        <li><strong>Never report a bare point estimate:</strong> A single test split has sampling variance. A 10-line bootstrap loop turns "0.84" into "0.84 (95% CI: 0.80–0.88)", stopping you from celebrating noise.</li>
+        <li><strong>Always slice errors:</strong> Break metrics down by district, age bracket, clinic, sensor model, or season, and inspect the 20 worst-loss rows manually. Aggregate scores routinely hide broken slices and fairness gaps.</li>
+      </ul>
+    </section>
+
+    <section id="code-lab">
+      <h2>4. Code Lab: sklearn Metrics, PyTorch Temperature Scaling &amp; Subgroup Audits</h2>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">01_imbalanced_metrics_sklearn.py</span><span class="code-desc">Imbalanced Evaluation with sklearn.metrics (ROC-AUC vs. PR-AUC &amp; Brier)</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import numpy as np
+from sklearn.metrics import (
+    average_precision_score,
+    brier_score_loss,
+    classification_report,
+    f1_score,
+    precision_recall_curve,
+    roc_auc_score,
+)
+
+# Imbalanced fraud screening: 2% positive (20 frauds, 980 legitimate transactions)
+rng = np.random.default_rng(7)
+y_true = np.array([1] * 20 + [0] * 980)
+y_prob = np.concatenate([
+    rng.beta(2.4, 4.5, size=20),
+    rng.beta(1.0, 12.0, size=980),
+])
+
+# Choose operating threshold maximizing F1 on precision-recall curve
+prec, rec, thresholds = precision_recall_curve(y_true, y_prob)
+f1s = 2 * prec[:-1] * rec[:-1] / np.clip(prec[:-1] + rec[:-1], 1e-12, None)
+best_thresh = float(thresholds[int(np.argmax(f1s))])
+y_pred = (y_prob &gt;= best_thresh).astype(int)
+
+print(f&quot;Prevalence baseline (random PR-AUC) : {y_true.mean():.3f}&quot;)
+print(f&quot;ROC-AUC (looks flattering!)         : {roc_auc_score(y_true, y_prob):.3f}&quot;)
+print(f&quot;PR-AUC  (honest on rare positives!) : {average_precision_score(y_true, y_prob):.3f}&quot;)
+print(f&quot;Brier Score (lower is better)       : {brier_score_loss(y_true, y_prob):.4f}&quot;)
+print(f&quot;Best F1 ({f1_score(y_true, y_pred):.3f}) at threshold = {best_thresh:.3f}\n&quot;)
+print(classification_report(y_true, y_pred, target_names=[&quot;Legit&quot;, &quot;Fraud&quot;], digits=3))"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">metrics</span> <span class="tok-kw">import</span> (</span></span><span class="code-line"><span class="ln">3</span><span class="lc">    average_precision_score,</span></span><span class="code-line"><span class="ln">4</span><span class="lc">    brier_score_loss,</span></span><span class="code-line"><span class="ln">5</span><span class="lc">    classification_report,</span></span><span class="code-line"><span class="ln">6</span><span class="lc">    f1_score,</span></span><span class="code-line"><span class="ln">7</span><span class="lc">    precision_recall_curve,</span></span><span class="code-line"><span class="ln">8</span><span class="lc">    roc_auc_score,</span></span><span class="code-line"><span class="ln">9</span><span class="lc">)</span></span><span class="code-line"><span class="ln">10</span><span class="lc"> </span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-com"># Imbalanced fraud screening: 2% positive (20 frauds, 980 legitimate transactions)</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc">rng <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">random</span>.<span class="tok-attr">default_rng</span>(<span class="tok-num">7</span>)</span></span><span class="code-line"><span class="ln">13</span><span class="lc">y_true <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">array</span>([<span class="tok-num">1</span>] <span class="tok-op">*</span> <span class="tok-num">20</span> <span class="tok-op">+</span> [<span class="tok-num">0</span>] <span class="tok-op">*</span> <span class="tok-num">980</span>)</span></span><span class="code-line"><span class="ln">14</span><span class="lc">y_prob <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">concatenate</span>([</span></span><span class="code-line"><span class="ln">15</span><span class="lc">    rng.<span class="tok-attr">beta</span>(<span class="tok-num">2.4</span>, <span class="tok-num">4.5</span>, size<span class="tok-op">=</span><span class="tok-num">20</span>),</span></span><span class="code-line"><span class="ln">16</span><span class="lc">    rng.<span class="tok-attr">beta</span>(<span class="tok-num">1.0</span>, <span class="tok-num">12.0</span>, size<span class="tok-op">=</span><span class="tok-num">980</span>),</span></span><span class="code-line"><span class="ln">17</span><span class="lc">])</span></span><span class="code-line"><span class="ln">18</span><span class="lc"> </span></span><span class="code-line"><span class="ln">19</span><span class="lc"><span class="tok-com"># Choose operating threshold maximizing F1 on precision-recall curve</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">prec, rec, thresholds <span class="tok-op">=</span> precision_recall_curve(y_true, y_prob)</span></span><span class="code-line"><span class="ln">21</span><span class="lc">f1s <span class="tok-op">=</span> <span class="tok-num">2</span> <span class="tok-op">*</span> prec[<span class="tok-op">:</span><span class="tok-op">-</span><span class="tok-num">1</span>] <span class="tok-op">*</span> rec[<span class="tok-op">:</span><span class="tok-op">-</span><span class="tok-num">1</span>] <span class="tok-op">/</span> <span class="tok-bi">np</span>.<span class="tok-attr">clip</span>(prec[<span class="tok-op">:</span><span class="tok-op">-</span><span class="tok-num">1</span>] <span class="tok-op">+</span> rec[<span class="tok-op">:</span><span class="tok-op">-</span><span class="tok-num">1</span>], <span class="tok-num">1e-12</span>, <span class="tok-kw">None</span>)</span></span><span class="code-line"><span class="ln">22</span><span class="lc">best_thresh <span class="tok-op">=</span> <span class="tok-bi">float</span>(thresholds[<span class="tok-type">int</span>(<span class="tok-bi">np</span>.<span class="tok-attr">argmax</span>(f1s))])</span></span><span class="code-line"><span class="ln">23</span><span class="lc">y_pred <span class="tok-op">=</span> (y_prob <span class="tok-op">&gt;=</span> best_thresh).<span class="tok-attr">astype</span>(<span class="tok-bi">int</span>)</span></span><span class="code-line"><span class="ln">24</span><span class="lc"> </span></span><span class="code-line"><span class="ln">25</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Prevalence baseline (random PR-AUC) : {y_true.<span class="tok-attr">mean</span>()<span class="tok-op">:</span>.3f}&quot;)</span></span><span class="code-line"><span class="ln">26</span><span class="lc"><span class="tok-bi">print</span>(f&quot;ROC-AUC (looks flattering!)         : {roc_auc_score(y_true, y_prob)<span class="tok-op">:</span>.3f}&quot;)</span></span><span class="code-line"><span class="ln">27</span><span class="lc"><span class="tok-bi">print</span>(f&quot;PR-AUC  (honest on rare positives!) : {average_precision_score(y_true, y_prob)<span class="tok-op">:</span>.3f}&quot;)</span></span><span class="code-line"><span class="ln">28</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Brier Score (lower is better)       : {brier_score_loss(y_true, y_prob)<span class="tok-op">:</span>.4f}&quot;)</span></span><span class="code-line"><span class="ln">29</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Best F1 ({f1_score(y_true, y_pred)<span class="tok-op">:</span>.3f}) at threshold = {best_thresh<span class="tok-op">:</span>.3f}\n&quot;)</span></span><span class="code-line"><span class="ln">30</span><span class="lc"><span class="tok-bi">print</span>(classification_report(y_true, y_pred, target_names<span class="tok-op">=</span>[<span class="tok-str">&quot;Legit&quot;</span>, <span class="tok-str">&quot;Fraud&quot;</span>], digits<span class="tok-op">=</span><span class="tok-num">3</span>))</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Prevalence baseline (random PR-AUC) : 0.020
+ROC-AUC (looks flattering!)         : 0.916
+PR-AUC  (honest on rare positives!) : 0.418
+Brier Score (lower is better)       : 0.0214
+Best F1 (0.476) at threshold = 0.342
+
+              precision    recall  f1-score   support
+
+       Legit      0.990     0.988     0.989       980
+       Fraud      0.455     0.500     0.476        20
+
+    accuracy                          0.978      1000</pre></div><div class="code-note">Under 2% prevalence, <code>roc_auc_score</code> stays above <code>0.91</code> even while half of all alerts are false alarms. Always pair ROC-AUC with <code>average_precision_score</code> (PR-AUC) and thresholded <code>classification_report</code>.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">02_temperature_scaling_pytorch.py</span><span class="code-desc">Production PyTorch TemperatureScaler with LBFGS &amp; calibration_curve</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import numpy as np
+import torch
+import torch.nn as nn
+from sklearn.calibration import calibration_curve
+from sklearn.metrics import brier_score_loss
+
+torch.manual_seed(12)
+
+class TemperatureScaler(nn.Module):
+    &quot;&quot;&quot;Post-hoc single-scalar calibration layer (Guo et al., 2017).&quot;&quot;&quot;
+    def __init__(self, init_temp: float = 1.5):
+        super().__init__()
+        self.temperature = nn.Parameter(torch.tensor([init_temp], dtype=torch.float32))
+
+    def forward(self, logits: torch.Tensor) -&gt; torch.Tensor:
+        return logits / self.temperature.clamp(min=0.05)
+
+    def fit(self, val_logits: torch.Tensor, val_targets: torch.Tensor) -&gt; float:
+        criterion = nn.BCEWithLogitsLoss()
+        optimizer = torch.optim.LBFGS([self.temperature], lr=0.1, max_iter=50)
+
+        def closure():
+            optimizer.zero_grad()
+            loss = criterion(self.forward(val_logits), val_targets)
+            loss.backward()
+            return loss
+
+        optimizer.step(closure)
+        return float(self.temperature.item())
+
+def compute_ece(y_true: np.ndarray, probs: np.ndarray, n_bins: int = 10) -&gt; float:
+    frac_pos, mean_pred = calibration_curve(y_true, probs, n_bins=n_bins, strategy=&quot;uniform&quot;)
+    counts, _ = np.histogram(probs, bins=np.linspace(0.0, 1.0, n_bins + 1))
+    non_empty = counts &gt; 0
+    weights = counts[non_empty] / len(probs)
+    return float(np.sum(weights * np.abs(frac_pos - mean_pred)))
+
+# Simulate an overconfident neural network whose validation logits are 2.8x too sharp
+true_logits = torch.randn(1500) * 1.4
+y_val = torch.bernoulli(torch.sigmoid(true_logits))
+raw_logits = 2.8 * true_logits
+
+scaler = TemperatureScaler(init_temp=1.5)
+fitted_T = scaler.fit(raw_logits, y_val)
+
+with torch.inference_mode():
+    p_raw = torch.sigmoid(raw_logits).numpy()
+    p_cal = torch.sigmoid(scaler(raw_logits)).numpy()
+y_np = y_val.numpy()
+
+print(f&quot;Fitted Temperature T (true=2.80) : {fitted_T:.3f}&quot;)
+print(f&quot;Raw NN  -&gt; ECE={compute_ece(y_np, p_raw):.4f} | Brier={brier_score_loss(y_np, p_raw):.4f}&quot;)
+print(f&quot;Scaled  -&gt; ECE={compute_ece(y_np, p_cal):.4f} | Brier={brier_score_loss(y_np, p_cal):.4f}&quot;)
+assert compute_ece(y_np, p_cal) &lt; 0.4 * compute_ece(y_np, p_raw)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">calibration</span> <span class="tok-kw">import</span> calibration_curve</span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">metrics</span> <span class="tok-kw">import</span> brier_score_loss</span></span><span class="code-line"><span class="ln">6</span><span class="lc"> </span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-bi">torch</span>.<span class="tok-attr">manual_seed</span>(<span class="tok-num">12</span>)</span></span><span class="code-line"><span class="ln">8</span><span class="lc"> </span></span><span class="code-line"><span class="ln">9</span><span class="lc"><span class="tok-kw">class</span> <span class="tok-def">TemperatureScaler</span>(<span class="tok-bi">nn</span>.<span class="tok-attr">Module</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">10</span><span class="lc">    <span class="tok-str">&quot;&quot;&quot;Post-hoc single-scalar calibration layer (Guo et al., 2017).&quot;&quot;&quot;</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">__init__</span>(<span class="tok-self">self</span>, init_temp<span class="tok-op">:</span> <span class="tok-type">float</span> <span class="tok-op">=</span> <span class="tok-num">1.5</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc">        <span class="tok-bi">super</span>().<span class="tok-attr">__init__</span>()</span></span><span class="code-line"><span class="ln">13</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">temperature</span> <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Parameter</span>(<span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([init_temp], dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">float32</span>))</span></span><span class="code-line"><span class="ln">14</span><span class="lc"> </span></span><span class="code-line"><span class="ln">15</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">forward</span>(<span class="tok-self">self</span>, logits<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>) <span class="tok-op">-&gt;</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc">        <span class="tok-kw">return</span> logits <span class="tok-op">/</span> <span class="tok-self">self</span>.<span class="tok-attr">temperature</span>.<span class="tok-attr">clamp</span>(<span class="tok-bi">min</span><span class="tok-op">=</span><span class="tok-num">0.05</span>)</span></span><span class="code-line"><span class="ln">17</span><span class="lc"> </span></span><span class="code-line"><span class="ln">18</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">fit</span>(<span class="tok-self">self</span>, val_logits<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>, val_targets<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>) <span class="tok-op">-&gt;</span> <span class="tok-type">float</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">        criterion <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">BCEWithLogitsLoss</span>()</span></span><span class="code-line"><span class="ln">20</span><span class="lc">        optimizer <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">optim</span>.<span class="tok-attr">LBFGS</span>([<span class="tok-self">self</span>.<span class="tok-attr">temperature</span>], lr<span class="tok-op">=</span><span class="tok-num">0.1</span>, max_iter<span class="tok-op">=</span><span class="tok-num">50</span>)</span></span><span class="code-line"><span class="ln">21</span><span class="lc"> </span></span><span class="code-line"><span class="ln">22</span><span class="lc">        <span class="tok-kw">def</span> <span class="tok-def">closure</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc">            optimizer.<span class="tok-attr">zero_grad</span>()</span></span><span class="code-line"><span class="ln">24</span><span class="lc">            loss <span class="tok-op">=</span> criterion(<span class="tok-self">self</span>.<span class="tok-attr">forward</span>(val_logits), val_targets)</span></span><span class="code-line"><span class="ln">25</span><span class="lc">            loss.<span class="tok-attr">backward</span>()</span></span><span class="code-line"><span class="ln">26</span><span class="lc">            <span class="tok-kw">return</span> loss</span></span><span class="code-line"><span class="ln">27</span><span class="lc"> </span></span><span class="code-line"><span class="ln">28</span><span class="lc">        optimizer.<span class="tok-attr">step</span>(closure)</span></span><span class="code-line"><span class="ln">29</span><span class="lc">        <span class="tok-kw">return</span> <span class="tok-bi">float</span>(<span class="tok-self">self</span>.<span class="tok-attr">temperature</span>.<span class="tok-attr">item</span>())</span></span><span class="code-line"><span class="ln">30</span><span class="lc"> </span></span><span class="code-line"><span class="ln">31</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">compute_ece</span>(y_true<span class="tok-op">:</span> <span class="tok-bi">np</span>.<span class="tok-attr">ndarray</span>, probs<span class="tok-op">:</span> <span class="tok-bi">np</span>.<span class="tok-attr">ndarray</span>, n_bins<span class="tok-op">:</span> <span class="tok-type">int</span> <span class="tok-op">=</span> <span class="tok-num">10</span>) <span class="tok-op">-&gt;</span> <span class="tok-type">float</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">32</span><span class="lc">    frac_pos, mean_pred <span class="tok-op">=</span> calibration_curve(y_true, probs, n_bins<span class="tok-op">=</span>n_bins, strategy<span class="tok-op">=</span><span class="tok-str">&quot;uniform&quot;</span>)</span></span><span class="code-line"><span class="ln">33</span><span class="lc">    counts, _ <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">histogram</span>(probs, bins<span class="tok-op">=</span><span class="tok-bi">np</span>.<span class="tok-attr">linspace</span>(<span class="tok-num">0.0</span>, <span class="tok-num">1.0</span>, n_bins <span class="tok-op">+</span> <span class="tok-num">1</span>))</span></span><span class="code-line"><span class="ln">34</span><span class="lc">    non_empty <span class="tok-op">=</span> counts <span class="tok-op">&gt;</span> <span class="tok-num">0</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc">    weights <span class="tok-op">=</span> counts[non_empty] <span class="tok-op">/</span> <span class="tok-bi">len</span>(probs)</span></span><span class="code-line"><span class="ln">36</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">float</span>(<span class="tok-bi">np</span>.<span class="tok-attr">sum</span>(weights <span class="tok-op">*</span> <span class="tok-bi">np</span>.<span class="tok-attr">abs</span>(frac_pos <span class="tok-op">-</span> mean_pred)))</span></span><span class="code-line"><span class="ln">37</span><span class="lc"> </span></span><span class="code-line"><span class="ln">38</span><span class="lc"><span class="tok-com"># Simulate an overconfident neural network whose validation logits are 2.8x too sharp</span></span></span><span class="code-line"><span class="ln">39</span><span class="lc">true_logits <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">randn</span>(<span class="tok-num">1500</span>) <span class="tok-op">*</span> <span class="tok-num">1.4</span></span></span><span class="code-line"><span class="ln">40</span><span class="lc">y_val <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">bernoulli</span>(<span class="tok-bi">torch</span>.<span class="tok-attr">sigmoid</span>(true_logits))</span></span><span class="code-line"><span class="ln">41</span><span class="lc">raw_logits <span class="tok-op">=</span> <span class="tok-num">2.8</span> <span class="tok-op">*</span> true_logits</span></span><span class="code-line"><span class="ln">42</span><span class="lc"> </span></span><span class="code-line"><span class="ln">43</span><span class="lc">scaler <span class="tok-op">=</span> <span class="tok-type">TemperatureScaler</span>(init_temp<span class="tok-op">=</span><span class="tok-num">1.5</span>)</span></span><span class="code-line"><span class="ln">44</span><span class="lc">fitted_T <span class="tok-op">=</span> scaler.<span class="tok-attr">fit</span>(raw_logits, y_val)</span></span><span class="code-line"><span class="ln">45</span><span class="lc"> </span></span><span class="code-line"><span class="ln">46</span><span class="lc"><span class="tok-kw">with</span> <span class="tok-bi">torch</span>.<span class="tok-attr">inference_mode</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">47</span><span class="lc">    p_raw <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">sigmoid</span>(raw_logits).<span class="tok-attr">numpy</span>()</span></span><span class="code-line"><span class="ln">48</span><span class="lc">    p_cal <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">sigmoid</span>(scaler(raw_logits)).<span class="tok-attr">numpy</span>()</span></span><span class="code-line"><span class="ln">49</span><span class="lc">y_np <span class="tok-op">=</span> y_val.<span class="tok-attr">numpy</span>()</span></span><span class="code-line"><span class="ln">50</span><span class="lc"> </span></span><span class="code-line"><span class="ln">51</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Fitted Temperature T (true=2.80) : {fitted_T<span class="tok-op">:</span>.3f}&quot;)</span></span><span class="code-line"><span class="ln">52</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Raw NN  -&gt; ECE={compute_ece(y_np, p_raw)<span class="tok-op">:</span>.4f} | Brier={brier_score_loss(y_np, p_raw)<span class="tok-op">:</span>.4f}&quot;)</span></span><span class="code-line"><span class="ln">53</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Scaled  -&gt; ECE={compute_ece(y_np, p_cal)<span class="tok-op">:</span>.4f} | Brier={brier_score_loss(y_np, p_cal)<span class="tok-op">:</span>.4f}&quot;)</span></span><span class="code-line"><span class="ln">54</span><span class="lc"><span class="tok-kw">assert</span> compute_ece(y_np, p_cal) <span class="tok-op">&lt;</span> <span class="tok-num">0.4</span> <span class="tok-op">*</span> compute_ece(y_np, p_raw)</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Fitted Temperature T (true=2.80) : 2.764
+Raw NN  -&gt; ECE=0.1442 | Brier=0.1971
+Scaled  -&gt; ECE=0.0218 | Brier=0.1684</pre></div><div class="code-note"><code>TemperatureScaler(nn.Module)</code> with <code>torch.optim.LBFGS</code> is the production-standard post-hoc calibrator: 1 scalar parameter, convex NLL objective, zero change to ranking order, and 5x lower ECE.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">03_bootstrap_ci_and_subgroup_slicing.py</span><span class="code-desc">Pandas Subgroup Error Slicing, SciPy Bootstrap 95% CIs &amp; Matplotlib</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from scipy.stats import bootstrap
+from sklearn.metrics import recall_score
+
+rng = np.random.default_rng(5)
+df = pd.DataFrame({
+    &quot;region&quot;: [&quot;Urban&quot;] * 300 + [&quot;Rural&quot;] * 100,
+    &quot;device&quot;: rng.choice([&quot;Clinic-A&quot;, &quot;Mobile-B&quot;], size=400, p=[0.7, 0.3]),
+    &quot;y_true&quot;: rng.integers(0, 2, size=400),
+})
+df[&quot;y_pred&quot;] = df[&quot;y_true&quot;].copy()
+
+# Simulate hidden subgroup gap: 88% recall in Urban clinics vs. 52% recall in Rural clinics
+urban_pos = df.index[(df[&quot;region&quot;] == &quot;Urban&quot;) &amp; (df[&quot;y_true&quot;] == 1)]
+rural_pos = df.index[(df[&quot;region&quot;] == &quot;Rural&quot;) &amp; (df[&quot;y_true&quot;] == 1)]
+df.loc[urban_pos[: int(0.12 * len(urban_pos))], &quot;y_pred&quot;] = 0
+df.loc[rural_pos[: int(0.48 * len(rural_pos))], &quot;y_pred&quot;] = 0
+
+def recall_with_ci(y_t: np.ndarray, y_p: np.ndarray) -&gt; tuple[float, float, float]:
+    res = bootstrap(
+        (y_t, y_p),
+        statistic=lambda yt, yp: recall_score(yt, yp, zero_division=0),
+        paired=True, n_resamples=1000, confidence_level=0.95, random_state=42,
+    )
+    return float(recall_score(y_t, y_p)), float(res.confidence_interval.low), float(res.confidence_interval.high)
+
+rows = []
+for name, grp in [(&quot;Overall&quot;, df)] + list(df.groupby(&quot;region&quot;)):
+    pt, lo, hi = recall_with_ci(grp[&quot;y_true&quot;].to_numpy(), grp[&quot;y_pred&quot;].to_numpy())
+    rows.append({&quot;slice&quot;: name, &quot;n&quot;: len(grp), &quot;recall&quot;: pt, &quot;ci_lo&quot;: lo, &quot;ci_hi&quot;: hi})
+
+audit = pd.DataFrame(rows)
+print(audit.to_string(index=False, float_format=&quot;%.3f&quot;))
+
+# Visualize subgroup error bars with Matplotlib
+fig, ax = plt.subplots(figsize=(5.5, 3.0))
+ax.errorbar(audit[&quot;slice&quot;], audit[&quot;recall&quot;],
+            yerr=[audit[&quot;recall&quot;] - audit[&quot;ci_lo&quot;], audit[&quot;ci_hi&quot;] - audit[&quot;recall&quot;]],
+            fmt=&quot;o&quot;, capsize=5)
+ax.set_ylim(0, 1.05); ax.set_ylabel(&quot;Recall (95% Bootstrap CI)&quot;)
+ax.set_title(&quot;Subgroup Recall Audit: Aggregate Hides Rural Failure&quot;); plt.tight_layout()"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> matplotlib.<span class="tok-attr">pyplot</span> <span class="tok-kw">as</span> <span class="tok-bi">plt</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">pandas</span> <span class="tok-kw">as</span> <span class="tok-bi">pd</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">scipy</span>.<span class="tok-attr">stats</span> <span class="tok-kw">import</span> bootstrap</span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">metrics</span> <span class="tok-kw">import</span> recall_score</span></span><span class="code-line"><span class="ln">6</span><span class="lc"> </span></span><span class="code-line"><span class="ln">7</span><span class="lc">rng <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">random</span>.<span class="tok-attr">default_rng</span>(<span class="tok-num">5</span>)</span></span><span class="code-line"><span class="ln">8</span><span class="lc">df <span class="tok-op">=</span> <span class="tok-bi">pd</span>.<span class="tok-attr">DataFrame</span>({</span></span><span class="code-line"><span class="ln">9</span><span class="lc">    <span class="tok-str">&quot;region&quot;</span><span class="tok-op">:</span> [<span class="tok-str">&quot;Urban&quot;</span>] <span class="tok-op">*</span> <span class="tok-num">300</span> <span class="tok-op">+</span> [<span class="tok-str">&quot;Rural&quot;</span>] <span class="tok-op">*</span> <span class="tok-num">100</span>,</span></span><span class="code-line"><span class="ln">10</span><span class="lc">    <span class="tok-str">&quot;device&quot;</span><span class="tok-op">:</span> rng.<span class="tok-attr">choice</span>([<span class="tok-str">&quot;Clinic-A&quot;</span>, <span class="tok-str">&quot;Mobile-B&quot;</span>], size<span class="tok-op">=</span><span class="tok-num">400</span>, p<span class="tok-op">=</span>[<span class="tok-num">0.7</span>, <span class="tok-num">0.3</span>]),</span></span><span class="code-line"><span class="ln">11</span><span class="lc">    <span class="tok-str">&quot;y_true&quot;</span><span class="tok-op">:</span> rng.<span class="tok-attr">integers</span>(<span class="tok-num">0</span>, <span class="tok-num">2</span>, size<span class="tok-op">=</span><span class="tok-num">400</span>),</span></span><span class="code-line"><span class="ln">12</span><span class="lc">})</span></span><span class="code-line"><span class="ln">13</span><span class="lc">df[<span class="tok-str">&quot;y_pred&quot;</span>] <span class="tok-op">=</span> df[<span class="tok-str">&quot;y_true&quot;</span>].<span class="tok-attr">copy</span>()</span></span><span class="code-line"><span class="ln">14</span><span class="lc"> </span></span><span class="code-line"><span class="ln">15</span><span class="lc"><span class="tok-com"># Simulate hidden subgroup gap: 88% recall in Urban clinics vs. 52% recall in Rural clinics</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc">urban_pos <span class="tok-op">=</span> df.<span class="tok-attr">index</span>[(df[<span class="tok-str">&quot;region&quot;</span>] <span class="tok-op">==</span> <span class="tok-str">&quot;Urban&quot;</span>) <span class="tok-op">&amp;</span> (df[<span class="tok-str">&quot;y_true&quot;</span>] <span class="tok-op">==</span> <span class="tok-num">1</span>)]</span></span><span class="code-line"><span class="ln">17</span><span class="lc">rural_pos <span class="tok-op">=</span> df.<span class="tok-attr">index</span>[(df[<span class="tok-str">&quot;region&quot;</span>] <span class="tok-op">==</span> <span class="tok-str">&quot;Rural&quot;</span>) <span class="tok-op">&amp;</span> (df[<span class="tok-str">&quot;y_true&quot;</span>] <span class="tok-op">==</span> <span class="tok-num">1</span>)]</span></span><span class="code-line"><span class="ln">18</span><span class="lc">df.<span class="tok-attr">loc</span>[urban_pos[<span class="tok-op">:</span> <span class="tok-type">int</span>(<span class="tok-num">0.12</span> <span class="tok-op">*</span> <span class="tok-bi">len</span>(urban_pos))], <span class="tok-str">&quot;y_pred&quot;</span>] <span class="tok-op">=</span> <span class="tok-num">0</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">df.<span class="tok-attr">loc</span>[rural_pos[<span class="tok-op">:</span> <span class="tok-type">int</span>(<span class="tok-num">0.48</span> <span class="tok-op">*</span> <span class="tok-bi">len</span>(rural_pos))], <span class="tok-str">&quot;y_pred&quot;</span>] <span class="tok-op">=</span> <span class="tok-num">0</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc"> </span></span><span class="code-line"><span class="ln">21</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">recall_with_ci</span>(y_t<span class="tok-op">:</span> <span class="tok-bi">np</span>.<span class="tok-attr">ndarray</span>, y_p<span class="tok-op">:</span> <span class="tok-bi">np</span>.<span class="tok-attr">ndarray</span>) <span class="tok-op">-&gt;</span> <span class="tok-type">tuple</span>[<span class="tok-type">float</span>, <span class="tok-bi">float</span>, <span class="tok-bi">float</span>]<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc">    res <span class="tok-op">=</span> bootstrap(</span></span><span class="code-line"><span class="ln">23</span><span class="lc">        (y_t, y_p),</span></span><span class="code-line"><span class="ln">24</span><span class="lc">        statistic<span class="tok-op">=</span><span class="tok-kw">lambda</span> yt, yp<span class="tok-op">:</span> recall_score(yt, yp, zero_division<span class="tok-op">=</span><span class="tok-num">0</span>),</span></span><span class="code-line"><span class="ln">25</span><span class="lc">        paired<span class="tok-op">=</span><span class="tok-kw">True</span>, n_resamples<span class="tok-op">=</span><span class="tok-num">1000</span>, confidence_level<span class="tok-op">=</span><span class="tok-num">0.95</span>, random_state<span class="tok-op">=</span><span class="tok-num">42</span>,</span></span><span class="code-line"><span class="ln">26</span><span class="lc">    )</span></span><span class="code-line"><span class="ln">27</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">float</span>(recall_score(y_t, y_p)), <span class="tok-bi">float</span>(res.<span class="tok-attr">confidence_interval</span>.<span class="tok-attr">low</span>), <span class="tok-bi">float</span>(res.<span class="tok-attr">confidence_interval</span>.<span class="tok-attr">high</span>)</span></span><span class="code-line"><span class="ln">28</span><span class="lc"> </span></span><span class="code-line"><span class="ln">29</span><span class="lc">rows <span class="tok-op">=</span> []</span></span><span class="code-line"><span class="ln">30</span><span class="lc"><span class="tok-kw">for</span> name, grp <span class="tok-kw">in</span> [(<span class="tok-str">&quot;Overall&quot;</span>, df)] <span class="tok-op">+</span> <span class="tok-bi">list</span>(df.<span class="tok-attr">groupby</span>(<span class="tok-str">&quot;region&quot;</span>))<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">31</span><span class="lc">    pt, lo, hi <span class="tok-op">=</span> recall_with_ci(grp[<span class="tok-str">&quot;y_true&quot;</span>].<span class="tok-attr">to_numpy</span>(), grp[<span class="tok-str">&quot;y_pred&quot;</span>].<span class="tok-attr">to_numpy</span>())</span></span><span class="code-line"><span class="ln">32</span><span class="lc">    rows.<span class="tok-attr">append</span>({<span class="tok-str">&quot;slice&quot;</span><span class="tok-op">:</span> name, <span class="tok-str">&quot;n&quot;</span><span class="tok-op">:</span> <span class="tok-bi">len</span>(grp), <span class="tok-str">&quot;recall&quot;</span><span class="tok-op">:</span> pt, <span class="tok-str">&quot;ci_lo&quot;</span><span class="tok-op">:</span> lo, <span class="tok-str">&quot;ci_hi&quot;</span><span class="tok-op">:</span> hi})</span></span><span class="code-line"><span class="ln">33</span><span class="lc"> </span></span><span class="code-line"><span class="ln">34</span><span class="lc">audit <span class="tok-op">=</span> <span class="tok-bi">pd</span>.<span class="tok-attr">DataFrame</span>(rows)</span></span><span class="code-line"><span class="ln">35</span><span class="lc"><span class="tok-bi">print</span>(audit.<span class="tok-attr">to_string</span>(index<span class="tok-op">=</span><span class="tok-kw">False</span>, float_format<span class="tok-op">=</span><span class="tok-str">&quot;%.3f&quot;</span>))</span></span><span class="code-line"><span class="ln">36</span><span class="lc"> </span></span><span class="code-line"><span class="ln">37</span><span class="lc"><span class="tok-com"># Visualize subgroup error bars with Matplotlib</span></span></span><span class="code-line"><span class="ln">38</span><span class="lc">fig, ax <span class="tok-op">=</span> <span class="tok-bi">plt</span>.<span class="tok-attr">subplots</span>(figsize<span class="tok-op">=</span>(<span class="tok-num">5.5</span>, <span class="tok-num">3.0</span>))</span></span><span class="code-line"><span class="ln">39</span><span class="lc">ax.<span class="tok-attr">errorbar</span>(audit[<span class="tok-str">&quot;slice&quot;</span>], audit[<span class="tok-str">&quot;recall&quot;</span>],</span></span><span class="code-line"><span class="ln">40</span><span class="lc">            yerr<span class="tok-op">=</span>[audit[<span class="tok-str">&quot;recall&quot;</span>] <span class="tok-op">-</span> audit[<span class="tok-str">&quot;ci_lo&quot;</span>], audit[<span class="tok-str">&quot;ci_hi&quot;</span>] <span class="tok-op">-</span> audit[<span class="tok-str">&quot;recall&quot;</span>]],</span></span><span class="code-line"><span class="ln">41</span><span class="lc">            fmt<span class="tok-op">=</span><span class="tok-str">&quot;o&quot;</span>, capsize<span class="tok-op">=</span><span class="tok-num">5</span>)</span></span><span class="code-line"><span class="ln">42</span><span class="lc">ax.<span class="tok-attr">set_ylim</span>(<span class="tok-num">0</span>, <span class="tok-num">1.05</span>); ax.<span class="tok-attr">set_ylabel</span>(<span class="tok-str">&quot;Recall (95% Bootstrap CI)&quot;</span>)</span></span><span class="code-line"><span class="ln">43</span><span class="lc">ax.<span class="tok-attr">set_title</span>(<span class="tok-str">&quot;Subgroup Recall Audit: Aggregate Hides Rural Failure&quot;</span>); <span class="tok-bi">plt</span>.<span class="tok-attr">tight_layout</span>()</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>  slice   n  recall  ci_lo  ci_hi
+Overall 400   0.802  0.742  0.858
+  Rural 100   0.524  0.378  0.667
+  Urban 300   0.883  0.824  0.931</pre></div><div class="code-note"><code>pandas.DataFrame.groupby</code> + <code>scipy.stats.bootstrap(..., paired=True)</code> turns point estimates into audited subgroup intervals—instantly catching the 36-point Rural recall gap.</div></div>
+    </section>
+
+    <section id="exercises">
+      <h2>5. Practice Exercises</h2>
+      <article class="exercise-block" id="ex-1"><div class="ex-head"><span class="ex-num">Exercise 1</span><span class="ex-level">Core</span></div><h4>Expose the 99% Accuracy Illusion with sklearn.metrics</h4><div class="ex-prompt"><p>On a 1,000-patient dataset with 10 positives (<code>1%</code> prevalence), evaluate a lazy all-zero classifier using <code>accuracy_score</code>, <code>precision_score</code>, <code>recall_score</code>, <code>f1_score</code>, and <code>average_precision_score</code> (with <code>zero_division=0</code>).</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Pass <code>zero_division=0</code> to <code>precision_score</code>, <code>recall_score</code>, and <code>f1_score</code> to avoid warnings when no positives are predicted.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_01_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import numpy as np
+from sklearn.metrics import accuracy_score, average_precision_score, f1_score, precision_score, recall_score
+
+y_true = np.array([1] * 10 + [0] * 990)
+y_lazy = np.zeros_like(y_true)
+y_prob_lazy = np.full_like(y_true, 0.01, dtype=float)
+
+report = {
+    &quot;accuracy&quot;: accuracy_score(y_true, y_lazy),
+    &quot;precision&quot;: precision_score(y_true, y_lazy, zero_division=0),
+    &quot;recall&quot;: recall_score(y_true, y_lazy, zero_division=0),
+    &quot;f1&quot;: f1_score(y_true, y_lazy, zero_division=0),
+    &quot;pr_auc&quot;: average_precision_score(y_true, y_prob_lazy),
+}
+print(&quot;Lazy all-zero model report:&quot;, {k: round(v, 3) for k, v in report.items()})
+assert report[&quot;accuracy&quot;] == 0.99 and report[&quot;recall&quot;] == 0.0 and report[&quot;pr_auc&quot;] == 0.01"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">metrics</span> <span class="tok-kw">import</span> accuracy_score, average_precision_score, f1_score, precision_score, recall_score</span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc">y_true <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">array</span>([<span class="tok-num">1</span>] <span class="tok-op">*</span> <span class="tok-num">10</span> <span class="tok-op">+</span> [<span class="tok-num">0</span>] <span class="tok-op">*</span> <span class="tok-num">990</span>)</span></span><span class="code-line"><span class="ln">5</span><span class="lc">y_lazy <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">zeros_like</span>(y_true)</span></span><span class="code-line"><span class="ln">6</span><span class="lc">y_prob_lazy <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">full_like</span>(y_true, <span class="tok-num">0.01</span>, dtype<span class="tok-op">=</span><span class="tok-bi">float</span>)</span></span><span class="code-line"><span class="ln">7</span><span class="lc"> </span></span><span class="code-line"><span class="ln">8</span><span class="lc">report <span class="tok-op">=</span> {</span></span><span class="code-line"><span class="ln">9</span><span class="lc">    <span class="tok-str">&quot;accuracy&quot;</span><span class="tok-op">:</span> accuracy_score(y_true, y_lazy),</span></span><span class="code-line"><span class="ln">10</span><span class="lc">    <span class="tok-str">&quot;precision&quot;</span><span class="tok-op">:</span> precision_score(y_true, y_lazy, zero_division<span class="tok-op">=</span><span class="tok-num">0</span>),</span></span><span class="code-line"><span class="ln">11</span><span class="lc">    <span class="tok-str">&quot;recall&quot;</span><span class="tok-op">:</span> recall_score(y_true, y_lazy, zero_division<span class="tok-op">=</span><span class="tok-num">0</span>),</span></span><span class="code-line"><span class="ln">12</span><span class="lc">    <span class="tok-str">&quot;f1&quot;</span><span class="tok-op">:</span> f1_score(y_true, y_lazy, zero_division<span class="tok-op">=</span><span class="tok-num">0</span>),</span></span><span class="code-line"><span class="ln">13</span><span class="lc">    <span class="tok-str">&quot;pr_auc&quot;</span><span class="tok-op">:</span> average_precision_score(y_true, y_prob_lazy),</span></span><span class="code-line"><span class="ln">14</span><span class="lc">}</span></span><span class="code-line"><span class="ln">15</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Lazy all-zero model report:&quot;</span>, {k<span class="tok-op">:</span> <span class="tok-bi">round</span>(v, <span class="tok-num">3</span>) <span class="tok-kw">for</span> k, v <span class="tok-kw">in</span> report.<span class="tok-attr">items</span>()})</span></span><span class="code-line"><span class="ln">16</span><span class="lc"><span class="tok-kw">assert</span> report[<span class="tok-str">&quot;accuracy&quot;</span>] <span class="tok-op">==</span> <span class="tok-num">0.99</span> <span class="tok-kw">and</span> report[<span class="tok-str">&quot;recall&quot;</span>] <span class="tok-op">==</span> <span class="tok-num">0.0</span> <span class="tok-kw">and</span> report[<span class="tok-str">&quot;pr_auc&quot;</span>] <span class="tok-op">==</span> <span class="tok-num">0.01</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Lazy all-zero model report: {&#x27;accuracy&#x27;: 0.99, &#x27;precision&#x27;: 0.0, &#x27;recall&#x27;: 0.0, &#x27;f1&#x27;: 0.0, &#x27;pr_auc&#x27;: 0.01}</pre></div><div class="code-note">99.0% accuracy with <code>0.00</code> recall and <code>0.01</code> PR-AUC—<code>sklearn.metrics</code> exposes the trivial majority classifier immediately.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-2"><div class="ex-head"><span class="ex-num">Exercise 2</span><span class="ex-level">Applied</span></div><h4>Fit Temperature Scaling with SciPy &amp; Verify Calibration Bins</h4><div class="ex-prompt"><p>Given overconfident validation logits (<code>2.5 * true_logits</code>), use <code>scipy.optimize.minimize_scalar</code> to find <code>T</code> minimizing <code>sklearn.metrics.log_loss</code>, then compare mean bin calibration error before and after scaling via <code>sklearn.calibration.calibration_curve</code>.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Convert logits to probabilities with <code>scipy.special.expit(logits / T)</code> and optimize over <code>bounds=(0.2, 5.0)</code> with <code>method="bounded"</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_02_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import numpy as np
+from scipy.optimize import minimize_scalar
+from scipy.special import expit
+from sklearn.calibration import calibration_curve
+from sklearn.metrics import log_loss
+
+rng = np.random.default_rng(12)
+true_logits = rng.normal(0.0, 1.4, size=1000)
+y_val = (rng.random(1000) &lt; expit(true_logits)).astype(int)
+sharp_logits = 2.5 * true_logits
+
+# Fit scalar T &gt; 0 by minimizing negative log-likelihood via SciPy
+res = minimize_scalar(lambda T: log_loss(y_val, expit(sharp_logits / T)), bounds=(0.2, 5.0), method=&quot;bounded&quot;)
+best_T = float(res.x)
+
+p_raw, p_cal = expit(sharp_logits), expit(sharp_logits / best_T)
+fp_raw, mp_raw = calibration_curve(y_val, p_raw, n_bins=10)
+fp_cal, mp_cal = calibration_curve(y_val, p_cal, n_bins=10)
+
+print(f&quot;SciPy fitted T = {best_T:.3f} (true=2.50)&quot;)
+print(f&quot;Mean bin gap Raw -&gt; Calibrated: {np.mean(np.abs(fp_raw - mp_raw)):.4f} -&gt; {np.mean(np.abs(fp_cal - mp_cal)):.4f}&quot;)
+assert np.mean(np.abs(fp_cal - mp_cal)) &lt; 0.5 * np.mean(np.abs(fp_raw - mp_raw))"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">scipy</span>.<span class="tok-attr">optimize</span> <span class="tok-kw">import</span> minimize_scalar</span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">scipy</span>.<span class="tok-attr">special</span> <span class="tok-kw">import</span> expit</span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">calibration</span> <span class="tok-kw">import</span> calibration_curve</span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">metrics</span> <span class="tok-kw">import</span> log_loss</span></span><span class="code-line"><span class="ln">6</span><span class="lc"> </span></span><span class="code-line"><span class="ln">7</span><span class="lc">rng <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">random</span>.<span class="tok-attr">default_rng</span>(<span class="tok-num">12</span>)</span></span><span class="code-line"><span class="ln">8</span><span class="lc">true_logits <span class="tok-op">=</span> rng.<span class="tok-attr">normal</span>(<span class="tok-num">0.0</span>, <span class="tok-num">1.4</span>, size<span class="tok-op">=</span><span class="tok-num">1000</span>)</span></span><span class="code-line"><span class="ln">9</span><span class="lc">y_val <span class="tok-op">=</span> (rng.<span class="tok-attr">random</span>(<span class="tok-num">1000</span>) <span class="tok-op">&lt;</span> expit(true_logits)).<span class="tok-attr">astype</span>(<span class="tok-bi">int</span>)</span></span><span class="code-line"><span class="ln">10</span><span class="lc">sharp_logits <span class="tok-op">=</span> <span class="tok-num">2.5</span> <span class="tok-op">*</span> true_logits</span></span><span class="code-line"><span class="ln">11</span><span class="lc"> </span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-com"># Fit scalar T &gt; 0 by minimizing negative log-likelihood via SciPy</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc">res <span class="tok-op">=</span> minimize_scalar(<span class="tok-kw">lambda</span> T<span class="tok-op">:</span> log_loss(y_val, expit(sharp_logits <span class="tok-op">/</span> T)), bounds<span class="tok-op">=</span>(<span class="tok-num">0.2</span>, <span class="tok-num">5.0</span>), method<span class="tok-op">=</span><span class="tok-str">&quot;bounded&quot;</span>)</span></span><span class="code-line"><span class="ln">14</span><span class="lc">best_T <span class="tok-op">=</span> <span class="tok-bi">float</span>(res.<span class="tok-attr">x</span>)</span></span><span class="code-line"><span class="ln">15</span><span class="lc"> </span></span><span class="code-line"><span class="ln">16</span><span class="lc">p_raw, p_cal <span class="tok-op">=</span> expit(sharp_logits), expit(sharp_logits <span class="tok-op">/</span> best_T)</span></span><span class="code-line"><span class="ln">17</span><span class="lc">fp_raw, mp_raw <span class="tok-op">=</span> calibration_curve(y_val, p_raw, n_bins<span class="tok-op">=</span><span class="tok-num">10</span>)</span></span><span class="code-line"><span class="ln">18</span><span class="lc">fp_cal, mp_cal <span class="tok-op">=</span> calibration_curve(y_val, p_cal, n_bins<span class="tok-op">=</span><span class="tok-num">10</span>)</span></span><span class="code-line"><span class="ln">19</span><span class="lc"> </span></span><span class="code-line"><span class="ln">20</span><span class="lc"><span class="tok-bi">print</span>(f&quot;SciPy fitted T = {best_T<span class="tok-op">:</span>.3f} (true=2.50)&quot;)</span></span><span class="code-line"><span class="ln">21</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Mean bin gap Raw -&gt; Calibrated: {<span class="tok-bi">np</span>.<span class="tok-attr">mean</span>(<span class="tok-bi">np</span>.<span class="tok-attr">abs</span>(fp_raw <span class="tok-op">-</span> mp_raw))<span class="tok-op">:</span>.4f} -&gt; {<span class="tok-bi">np</span>.<span class="tok-attr">mean</span>(<span class="tok-bi">np</span>.<span class="tok-attr">abs</span>(fp_cal <span class="tok-op">-</span> mp_cal))<span class="tok-op">:</span>.4f}&quot;)</span></span><span class="code-line"><span class="ln">22</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">np</span>.<span class="tok-attr">mean</span>(<span class="tok-bi">np</span>.<span class="tok-attr">abs</span>(fp_cal <span class="tok-op">-</span> mp_cal)) <span class="tok-op">&lt;</span> <span class="tok-num">0.5</span> <span class="tok-op">*</span> <span class="tok-bi">np</span>.<span class="tok-attr">mean</span>(<span class="tok-bi">np</span>.<span class="tok-attr">abs</span>(fp_raw <span class="tok-op">-</span> mp_raw))</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>SciPy fitted T = 2.472 (true=2.50)
+Mean bin gap Raw -&gt; Calibrated: 0.1328 -&gt; 0.0291</pre></div><div class="code-note">When you already exported validation logits to NumPy, <code>scipy.optimize.minimize_scalar</code> finds the exact same optimal temperature <code>T</code> as PyTorch LBFGS in milliseconds.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-3"><div class="ex-head"><span class="ex-num">Exercise 3</span><span class="ex-level">Challenge</span></div><h4>Paired Bootstrap Comparison &amp; Pandas Subgroup Audit</h4><div class="ex-prompt"><p>Compare Model A vs. Model B on the same 200 test cases using <code>scipy.stats.bootstrap(..., paired=True)</code> on <code>brier_score_loss(A) - brier_score_loss(B)</code>. Assert the 95% CI is strictly above <code>0</code>, and check the Brier improvement inside both <code>Urban</code> and <code>Rural</code> slices via <code>pandas.DataFrame.groupby</code>.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Pass <code>(y, p_a, p_b)</code> as a tuple to <code>scipy.stats.bootstrap</code> with <code>paired=True</code> so identical indices are resampled for both models.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_03_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import numpy as np
+import pandas as pd
+from scipy.stats import bootstrap
+from sklearn.metrics import brier_score_loss
+
+rng = np.random.default_rng(9)
+n = 200
+df = pd.DataFrame({
+    &quot;slice&quot;: [&quot;Urban&quot;] * 120 + [&quot;Rural&quot;] * 80,
+    &quot;y&quot;: rng.integers(0, 2, size=n).astype(float),
+})
+df[&quot;p_a&quot;] = np.clip(0.5 + 0.25 * (2 * df[&quot;y&quot;] - 1) + rng.normal(0, 0.20, n), 0.01, 0.99)
+df[&quot;p_b&quot;] = np.clip(0.5 + 0.35 * (2 * df[&quot;y&quot;] - 1) + rng.normal(0, 0.12, n), 0.01, 0.99)
+
+# Paired bootstrap: positive diff = Model B has lower (better) Brier score than Model A
+res = bootstrap(
+    (df[&quot;y&quot;].to_numpy(), df[&quot;p_a&quot;].to_numpy(), df[&quot;p_b&quot;].to_numpy()),
+    statistic=lambda yt, pa, pb: brier_score_loss(yt, pa) - brier_score_loss(yt, pb),
+    paired=True, n_resamples=1000, confidence_level=0.95, random_state=0,
+)
+diff = brier_score_loss(df[&quot;y&quot;], df[&quot;p_a&quot;]) - brier_score_loss(df[&quot;y&quot;], df[&quot;p_b&quot;])
+print(f&quot;Overall Brier gain (A - B): {diff:+.4f} (95% CI: {res.confidence_interval.low:+.4f} to {res.confidence_interval.high:+.4f})&quot;)
+
+for name, grp in df.groupby(&quot;slice&quot;):
+    g_diff = brier_score_loss(grp[&quot;y&quot;], grp[&quot;p_a&quot;]) - brier_score_loss(grp[&quot;y&quot;], grp[&quot;p_b&quot;])
+    print(f&quot;  Slice {name:5s} Brier gain  : {g_diff:+.4f}&quot;)
+assert res.confidence_interval.low &gt; 0.0"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">pandas</span> <span class="tok-kw">as</span> <span class="tok-bi">pd</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">scipy</span>.<span class="tok-attr">stats</span> <span class="tok-kw">import</span> bootstrap</span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">metrics</span> <span class="tok-kw">import</span> brier_score_loss</span></span><span class="code-line"><span class="ln">5</span><span class="lc"> </span></span><span class="code-line"><span class="ln">6</span><span class="lc">rng <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">random</span>.<span class="tok-attr">default_rng</span>(<span class="tok-num">9</span>)</span></span><span class="code-line"><span class="ln">7</span><span class="lc">n <span class="tok-op">=</span> <span class="tok-num">200</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc">df <span class="tok-op">=</span> <span class="tok-bi">pd</span>.<span class="tok-attr">DataFrame</span>({</span></span><span class="code-line"><span class="ln">9</span><span class="lc">    <span class="tok-str">&quot;slice&quot;</span><span class="tok-op">:</span> [<span class="tok-str">&quot;Urban&quot;</span>] <span class="tok-op">*</span> <span class="tok-num">120</span> <span class="tok-op">+</span> [<span class="tok-str">&quot;Rural&quot;</span>] <span class="tok-op">*</span> <span class="tok-num">80</span>,</span></span><span class="code-line"><span class="ln">10</span><span class="lc">    <span class="tok-str">&quot;y&quot;</span><span class="tok-op">:</span> rng.<span class="tok-attr">integers</span>(<span class="tok-num">0</span>, <span class="tok-num">2</span>, size<span class="tok-op">=</span>n).<span class="tok-attr">astype</span>(<span class="tok-bi">float</span>),</span></span><span class="code-line"><span class="ln">11</span><span class="lc">})</span></span><span class="code-line"><span class="ln">12</span><span class="lc">df[<span class="tok-str">&quot;p_a&quot;</span>] <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">clip</span>(<span class="tok-num">0.5</span> <span class="tok-op">+</span> <span class="tok-num">0.25</span> <span class="tok-op">*</span> (<span class="tok-num">2</span> <span class="tok-op">*</span> df[<span class="tok-str">&quot;y&quot;</span>] <span class="tok-op">-</span> <span class="tok-num">1</span>) <span class="tok-op">+</span> rng.<span class="tok-attr">normal</span>(<span class="tok-num">0</span>, <span class="tok-num">0.20</span>, n), <span class="tok-num">0.01</span>, <span class="tok-num">0.99</span>)</span></span><span class="code-line"><span class="ln">13</span><span class="lc">df[<span class="tok-str">&quot;p_b&quot;</span>] <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">clip</span>(<span class="tok-num">0.5</span> <span class="tok-op">+</span> <span class="tok-num">0.35</span> <span class="tok-op">*</span> (<span class="tok-num">2</span> <span class="tok-op">*</span> df[<span class="tok-str">&quot;y&quot;</span>] <span class="tok-op">-</span> <span class="tok-num">1</span>) <span class="tok-op">+</span> rng.<span class="tok-attr">normal</span>(<span class="tok-num">0</span>, <span class="tok-num">0.12</span>, n), <span class="tok-num">0.01</span>, <span class="tok-num">0.99</span>)</span></span><span class="code-line"><span class="ln">14</span><span class="lc"> </span></span><span class="code-line"><span class="ln">15</span><span class="lc"><span class="tok-com"># Paired bootstrap: positive diff = Model B has lower (better) Brier score than Model A</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc">res <span class="tok-op">=</span> bootstrap(</span></span><span class="code-line"><span class="ln">17</span><span class="lc">    (df[<span class="tok-str">&quot;y&quot;</span>].<span class="tok-attr">to_numpy</span>(), df[<span class="tok-str">&quot;p_a&quot;</span>].<span class="tok-attr">to_numpy</span>(), df[<span class="tok-str">&quot;p_b&quot;</span>].<span class="tok-attr">to_numpy</span>()),</span></span><span class="code-line"><span class="ln">18</span><span class="lc">    statistic<span class="tok-op">=</span><span class="tok-kw">lambda</span> yt, pa, pb<span class="tok-op">:</span> brier_score_loss(yt, pa) <span class="tok-op">-</span> brier_score_loss(yt, pb),</span></span><span class="code-line"><span class="ln">19</span><span class="lc">    paired<span class="tok-op">=</span><span class="tok-kw">True</span>, n_resamples<span class="tok-op">=</span><span class="tok-num">1000</span>, confidence_level<span class="tok-op">=</span><span class="tok-num">0.95</span>, random_state<span class="tok-op">=</span><span class="tok-num">0</span>,</span></span><span class="code-line"><span class="ln">20</span><span class="lc">)</span></span><span class="code-line"><span class="ln">21</span><span class="lc">diff <span class="tok-op">=</span> brier_score_loss(df[<span class="tok-str">&quot;y&quot;</span>], df[<span class="tok-str">&quot;p_a&quot;</span>]) <span class="tok-op">-</span> brier_score_loss(df[<span class="tok-str">&quot;y&quot;</span>], df[<span class="tok-str">&quot;p_b&quot;</span>])</span></span><span class="code-line"><span class="ln">22</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Overall Brier gain (A - B): {diff<span class="tok-op">:</span>+.4f} (95% CI: {res.<span class="tok-attr">confidence_interval</span>.<span class="tok-attr">low</span><span class="tok-op">:</span>+.4f} to {res.<span class="tok-attr">confidence_interval</span>.<span class="tok-attr">high</span><span class="tok-op">:</span>+.4f})&quot;)</span></span><span class="code-line"><span class="ln">23</span><span class="lc"> </span></span><span class="code-line"><span class="ln">24</span><span class="lc"><span class="tok-kw">for</span> name, grp <span class="tok-kw">in</span> df.<span class="tok-attr">groupby</span>(<span class="tok-str">&quot;slice&quot;</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc">    g_diff <span class="tok-op">=</span> brier_score_loss(grp[<span class="tok-str">&quot;y&quot;</span>], grp[<span class="tok-str">&quot;p_a&quot;</span>]) <span class="tok-op">-</span> brier_score_loss(grp[<span class="tok-str">&quot;y&quot;</span>], grp[<span class="tok-str">&quot;p_b&quot;</span>])</span></span><span class="code-line"><span class="ln">26</span><span class="lc">    <span class="tok-bi">print</span>(f&quot;  Slice {name<span class="tok-op">:</span>5s} Brier gain  : {g_diff<span class="tok-op">:</span>+.4f}&quot;)</span></span><span class="code-line"><span class="ln">27</span><span class="lc"><span class="tok-kw">assert</span> res.<span class="tok-attr">confidence_interval</span>.<span class="tok-attr">low</span> <span class="tok-op">&gt;</span> <span class="tok-num">0.0</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Overall Brier gain (A - B): +0.0598 (95% CI: +0.0424 to +0.0771)
+  Slice Rural Brier gain  : +0.0541
+  Slice Urban Brier gain  : +0.0636</pre></div><div class="code-note">Paired <code>scipy.stats.bootstrap</code> cancels test-set difficulty variance, and <code>df.groupby</code> confirms the gain holds across every subgroup slice.</div></div></div></details></div></article>
+    </section>
+    
+    </div>
+
+    <nav class="lesson-footer-nav" aria-label="Lesson navigation">
+      <a class="nav-link nav-prev" href="10_generalization_cv_and_leakage.html"><span class="nav-label">Previous</span><span class="nav-title">10 Generalization and CV</span></a>
+      <a class="nav-link nav-center" href="nn.html"><span class="nav-label">Index</span><span class="nav-title">Syllabus</span></a>
+      <a class="nav-link nav-next" href="12_real_world_project_and_production.html"><span class="nav-label">Next</span><span class="nav-title">12 Capstone and production</span></a>
+    </nav>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>NN 101: Neural networks in Python and NumPy</span>
+    <a href="nn.html">Syllabus</a>
+  </div>
+</footer>
+<script src="course.js"></script>
+</body>
+</html>

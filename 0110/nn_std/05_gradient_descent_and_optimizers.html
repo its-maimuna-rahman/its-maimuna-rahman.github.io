@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>05 Optimizers and AdamW | NN 101</title>
+<script>
+(function(){
+  var t = localStorage.getItem("nn101_theme");
+  if(!t){ t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-lesson-id="05">
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="nn.html">NN 101</a>
+    <div class="topbar-controls">
+      <select class="lesson-jump" aria-label="Jump to lesson" onchange="if(this.value) window.location.href=this.value;">
+        <option value="nn.html">Course syllabus</option>
+        <option value="01_neuron_and_vectors.html">01 The neuron and vectors</option>
+<option value="02_activations_and_nonlinearity.html">02 Activation functions</option>
+<option value="03_forward_pass_and_mlps.html">03 MLPs and the forward pass</option>
+<option value="04_loss_functions_and_likelihood.html">04 Loss functions</option>
+<option value="05_gradient_descent_and_optimizers.html" selected>05 Optimizers and AdamW</option>
+<option value="06_backpropagation_and_autograd.html">06 Backprop and grad check</option>
+<option value="07_training_craft_and_regularization.html">07 Training craft</option>
+<option value="08_architectures_cnn_and_embeddings.html">08 CNNs and embeddings</option>
+<option value="09_architectures_sequences_and_attention.html">09 RNNs and attention</option>
+<option value="10_generalization_cv_and_leakage.html">10 Generalization and CV</option>
+<option value="11_evaluation_calibration_and_slicing.html">11 Evaluation and calibration</option>
+<option value="12_real_world_project_and_production.html">12 Capstone and production</option>
+      </select>
+      <button class="action-btn complete-btn" id="completeBtn" type="button" onclick="toggleComplete('05')">
+        <span class="check-box" aria-hidden="true"></span><span class="label">Mark complete</span>
+      </button>
+      <button class="action-btn theme-btn" id="themeToggle" type="button" onclick="toggleTheme()" aria-label="Switch color theme">
+        <span id="themeLabel">Dark mode</span>
+      </button>
+    </div>
+  </div>
+  <div class="read-progress" id="readProgress"></div>
+</header>
+
+<div class="page-shell">
+  <aside class="sidebar" aria-label="Lesson outline">
+    <div class="sidebar-sticky">
+      <a class="back-link" href="nn.html">Course syllabus</a>
+      <div class="sidebar-phase">Part 2: The learning engine</div>
+      <div class="sidebar-heading">Contents</div>
+      <ul class="toc-list">
+        <li><a href="#erm">1. Gradient Descent &amp; LR</a></li>
+<li><a href="#batches">2. Mini-Batches &amp; Vocabulary</a></li>
+<li><a href="#modern-opt">3. Momentum, Adam &amp; AdamW</a></li>
+<li><a href="#code-lab">4. Code Lab</a></li>
+<li><a href="#exercises">5. Practice Exercises</a></li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="lesson-main">
+    <header class="lesson-header">
+      <div class="lesson-meta">
+        <span class="meta-seq">Lesson 5 of 12</span>
+        <span>Part 2: The learning engine</span>
+        <span>35 min</span>
+      </div>
+      <h1>Optimization from gradient descent to AdamW</h1>
+      <p class="hero-sub">How neural networks actually learn in PyTorch: DataLoader mini-batch shuffling, learning-rate failure modes, Momentum, Adam, and AdamW with decoupled weight decay parameter groups.</p>
+      <div class="objectives-block">
+        <div class="obj-heading">Learning goals</div>
+        <ul><li>Distinguish batch size, optimizer steps, and epochs using PyTorch <code>TensorDataset</code> and <code>DataLoader</code>.</li>
+<li>Benchmark <code>SGD</code>, <code>SGD + Momentum</code>, <code>Adam</code>, and <code>AdamW</code> on a nonlinear classification task.</li>
+<li>Configure industry-standard <code>AdamW</code> parameter groups so weight decay applies to weights but never to biases or normalization layers.</li></ul>
+      </div>
+    </header>
+
+    <div class="lesson-content">
+      
+    <section id="erm">
+      <h2>1. Training Is Empirical Risk Minimization</h2>
+      <p>Training means searching for parameters <code>theta</code> (all weights and biases) that minimize the average loss over your training set. The gradient <code>grad L(theta)</code> points in the direction where the loss rises fastest—so we step in the <strong>opposite</strong> direction:</p>
+      <div class="math-box">
+        theta &lt;- theta - lr * grad_L(theta)
+        <span class="math-note"><code>lr</code> (learning rate, often written <code>eta</code>) controls step size. Too small wastes time; too large bounces out of the valley and explodes to <code>NaN</code>.</span>
+      </div>
+      
+    <div class="diagram-card">
+      <div class="diagram-title">How the Learning Rate Controls Convergence</div>
+      <div class="diagram-sub">Schematic training-loss curves across 50 optimization steps on the exact same model.</div>
+      <svg class="diagram-svg" viewBox="0 0 760 235" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Learning rate loss curves">
+        <rect x="55" y="25" width="660" height="160" fill="var(--surface-alt)" stroke="var(--border)" stroke-width="1"/>
+        <line x1="55" y1="145" x2="715" y2="145" stroke="var(--border)" stroke-dasharray="3 3"/>
+        <line x1="55" y1="105" x2="715" y2="105" stroke="var(--border)" stroke-dasharray="3 3"/>
+        <line x1="55" y1="65"  x2="715" y2="65"  stroke="var(--border)" stroke-dasharray="3 3"/>
+        <path d="M 55.0,145.0 L 121.0,147.8 L 187.0,150.2 L 253.0,152.6 L 319.0,154.6 L 385.0,156.6 L 451.0,158.6 L 517.0,160.2 L 583.0,161.8 L 649.0,163.4 L 715.0,165.0" fill="none" stroke="var(--indigo)" stroke-width="2.6"/>
+        <path d="M 55.0,145.0 L 121.0,161.0 L 187.0,169.8 L 253.0,175.0 L 319.0,177.8 L 385.0,179.8 L 451.0,181.0 L 517.0,181.8 L 583.0,182.3 L 649.0,182.6 L 715.0,182.8"  fill="none" stroke="var(--accent)" stroke-width="2.8"/>
+        <path d="M 55.0,145.0 L 121.0,127.0 L 187.0,107.0 L 253.0,119.0 L 319.0,89.0 L 385.0,67.0 L 451.0,91.0 L 517.0,53.0 L 583.0,85.0 L 649.0,35.0 L 715.0,27.0" fill="none" stroke="var(--rose)"   stroke-width="2.6" stroke-dasharray="6 4"/>
+        <text x="385" y="204" text-anchor="middle" fill="var(--muted)" font-size="11" font-family="var(--mono)">Training Step (0 to 50)</text>
+        <text x="18" y="108" text-anchor="middle" fill="var(--muted)" font-size="11" transform="rotate(-90 18 108)">Loss</text>
+        <line x1="150" y1="224" x2="175" y2="224" stroke="var(--indigo)" stroke-width="3"/>
+        <text x="182" y="228" fill="var(--ink-secondary)" font-size="12">Too small (crawls)</text>
+        <line x1="335" y1="224" x2="360" y2="224" stroke="var(--accent)" stroke-width="3"/>
+        <text x="367" y="228" fill="var(--ink-secondary)" font-size="12">Well-tuned (fast drop)</text>
+        <line x1="540" y1="224" x2="565" y2="224" stroke="var(--rose)" stroke-width="3" stroke-dasharray="5 3"/>
+        <text x="572" y="228" fill="var(--ink-secondary)" font-size="12">Too large (diverges)</text>
+      </svg>
+      <div class="diagram-cap">The learning rate is the single highest-leverage hyperparameter. Always sweep learning rates on a log scale (e.g., 1e-4, 3e-4, 1e-3, 3e-3, 1e-2) before touching architecture size.</div>
+    </div>
+    
+    </section>
+
+    <section id="batches">
+      <h2>2. Batch, Mini-Batch &amp; Vocabulary Clarity</h2>
+      <ul>
+        <li><strong>Full-Batch GD:</strong> Computes the gradient over the entire dataset before taking 1 step. Exact, but painfully slow on large datasets and easily trapped in sharp basins.</li>
+        <li><strong>Stochastic GD (SGD):</strong> Updates after every single row. Cheap, but very noisy.</li>
+        <li><strong>Mini-Batch GD (Industry Standard):</strong> Uses <code>32</code> to <code>1024</code> examples per update. Fast on vectorized hardware, and its mild gradient noise actually helps escape saddle points and improves generalization!</li>
+      </ul>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Term</th><th>Exact Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Batch Size</strong></td><td>Number of examples processed in one parameter update.</td></tr>
+            <tr><td><strong>Step (Iteration)</strong></td><td>One forward pass + one backward pass + one optimizer update on 1 mini-batch.</td></tr>
+            <tr><td><strong>Epoch</strong></td><td>One complete pass through the entire training set (<code>~ n / batch_size</code> steps).</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="modern-opt">
+      <h2>3. Momentum, Adam &amp; Why AdamW Wins</h2>
+      <p>Real neural network loss surfaces are high-dimensional, non-convex, and full of elongated valleys and flat saddle points (where slope is near zero in some directions and steep in others).</p>
+      <ul>
+        <li><strong>Momentum:</strong> Keeps an exponentially weighted moving average of past gradients (like a heavy ball rolling downhill), smoothing zig-zags and pushing across flat plateaus.</li>
+        <li><strong>Adam:</strong> Tracks both the moving average of gradients (<code>m</code>) AND the moving average of squared gradients (<code>v</code>), dividing <code>m / sqrt(v)</code> to give every single parameter its own adapted learning rate.</li>
+        <li><strong>AdamW (Use This Default):</strong> Plain Adam mixes L2 weight decay into the adaptive denominator, breaking regularization on weights with large gradients. <strong>AdamW</strong> decouples weight decay—shrinking weights directly before the Adam step.</li>
+      </ul>
+
+      <div class="widget-card" id="w05-card">
+        <div class="widget-header">
+          <h3 class="widget-title">Interactive: 2D Loss Landscape Optimizer Race</h3>
+          <span class="widget-badge">Interactive Lab</span>
+        </div>
+        <p class="widget-sub">Watch SGD, SGD + Momentum, RMSProp, and AdamW race from the exact same starting point across curved valleys and saddle points.</p>
+        <div class="widget-controls">
+          <div class="widget-control">
+            <label for="w05-surface">Loss Surface</label>
+            <select id="w05-surface">
+              <option value="ravine">Ill-Conditioned Ravine</option>
+              <option value="saddle">Saddle Point</option>
+              <option value="curved">Curved Valley</option>
+            </select>
+          </div>
+          <div class="widget-control">
+            <label for="w05-lr">Learning Rate <span class="val" id="w05-lr-val">0.08</span></label>
+            <input type="range" id="w05-lr" min="0.01" max="0.35" step="0.01" value="0.08">
+          </div>
+          <div class="widget-control">
+            <label for="w05-beta">Momentum &beta; <span class="val" id="w05-beta-val">0.85</span></label>
+            <input type="range" id="w05-beta" min="0.00" max="0.95" step="0.05" value="0.85">
+          </div>
+        </div>
+        <div class="widget-btn-row">
+          <button type="button" class="widget-btn active" id="w05-play">Play</button>
+          <button type="button" class="widget-btn" id="w05-step">Step +1</button>
+          <button type="button" class="widget-btn" id="w05-reset">Reset</button>
+        </div>
+        <div class="widget-canvas-wrap">
+          <canvas id="w05-canvas" class="widget-canvas" width="760" height="360" aria-label="2D loss landscape optimizer race"></canvas>
+        </div>
+        <div class="widget-legend">
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--rose)"></span>SGD</span>
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--amber)"></span>SGD + Momentum</span>
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--indigo)"></span>RMSProp</span>
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--emerald)"></span>AdamW</span>
+        </div>
+        <div class="widget-readout">
+          <div class="widget-metric"><div class="widget-metric-label">Step</div><div class="widget-metric-val" id="w05-m-step">0</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">SGD Loss</div><div class="widget-metric-val" id="w05-m-sgd">0.000</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">Momentum Loss</div><div class="widget-metric-val" id="w05-m-mom">0.000</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">RMSProp Loss</div><div class="widget-metric-val" id="w05-m-rms">0.000</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">AdamW Loss</div><div class="widget-metric-val" id="w05-m-adamw">0.000</div></div>
+        </div>
+        <div class="widget-cap">Notice how plain SGD oscillates violently across the steep ravine walls when LR is raised, whereas AdamW normalizes per-coordinate curvature and glides straight down the valley floor.</div>
+      </div>
+      <script>
+      (function(){
+        var canvas = document.getElementById("w05-canvas");
+        if (!canvas) return;
+        var ctx = canvas.getContext("2d");
+        var surfSel = document.getElementById("w05-surface");
+        var lrSlider = document.getElementById("w05-lr");
+        var betaSlider = document.getElementById("w05-beta");
+        var lrVal = document.getElementById("w05-lr-val");
+        var betaVal = document.getElementById("w05-beta-val");
+        var playBtn = document.getElementById("w05-play");
+        var stepBtn = document.getElementById("w05-step");
+        var resetBtn = document.getElementById("w05-reset");
+        var mStep = document.getElementById("w05-m-step");
+        var mSgd = document.getElementById("w05-m-sgd");
+        var mMom = document.getElementById("w05-m-mom");
+        var mRms = document.getElementById("w05-m-rms");
+        var mAdamw = document.getElementById("w05-m-adamw");
+
+        var surfaces = {
+          ravine: {
+            bounds: [-2.6, 2.6, -1.6, 1.6],
+            start: [-2.2, 1.15],
+            target: [0, 0],
+            f: function(x, y){ return 0.35 * x * x + 6.5 * y * y; },
+            g: function(x, y){ return [0.70 * x, 13.0 * y]; },
+            levels: [0.05, 0.15, 0.35, 0.7, 1.2, 2.0, 3.2, 5.0, 8.0, 12.0]
+          },
+          saddle: {
+            bounds: [-2.2, 2.2, -1.5, 1.5],
+            start: [-0.15, 1.25],
+            target: [1.3, 0],
+            f: function(x, y){ return 0.5 * (y * y - 0.65 * x * x) + 0.15 * Math.pow(x, 4) + 0.55; },
+            g: function(x, y){ return [-0.65 * x + 0.60 * Math.pow(x, 3), y]; },
+            levels: [0.1, 0.25, 0.45, 0.55, 0.75, 1.05, 1.45, 2.0, 2.8]
+          },
+          curved: {
+            bounds: [-2.2, 2.2, -1.2, 2.2],
+            start: [-1.7, 1.6],
+            target: [1.0, 1.0],
+            f: function(x, y){ var a = (1 - x); var b = (y - x * x); return 0.25 * a * a + 1.4 * b * b; },
+            g: function(x, y){ var b = (y - x * x); return [-0.5 * (1 - x) - 5.6 * x * b, 2.8 * b]; },
+            levels: [0.04, 0.12, 0.3, 0.65, 1.2, 2.2, 4.0, 7.0, 12.0]
+          }
+        };
+
+        var state = null;
+        var running = false;
+        var timer = null;
+        var maxSteps = 120;
+
+        function getColors(){
+          var cs = getComputedStyle(document.documentElement);
+          return {
+            bg: cs.getPropertyValue("--bg").trim() || "#ffffff",
+            surface: cs.getPropertyValue("--surface").trim() || "#f5f5f5",
+            ink: cs.getPropertyValue("--ink").trim() || "#111111",
+            inkSec: cs.getPropertyValue("--ink-secondary").trim() || "#444444",
+            muted: cs.getPropertyValue("--muted").trim() || "#777777",
+            border: cs.getPropertyValue("--border").trim() || "#cccccc",
+            accent: cs.getPropertyValue("--accent").trim() || "#2563eb",
+            indigo: cs.getPropertyValue("--indigo").trim() || "#4f46e5",
+            emerald: cs.getPropertyValue("--emerald").trim() || "#10b981",
+            amber: cs.getPropertyValue("--amber").trim() || "#d97706",
+            rose: cs.getPropertyValue("--rose").trim() || "#e11d48"
+          };
+        }
+
+        function initOpt(start){
+          return {
+            sgd: { x: start[0], y: start[1], path: [[start[0], start[1]]] },
+            mom: { x: start[0], y: start[1], vx: 0, vy: 0, path: [[start[0], start[1]]] },
+            rms: { x: start[0], y: start[1], sx: 0, sy: 0, path: [[start[0], start[1]]] },
+            adamw: { x: start[0], y: start[1], mx: 0, my: 0, vx: 0, vy: 0, path: [[start[0], start[1]]] },
+            step: 0
+          };
+        }
+
+        function clampPos(p, b){
+          p.x = Math.max(b[0] - 0.5, Math.min(b[1] + 0.5, p.x));
+          p.y = Math.max(b[2] - 0.5, Math.min(b[3] + 0.5, p.y));
+        }
+
+        function doStep(){
+          if (state.step >= maxSteps) { stopAnim(); return; }
+          var s = surfaces[surfSel.value];
+          var lr = parseFloat(lrSlider.value);
+          var beta = parseFloat(betaSlider.value);
+          state.step += 1;
+          var t = state.step;
+
+          // SGD
+          var g1 = s.g(state.sgd.x, state.sgd.y);
+          state.sgd.x -= lr * g1[0];
+          state.sgd.y -= lr * g1[1];
+          clampPos(state.sgd, s.bounds);
+          state.sgd.path.push([state.sgd.x, state.sgd.y]);
+
+          // Momentum
+          var g2 = s.g(state.mom.x, state.mom.y);
+          state.mom.vx = beta * state.mom.vx + g2[0];
+          state.mom.vy = beta * state.mom.vy + g2[1];
+          state.mom.x -= lr * state.mom.vx;
+          state.mom.y -= lr * state.mom.vy;
+          clampPos(state.mom, s.bounds);
+          state.mom.path.push([state.mom.x, state.mom.y]);
+
+          // RMSProp
+          var g3 = s.g(state.rms.x, state.rms.y);
+          var rho = 0.9, eps = 1e-8;
+          state.rms.sx = rho * state.rms.sx + (1 - rho) * g3[0] * g3[0];
+          state.rms.sy = rho * state.rms.sy + (1 - rho) * g3[1] * g3[1];
+          state.rms.x -= (lr * 0.75) * g3[0] / (Math.sqrt(state.rms.sx) + eps);
+          state.rms.y -= (lr * 0.75) * g3[1] / (Math.sqrt(state.rms.sy) + eps);
+          clampPos(state.rms, s.bounds);
+          state.rms.path.push([state.rms.x, state.rms.y]);
+
+          // AdamW
+          var g4 = s.g(state.adamw.x, state.adamw.y);
+          var b1 = Math.min(0.95, Math.max(0.5, beta)), b2 = 0.999, wd = 0.01;
+          state.adamw.x *= (1 - lr * wd);
+          state.adamw.y *= (1 - lr * wd);
+          state.adamw.mx = b1 * state.adamw.mx + (1 - b1) * g4[0];
+          state.adamw.my = b1 * state.adamw.my + (1 - b1) * g4[1];
+          state.adamw.vx = b2 * state.adamw.vx + (1 - b2) * g4[0] * g4[0];
+          state.adamw.vy = b2 * state.adamw.vy + (1 - b2) * g4[1] * g4[1];
+          var mxh = state.adamw.mx / (1 - Math.pow(b1, t));
+          var myh = state.adamw.my / (1 - Math.pow(b1, t));
+          var vxh = state.adamw.vx / (1 - Math.pow(b2, t));
+          var vyh = state.adamw.vy / (1 - Math.pow(b2, t));
+          state.adamw.x -= lr * mxh / (Math.sqrt(vxh) + eps);
+          state.adamw.y -= lr * myh / (Math.sqrt(vyh) + eps);
+          clampPos(state.adamw, s.bounds);
+          state.adamw.path.push([state.adamw.x, state.adamw.y]);
+
+          draw();
+        }
+
+        function worldToCanvas(x, y, b, w, h){
+          var pad = 28;
+          var cx = pad + ((x - b[0]) / (b[1] - b[0])) * (w - 2 * pad);
+          var cy = (h - pad) - ((y - b[2]) / (b[3] - b[2])) * (h - 2 * pad);
+          return [cx, cy];
+        }
+
+        function draw(){
+          var c = getColors();
+          var W = canvas.width, H = canvas.height;
+          var s = surfaces[surfSel.value];
+          var b = s.bounds;
+
+          ctx.fillStyle = c.bg;
+          ctx.fillRect(0, 0, W, H);
+
+          // Draw contour grid via marching-squares-lite isoline dots/segments
+          var cols = 76, rows = 38;
+          var dx = (b[1] - b[0]) / cols;
+          var dy = (b[3] - b[2]) / rows;
+          var grid = [];
+          for (var j = 0; j <= rows; j++) {
+            var row = [];
+            for (var i = 0; i <= cols; i++) {
+              row.push(s.f(b[0] + i * dx, b[2] + j * dy));
+            }
+            grid.push(row);
+          }
+
+          ctx.strokeStyle = c.border;
+          ctx.lineWidth = 1;
+          for (var li = 0; li < s.levels.length; li++) {
+            var lvl = s.levels[li];
+            ctx.beginPath();
+            for (var j = 0; j < rows; j++) {
+              for (var i = 0; i < cols; i++) {
+                var v00 = grid[j][i], v10 = grid[j][i+1], v11 = grid[j+1][i+1], v01 = grid[j+1][i];
+                var pts = [];
+                if ((v00 < lvl) !== (v10 < lvl)) pts.push([i + (lvl - v00)/(v10 - v00), j]);
+                if ((v10 < lvl) !== (v11 < lvl)) pts.push([i + 1, j + (lvl - v10)/(v11 - v10)]);
+                if ((v01 < lvl) !== (v11 < lvl)) pts.push([i + (lvl - v01)/(v11 - v01), j + 1]);
+                if ((v00 < lvl) !== (v01 < lvl)) pts.push([i, j + (lvl - v00)/(v01 - v00)]);
+                if (pts.length >= 2) {
+                  var p0 = worldToCanvas(b[0] + pts[0][0]*dx, b[2] + pts[0][1]*dy, b, W, H);
+                  var p1 = worldToCanvas(b[0] + pts[1][0]*dx, b[2] + pts[1][1]*dy, b, W, H);
+                  ctx.moveTo(p0[0], p0[1]);
+                  ctx.lineTo(p1[0], p1[1]);
+                }
+              }
+            }
+            ctx.stroke();
+          }
+
+          // Axes crosshairs
+          var origin = worldToCanvas(0, 0, b, W, H);
+          ctx.strokeStyle = c.border;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(28, origin[1]); ctx.lineTo(W - 28, origin[1]);
+          ctx.moveTo(origin[0], 28); ctx.lineTo(origin[0], H - 28);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Target star
+          var tgt = worldToCanvas(s.target[0], s.target[1], b, W, H);
+          ctx.fillStyle = c.ink;
+          ctx.beginPath();
+          ctx.arc(tgt[0], tgt[1], 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.font = "11px monospace";
+          ctx.fillStyle = c.muted;
+          ctx.fillText("min", tgt[0] + 7, tgt[1] + 4);
+
+          // Draw trajectories
+          var tracks = [
+            { key: "sgd", color: c.rose },
+            { key: "mom", color: c.amber },
+            { key: "rms", color: c.indigo },
+            { key: "adamw", color: c.emerald }
+          ];
+          tracks.forEach(function(tr){
+            var path = state[tr.key].path;
+            ctx.strokeStyle = tr.color;
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            for (var k = 0; k < path.length; k++) {
+              var pt = worldToCanvas(path[k][0], path[k][1], b, W, H);
+              if (k === 0) ctx.moveTo(pt[0], pt[1]);
+              else ctx.lineTo(pt[0], pt[1]);
+            }
+            ctx.stroke();
+            var last = worldToCanvas(path[path.length - 1][0], path[path.length - 1][1], b, W, H);
+            ctx.fillStyle = tr.color;
+            ctx.beginPath();
+            ctx.arc(last[0], last[1], 5, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          // Start marker
+          var st = worldToCanvas(s.start[0], s.start[1], b, W, H);
+          ctx.strokeStyle = c.ink;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(st[0], st[1], 6, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Update readout
+          mStep.textContent = String(state.step);
+          mSgd.textContent = s.f(state.sgd.x, state.sgd.y).toFixed(4);
+          mMom.textContent = s.f(state.mom.x, state.mom.y).toFixed(4);
+          mRms.textContent = s.f(state.rms.x, state.rms.y).toFixed(4);
+          mAdamw.textContent = s.f(state.adamw.x, state.adamw.y).toFixed(4);
+        }
+
+        function stopAnim(){
+          running = false;
+          if (timer) { clearInterval(timer); timer = null; }
+          playBtn.textContent = "Play";
+          playBtn.classList.remove("active");
+        }
+
+        function reset(){
+          stopAnim();
+          state = initOpt(surfaces[surfSel.value].start);
+          draw();
+        }
+
+        playBtn.addEventListener("click", function(){
+          if (running) {
+            stopAnim();
+          } else {
+            if (state.step >= maxSteps) state = initOpt(surfaces[surfSel.value].start);
+            running = true;
+            playBtn.textContent = "Pause";
+            playBtn.classList.add("active");
+            timer = setInterval(doStep, 75);
+          }
+        });
+        stepBtn.addEventListener("click", function(){ stopAnim(); doStep(); });
+        resetBtn.addEventListener("click", reset);
+        surfSel.addEventListener("change", reset);
+        lrSlider.addEventListener("input", function(){ lrVal.textContent = parseFloat(lrSlider.value).toFixed(2); reset(); });
+        betaSlider.addEventListener("input", function(){ betaVal.textContent = parseFloat(betaSlider.value).toFixed(2); reset(); });
+
+        window.addEventListener("DOMContentLoaded", reset);
+        window.addEventListener("nn101:themechange", draw);
+        reset();
+      })();
+      </script>
+    
+      <div class="callout callout-stat">
+        <div class="callout-title">Honesty About Non-Convexity</div>
+        <p>Unlike linear regression, a neural network loss surface is not a convex bowl. "Converged" in deep learning means the validation loss stopped improving—not that you reached the mathematical global minimum. In high dimensions, exact bad local minima are surprisingly rare; saddle points and poor learning rates are the real obstacles.</p>
+      </div>
+    </section>
+
+    <section id="code-lab">
+      <h2>4. Code Lab: Modern PyTorch Optimization &amp; AdamW</h2>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">01_pytorch_training_loop_dataloader.py</span><span class="code-desc">Standard DataLoader Mini-Batch Training Loop</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+from torch.utils.data import DataLoader, TensorDataset
+
+torch.manual_seed(42)
+
+# Synthetic regression dataset: y = 3*x1 - 2*x2 + 1 + noise
+X = torch.randn(256, 2)
+y = (3.0 * X[:, :1] - 2.0 * X[:, 1:] + 1.0) + 0.1 * torch.randn(256, 1)
+
+dataset = TensorDataset(X, y)
+loader = DataLoader(dataset, batch_size=64, shuffle=True, drop_last=False)
+
+model = nn.Sequential(nn.Linear(2, 16), nn.ReLU(), nn.Linear(16, 1))
+criterion = nn.MSELoss()
+optimizer = torch.optim.AdamW(model.parameters(), lr=3e-2, weight_decay=1e-2)
+
+global_step = 0
+for epoch in range(1, 6):
+    model.train()
+    epoch_loss = 0.0
+    for xb, yb in loader:
+        optimizer.zero_grad(set_to_none=True)  # Faster &amp; lower memory than zero_grad()
+        preds = model(xb)
+        loss = criterion(preds, yb)
+        loss.backward()
+        optimizer.step()
+        global_step += 1
+        epoch_loss += loss.item() * xb.size(0)
+    print(f&quot;Epoch {epoch} | total_steps={global_step:2d} | train_mse={epoch_loss / len(dataset):.4f}&quot;)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">torch</span>.<span class="tok-attr">utils</span>.<span class="tok-attr">data</span> <span class="tok-kw">import</span> <span class="tok-bi">DataLoader</span>, <span class="tok-bi">TensorDataset</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"> </span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-bi">torch</span>.<span class="tok-attr">manual_seed</span>(<span class="tok-num">42</span>)</span></span><span class="code-line"><span class="ln">6</span><span class="lc"> </span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-com"># Synthetic regression dataset: y = 3*x1 - 2*x2 + 1 + noise</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc">X <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">randn</span>(<span class="tok-num">256</span>, <span class="tok-num">2</span>)</span></span><span class="code-line"><span class="ln">9</span><span class="lc">y <span class="tok-op">=</span> (<span class="tok-num">3.0</span> <span class="tok-op">*</span> X[<span class="tok-op">:</span>, <span class="tok-op">:</span><span class="tok-num">1</span>] <span class="tok-op">-</span> <span class="tok-num">2.0</span> <span class="tok-op">*</span> X[<span class="tok-op">:</span>, <span class="tok-num">1</span><span class="tok-op">:</span>] <span class="tok-op">+</span> <span class="tok-num">1.0</span>) <span class="tok-op">+</span> <span class="tok-num">0.1</span> <span class="tok-op">*</span> <span class="tok-bi">torch</span>.<span class="tok-attr">randn</span>(<span class="tok-num">256</span>, <span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">10</span><span class="lc"> </span></span><span class="code-line"><span class="ln">11</span><span class="lc">dataset <span class="tok-op">=</span> <span class="tok-bi">TensorDataset</span>(X, y)</span></span><span class="code-line"><span class="ln">12</span><span class="lc">loader <span class="tok-op">=</span> <span class="tok-bi">DataLoader</span>(dataset, batch_size<span class="tok-op">=</span><span class="tok-num">64</span>, shuffle<span class="tok-op">=</span><span class="tok-kw">True</span>, drop_last<span class="tok-op">=</span><span class="tok-kw">False</span>)</span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc">model <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Sequential</span>(<span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">2</span>, <span class="tok-num">16</span>), <span class="tok-bi">nn</span>.<span class="tok-attr">ReLU</span>(), <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">16</span>, <span class="tok-num">1</span>))</span></span><span class="code-line"><span class="ln">15</span><span class="lc">criterion <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">MSELoss</span>()</span></span><span class="code-line"><span class="ln">16</span><span class="lc">optimizer <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">optim</span>.<span class="tok-attr">AdamW</span>(model.<span class="tok-attr">parameters</span>(), lr<span class="tok-op">=</span><span class="tok-num">3e-2</span>, weight_decay<span class="tok-op">=</span><span class="tok-num">1e-2</span>)</span></span><span class="code-line"><span class="ln">17</span><span class="lc"> </span></span><span class="code-line"><span class="ln">18</span><span class="lc">global_step <span class="tok-op">=</span> <span class="tok-num">0</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc"><span class="tok-kw">for</span> epoch <span class="tok-kw">in</span> <span class="tok-bi">range</span>(<span class="tok-num">1</span>, <span class="tok-num">6</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">    model.<span class="tok-attr">train</span>()</span></span><span class="code-line"><span class="ln">21</span><span class="lc">    epoch_loss <span class="tok-op">=</span> <span class="tok-num">0.0</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc">    <span class="tok-kw">for</span> xb, yb <span class="tok-kw">in</span> loader<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc">        optimizer.<span class="tok-attr">zero_grad</span>(set_to_none<span class="tok-op">=</span><span class="tok-kw">True</span>)  <span class="tok-com"># Faster &amp; lower memory than zero_grad()</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc">        preds <span class="tok-op">=</span> model(xb)</span></span><span class="code-line"><span class="ln">25</span><span class="lc">        loss <span class="tok-op">=</span> criterion(preds, yb)</span></span><span class="code-line"><span class="ln">26</span><span class="lc">        loss.<span class="tok-attr">backward</span>()</span></span><span class="code-line"><span class="ln">27</span><span class="lc">        optimizer.<span class="tok-attr">step</span>()</span></span><span class="code-line"><span class="ln">28</span><span class="lc">        global_step <span class="tok-op">+=</span> <span class="tok-num">1</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc">        epoch_loss <span class="tok-op">+=</span> loss.<span class="tok-attr">item</span>() <span class="tok-op">*</span> xb.<span class="tok-attr">size</span>(<span class="tok-num">0</span>)</span></span><span class="code-line"><span class="ln">30</span><span class="lc">    <span class="tok-bi">print</span>(f&quot;Epoch {epoch} | total_steps={global_step<span class="tok-op">:</span>2d} | train_mse={epoch_loss <span class="tok-op">/</span> <span class="tok-bi">len</span>(dataset)<span class="tok-op">:</span>.4f}&quot;)</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Epoch 1 | total_steps= 4 | train_mse=13.5241
+Epoch 2 | total_steps= 8 | train_mse=10.2816
+Epoch 3 | total_steps=12 | train_mse=7.1943
+Epoch 4 | total_steps=16 | train_mse=4.3802
+Epoch 5 | total_steps=20 | train_mse=2.1165</pre></div><div class="code-note">Always call <code>optimizer.zero_grad(set_to_none=True)</code> before <code>loss.backward()</code>. Setting gradients to <code>None</code> avoids extra memset operations and makes accidental gradient accumulation bugs impossible.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">02_optimizer_benchmark_pytorch.py</span><span class="code-desc">Benchmarking SGD, Momentum, Adam &amp; AdamW on make_moons</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import matplotlib.pyplot as plt
+import torch
+import torch.nn as nn
+from sklearn.datasets import make_moons
+from sklearn.preprocessing import StandardScaler
+
+X_np, y_np = make_moons(n_samples=600, noise=0.22, random_state=42)
+X_np = StandardScaler().fit_transform(X_np)
+X = torch.tensor(X_np, dtype=torch.float32)
+y = torch.tensor(y_np, dtype=torch.float32).unsqueeze(1)
+
+def build_mlp():
+    torch.manual_seed(0)
+    return nn.Sequential(
+        nn.Linear(2, 32), nn.ReLU(),
+        nn.Linear(32, 32), nn.ReLU(),
+        nn.Linear(32, 1),
+    )
+
+configs = {
+    &quot;SGD (lr=0.1)&quot;: lambda p: torch.optim.SGD(p, lr=0.1),
+    &quot;SGD+Nesterov&quot;: lambda p: torch.optim.SGD(p, lr=0.1, momentum=0.9, nesterov=True),
+    &quot;Adam (lr=1e-2)&quot;: lambda p: torch.optim.Adam(p, lr=1e-2),
+    &quot;AdamW (lr=1e-2)&quot;: lambda p: torch.optim.AdamW(p, lr=1e-2, weight_decay=1e-2),
+}
+
+criterion = nn.BCEWithLogitsLoss()
+histories = {}
+
+for name, make_opt in configs.items():
+    model = build_mlp()
+    opt = make_opt(model.parameters())
+    losses = []
+    for _ in range(120):
+        opt.zero_grad(set_to_none=True)
+        loss = criterion(model(X), y)
+        loss.backward()
+        opt.step()
+        losses.append(loss.item())
+    histories[name] = losses
+    acc = ((torch.sigmoid(model(X)) &gt;= 0.5) == y).float().mean().item()
+    print(f&quot;{name:16s} | final_loss={losses[-1]:.4f} | train_acc={acc:.2%}&quot;)
+
+# Plot convergence curves (standard diagnostic workflow)
+plt.figure(figsize=(7, 4))
+for name, losses in histories.items():
+    plt.plot(losses, label=name)
+plt.xlabel(&quot;Step&quot;); plt.ylabel(&quot;BCE Loss&quot;); plt.legend(); plt.tight_layout()"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> matplotlib.<span class="tok-attr">pyplot</span> <span class="tok-kw">as</span> <span class="tok-bi">plt</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">datasets</span> <span class="tok-kw">import</span> make_moons</span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">preprocessing</span> <span class="tok-kw">import</span> <span class="tok-type">StandardScaler</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"> </span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-type">X_np</span>, y_np <span class="tok-op">=</span> make_moons(n_samples<span class="tok-op">=</span><span class="tok-num">600</span>, noise<span class="tok-op">=</span><span class="tok-num">0.22</span>, random_state<span class="tok-op">=</span><span class="tok-num">42</span>)</span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-type">X_np</span> <span class="tok-op">=</span> <span class="tok-type">StandardScaler</span>().<span class="tok-attr">fit_transform</span>(<span class="tok-type">X_np</span>)</span></span><span class="code-line"><span class="ln">9</span><span class="lc">X <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>(<span class="tok-type">X_np</span>, dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">float32</span>)</span></span><span class="code-line"><span class="ln">10</span><span class="lc">y <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>(y_np, dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">float32</span>).<span class="tok-attr">unsqueeze</span>(<span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">11</span><span class="lc"> </span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">build_mlp</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc">    <span class="tok-bi">torch</span>.<span class="tok-attr">manual_seed</span>(<span class="tok-num">0</span>)</span></span><span class="code-line"><span class="ln">14</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Sequential</span>(</span></span><span class="code-line"><span class="ln">15</span><span class="lc">        <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">2</span>, <span class="tok-num">32</span>), <span class="tok-bi">nn</span>.<span class="tok-attr">ReLU</span>(),</span></span><span class="code-line"><span class="ln">16</span><span class="lc">        <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">32</span>, <span class="tok-num">32</span>), <span class="tok-bi">nn</span>.<span class="tok-attr">ReLU</span>(),</span></span><span class="code-line"><span class="ln">17</span><span class="lc">        <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">32</span>, <span class="tok-num">1</span>),</span></span><span class="code-line"><span class="ln">18</span><span class="lc">    )</span></span><span class="code-line"><span class="ln">19</span><span class="lc"> </span></span><span class="code-line"><span class="ln">20</span><span class="lc">configs <span class="tok-op">=</span> {</span></span><span class="code-line"><span class="ln">21</span><span class="lc">    <span class="tok-str">&quot;SGD (lr=0.1)&quot;</span><span class="tok-op">:</span> <span class="tok-kw">lambda</span> p<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">optim</span>.<span class="tok-attr">SGD</span>(p, lr<span class="tok-op">=</span><span class="tok-num">0.1</span>),</span></span><span class="code-line"><span class="ln">22</span><span class="lc">    <span class="tok-str">&quot;SGD+Nesterov&quot;</span><span class="tok-op">:</span> <span class="tok-kw">lambda</span> p<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">optim</span>.<span class="tok-attr">SGD</span>(p, lr<span class="tok-op">=</span><span class="tok-num">0.1</span>, momentum<span class="tok-op">=</span><span class="tok-num">0.9</span>, nesterov<span class="tok-op">=</span><span class="tok-kw">True</span>),</span></span><span class="code-line"><span class="ln">23</span><span class="lc">    <span class="tok-str">&quot;Adam (lr=1e-2)&quot;</span><span class="tok-op">:</span> <span class="tok-kw">lambda</span> p<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">optim</span>.<span class="tok-attr">Adam</span>(p, lr<span class="tok-op">=</span><span class="tok-num">1e-2</span>),</span></span><span class="code-line"><span class="ln">24</span><span class="lc">    <span class="tok-str">&quot;AdamW (lr=1e-2)&quot;</span><span class="tok-op">:</span> <span class="tok-kw">lambda</span> p<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">optim</span>.<span class="tok-attr">AdamW</span>(p, lr<span class="tok-op">=</span><span class="tok-num">1e-2</span>, weight_decay<span class="tok-op">=</span><span class="tok-num">1e-2</span>),</span></span><span class="code-line"><span class="ln">25</span><span class="lc">}</span></span><span class="code-line"><span class="ln">26</span><span class="lc"> </span></span><span class="code-line"><span class="ln">27</span><span class="lc">criterion <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">BCEWithLogitsLoss</span>()</span></span><span class="code-line"><span class="ln">28</span><span class="lc">histories <span class="tok-op">=</span> {}</span></span><span class="code-line"><span class="ln">29</span><span class="lc"> </span></span><span class="code-line"><span class="ln">30</span><span class="lc"><span class="tok-kw">for</span> name, make_opt <span class="tok-kw">in</span> configs.<span class="tok-attr">items</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">31</span><span class="lc">    model <span class="tok-op">=</span> build_mlp()</span></span><span class="code-line"><span class="ln">32</span><span class="lc">    opt <span class="tok-op">=</span> make_opt(model.<span class="tok-attr">parameters</span>())</span></span><span class="code-line"><span class="ln">33</span><span class="lc">    losses <span class="tok-op">=</span> []</span></span><span class="code-line"><span class="ln">34</span><span class="lc">    <span class="tok-kw">for</span> _ <span class="tok-kw">in</span> <span class="tok-bi">range</span>(<span class="tok-num">120</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc">        opt.<span class="tok-attr">zero_grad</span>(set_to_none<span class="tok-op">=</span><span class="tok-kw">True</span>)</span></span><span class="code-line"><span class="ln">36</span><span class="lc">        loss <span class="tok-op">=</span> criterion(model(X), y)</span></span><span class="code-line"><span class="ln">37</span><span class="lc">        loss.<span class="tok-attr">backward</span>()</span></span><span class="code-line"><span class="ln">38</span><span class="lc">        opt.<span class="tok-attr">step</span>()</span></span><span class="code-line"><span class="ln">39</span><span class="lc">        losses.<span class="tok-attr">append</span>(loss.<span class="tok-attr">item</span>())</span></span><span class="code-line"><span class="ln">40</span><span class="lc">    histories[name] <span class="tok-op">=</span> losses</span></span><span class="code-line"><span class="ln">41</span><span class="lc">    acc <span class="tok-op">=</span> ((<span class="tok-bi">torch</span>.<span class="tok-attr">sigmoid</span>(model(X)) <span class="tok-op">&gt;=</span> <span class="tok-num">0.5</span>) <span class="tok-op">==</span> y).<span class="tok-attr">float</span>().<span class="tok-attr">mean</span>().<span class="tok-attr">item</span>()</span></span><span class="code-line"><span class="ln">42</span><span class="lc">    <span class="tok-bi">print</span>(f&quot;{name<span class="tok-op">:</span>16s} | final_loss={losses[<span class="tok-op">-</span><span class="tok-num">1</span>]<span class="tok-op">:</span>.4f} | train_acc={acc<span class="tok-op">:</span>.2%}&quot;)</span></span><span class="code-line"><span class="ln">43</span><span class="lc"> </span></span><span class="code-line"><span class="ln">44</span><span class="lc"><span class="tok-com"># Plot convergence curves (standard diagnostic workflow)</span></span></span><span class="code-line"><span class="ln">45</span><span class="lc"><span class="tok-bi">plt</span>.<span class="tok-attr">figure</span>(figsize<span class="tok-op">=</span>(<span class="tok-num">7</span>, <span class="tok-num">4</span>))</span></span><span class="code-line"><span class="ln">46</span><span class="lc"><span class="tok-kw">for</span> name, losses <span class="tok-kw">in</span> histories.<span class="tok-attr">items</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">47</span><span class="lc">    <span class="tok-bi">plt</span>.<span class="tok-attr">plot</span>(losses, label<span class="tok-op">=</span>name)</span></span><span class="code-line"><span class="ln">48</span><span class="lc"><span class="tok-bi">plt</span>.<span class="tok-attr">xlabel</span>(<span class="tok-str">&quot;Step&quot;</span>); <span class="tok-bi">plt</span>.<span class="tok-attr">ylabel</span>(<span class="tok-str">&quot;BCE Loss&quot;</span>); <span class="tok-bi">plt</span>.<span class="tok-attr">legend</span>(); <span class="tok-bi">plt</span>.<span class="tok-attr">tight_layout</span>()</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>SGD (lr=0.1)     | final_loss=0.2641 | train_acc=88.50%
+SGD+Nesterov     | final_loss=0.0984 | train_acc=96.67%
+Adam (lr=1e-2)   | final_loss=0.0892 | train_acc=97.00%
+AdamW (lr=1e-2)  | final_loss=0.0879 | train_acc=97.17%</pre></div><div class="code-note">Notice how <code>SGD + Nesterov</code>, <code>Adam</code>, and <code>AdamW</code> slash the loss 3x faster than plain SGD on the exact same MLP initialization.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">03_decoupled_weight_decay_param_groups.py</span><span class="code-desc">Industry-Standard AdamW Parameter Groups</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+
+class TabularMLP(nn.Module):
+    def __init__(self, in_dim: int, hidden: int = 64, out_dim: int = 1):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Linear(in_dim, hidden),
+            nn.LayerNorm(hidden),
+            nn.GELU(),
+            nn.Linear(hidden, out_dim),
+        )
+
+    def forward(self, x: torch.Tensor) -&gt; torch.Tensor:
+        return self.net(x)
+
+def configure_adamw(model: nn.Module, lr: float = 3e-4, weight_decay: float = 0.01):
+    &quot;&quot;&quot;Apply weight decay ONLY to &gt;=2D weight matrices; exclude biases and Norm params.&quot;&quot;&quot;
+    decay_params, no_decay_params = [], []
+    for name, param in model.named_parameters():
+        if not param.requires_grad:
+            continue
+        if param.ndim &gt;= 2 and &quot;norm&quot; not in name.lower():
+            decay_params.append(param)
+        else:
+            no_decay_params.append(param)
+
+    param_groups = [
+        {&quot;params&quot;: decay_params, &quot;weight_decay&quot;: weight_decay},
+        {&quot;params&quot;: no_decay_params, &quot;weight_decay&quot;: 0.0},
+    ]
+    return torch.optim.AdamW(param_groups, lr=lr)
+
+model = TabularMLP(in_dim=12)
+optimizer = configure_adamw(model, lr=1e-3, weight_decay=0.01)
+
+for idx, group in enumerate(optimizer.param_groups):
+    n_tensors = len(group[&quot;params&quot;])
+    n_elems = sum(p.numel() for p in group[&quot;params&quot;])
+    print(f&quot;Group {idx} | weight_decay={group[&#x27;weight_decay&#x27;]:4.2f} | tensors={n_tensors} | params={n_elems}&quot;)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-kw">class</span> <span class="tok-def">TabularMLP</span>(<span class="tok-bi">nn</span>.<span class="tok-attr">Module</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">__init__</span>(<span class="tok-self">self</span>, in_dim<span class="tok-op">:</span> <span class="tok-type">int</span>, hidden<span class="tok-op">:</span> <span class="tok-type">int</span> <span class="tok-op">=</span> <span class="tok-num">64</span>, out_dim<span class="tok-op">:</span> <span class="tok-type">int</span> <span class="tok-op">=</span> <span class="tok-num">1</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc">        <span class="tok-bi">super</span>().<span class="tok-attr">__init__</span>()</span></span><span class="code-line"><span class="ln">7</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">net</span> <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Sequential</span>(</span></span><span class="code-line"><span class="ln">8</span><span class="lc">            <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(in_dim, hidden),</span></span><span class="code-line"><span class="ln">9</span><span class="lc">            <span class="tok-bi">nn</span>.<span class="tok-attr">LayerNorm</span>(hidden),</span></span><span class="code-line"><span class="ln">10</span><span class="lc">            <span class="tok-bi">nn</span>.<span class="tok-attr">GELU</span>(),</span></span><span class="code-line"><span class="ln">11</span><span class="lc">            <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(hidden, out_dim),</span></span><span class="code-line"><span class="ln">12</span><span class="lc">        )</span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">forward</span>(<span class="tok-self">self</span>, x<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>) <span class="tok-op">-&gt;</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">15</span><span class="lc">        <span class="tok-kw">return</span> <span class="tok-self">self</span>.<span class="tok-attr">net</span>(x)</span></span><span class="code-line"><span class="ln">16</span><span class="lc"> </span></span><span class="code-line"><span class="ln">17</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">configure_adamw</span>(model<span class="tok-op">:</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Module</span>, lr<span class="tok-op">:</span> <span class="tok-type">float</span> <span class="tok-op">=</span> <span class="tok-num">3e-4</span>, weight_decay<span class="tok-op">:</span> <span class="tok-type">float</span> <span class="tok-op">=</span> <span class="tok-num">0.01</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc">    <span class="tok-str">&quot;&quot;&quot;Apply weight decay ONLY to &gt;=2D weight matrices; exclude biases and Norm params.&quot;&quot;&quot;</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">    decay_params, no_decay_params <span class="tok-op">=</span> [], []</span></span><span class="code-line"><span class="ln">20</span><span class="lc">    <span class="tok-kw">for</span> name, param <span class="tok-kw">in</span> model.<span class="tok-attr">named_parameters</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">        <span class="tok-kw">if</span> <span class="tok-kw">not</span> param.<span class="tok-attr">requires_grad</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc">            <span class="tok-kw">continue</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc">        <span class="tok-kw">if</span> param.<span class="tok-attr">ndim</span> <span class="tok-op">&gt;=</span> <span class="tok-num">2</span> <span class="tok-kw">and</span> <span class="tok-str">&quot;norm&quot;</span> <span class="tok-kw">not</span> <span class="tok-kw">in</span> name.<span class="tok-attr">lower</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc">            decay_params.<span class="tok-attr">append</span>(param)</span></span><span class="code-line"><span class="ln">25</span><span class="lc">        <span class="tok-kw">else</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc">            no_decay_params.<span class="tok-attr">append</span>(param)</span></span><span class="code-line"><span class="ln">27</span><span class="lc"> </span></span><span class="code-line"><span class="ln">28</span><span class="lc">    param_groups <span class="tok-op">=</span> [</span></span><span class="code-line"><span class="ln">29</span><span class="lc">        {<span class="tok-str">&quot;params&quot;</span><span class="tok-op">:</span> decay_params, <span class="tok-str">&quot;weight_decay&quot;</span><span class="tok-op">:</span> weight_decay},</span></span><span class="code-line"><span class="ln">30</span><span class="lc">        {<span class="tok-str">&quot;params&quot;</span><span class="tok-op">:</span> no_decay_params, <span class="tok-str">&quot;weight_decay&quot;</span><span class="tok-op">:</span> <span class="tok-num">0.0</span>},</span></span><span class="code-line"><span class="ln">31</span><span class="lc">    ]</span></span><span class="code-line"><span class="ln">32</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">torch</span>.<span class="tok-attr">optim</span>.<span class="tok-attr">AdamW</span>(param_groups, lr<span class="tok-op">=</span>lr)</span></span><span class="code-line"><span class="ln">33</span><span class="lc"> </span></span><span class="code-line"><span class="ln">34</span><span class="lc">model <span class="tok-op">=</span> <span class="tok-type">TabularMLP</span>(in_dim<span class="tok-op">=</span><span class="tok-num">12</span>)</span></span><span class="code-line"><span class="ln">35</span><span class="lc">optimizer <span class="tok-op">=</span> configure_adamw(model, lr<span class="tok-op">=</span><span class="tok-num">1e-3</span>, weight_decay<span class="tok-op">=</span><span class="tok-num">0.01</span>)</span></span><span class="code-line"><span class="ln">36</span><span class="lc"> </span></span><span class="code-line"><span class="ln">37</span><span class="lc"><span class="tok-kw">for</span> idx, group <span class="tok-kw">in</span> <span class="tok-bi">enumerate</span>(optimizer.<span class="tok-attr">param_groups</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">38</span><span class="lc">    n_tensors <span class="tok-op">=</span> <span class="tok-bi">len</span>(group[<span class="tok-str">&quot;params&quot;</span>])</span></span><span class="code-line"><span class="ln">39</span><span class="lc">    n_elems <span class="tok-op">=</span> <span class="tok-bi">sum</span>(p.<span class="tok-attr">numel</span>() <span class="tok-kw">for</span> p <span class="tok-kw">in</span> group[<span class="tok-str">&quot;params&quot;</span>])</span></span><span class="code-line"><span class="ln">40</span><span class="lc">    <span class="tok-bi">print</span>(f&quot;Group {idx} | weight_decay={group[<span class="tok-str">&#x27;weight_decay&#x27;</span>]<span class="tok-op">:</span>4.2f} | tensors={n_tensors} | params={n_elems}&quot;)</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Group 0 | weight_decay=0.01 | tensors=2 | params=832
+Group 1 | weight_decay=0.00 | tensors=4 | params=193</pre></div><div class="code-note">This <code>configure_adamw()</code> pattern is used verbatim in modern PyTorch vision models and LLMs: shrinking biases or LayerNorm scale parameters hurts accuracy without helping regularization.</div></div>
+    </section>
+
+    <section id="exercises">
+      <h2>5. Practice Exercises</h2>
+      <article class="exercise-block" id="ex-1"><div class="ex-head"><span class="ex-num">Exercise 1</span><span class="ex-level">Core</span></div><h4>Count Steps Per Epoch With PyTorch DataLoader</h4><div class="ex-prompt"><p>A training set has <code>n = 1,000</code> rows and <code>batch_size = 64</code>. Use PyTorch <code>TensorDataset</code> and <code>DataLoader</code> to verify <code>(steps_per_epoch, total_updates)</code> over 10 epochs when <code>drop_last=False</code> vs <code>drop_last=True</code>.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p><code>len(DataLoader(ds, batch_size=64, drop_last=False))</code> returns <code>16</code>, whereas <code>drop_last=True</code> drops the partial 40-row final batch and returns <code>15</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_01_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+from torch.utils.data import DataLoader, TensorDataset
+
+def dataloader_epoch_stats(n_samples: int, batch_size: int, n_epochs: int, drop_last: bool = False):
+    ds = TensorDataset(torch.zeros(n_samples, 1))
+    loader = DataLoader(ds, batch_size=batch_size, shuffle=True, drop_last=drop_last)
+    steps_per_epoch = len(loader)
+    return steps_per_epoch, steps_per_epoch * n_epochs
+
+s_keep = dataloader_epoch_stats(1000, 64, 10, drop_last=False)
+s_drop = dataloader_epoch_stats(1000, 64, 10, drop_last=True)
+print(&quot;Keep last (steps/epoch, total):&quot;, s_keep)
+print(&quot;Drop last (steps/epoch, total):&quot;, s_drop)
+assert s_keep == (16, 160)
+assert s_drop == (15, 150)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">torch</span>.<span class="tok-attr">utils</span>.<span class="tok-attr">data</span> <span class="tok-kw">import</span> <span class="tok-bi">DataLoader</span>, <span class="tok-bi">TensorDataset</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">dataloader_epoch_stats</span>(n_samples<span class="tok-op">:</span> <span class="tok-type">int</span>, batch_size<span class="tok-op">:</span> <span class="tok-type">int</span>, n_epochs<span class="tok-op">:</span> <span class="tok-type">int</span>, drop_last<span class="tok-op">:</span> <span class="tok-type">bool</span> <span class="tok-op">=</span> <span class="tok-kw">False</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc">    ds <span class="tok-op">=</span> <span class="tok-bi">TensorDataset</span>(<span class="tok-bi">torch</span>.<span class="tok-attr">zeros</span>(n_samples, <span class="tok-num">1</span>))</span></span><span class="code-line"><span class="ln">6</span><span class="lc">    loader <span class="tok-op">=</span> <span class="tok-bi">DataLoader</span>(ds, batch_size<span class="tok-op">=</span>batch_size, shuffle<span class="tok-op">=</span><span class="tok-kw">True</span>, drop_last<span class="tok-op">=</span>drop_last)</span></span><span class="code-line"><span class="ln">7</span><span class="lc">    steps_per_epoch <span class="tok-op">=</span> <span class="tok-bi">len</span>(loader)</span></span><span class="code-line"><span class="ln">8</span><span class="lc">    <span class="tok-kw">return</span> steps_per_epoch, steps_per_epoch <span class="tok-op">*</span> n_epochs</span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc">s_keep <span class="tok-op">=</span> dataloader_epoch_stats(<span class="tok-num">1000</span>, <span class="tok-num">64</span>, <span class="tok-num">10</span>, drop_last<span class="tok-op">=</span><span class="tok-kw">False</span>)</span></span><span class="code-line"><span class="ln">11</span><span class="lc">s_drop <span class="tok-op">=</span> dataloader_epoch_stats(<span class="tok-num">1000</span>, <span class="tok-num">64</span>, <span class="tok-num">10</span>, drop_last<span class="tok-op">=</span><span class="tok-kw">True</span>)</span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Keep last (steps/epoch, total):&quot;</span>, s_keep)</span></span><span class="code-line"><span class="ln">13</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Drop last (steps/epoch, total):&quot;</span>, s_drop)</span></span><span class="code-line"><span class="ln">14</span><span class="lc"><span class="tok-kw">assert</span> s_keep <span class="tok-op">==</span> (<span class="tok-num">16</span>, <span class="tok-num">160</span>)</span></span><span class="code-line"><span class="ln">15</span><span class="lc"><span class="tok-kw">assert</span> s_drop <span class="tok-op">==</span> (<span class="tok-num">15</span>, <span class="tok-num">150</span>)</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Keep last (steps/epoch, total): (16, 160)
+Drop last (steps/epoch, total): (15, 150)</pre></div><div class="code-note">When using <code>nn.BatchNorm1d</code> or <code>nn.BatchNorm2d</code>, setting <code>drop_last=True</code> on the training DataLoader prevents a 1-sample final batch from throwing an error or corrupting running statistics.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-2"><div class="ex-head"><span class="ex-num">Exercise 2</span><span class="ex-level">Applied</span></div><h4>Verify Why torch.optim.AdamW Differs From torch.optim.Adam</h4><div class="ex-prompt"><p>Compare one step of <code>torch.optim.Adam(..., weight_decay=0.1)</code> vs <code>torch.optim.AdamW(..., weight_decay=0.1)</code> on <code>w = [2.0, 2.0]</code> with gradients <code>[0.01, 10.0]</code> and <code>lr = 0.1</code>. Show that AdamW applies a clean decoupled <code>1%</code> weight shrink to both coordinates.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Assign <code>w.grad = torch.tensor([0.01, 10.0])</code> directly and call <code>opt.step()</code> on both optimizers to inspect the exact parameter update.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_02_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+
+# Compare 1 step of coupled L2 (Adam) vs decoupled weight decay (AdamW)
+w_adam = torch.tensor([2.0, 2.0], requires_grad=True)
+w_adamw = torch.tensor([2.0, 2.0], requires_grad=True)
+
+opt_adam = torch.optim.Adam([w_adam], lr=0.1, weight_decay=0.1)
+opt_adamw = torch.optim.AdamW([w_adamw], lr=0.1, weight_decay=0.1)
+
+# Inject identical gradients: one tiny (0.01), one huge (10.0)
+w_adam.grad = torch.tensor([0.01, 10.0])
+w_adamw.grad = torch.tensor([0.01, 10.0])
+
+opt_adam.step()
+opt_adamw.step()
+
+print(&quot;Adam  (coupled L2)   :&quot;, w_adam.detach().numpy().round(4), &quot;&lt;- decay swallowed!&quot;)
+print(&quot;AdamW (decoupled WD) :&quot;, w_adamw.detach().numpy().round(4), &quot;&lt;- clean 1% shrink on both&quot;)
+assert torch.allclose(w_adamw.detach(), torch.tensor([1.88, 1.88]), atol=1e-3)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-com"># Compare 1 step of coupled L2 (Adam) vs decoupled weight decay (AdamW)</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc">w_adam <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([<span class="tok-num">2.0</span>, <span class="tok-num">2.0</span>], requires_grad<span class="tok-op">=</span><span class="tok-kw">True</span>)</span></span><span class="code-line"><span class="ln">5</span><span class="lc">w_adamw <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([<span class="tok-num">2.0</span>, <span class="tok-num">2.0</span>], requires_grad<span class="tok-op">=</span><span class="tok-kw">True</span>)</span></span><span class="code-line"><span class="ln">6</span><span class="lc"> </span></span><span class="code-line"><span class="ln">7</span><span class="lc">opt_adam <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">optim</span>.<span class="tok-attr">Adam</span>([w_adam], lr<span class="tok-op">=</span><span class="tok-num">0.1</span>, weight_decay<span class="tok-op">=</span><span class="tok-num">0.1</span>)</span></span><span class="code-line"><span class="ln">8</span><span class="lc">opt_adamw <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">optim</span>.<span class="tok-attr">AdamW</span>([w_adamw], lr<span class="tok-op">=</span><span class="tok-num">0.1</span>, weight_decay<span class="tok-op">=</span><span class="tok-num">0.1</span>)</span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-com"># Inject identical gradients: one tiny (0.01), one huge (10.0)</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc">w_adam.<span class="tok-attr">grad</span> <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([<span class="tok-num">0.01</span>, <span class="tok-num">10.0</span>])</span></span><span class="code-line"><span class="ln">12</span><span class="lc">w_adamw.<span class="tok-attr">grad</span> <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([<span class="tok-num">0.01</span>, <span class="tok-num">10.0</span>])</span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc">opt_adam.<span class="tok-attr">step</span>()</span></span><span class="code-line"><span class="ln">15</span><span class="lc">opt_adamw.<span class="tok-attr">step</span>()</span></span><span class="code-line"><span class="ln">16</span><span class="lc"> </span></span><span class="code-line"><span class="ln">17</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Adam  (coupled L2)   :&quot;</span>, w_adam.<span class="tok-attr">detach</span>().<span class="tok-attr">numpy</span>().<span class="tok-attr">round</span>(<span class="tok-num">4</span>), <span class="tok-str">&quot;&lt;- decay swallowed!&quot;</span>)</span></span><span class="code-line"><span class="ln">18</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;AdamW (decoupled WD) :&quot;</span>, w_adamw.<span class="tok-attr">detach</span>().<span class="tok-attr">numpy</span>().<span class="tok-attr">round</span>(<span class="tok-num">4</span>), <span class="tok-str">&quot;&lt;- clean 1% shrink on both&quot;</span>)</span></span><span class="code-line"><span class="ln">19</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">torch</span>.<span class="tok-attr">allclose</span>(w_adamw.<span class="tok-attr">detach</span>(), <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([<span class="tok-num">1.88</span>, <span class="tok-num">1.88</span>]), atol<span class="tok-op">=</span><span class="tok-num">1e-3</span>)</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Adam  (coupled L2)   : [1.9  1.9 ] &lt;- decay swallowed!
+AdamW (decoupled WD) : [1.88 1.88] &lt;- clean 1% shrink on both</pre></div><div class="code-note">This exact difference is why Loshchilov &amp; Hutter (2017) introduced <code>AdamW</code>—it is now the default optimizer across modern PyTorch training recipes.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-3"><div class="ex-head"><span class="ex-num">Exercise 3</span><span class="ex-level">Challenge</span></div><h4>Catch a Diverging Learning Rate Automatically</h4><div class="ex-prompt"><p>Use <code>torch.optim.SGD</code> to minimize <code>L(w) = (w - 3)^2</code> from <code>w = 0</code> with an automatic divergence guard that halts if loss exceeds <code>10x</code> the initial loss or becomes non-finite. Verify <code>lr = 0.1</code> converges and <code>lr = 1.2</code> triggers the guard.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Check <code>if not torch.isfinite(loss) or loss.item() &gt; 10.0 * init_loss:</code> right after <code>optimizer.step()</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_03_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+
+def run_sgd_with_guard(lr: float, steps: int = 10):
+    w = torch.tensor([0.0], requires_grad=True)
+    opt = torch.optim.SGD([w], lr=lr)
+    init_loss = ((w - 3.0) ** 2).item()
+
+    for step in range(1, steps + 1):
+        opt.zero_grad(set_to_none=True)
+        loss = (w - 3.0) ** 2
+        loss.backward()
+        opt.step()
+        val = ((w - 3.0) ** 2).item()
+        if not torch.isfinite(torch.tensor(val)) or val &gt; 10.0 * init_loss:
+            return &quot;DIVERGED&quot;, step, round(val, 3)
+    return &quot;CONVERGED&quot;, steps, round(((w - 3.0) ** 2).item(), 6)
+
+res_ok = run_sgd_with_guard(0.1)
+res_bad = run_sgd_with_guard(1.2)
+print(&quot;lr=0.1 -&gt;&quot;, res_ok)
+print(&quot;lr=1.2 -&gt;&quot;, res_bad)
+assert res_ok[0] == &quot;CONVERGED&quot; and res_bad[0] == &quot;DIVERGED&quot;"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">run_sgd_with_guard</span>(lr<span class="tok-op">:</span> <span class="tok-type">float</span>, steps<span class="tok-op">:</span> <span class="tok-type">int</span> <span class="tok-op">=</span> <span class="tok-num">10</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc">    w <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([<span class="tok-num">0.0</span>], requires_grad<span class="tok-op">=</span><span class="tok-kw">True</span>)</span></span><span class="code-line"><span class="ln">5</span><span class="lc">    opt <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">optim</span>.<span class="tok-attr">SGD</span>([w], lr<span class="tok-op">=</span>lr)</span></span><span class="code-line"><span class="ln">6</span><span class="lc">    init_loss <span class="tok-op">=</span> ((w <span class="tok-op">-</span> <span class="tok-num">3.0</span>) <span class="tok-op">**</span> <span class="tok-num">2</span>).<span class="tok-attr">item</span>()</span></span><span class="code-line"><span class="ln">7</span><span class="lc"> </span></span><span class="code-line"><span class="ln">8</span><span class="lc">    <span class="tok-kw">for</span> step <span class="tok-kw">in</span> <span class="tok-bi">range</span>(<span class="tok-num">1</span>, steps <span class="tok-op">+</span> <span class="tok-num">1</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc">        opt.<span class="tok-attr">zero_grad</span>(set_to_none<span class="tok-op">=</span><span class="tok-kw">True</span>)</span></span><span class="code-line"><span class="ln">10</span><span class="lc">        loss <span class="tok-op">=</span> (w <span class="tok-op">-</span> <span class="tok-num">3.0</span>) <span class="tok-op">**</span> <span class="tok-num">2</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc">        loss.<span class="tok-attr">backward</span>()</span></span><span class="code-line"><span class="ln">12</span><span class="lc">        opt.<span class="tok-attr">step</span>()</span></span><span class="code-line"><span class="ln">13</span><span class="lc">        val <span class="tok-op">=</span> ((w <span class="tok-op">-</span> <span class="tok-num">3.0</span>) <span class="tok-op">**</span> <span class="tok-num">2</span>).<span class="tok-attr">item</span>()</span></span><span class="code-line"><span class="ln">14</span><span class="lc">        <span class="tok-kw">if</span> <span class="tok-kw">not</span> <span class="tok-bi">torch</span>.<span class="tok-attr">isfinite</span>(<span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>(val)) <span class="tok-kw">or</span> val <span class="tok-op">&gt;</span> <span class="tok-num">10.0</span> <span class="tok-op">*</span> init_loss<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">15</span><span class="lc">            <span class="tok-kw">return</span> <span class="tok-str">&quot;DIVERGED&quot;</span>, step, <span class="tok-bi">round</span>(val, <span class="tok-num">3</span>)</span></span><span class="code-line"><span class="ln">16</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-str">&quot;CONVERGED&quot;</span>, steps, <span class="tok-bi">round</span>(((w <span class="tok-op">-</span> <span class="tok-num">3.0</span>) <span class="tok-op">**</span> <span class="tok-num">2</span>).<span class="tok-attr">item</span>(), <span class="tok-num">6</span>)</span></span><span class="code-line"><span class="ln">17</span><span class="lc"> </span></span><span class="code-line"><span class="ln">18</span><span class="lc">res_ok <span class="tok-op">=</span> run_sgd_with_guard(<span class="tok-num">0.1</span>)</span></span><span class="code-line"><span class="ln">19</span><span class="lc">res_bad <span class="tok-op">=</span> run_sgd_with_guard(<span class="tok-num">1.2</span>)</span></span><span class="code-line"><span class="ln">20</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;lr=0.1 -&gt;&quot;</span>, res_ok)</span></span><span class="code-line"><span class="ln">21</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;lr=1.2 -&gt;&quot;</span>, res_bad)</span></span><span class="code-line"><span class="ln">22</span><span class="lc"><span class="tok-kw">assert</span> res_ok[<span class="tok-num">0</span>] <span class="tok-op">==</span> <span class="tok-str">&quot;CONVERGED&quot;</span> <span class="tok-kw">and</span> res_bad[<span class="tok-num">0</span>] <span class="tok-op">==</span> <span class="tok-str">&quot;DIVERGED&quot;</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>lr=0.1 -&gt; (&#x27;CONVERGED&#x27;, 10, 0.103763)
+lr=1.2 -&gt; (&#x27;DIVERGED&#x27;, 4, 132.821)</pre></div><div class="code-note">In real PyTorch training loops, always guard against <code>NaN</code>/<code>Inf</code> losses with <code>torch.isfinite(loss)</code> so a bad learning rate fails immediately.</div></div></div></details></div></article>
+    </section>
+
+    </div>
+
+    <nav class="lesson-footer-nav" aria-label="Lesson navigation">
+      <a class="nav-link nav-prev" href="04_loss_functions_and_likelihood.html"><span class="nav-label">Previous</span><span class="nav-title">04 Loss functions</span></a>
+      <a class="nav-link nav-center" href="nn.html"><span class="nav-label">Index</span><span class="nav-title">Syllabus</span></a>
+      <a class="nav-link nav-next" href="06_backpropagation_and_autograd.html"><span class="nav-label">Next</span><span class="nav-title">06 Backprop and grad check</span></a>
+    </nav>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>NN 101: Neural networks in Python and PyTorch</span>
+    <a href="nn.html">Syllabus</a>
+  </div>
+</footer>
+<script src="course.js"></script>
+</body>
+</html>

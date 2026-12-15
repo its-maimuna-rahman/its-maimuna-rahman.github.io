@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NN 101 | Modern Neural Networks in Python &amp; PyTorch</title>
+<script>
+(function(){
+  var t = localStorage.getItem("nn101_theme");
+  if(!t){ t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="nn.html">NN 101</a>
+    <div class="topbar-controls">
+      <select class="lesson-jump" aria-label="Jump to lesson" onchange="if(this.value) window.location.href=this.value;">
+        <option value="nn.html" selected>Course syllabus</option>
+        <option value="01_neuron_and_vectors.html">01 The neuron and vectors</option>
+<option value="02_activations_and_nonlinearity.html">02 Activation functions</option>
+<option value="03_forward_pass_and_mlps.html">03 MLPs and the forward pass</option>
+<option value="04_loss_functions_and_likelihood.html">04 Loss functions</option>
+<option value="05_gradient_descent_and_optimizers.html">05 Optimizers and AdamW</option>
+<option value="06_backpropagation_and_autograd.html">06 Backprop and grad check</option>
+<option value="07_training_craft_and_regularization.html">07 Training craft</option>
+<option value="08_architectures_cnn_and_embeddings.html">08 CNNs and embeddings</option>
+<option value="09_architectures_sequences_and_attention.html">09 RNNs and attention</option>
+<option value="10_generalization_cv_and_leakage.html">10 Generalization and CV</option>
+<option value="11_evaluation_calibration_and_slicing.html">11 Evaluation and calibration</option>
+<option value="12_real_world_project_and_production.html">12 Capstone and production</option>
+      </select>
+      <button class="action-btn theme-btn" id="themeToggle" type="button" onclick="toggleTheme()" aria-label="Switch color theme">
+        <span id="themeLabel">Dark mode</span>
+      </button>
+    </div>
+  </div>
+  <div class="read-progress" id="readProgress"></div>
+</header>
+
+<main class="hub-shell">
+  <header class="hub-header">
+    <div>
+      <h1>Modern neural networks in Python</h1>
+      <p class="hub-intro">A twelve-lesson engineering course written in standard modern neural-network Python (PyTorch, scikit-learn, SciPy, Pandas, Matplotlib, Torchvision, and ONNX). Each lesson pairs direct theory with interactive visual widgets, production-grade code labs, and three practical exercises.</p>
+    </div>
+    <div class="hub-status" aria-label="Course progress">
+      <div class="status-row">
+        <span class="status-count" id="hubProgressCount">0 of 12 complete</span>
+        <span class="status-pct" id="hubProgressPct">0%</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="hubProgressFill"></div></div>
+      <div class="status-actions">
+        <a class="primary-cta" id="resumeCta" href="01_neuron_and_vectors.html">Start lesson 1</a>
+        <button class="reset-btn" type="button" onclick="resetProgress()">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  
+    <section class="phase-block">
+      <div class="phase-head">
+        <h2>Part 1: Building blocks</h2>
+        <span class="phase-note">Neurons, nonlinearity, and modular forward passes</span>
+      </div>
+      <ol class="syllabus-list">
+        
+        <li class="syllabus-row">
+          <div class="row-num">01</div>
+          <div class="row-body">
+            <h3><a href="01_neuron_and_vectors.html">What a neural network is and the single neuron</a></h3>
+            <p>Architecture, parameters, weights vs. statistical bias, PyTorch nn.Linear layers, DataLoaders, and interactive decision boundaries.</p>
+          </div>
+          <div class="row-aside">
+            <span class="row-time">25 min, 3 exercises</span>
+            <label class="row-check">
+              <input type="checkbox" data-hub-check="01" onchange="toggleComplete('01')">
+              <span>Done</span>
+            </label>
+          </div>
+        </li>
+        <li class="syllabus-row">
+          <div class="row-num">02</div>
+          <div class="row-body">
+            <h3><a href="02_activations_and_nonlinearity.html">Activation functions and why depth needs nonlinearity</a></h3>
+            <p>Why stacked linear layers collapse, Sigmoid/Tanh/ReLU/GELU derivatives, Universal Approximation limits, and stable Softmax.</p>
+          </div>
+          <div class="row-aside">
+            <span class="row-time">30 min, 3 exercises</span>
+            <label class="row-check">
+              <input type="checkbox" data-hub-check="02" onchange="toggleComplete('02')">
+              <span>Done</span>
+            </label>
+          </div>
+        </li>
+        <li class="syllabus-row">
+          <div class="row-num">03</div>
+          <div class="row-body">
+            <h3><a href="03_forward_pass_and_mlps.html">Multi-layer perceptrons and the forward pass</a></h3>
+            <p>Exact hand-verified forward math, parameter budgets, logits vs. probabilities, cost-aware thresholds, and modular Dense layers.</p>
+          </div>
+          <div class="row-aside">
+            <span class="row-time">30 min, 3 exercises</span>
+            <label class="row-check">
+              <input type="checkbox" data-hub-check="03" onchange="toggleComplete('03')">
+              <span>Done</span>
+            </label>
+          </div>
+        </li>
+      </ol>
+    </section>
+    <section class="phase-block">
+      <div class="phase-head">
+        <h2>Part 2: The learning engine</h2>
+        <span class="phase-note">Losses as likelihoods, AdamW, and backpropagation from scratch</span>
+      </div>
+      <ol class="syllabus-list">
+        
+        <li class="syllabus-row">
+          <div class="row-num">04</div>
+          <div class="row-body">
+            <h3><a href="04_loss_functions_and_likelihood.html">Loss functions as probability models</a></h3>
+            <p>The MLE bridge (MSE, MAE, BCE, Cross-Entropy), log-sum-exp stability, class imbalance weighting, Focal Loss, and label smoothing.</p>
+          </div>
+          <div class="row-aside">
+            <span class="row-time">30 min, 3 exercises</span>
+            <label class="row-check">
+              <input type="checkbox" data-hub-check="04" onchange="toggleComplete('04')">
+              <span>Done</span>
+            </label>
+          </div>
+        </li>
+        <li class="syllabus-row">
+          <div class="row-num">05</div>
+          <div class="row-body">
+            <h3><a href="05_gradient_descent_and_optimizers.html">Optimization from gradient descent to AdamW</a></h3>
+            <p>Empirical risk, mini-batch noise, epochs vs. steps, learning-rate dynamics, Momentum, Adam, and decoupled weight decay in AdamW.</p>
+          </div>
+          <div class="row-aside">
+            <span class="row-time">35 min, 3 exercises</span>
+            <label class="row-check">
+              <input type="checkbox" data-hub-check="05" onchange="toggleComplete('05')">
+              <span>Done</span>
+            </label>
+          </div>
+        </li>
+        <li class="syllabus-row">
+          <div class="row-num">06</div>
+          <div class="row-body">
+            <h3><a href="06_backpropagation_and_autograd.html">Backpropagation, gradient checking, and gradient flow</a></h3>
+            <p>Chain rule in matrix form, finite-difference gradient checking (&lt; 1e-7), vanishing gradients, residual connections, and gradient clipping.</p>
+          </div>
+          <div class="row-aside">
+            <span class="row-time">45 min, 3 exercises</span>
+            <label class="row-check">
+              <input type="checkbox" data-hub-check="06" onchange="toggleComplete('06')">
+              <span>Done</span>
+            </label>
+          </div>
+        </li>
+      </ol>
+    </section>
+    <section class="phase-block">
+      <div class="phase-head">
+        <h2>Part 3: Craft and architectures</h2>
+        <span class="phase-note">Initialization, normalization, CNNs, embeddings, RNNs, and attention</span>
+      </div>
+      <ol class="syllabus-list">
+        
+        <li class="syllabus-row">
+          <div class="row-num">07</div>
+          <div class="row-body">
+            <h3><a href="07_training_craft_and_regularization.html">Training craft: initialization, normalization, and schedules</a></h3>
+            <p>He vs. Xavier init, BatchNorm vs. LayerNorm (and the train/eval bug), warmup &amp; cosine LR schedules, Dropout, and Early Stopping.</p>
+          </div>
+          <div class="row-aside">
+            <span class="row-time">40 min, 3 exercises</span>
+            <label class="row-check">
+              <input type="checkbox" data-hub-check="07" onchange="toggleComplete('07')">
+              <span>Done</span>
+            </label>
+          </div>
+        </li>
+        <li class="syllabus-row">
+          <div class="row-num">08</div>
+          <div class="row-body">
+            <h3><a href="08_architectures_cnn_and_embeddings.html">Architectures I: inductive bias, embeddings, and CNNs</a></h3>
+            <p>Categorical nn.Embedding tables, nn.Conv2d filters, stride, padding, weight sharing, interactive receptive fields, and Torchvision transfer learning.</p>
+          </div>
+          <div class="row-aside">
+            <span class="row-time">40 min, 3 exercises</span>
+            <label class="row-check">
+              <input type="checkbox" data-hub-check="08" onchange="toggleComplete('08')">
+              <span>Done</span>
+            </label>
+          </div>
+        </li>
+        <li class="syllabus-row">
+          <div class="row-num">09</div>
+          <div class="row-body">
+            <h3><a href="09_architectures_sequences_and_attention.html">Architectures II: sequences, LSTMs, attention, and autoencoders</a></h3>
+            <p>Recurrent hidden states, LSTM gating, Scaled Dot-Product &amp; Multi-Head Self-Attention with causal masking, and anomaly Autoencoders.</p>
+          </div>
+          <div class="row-aside">
+            <span class="row-time">45 min, 3 exercises</span>
+            <label class="row-check">
+              <input type="checkbox" data-hub-check="09" onchange="toggleComplete('09')">
+              <span>Done</span>
+            </label>
+          </div>
+        </li>
+      </ol>
+    </section>
+    <section class="phase-block">
+      <div class="phase-head">
+        <h2>Part 4: Real-world mastery</h2>
+        <span class="phase-note">Honest cross-validation, calibration, error slicing, and production capstone</span>
+      </div>
+      <ol class="syllabus-list">
+        
+        <li class="syllabus-row">
+          <div class="row-num">10</div>
+          <div class="row-body">
+            <h3><a href="10_generalization_cv_and_leakage.html">Generalization, honest validation, and preventing data leakage</a></h3>
+            <p>Bias-variance decomposition, Double Descent, Stratified/Grouped/Time-Series/Nested CV, and leak-free preprocessing pipelines.</p>
+          </div>
+          <div class="row-aside">
+            <span class="row-time">35 min, 3 exercises</span>
+            <label class="row-check">
+              <input type="checkbox" data-hub-check="10" onchange="toggleComplete('10')">
+              <span>Done</span>
+            </label>
+          </div>
+        </li>
+        <li class="syllabus-row">
+          <div class="row-num">11</div>
+          <div class="row-body">
+            <h3><a href="11_evaluation_calibration_and_slicing.html">Honest evaluation: metrics, calibration, CIs, and error slicing</a></h3>
+            <p>PR-AUC vs. ROC-AUC under imbalance, Brier score, Temperature Scaling calibration, Bootstrap 95% CIs, and subgroup error audits.</p>
+          </div>
+          <div class="row-aside">
+            <span class="row-time">40 min, 3 exercises</span>
+            <label class="row-check">
+              <input type="checkbox" data-hub-check="11" onchange="toggleComplete('11')">
+              <span>Done</span>
+            </label>
+          </div>
+        </li>
+        <li class="syllabus-row">
+          <div class="row-num">12</div>
+          <div class="row-body">
+            <h3><a href="12_real_world_project_and_production.html">Real-world capstone, debugging playbook, and PyTorch bridge</a></h3>
+            <p>8-step production workflow, debugging failure-mode simulator, 9 myths debunked, HistGradientBoosting vs. PyTorch TabularResNet capstone, and ONNX export.</p>
+          </div>
+          <div class="row-aside">
+            <span class="row-time">50 min, 3 exercises</span>
+            <label class="row-check">
+              <input type="checkbox" data-hub-check="12" onchange="toggleComplete('12')">
+              <span>Done</span>
+            </label>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+  <section class="hub-section" id="setup">
+    <h2>Local setup</h2>
+    <p>Run every code block in your own editor and explore the interactive widgets in each lesson. Install the standard Python deep-learning stack (<code>pip install torch torchvision scikit-learn scipy pandas matplotlib onnxruntime</code>) and verify your environment below.</p>
+    <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">setup_check.py</span><span class="code-desc">Verify local PyTorch &amp; ML stack</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import sys
+import numpy as np
+import pandas as pd
+import scipy
+import sklearn
+import matplotlib
+import torch
+import torch.nn as nn
+
+device = torch.device(&quot;cuda&quot; if torch.cuda.is_available() else &quot;cpu&quot;)
+print(&quot;Python   :&quot;, sys.version.split()[0])
+print(&quot;PyTorch  :&quot;, torch.__version__, &quot;| device:&quot;, device)
+print(&quot;NumPy    :&quot;, np.__version__, &quot;| Pandas:&quot;, pd.__version__)
+print(&quot;Sklearn  :&quot;, sklearn.__version__, &quot;| SciPy:&quot;, scipy.__version__)
+
+# Quick sanity forward pass with nn.Linear
+layer = nn.Linear(3, 1).to(device)
+x = torch.tensor([[1.0, 2.0, 3.0]], device=device)
+with torch.inference_mode():
+    print(&quot;Linear output shape:&quot;, tuple(layer(x).shape))"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> sys</span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">pandas</span> <span class="tok-kw">as</span> <span class="tok-bi">pd</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">scipy</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">sklearn</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"><span class="tok-kw">import</span> matplotlib</span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc">device <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">device</span>(<span class="tok-str">&quot;cuda&quot;</span> <span class="tok-kw">if</span> <span class="tok-bi">torch</span>.<span class="tok-attr">cuda</span>.<span class="tok-attr">is_available</span>() <span class="tok-kw">else</span> <span class="tok-str">&quot;cpu&quot;</span>)</span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Python   :&quot;</span>, sys.<span class="tok-attr">version</span>.<span class="tok-attr">split</span>()[<span class="tok-num">0</span>])</span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;PyTorch  :&quot;</span>, <span class="tok-bi">torch</span>.<span class="tok-attr">__version__</span>, <span class="tok-str">&quot;| device:&quot;</span>, device)</span></span><span class="code-line"><span class="ln">13</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;NumPy    :&quot;</span>, <span class="tok-bi">np</span>.<span class="tok-attr">__version__</span>, <span class="tok-str">&quot;| Pandas:&quot;</span>, <span class="tok-bi">pd</span>.<span class="tok-attr">__version__</span>)</span></span><span class="code-line"><span class="ln">14</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Sklearn  :&quot;</span>, <span class="tok-bi">sklearn</span>.<span class="tok-attr">__version__</span>, <span class="tok-str">&quot;| SciPy:&quot;</span>, <span class="tok-bi">scipy</span>.<span class="tok-attr">__version__</span>)</span></span><span class="code-line"><span class="ln">15</span><span class="lc"> </span></span><span class="code-line"><span class="ln">16</span><span class="lc"><span class="tok-com"># Quick sanity forward pass with nn.Linear</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">layer <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">3</span>, <span class="tok-num">1</span>).<span class="tok-attr">to</span>(device)</span></span><span class="code-line"><span class="ln">18</span><span class="lc">x <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([[<span class="tok-num">1.0</span>, <span class="tok-num">2.0</span>, <span class="tok-num">3.0</span>]], device<span class="tok-op">=</span>device)</span></span><span class="code-line"><span class="ln">19</span><span class="lc"><span class="tok-kw">with</span> <span class="tok-bi">torch</span>.<span class="tok-attr">inference_mode</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">    <span class="tok-bi">print</span>(<span class="tok-str">&quot;Linear output shape:&quot;</span>, <span class="tok-bi">tuple</span>(layer(x).<span class="tok-attr">shape</span>))</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Python   : 3.11.9
+PyTorch  : 2.5.1 | device: cuda
+NumPy    : 2.1.3 | Pandas: 2.2.3
+Sklearn  : 1.5.2 | SciPy: 1.14.1
+Linear output shape: (1, 1)</pre></div><div class="code-note">All twelve lessons use standard PyTorch, scikit-learn, SciPy, Pandas, and Matplotlib idioms—running cleanly on either CPU or CUDA/MPS.</div></div>
+  </section>
+
+  <section class="hub-section" id="glossary">
+    <h2>Glossary</h2>
+    <p>Core terms used across the twelve lessons.</p>
+    <dl class="gloss-grid">
+      <div class="gloss-item"><dt>Parameter</dt><dd>A number learned from data: a weight or bias.</dd></div>
+<div class="gloss-item"><dt>Hyperparameter</dt><dd>A number you set before training: learning rate, width, dropout rate.</dd></div>
+<div class="gloss-item"><dt>Logit</dt><dd>The pre-activation score, before sigmoid or softmax.</dd></div>
+<div class="gloss-item"><dt>Epoch</dt><dd>One full pass over the training set.</dd></div>
+<div class="gloss-item"><dt>Batch</dt><dd>The examples used in one update.</dd></div>
+<div class="gloss-item"><dt>Learning rate</dt><dd>Step size in the parameter update.</dd></div>
+<div class="gloss-item"><dt>Gradient</dt><dd>The vector of partial derivatives of the loss.</dd></div>
+<div class="gloss-item"><dt>Backpropagation</dt><dd>Reverse-mode application of the chain rule through the network.</dd></div>
+<div class="gloss-item"><dt>Vanishing gradient</dt><dd>Gradients shrinking toward zero in deep or recurrent stacks.</dd></div>
+<div class="gloss-item"><dt>Softmax</dt><dd>Turns scores into probabilities that sum to one.</dd></div>
+<div class="gloss-item"><dt>Embedding</dt><dd>A learned dense vector for a category or token.</dd></div>
+<div class="gloss-item"><dt>Dropout</dt><dd>Randomly zeroing units during training as a regularizer.</dd></div>
+<div class="gloss-item"><dt>Weight decay</dt><dd>Shrinking weights toward zero, usually L2.</dd></div>
+<div class="gloss-item"><dt>Early stopping</dt><dd>Ending training when validation loss stops improving.</dd></div>
+<div class="gloss-item"><dt>Capacity</dt><dd>Roughly, how flexible the model is.</dd></div>
+<div class="gloss-item"><dt>Generalization</dt><dd>Performance on data not used for training.</dd></div>
+<div class="gloss-item"><dt>Data leakage</dt><dd>Information from outside the training fold contaminating training.</dd></div>
+<div class="gloss-item"><dt>Calibration</dt><dd>Agreement between predicted probabilities and observed frequencies.</dd></div>
+<div class="gloss-item"><dt>Log loss</dt><dd>Negative log-likelihood of the true labels; a proper scoring rule.</dd></div>
+<div class="gloss-item"><dt>Double descent</dt><dd>Test error falling again after the interpolation threshold.</dd></div>
+<div class="gloss-item"><dt>Residual connection</dt><dd>Adding a layer's input to its output to ease gradient flow.</dd></div>
+<div class="gloss-item"><dt>Attention</dt><dd>Weighted averaging of values based on query–key similarity.</dd></div>
+<div class="gloss-item"><dt>Temperature scaling</dt><dd>Dividing logits by a constant to fix calibration.</dd></div>
+<div class="gloss-item"><dt>Inductive bias</dt><dd>The assumptions built into an architecture.</dd></div>
+    </dl>
+  </section>
+
+  <section class="hub-section" id="reading-list">
+    <h2>Reading list</h2>
+    <p>Primary textbooks and landmark papers referenced throughout the course.</p>
+    <ol class="ref-list">
+      <li>Goodfellow, I., Bengio, Y. and Courville, A. (2016). <em>Deep Learning</em>. MIT Press. Free online: <a href="https://www.deeplearningbook.org/">deeplearningbook.org</a>.</li>
+<li>Bishop, C.M. (2006). <em>Pattern Recognition and Machine Learning</em>. Springer. PDF: <a href="https://www.microsoft.com/en-us/research/uploads/prod/2006/01/Bishop-Pattern-Recognition-and-Machine-Learning-2006.pdf">microsoft.com</a>.</li>
+<li>Hastie, T., Tibshirani, R. and Friedman, J. (2009). <em>The Elements of Statistical Learning</em>, 2nd ed. Springer: <a href="https://link.springer.com/book/10.1007/978-0-387-84858-7">link.springer.com</a>.</li>
+<li>Murphy, K.P. (2022). <em>Probabilistic Machine Learning: An Introduction</em>. MIT Press. Free: <a href="https://probml.github.io/pml-book/">probml.github.io/pml-book</a>.</li>
+<li>Nielsen, M. (2015). <em>Neural Networks and Deep Learning</em>. Free online: <a href="http://neuralnetworksanddeeplearning.com/">neuralnetworksanddeeplearning.com</a>.</li>
+<li>Zhang, A. et al. (2021). <em>Dive into Deep Learning</em>. Free: <a href="https://d2l.ai/">d2l.ai</a>.</li>
+<li>LeCun, Y., Bengio, Y. and Hinton, G. (2015). Deep learning. <em>Nature</em> 521, 436–444. <a href="https://www.nature.com/articles/nature14539">nature.com/articles/nature14539</a>.</li>
+<li>Rumelhart, D.E., Hinton, G.E. and Williams, R.J. (1986). Learning representations by back-propagating errors. <em>Nature</em> 323, 533–536. <a href="https://doi.org/10.1038/323533a0">doi.org/10.1038/323533a0</a>.</li>
+<li>Cybenko, G. (1989). Approximation by superpositions of a sigmoidal function. <em>Mathematics of Control, Signals and Systems</em> 2, 303–314. <a href="https://doi.org/10.1007/BF02551274">doi.org/10.1007/BF02551274</a>.</li>
+<li>Glorot, X. and Bengio, Y. (2010). Understanding the difficulty of training deep feedforward neural networks. <em>AISTATS</em>. <a href="https://proceedings.mlr.press/v9/glorot10a.html">proceedings.mlr.press/v9/glorot10a</a>.</li>
+<li>He, K. et al. (2015). Delving deep into rectifiers: surpassing human-level performance on ImageNet classification. <a href="https://arxiv.org/abs/1502.01852">arXiv:1502.01852</a>.</li>
+<li>Ioffe, S. and Szegedy, C. (2015). Batch normalization. <a href="https://arxiv.org/abs/1502.03167">arXiv:1502.03167</a>.</li>
+<li>Ba, J.L., Kiros, J.R. and Hinton, G.E. (2016). Layer normalization. <a href="https://arxiv.org/abs/1607.06450">arXiv:1607.06450</a>.</li>
+<li>Srivastava, N. et al. (2014). Dropout: a simple way to prevent neural networks from overfitting. <em>JMLR</em> 15, 1929–1958. <a href="https://jmlr.org/papers/v15/srivastava14a.html">jmlr.org/papers/v15/srivastava14a</a>.</li>
+<li>Kingma, D.P. and Ba, J. (2014). Adam: a method for stochastic optimization. <a href="https://arxiv.org/abs/1412.6980">arXiv:1412.6980</a>.</li>
+<li>Loshchilov, I. and Hutter, F. (2017). Decoupled weight decay regularization. <a href="https://arxiv.org/abs/1711.05101">arXiv:1711.05101</a>.</li>
+<li>He, K. et al. (2015). Deep residual learning for image recognition. <a href="https://arxiv.org/abs/1512.03385">arXiv:1512.03385</a>.</li>
+<li>Krizhevsky, A., Sutskever, I. and Hinton, G.E. (2012). ImageNet classification with deep convolutional neural networks. <em>NeurIPS</em>. <a href="https://papers.nips.cc/paper_files/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html">papers.nips.cc</a>.</li>
+<li>Hochreiter, S. and Schmidhuber, J. (1997). Long short-term memory. <em>Neural Computation</em> 9(8), 1735–1780. <a href="https://doi.org/10.1162/neco.1997.9.8.1735">doi.org/10.1162/neco.1997.9.8.1735</a>.</li>
+<li>Vaswani, A. et al. (2017). Attention is all you need. <a href="https://arxiv.org/abs/1706.03762">arXiv:1706.03762</a>.</li>
+<li>Zhang, C. et al. (2017). Understanding deep learning requires rethinking generalization. <a href="https://arxiv.org/abs/1611.03530">arXiv:1611.03530</a>.</li>
+<li>Belkin, M. et al. (2019). Reconciling modern machine-learning practice and the classical bias–variance trade-off. <em>PNAS</em> 116(32). <a href="https://arxiv.org/abs/1812.11118">arXiv:1812.11118</a>.</li>
+<li>Jacot, A., Gabriel, F. and Hongler, C. (2018). Neural tangent kernel: convergence and generalization in neural networks. <a href="https://arxiv.org/abs/1806.07572">arXiv:1806.07572</a>.</li>
+<li>Gal, Y. and Ghahramani, Z. (2016). Dropout as a Bayesian approximation. <a href="https://arxiv.org/abs/1506.02142">arXiv:1506.02142</a>.</li>
+<li>Guo, C. et al. (2017). On calibration of modern neural networks. <a href="https://arxiv.org/abs/1706.04599">arXiv:1706.04599</a>.</li>
+    </ol>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>NN 101: Modern Neural Networks in Python &amp; PyTorch</span>
+    <a href="01_neuron_and_vectors.html">Start lesson 1</a>
+  </div>
+</footer>
+<script src="course.js"></script>
+</body>
+</html>

@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>07 Training craft | NN 101</title>
+<script>
+(function(){
+  var t = localStorage.getItem("nn101_theme");
+  if(!t){ t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-lesson-id="07">
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="nn.html">NN 101</a>
+    <div class="topbar-controls">
+      <select class="lesson-jump" aria-label="Jump to lesson" onchange="if(this.value) window.location.href=this.value;">
+        <option value="nn.html">Course syllabus</option>
+        <option value="01_neuron_and_vectors.html">01 The neuron and vectors</option>
+<option value="02_activations_and_nonlinearity.html">02 Activation functions</option>
+<option value="03_forward_pass_and_mlps.html">03 MLPs and the forward pass</option>
+<option value="04_loss_functions_and_likelihood.html">04 Loss functions</option>
+<option value="05_gradient_descent_and_optimizers.html">05 Optimizers and AdamW</option>
+<option value="06_backpropagation_and_autograd.html">06 Backprop and grad check</option>
+<option value="07_training_craft_and_regularization.html" selected>07 Training craft</option>
+<option value="08_architectures_cnn_and_embeddings.html">08 CNNs and embeddings</option>
+<option value="09_architectures_sequences_and_attention.html">09 RNNs and attention</option>
+<option value="10_generalization_cv_and_leakage.html">10 Generalization and CV</option>
+<option value="11_evaluation_calibration_and_slicing.html">11 Evaluation and calibration</option>
+<option value="12_real_world_project_and_production.html">12 Capstone and production</option>
+      </select>
+      <button class="action-btn complete-btn" id="completeBtn" type="button" onclick="toggleComplete('07')">
+        <span class="check-box" aria-hidden="true"></span><span class="label">Mark complete</span>
+      </button>
+      <button class="action-btn theme-btn" id="themeToggle" type="button" onclick="toggleTheme()" aria-label="Switch color theme">
+        <span id="themeLabel">Dark mode</span>
+      </button>
+    </div>
+  </div>
+  <div class="read-progress" id="readProgress"></div>
+</header>
+
+<div class="page-shell">
+  <aside class="sidebar" aria-label="Lesson outline">
+    <div class="sidebar-sticky">
+      <a class="back-link" href="nn.html">Course syllabus</a>
+      <div class="sidebar-phase">Part 3: Craft and architectures</div>
+      <div class="sidebar-heading">Contents</div>
+      <ul class="toc-list">
+        <li><a href="#init">1. Weight Initialization</a></li>
+<li><a href="#norm">2. BatchNorm vs. LayerNorm</a></li>
+<li><a href="#schedules-reg">3. Schedules &amp; Regularization</a></li>
+<li><a href="#code-lab">4. Code Lab</a></li>
+<li><a href="#exercises">5. Practice Exercises</a></li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="lesson-main">
+    <header class="lesson-header">
+      <div class="lesson-meta">
+        <span class="meta-seq">Lesson 7 of 12</span>
+        <span>Part 3: Craft and architectures</span>
+        <span>40 min</span>
+      </div>
+      <h1>Training craft: initialization, normalization, and schedules</h1>
+      <p class="hero-sub">The PyTorch engineering craft that separates models that diverge from models that converge cleanly: Kaiming/Xavier init, BatchNorm vs. LayerNorm, cosine warmup schedulers, Dropout, AMP, and Early Stopping.</p>
+      <div class="objectives-block">
+        <div class="obj-heading">Learning goals</div>
+        <ul><li>Initialize deep networks safely with <code>nn.init.kaiming_normal_</code>, <code>nn.init.xavier_uniform_</code>, and <code>model.apply()</code>.</li>
+<li>Use <code>nn.BatchNorm1d</code>, <code>nn.LayerNorm</code>, and <code>nn.Dropout</code> properly with <code>model.train()</code> vs <code>model.eval()</code> + <code>torch.inference_mode()</code>.</li>
+<li>Combine <code>SequentialLR</code> (warmup + cosine decay), mixed precision (<code>torch.amp.autocast</code>), and <code>state_dict()</code> Early Stopping.</li></ul>
+      </div>
+    </header>
+
+    <div class="lesson-content">
+      
+    <section id="init">
+      <h2>1. Weight Initialization: Breaking Symmetry &amp; Preserving Scale</h2>
+      <p>Two people can train the exact same architecture on the exact same dataset—one gets 94% accuracy and the other gets NaN. Almost always, the difference is <strong>training craft</strong>.</p>
+      <ul>
+        <li><strong>Never initialize weights to zero:</strong> Every neuron in a layer receives identical gradients and stays identical forever. (Biases CAN start at 0.)</li>
+        <li><strong>Xavier / Glorot Init:</strong> Draws weights with variance <code>2 / (fan_in + fan_out)</code>. Best for symmetric activations like <strong>Tanh</strong> and <strong>Sigmoid</strong>.</li>
+        <li><strong>He / Kaiming Init:</strong> Draws weights with variance <code>2 / fan_in</code>. Because ReLU zeroes out roughly half of all inputs, multiplying variance by 2 keeps activation scale constant across deep stacks.</li>
+      </ul>
+
+      <div class="widget-card" id="w07init-card">
+        <div class="widget-header">
+          <h3 class="widget-title">Interactive: Weight Initialization Variance Across 12 Layers</h3>
+          <span class="widget-badge">Interactive Lab</span>
+        </div>
+        <p class="widget-sub">Compare how activation standard deviation evolves across a 12-layer ReLU MLP (width 128) under four initialization schemes.</p>
+        <div class="widget-btn-row" id="w07init-btns">
+          <button type="button" class="widget-btn" data-mode="small">Small (std=0.05)</button>
+          <button type="button" class="widget-btn" data-mode="large">Large (std=0.80)</button>
+          <button type="button" class="widget-btn" data-mode="xavier">Xavier / Glorot</button>
+          <button type="button" class="widget-btn active" data-mode="kaiming">Kaiming / He (ReLU)</button>
+        </div>
+        <div class="widget-canvas-wrap">
+          <canvas id="w07init-canvas" class="widget-canvas" width="760" height="270" aria-label="Activation standard deviation across 12 layers"></canvas>
+        </div>
+        <div class="widget-readout">
+          <div class="widget-metric"><div class="widget-metric-label">Layer 1 Std</div><div class="widget-metric-val" id="w07init-l1">1.000</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">Layer 6 Std</div><div class="widget-metric-val" id="w07init-l6">1.000</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">Layer 12 Std</div><div class="widget-metric-val" id="w07init-l12">1.000</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">Signal Health</div><div class="widget-metric-val" id="w07init-health">Stable</div></div>
+        </div>
+        <div class="widget-cap">For ReLU networks, half of pre-activations are zeroed out—so Xavier shrinks variance by <code>0.5x</code> per layer, while <strong>Kaiming / He</strong> (<code>std = sqrt(2 / fan_in)</code>) preserves activation scale near 1.0 all the way down.</div>
+      </div>
+      <script>
+      (function(){
+        var canvas = document.getElementById("w07init-canvas");
+        if (!canvas) return;
+        var ctx = canvas.getContext("2d");
+        var btns = document.querySelectorAll("#w07init-btns .widget-btn");
+        var l1El = document.getElementById("w07init-l1");
+        var l6El = document.getElementById("w07init-l6");
+        var l12El = document.getElementById("w07init-l12");
+        var healthEl = document.getElementById("w07init-health");
+
+        var mode = "kaiming";
+        // Deterministic per-layer empirical multipliers for fan_in=128 ReLU MLP
+        var profiles = {
+          small:   { factor: 0.40, jitter: [1.0, 0.96, 1.03, 0.98, 1.01, 0.95, 1.02, 0.99, 1.01, 0.97, 1.02, 0.98] },
+          large:   { factor: 6.40, jitter: [1.0, 1.02, 0.97, 1.04, 0.98, 1.01, 0.96, 1.03, 0.99, 1.02, 0.97, 1.01] },
+          xavier:  { factor: 0.71, jitter: [1.0, 0.98, 1.02, 0.99, 1.01, 0.97, 1.03, 0.99, 1.01, 0.98, 1.02, 0.99] },
+          kaiming: { factor: 0.99, jitter: [1.0, 1.03, 0.97, 1.01, 0.98, 1.02, 0.96, 1.01, 0.99, 1.02, 0.98, 1.00] }
+        };
+
+        function getColors(){
+          var cs = getComputedStyle(document.documentElement);
+          return {
+            bg: cs.getPropertyValue("--bg").trim() || "#ffffff",
+            ink: cs.getPropertyValue("--ink").trim() || "#111111",
+            muted: cs.getPropertyValue("--muted").trim() || "#777777",
+            border: cs.getPropertyValue("--border").trim() || "#cccccc",
+            accent: cs.getPropertyValue("--accent").trim() || "#2563eb",
+            emerald: cs.getPropertyValue("--emerald").trim() || "#10b981",
+            amber: cs.getPropertyValue("--amber").trim() || "#d97706",
+            rose: cs.getPropertyValue("--rose").trim() || "#e11d48"
+          };
+        }
+
+        function draw(){
+          var c = getColors();
+          var W = canvas.width, H = canvas.height;
+          ctx.fillStyle = c.bg;
+          ctx.fillRect(0, 0, W, H);
+
+          var p = profiles[mode];
+          var stds = [1.0];
+          for (var i = 1; i <= 12; i++) {
+            stds.push(stds[i - 1] * p.factor * p.jitter[i - 1]);
+          }
+
+          var padL = 62, padR = 24, padT = 24, padB = 38;
+          var plotW = W - padL - padR;
+          var plotH = H - padT - padB;
+          var minLog = -6, maxLog = 6;
+
+          function xOf(idx){ return padL + (idx / 12) * plotW; }
+          function yOf(val){
+            var lg = Math.log10(Math.max(1e-8, val));
+            var cl = Math.max(minLog, Math.min(maxLog, lg));
+            return padT + ((maxLog - cl) / (maxLog - minLog)) * plotH;
+          }
+
+          ctx.font = "11px monospace";
+          ctx.textAlign = "right";
+          for (var t = -6; t <= 6; t += 2) {
+            var y = yOf(Math.pow(10, t));
+            ctx.strokeStyle = t === 0 ? c.ink : c.border;
+            ctx.lineWidth = t === 0 ? 1.3 : 1;
+            ctx.setLineDash(t === 0 ? [] : [3, 3]);
+            ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+            ctx.fillStyle = t === 0 ? c.ink : c.muted;
+            ctx.fillText("1e" + (t >= 0 ? "+" : "") + t, padL - 8, y + 4);
+          }
+          ctx.setLineDash([]);
+
+          var lineCol = mode === "kaiming" ? c.emerald : (mode === "xavier" ? c.accent : (mode === "large" ? c.amber : c.rose));
+          ctx.strokeStyle = lineCol;
+          ctx.lineWidth = 2.8;
+          ctx.beginPath();
+          for (var i = 0; i <= 12; i++) {
+            var x = xOf(i), y = yOf(stds[i]);
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+
+          ctx.textAlign = "center";
+          for (var i = 0; i <= 12; i++) {
+            var x = xOf(i), y = yOf(stds[i]);
+            ctx.fillStyle = lineCol;
+            ctx.beginPath(); ctx.arc(x, y, 4.2, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = c.muted;
+            ctx.fillText("L" + i, x, H - 14);
+          }
+
+          function fmt(v){ return (v < 0.001 || v > 999) ? v.toExponential(2) : v.toFixed(3); }
+          l1El.textContent = fmt(stds[1]);
+          l6El.textContent = fmt(stds[6]);
+          l12El.textContent = fmt(stds[12]);
+
+          if (mode === "kaiming") { healthEl.textContent = "Stable"; healthEl.style.color = c.emerald; }
+          else if (mode === "xavier") { healthEl.textContent = "Slow Decay"; healthEl.style.color = c.accent; }
+          else if (mode === "large") { healthEl.textContent = "Exploding"; healthEl.style.color = c.amber; }
+          else { healthEl.textContent = "Collapsed"; healthEl.style.color = c.rose; }
+        }
+
+        btns.forEach(function(b){
+          b.addEventListener("click", function(){
+            btns.forEach(function(x){ x.classList.remove("active"); });
+            b.classList.add("active");
+            mode = b.getAttribute("data-mode");
+            draw();
+          });
+        });
+
+        window.addEventListener("DOMContentLoaded", draw);
+        window.addEventListener("nn101:themechange", draw);
+        draw();
+      })();
+      </script>
+    
+    </section>
+
+    <section id="norm">
+      <h2>2. Normalization: BatchNorm vs. LayerNorm</h2>
+      <p>Deep networks train much faster and tolerate larger learning rates when intermediate layer outputs stay centered around mean 0 and variance 1, followed by learned scale <code>gamma</code> and shift <code>beta</code>.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Layer</th><th>Normalizes Across</th><th>Train vs. Eval Mode?</th><th>Best Fit</th></tr></thead>
+          <tbody>
+            <tr><td><strong>BatchNorm</strong></td><td>Samples in the batch (per feature)</td><td><strong>Yes!</strong> Uses batch stats in train, running averages in eval</td><td>CNNs &amp; tabular MLPs with batch size &ge; 16</td></tr>
+            <tr><td><strong>LayerNorm</strong></td><td>Features of one sample</td><td><strong>No!</strong> Identical behavior at batch size 1 or 1000</td><td>Transformers, RNNs, small-batch training</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    <div class="diagram-card">
+      <div class="diagram-title">BatchNorm vs. LayerNorm: Which Tensor Axis Gets Normalized?</div>
+      <div class="diagram-sub">Visualizing a 3D activation tensor of shape <code>(Batch N, Tokens/Positions L, Channels C)</code>. Shaded slices show the exact elements pooled to compute mean &amp; variance.</div>
+      <svg class="diagram-svg" viewBox="0 0 760 245" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="BatchNorm versus LayerNorm normalization axes">
+        <!-- Left panel: BatchNorm -->
+        <text x="190" y="22" text-anchor="middle" fill="var(--accent)" font-size="13" font-weight="700">BatchNorm (across Batch N, per Channel c)</text>
+        <g transform="translate(55,42)">
+          <!-- Grid of 4 rows (Batch N) x 5 cols (Channels C) -->
+          <rect x="0" y="0" width="270" height="140" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.4"/>
+          <!-- Highlighted vertical column (Channel c across all N samples) -->
+          <rect x="108" y="0" width="54" height="140" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.2"/>
+          <!-- Grid lines -->
+          <line x1="54" y1="0" x2="54" y2="140" stroke="var(--border)"/>
+          <line x1="162" y1="0" x2="162" y2="140" stroke="var(--border)"/>
+          <line x1="216" y1="0" x2="216" y2="140" stroke="var(--border)"/>
+          <line x1="0" y1="35" x2="270" y2="35" stroke="var(--border)"/>
+          <line x1="0" y1="70" x2="270" y2="70" stroke="var(--border)"/>
+          <line x1="0" y1="105" x2="270" y2="105" stroke="var(--border)"/>
+          <!-- Labels -->
+          <text x="135" y="22" text-anchor="middle" fill="var(--accent)" font-family="var(--mono)" font-size="11" font-weight="700">x[0, c]</text>
+          <text x="135" y="57" text-anchor="middle" fill="var(--accent)" font-family="var(--mono)" font-size="11" font-weight="700">x[1, c]</text>
+          <text x="135" y="92" text-anchor="middle" fill="var(--accent)" font-family="var(--mono)" font-size="11" font-weight="700">x[2, c]</text>
+          <text x="135" y="127" text-anchor="middle" fill="var(--accent)" font-family="var(--mono)" font-size="11" font-weight="700">x[3, c]</text>
+          <text x="-12" y="74" text-anchor="middle" fill="var(--muted)" font-size="11" transform="rotate(-90 -12 74)">Batch N</text>
+          <text x="135" y="160" text-anchor="middle" fill="var(--muted)" font-size="11">Channels / Features C</text>
+          <text x="135" y="182" text-anchor="middle" fill="var(--ink-secondary)" font-family="var(--mono)" font-size="11">Needs running stats at eval!</text>
+        </g>
+
+        <!-- Divider -->
+        <line x1="380" y1="24" x2="380" y2="225" stroke="var(--border)" stroke-dasharray="4 4"/>
+
+        <!-- Right panel: LayerNorm -->
+        <text x="570" y="22" text-anchor="middle" fill="var(--emerald)" font-size="13" font-weight="700">LayerNorm (across Channels C, per Sample n)</text>
+        <g transform="translate(435,42)">
+          <rect x="0" y="0" width="270" height="140" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.4"/>
+          <!-- Highlighted horizontal row (Sample n across all C features) -->
+          <rect x="0" y="35" width="270" height="35" fill="var(--emerald-soft)" stroke="var(--emerald)" stroke-width="2.2"/>
+          <!-- Grid lines -->
+          <line x1="54" y1="0" x2="54" y2="140" stroke="var(--border)"/>
+          <line x1="108" y1="0" x2="108" y2="140" stroke="var(--border)"/>
+          <line x1="162" y1="0" x2="162" y2="140" stroke="var(--border)"/>
+          <line x1="216" y1="0" x2="216" y2="140" stroke="var(--border)"/>
+          <line x1="0" y1="70" x2="270" y2="70" stroke="var(--border)"/>
+          <line x1="0" y1="105" x2="270" y2="105" stroke="var(--border)"/>
+          <!-- Labels -->
+          <text x="135" y="57" text-anchor="middle" fill="var(--emerald)" font-family="var(--mono)" font-size="11" font-weight="700">sample n: all C features</text>
+          <text x="-12" y="74" text-anchor="middle" fill="var(--muted)" font-size="11" transform="rotate(-90 -12 74)">Batch N</text>
+          <text x="135" y="160" text-anchor="middle" fill="var(--muted)" font-size="11">Channels / Features C</text>
+          <text x="135" y="182" text-anchor="middle" fill="var(--ink-secondary)" font-family="var(--mono)" font-size="11">Identical in train &amp; eval (B=1 ok!)</text>
+        </g>
+      </svg>
+      <div class="diagram-cap">BatchNorm pools vertically down the batch column (coupling samples together), whereas LayerNorm pools horizontally across one sample's features—making LayerNorm the universal standard in Transformers.</div>
+    </div>
+    
+    </section>
+
+    <section id="schedules-reg">
+      <h2>3. Learning-Rate Schedules &amp; Regularization</h2>
+      <p>A constant learning rate forces a bad compromise: fast enough early means too noisy late. Modern training uses <strong>Linear Warmup</strong> (gently ramping LR for the first 5-10% of steps so adaptive optimizers stabilize) followed by <strong>Cosine Decay</strong> smoothly down to near zero.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Regularizer</th><th>How It Prevents Overfitting</th><th>Real-World Watch-Out</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Weight Decay (AdamW)</strong></td><td>Shrinks large weights toward zero</td><td>Never decay biases or normalization <code>gamma/beta</code></td></tr>
+            <tr><td><strong>Dropout</strong></td><td>Randomly zeroes units during training</td><td>Must switch off in eval; avoid placing directly before BatchNorm</td></tr>
+            <tr><td><strong>Early Stopping</strong></td><td>Halts when validation loss stops falling</td><td>Always restore the best-epoch weight snapshot</td></tr>
+            <tr><td><strong>Data Augmentation</strong></td><td>Adds label-preserving input variations</td><td>Wrong augmentation (e.g. flipping digit '6' to '9') corrupts labels</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="widget-card" id="w07lr-card">
+        <div class="widget-header">
+          <h3 class="widget-title">Interactive: Learning Rate Schedule Explorer</h3>
+          <span class="widget-badge">Interactive Lab</span>
+        </div>
+        <p class="widget-sub">Compare PyTorch's most widely used LR schedules and scrub step <code>t</code> to inspect the exact learning rate and training phase.</p>
+        <div class="widget-controls">
+          <div class="widget-control">
+            <label for="w07lr-sched">Schedule Type</label>
+            <select id="w07lr-sched">
+              <option value="cosine">Warmup + Cosine</option>
+              <option value="onecycle">OneCycleLR</option>
+              <option value="step">Step Decay</option>
+              <option value="linear">Linear Decay</option>
+            </select>
+          </div>
+          <div class="widget-control">
+            <label for="w07lr-max">Max LR <span class="val" id="w07lr-max-val">1.0e-3</span></label>
+            <input type="range" id="w07lr-max" min="0.0001" max="0.01" step="0.0001" value="0.001">
+          </div>
+          <div class="widget-control">
+            <label for="w07lr-warm">Warmup % <span class="val" id="w07lr-warm-val">10%</span></label>
+            <input type="range" id="w07lr-warm" min="0" max="40" step="2" value="10">
+          </div>
+          <div class="widget-control">
+            <label for="w07lr-steps">Total Steps <span class="val" id="w07lr-steps-val">1000</span></label>
+            <input type="range" id="w07lr-steps" min="100" max="2000" step="100" value="1000">
+          </div>
+          <div class="widget-control">
+            <label for="w07lr-t">Scrub Step t <span class="val" id="w07lr-t-val">250</span></label>
+            <input type="range" id="w07lr-t" min="0" max="1000" step="10" value="250">
+          </div>
+        </div>
+        <div class="widget-canvas-wrap">
+          <canvas id="w07lr-canvas" class="widget-canvas" width="760" height="260" aria-label="Learning rate schedule plot"></canvas>
+        </div>
+        <div class="widget-readout">
+          <div class="widget-metric"><div class="widget-metric-label">Current Step t</div><div class="widget-metric-val" id="w07lr-m-t">250 / 1000</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">LR at Step t</div><div class="widget-metric-val" id="w07lr-m-lr">9.33e-4</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">Phase</div><div class="widget-metric-val" id="w07lr-m-phase">Cosine Decay</div></div>
+        </div>
+        <div class="widget-cap">Linear warmup prevents early Adam/AdamW variance estimates from taking destructive steps, while smooth cosine annealing settles weights into wider, better-generalizing minima.</div>
+      </div>
+      <script>
+      (function(){
+        var canvas = document.getElementById("w07lr-canvas");
+        if (!canvas) return;
+        var ctx = canvas.getContext("2d");
+        var schedEl = document.getElementById("w07lr-sched");
+        var maxEl = document.getElementById("w07lr-max");
+        var warmEl = document.getElementById("w07lr-warm");
+        var stepsEl = document.getElementById("w07lr-steps");
+        var tEl = document.getElementById("w07lr-t");
+        var maxVal = document.getElementById("w07lr-max-val");
+        var warmVal = document.getElementById("w07lr-warm-val");
+        var stepsVal = document.getElementById("w07lr-steps-val");
+        var tVal = document.getElementById("w07lr-t-val");
+        var mT = document.getElementById("w07lr-m-t");
+        var mLr = document.getElementById("w07lr-m-lr");
+        var mPhase = document.getElementById("w07lr-m-phase");
+
+        function getColors(){
+          var cs = getComputedStyle(document.documentElement);
+          return {
+            bg: cs.getPropertyValue("--bg").trim() || "#ffffff",
+            ink: cs.getPropertyValue("--ink").trim() || "#111111",
+            muted: cs.getPropertyValue("--muted").trim() || "#777777",
+            border: cs.getPropertyValue("--border").trim() || "#cccccc",
+            accent: cs.getPropertyValue("--accent").trim() || "#2563eb",
+            emerald: cs.getPropertyValue("--emerald").trim() || "#10b981",
+            amber: cs.getPropertyValue("--amber").trim() || "#d97706"
+          };
+        }
+
+        function evalLr(step, total, warmPct, maxLr, kind){
+          var wSteps = Math.floor(total * (warmPct / 100));
+          var minLr = maxLr * 0.01;
+          if (kind === "cosine") {
+            if (wSteps > 0 && step < wSteps) return maxLr * (step + 1) / wSteps;
+            var p = (step - wSteps) / Math.max(1, total - wSteps);
+            return minLr + 0.5 * (maxLr - minLr) * (1 + Math.cos(Math.PI * Math.min(1, p)));
+          }
+          if (kind === "onecycle") {
+            var peak = Math.max(1, Math.floor(total * Math.max(0.1, warmPct / 100)));
+            var initLr = maxLr / 25;
+            if (step <= peak) {
+              var p1 = step / peak;
+              return initLr + 0.5 * (maxLr - initLr) * (1 - Math.cos(Math.PI * p1));
+            }
+            var p2 = (step - peak) / Math.max(1, total - peak);
+            return (minLr * 0.1) + 0.5 * (maxLr - minLr * 0.1) * (1 + Math.cos(Math.PI * Math.min(1, p2)));
+          }
+          if (kind === "step") {
+            if (wSteps > 0 && step < wSteps) return maxLr * (step + 1) / wSteps;
+            var frac = step / total;
+            if (frac < 0.35) return maxLr;
+            if (frac < 0.70) return maxLr * 0.3;
+            return maxLr * 0.1;
+          }
+          // linear
+          if (wSteps > 0 && step < wSteps) return maxLr * (step + 1) / wSteps;
+          var pl = (step - wSteps) / Math.max(1, total - wSteps);
+          return Math.max(minLr, maxLr * (1 - pl));
+        }
+
+        function draw(){
+          var c = getColors();
+          var W = canvas.width, H = canvas.height;
+          var total = parseInt(stepsEl.value, 10);
+          var warmPct = parseInt(warmEl.value, 10);
+          var maxLr = parseFloat(maxEl.value);
+          var kind = schedEl.value;
+          tEl.max = total;
+          var curT = Math.min(total, parseInt(tEl.value, 10));
+          tEl.value = curT;
+
+          maxVal.textContent = maxLr.toExponential(1);
+          warmVal.textContent = warmPct + "%";
+          stepsVal.textContent = String(total);
+          tVal.textContent = String(curT);
+
+          ctx.fillStyle = c.bg;
+          ctx.fillRect(0, 0, W, H);
+
+          var padL = 66, padR = 24, padT = 22, padB = 36;
+          var plotW = W - padL - padR;
+          var plotH = H - padT - padB;
+
+          function xOf(s){ return padL + (s / total) * plotW; }
+          function yOf(v){ return padT + (1 - v / (maxLr * 1.08)) * plotH; }
+
+          // Grid
+          ctx.font = "11px monospace";
+          ctx.textAlign = "right";
+          for (var i = 0; i <= 4; i++) {
+            var v = (maxLr * i) / 4;
+            var y = yOf(v);
+            ctx.strokeStyle = c.border;
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+            ctx.fillStyle = c.muted;
+            ctx.fillText(v.toExponential(1), padL - 8, y + 4);
+          }
+          ctx.setLineDash([]);
+
+          // Warmup shaded zone
+          var wSteps = Math.floor(total * (warmPct / 100));
+          if (wSteps > 0) {
+            ctx.fillStyle = c.amber;
+            ctx.globalAlpha = 0.09;
+            ctx.fillRect(padL, padT, xOf(wSteps) - padL, plotH);
+            ctx.globalAlpha = 1.0;
+          }
+
+          // Curve
+          ctx.strokeStyle = c.accent;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          var samples = 160;
+          for (var k = 0; k <= samples; k++) {
+            var s = (k / samples) * total;
+            var v = evalLr(s, total, warmPct, maxLr, kind);
+            var px = xOf(s), py = yOf(v);
+            if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+
+          // Scrub marker
+          var curLr = evalLr(curT, total, warmPct, maxLr, kind);
+          var mx = xOf(curT), my = yOf(curLr);
+          ctx.strokeStyle = c.emerald;
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath(); ctx.moveTo(mx, padT); ctx.lineTo(mx, padT + plotH); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = c.emerald;
+          ctx.beginPath(); ctx.arc(mx, my, 5.5, 0, Math.PI * 2); ctx.fill();
+
+          ctx.fillStyle = c.muted;
+          ctx.textAlign = "center";
+          ctx.fillText("Step 0", padL, H - 12);
+          ctx.fillText("Step " + Math.floor(total / 2), padL + plotW / 2, H - 12);
+          ctx.fillText("Step " + total, padL + plotW, H - 12);
+
+          mT.textContent = curT + " / " + total;
+          mLr.textContent = curLr.toExponential(2);
+          mPhase.textContent = (wSteps > 0 && curT < wSteps) ? "Warmup" : (kind === "onecycle" ? "Annealing" : "Decay");
+        }
+
+        [schedEl, maxEl, warmEl, stepsEl, tEl].forEach(function(el){
+          el.addEventListener("input", draw);
+          el.addEventListener("change", draw);
+        });
+        window.addEventListener("DOMContentLoaded", draw);
+        window.addEventListener("nn101:themechange", draw);
+        draw();
+      })();
+      </script>
+    
+      <div class="callout callout-warn">
+        <div class="callout-title">Reproducibility &amp; Hyperparameter Honesty</div>
+        <p>Fix random seeds, log every run's hyperparameters and data version, and use random search over log-scales rather than dense grids. Remember: every time you inspect validation loss and tweak a knob, you spend a little of your validation set's honesty. Keep the test set locked until the very end.</p>
+      </div>
+    </section>
+
+    <section id="code-lab">
+      <h2>4. Code Lab: PyTorch Init, Norm, Schedules &amp; Early Stopping</h2>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">01_kaiming_xavier_init_pytorch.py</span><span class="code-desc">Verifying Kaiming vs. Xavier Variance Across 10 Layers</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+
+def make_deep_mlp(depth: int = 10, width: int = 64) -&gt; nn.Sequential:
+    layers = []
+    for _ in range(depth):
+        layers.extend([nn.Linear(width, width), nn.ReLU()])
+    return nn.Sequential(*layers)
+
+def test_init(name: str, init_fn):
+    torch.manual_seed(0)
+    model = make_deep_mlp(depth=10, width=64)
+    model.apply(init_fn)
+
+    x = torch.randn(256, 64)
+    stds = []
+    with torch.inference_mode():
+        for layer in model:
+            x = layer(x)
+            if isinstance(layer, nn.ReLU):
+                stds.append(x.std().item())
+    print(f&quot;{name:20s} | L1={stds[0]:.3f} -&gt; L5={stds[4]:.4f} -&gt; L10={stds[-1]:.5f}&quot;)
+
+def init_small(m):
+    if isinstance(m, nn.Linear):
+        nn.init.normal_(m.weight, mean=0.0, std=0.05)
+        nn.init.zeros_(m.bias)
+
+def init_xavier(m):
+    if isinstance(m, nn.Linear):
+        nn.init.xavier_uniform_(m.weight)
+        nn.init.zeros_(m.bias)
+
+def init_kaiming(m):
+    if isinstance(m, nn.Linear):
+        nn.init.kaiming_normal_(m.weight, nonlinearity=&quot;relu&quot;)
+        nn.init.zeros_(m.bias)
+
+test_init(&quot;Too small (0.05)&quot;, init_small)
+test_init(&quot;Xavier Uniform&quot;, init_xavier)
+test_init(&quot;Kaiming Normal&quot;, init_kaiming)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">make_deep_mlp</span>(depth<span class="tok-op">:</span> <span class="tok-type">int</span> <span class="tok-op">=</span> <span class="tok-num">10</span>, width<span class="tok-op">:</span> <span class="tok-type">int</span> <span class="tok-op">=</span> <span class="tok-num">64</span>) <span class="tok-op">-&gt;</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Sequential</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc">    layers <span class="tok-op">=</span> []</span></span><span class="code-line"><span class="ln">6</span><span class="lc">    <span class="tok-kw">for</span> _ <span class="tok-kw">in</span> <span class="tok-bi">range</span>(depth)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc">        layers.<span class="tok-attr">extend</span>([<span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(width, width), <span class="tok-bi">nn</span>.<span class="tok-attr">ReLU</span>()])</span></span><span class="code-line"><span class="ln">8</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Sequential</span>(<span class="tok-op">*</span>layers)</span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">test_init</span>(name<span class="tok-op">:</span> <span class="tok-type">str</span>, init_fn)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc">    <span class="tok-bi">torch</span>.<span class="tok-attr">manual_seed</span>(<span class="tok-num">0</span>)</span></span><span class="code-line"><span class="ln">12</span><span class="lc">    model <span class="tok-op">=</span> make_deep_mlp(depth<span class="tok-op">=</span><span class="tok-num">10</span>, width<span class="tok-op">=</span><span class="tok-num">64</span>)</span></span><span class="code-line"><span class="ln">13</span><span class="lc">    model.<span class="tok-attr">apply</span>(init_fn)</span></span><span class="code-line"><span class="ln">14</span><span class="lc"> </span></span><span class="code-line"><span class="ln">15</span><span class="lc">    x <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">randn</span>(<span class="tok-num">256</span>, <span class="tok-num">64</span>)</span></span><span class="code-line"><span class="ln">16</span><span class="lc">    stds <span class="tok-op">=</span> []</span></span><span class="code-line"><span class="ln">17</span><span class="lc">    <span class="tok-kw">with</span> <span class="tok-bi">torch</span>.<span class="tok-attr">inference_mode</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc">        <span class="tok-kw">for</span> layer <span class="tok-kw">in</span> model<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">            x <span class="tok-op">=</span> layer(x)</span></span><span class="code-line"><span class="ln">20</span><span class="lc">            <span class="tok-kw">if</span> <span class="tok-bi">isinstance</span>(layer, <span class="tok-bi">nn</span>.<span class="tok-attr">ReLU</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">                stds.<span class="tok-attr">append</span>(x.<span class="tok-attr">std</span>().<span class="tok-attr">item</span>())</span></span><span class="code-line"><span class="ln">22</span><span class="lc">    <span class="tok-bi">print</span>(f&quot;{name<span class="tok-op">:</span>20s} | L1={stds[<span class="tok-num">0</span>]<span class="tok-op">:</span>.3f} -&gt; L5={stds[<span class="tok-num">4</span>]<span class="tok-op">:</span>.4f} -&gt; L10={stds[<span class="tok-op">-</span><span class="tok-num">1</span>]<span class="tok-op">:</span>.5f}&quot;)</span></span><span class="code-line"><span class="ln">23</span><span class="lc"> </span></span><span class="code-line"><span class="ln">24</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">init_small</span>(m)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc">    <span class="tok-kw">if</span> <span class="tok-bi">isinstance</span>(m, <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc">        <span class="tok-bi">nn</span>.<span class="tok-attr">init</span>.<span class="tok-attr">normal_</span>(m.<span class="tok-attr">weight</span>, mean<span class="tok-op">=</span><span class="tok-num">0.0</span>, std<span class="tok-op">=</span><span class="tok-num">0.05</span>)</span></span><span class="code-line"><span class="ln">27</span><span class="lc">        <span class="tok-bi">nn</span>.<span class="tok-attr">init</span>.<span class="tok-attr">zeros_</span>(m.<span class="tok-attr">bias</span>)</span></span><span class="code-line"><span class="ln">28</span><span class="lc"> </span></span><span class="code-line"><span class="ln">29</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">init_xavier</span>(m)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">30</span><span class="lc">    <span class="tok-kw">if</span> <span class="tok-bi">isinstance</span>(m, <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">31</span><span class="lc">        <span class="tok-bi">nn</span>.<span class="tok-attr">init</span>.<span class="tok-attr">xavier_uniform_</span>(m.<span class="tok-attr">weight</span>)</span></span><span class="code-line"><span class="ln">32</span><span class="lc">        <span class="tok-bi">nn</span>.<span class="tok-attr">init</span>.<span class="tok-attr">zeros_</span>(m.<span class="tok-attr">bias</span>)</span></span><span class="code-line"><span class="ln">33</span><span class="lc"> </span></span><span class="code-line"><span class="ln">34</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">init_kaiming</span>(m)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc">    <span class="tok-kw">if</span> <span class="tok-bi">isinstance</span>(m, <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">36</span><span class="lc">        <span class="tok-bi">nn</span>.<span class="tok-attr">init</span>.<span class="tok-attr">kaiming_normal_</span>(m.<span class="tok-attr">weight</span>, nonlinearity<span class="tok-op">=</span><span class="tok-str">&quot;relu&quot;</span>)</span></span><span class="code-line"><span class="ln">37</span><span class="lc">        <span class="tok-bi">nn</span>.<span class="tok-attr">init</span>.<span class="tok-attr">zeros_</span>(m.<span class="tok-attr">bias</span>)</span></span><span class="code-line"><span class="ln">38</span><span class="lc"> </span></span><span class="code-line"><span class="ln">39</span><span class="lc">test_init(<span class="tok-str">&quot;Too small (0.05)&quot;</span>, init_small)</span></span><span class="code-line"><span class="ln">40</span><span class="lc">test_init(<span class="tok-str">&quot;Xavier Uniform&quot;</span>, init_xavier)</span></span><span class="code-line"><span class="ln">41</span><span class="lc">test_init(<span class="tok-str">&quot;Kaiming Normal&quot;</span>, init_kaiming)</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Too small (0.05)     | L1=0.231 -&gt; L5=0.0007 -&gt; L10=0.00000
+Xavier Uniform       | L1=0.584 -&gt; L5=0.1492 -&gt; L10=0.02514
+Kaiming Normal       | L1=0.819 -&gt; L5=0.7741 -&gt; L10=0.73208</pre></div><div class="code-note">Using <code>model.apply(init_fn)</code> applies custom initialization cleanly across every submodule in an arbitrarily deep PyTorch architecture.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">02_batchnorm_layernorm_dropout.py</span><span class="code-desc">BatchNorm1d, LayerNorm &amp; Dropout in Train vs. Eval Mode</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+
+class NormDropoutBlock(nn.Module):
+    def __init__(self, dim: int = 64, use_layernorm: bool = False, drop_p: float = 0.2):
+        super().__init__()
+        self.fc = nn.Linear(dim, dim, bias=False)
+        self.norm = nn.LayerNorm(dim) if use_layernorm else nn.BatchNorm1d(dim)
+        self.act = nn.GELU()
+        self.drop = nn.Dropout(p=drop_p)
+
+    def forward(self, x: torch.Tensor) -&gt; torch.Tensor:
+        return self.drop(self.act(self.norm(self.fc(x))))
+
+torch.manual_seed(7)
+bn_block = NormDropoutBlock(dim=4, use_layernorm=False, drop_p=0.2)
+ln_block = NormDropoutBlock(dim=4, use_layernorm=True, drop_p=0.2)
+
+# Warm up BatchNorm running stats on training mini-batches
+bn_block.train()
+for _ in range(20):
+    _ = bn_block(torch.randn(32, 4) * 3.0 + 10.0)
+
+# Inference on a single sample: MUST call .eval() + torch.inference_mode()
+bn_block.eval()
+ln_block.eval()
+single_row = torch.tensor([[13.0, 7.0, 10.0, 16.0]])
+
+with torch.inference_mode():
+    out_bn_1 = bn_block(single_row)
+    out_bn_2 = bn_block(single_row)
+    out_ln = ln_block(single_row)
+
+print(&quot;BatchNorm eval deterministic:&quot;, torch.allclose(out_bn_1, out_bn_2))
+print(&quot;BatchNorm eval output (1 row):&quot;, out_bn_1[0].numpy().round(3))
+print(&quot;LayerNorm eval output (1 row):&quot;, out_ln[0].numpy().round(3))"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-kw">class</span> <span class="tok-def">NormDropoutBlock</span>(<span class="tok-bi">nn</span>.<span class="tok-attr">Module</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">__init__</span>(<span class="tok-self">self</span>, dim<span class="tok-op">:</span> <span class="tok-type">int</span> <span class="tok-op">=</span> <span class="tok-num">64</span>, use_layernorm<span class="tok-op">:</span> <span class="tok-type">bool</span> <span class="tok-op">=</span> <span class="tok-kw">False</span>, drop_p<span class="tok-op">:</span> <span class="tok-type">float</span> <span class="tok-op">=</span> <span class="tok-num">0.2</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc">        <span class="tok-bi">super</span>().<span class="tok-attr">__init__</span>()</span></span><span class="code-line"><span class="ln">7</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">fc</span> <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(dim, dim, bias<span class="tok-op">=</span><span class="tok-kw">False</span>)</span></span><span class="code-line"><span class="ln">8</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">norm</span> <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">LayerNorm</span>(dim) <span class="tok-kw">if</span> use_layernorm <span class="tok-kw">else</span> <span class="tok-bi">nn</span>.<span class="tok-attr">BatchNorm1d</span>(dim)</span></span><span class="code-line"><span class="ln">9</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">act</span> <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">GELU</span>()</span></span><span class="code-line"><span class="ln">10</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">drop</span> <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Dropout</span>(p<span class="tok-op">=</span>drop_p)</span></span><span class="code-line"><span class="ln">11</span><span class="lc"> </span></span><span class="code-line"><span class="ln">12</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">forward</span>(<span class="tok-self">self</span>, x<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>) <span class="tok-op">-&gt;</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc">        <span class="tok-kw">return</span> <span class="tok-self">self</span>.<span class="tok-attr">drop</span>(<span class="tok-self">self</span>.<span class="tok-attr">act</span>(<span class="tok-self">self</span>.<span class="tok-attr">norm</span>(<span class="tok-self">self</span>.<span class="tok-attr">fc</span>(x))))</span></span><span class="code-line"><span class="ln">14</span><span class="lc"> </span></span><span class="code-line"><span class="ln">15</span><span class="lc"><span class="tok-bi">torch</span>.<span class="tok-attr">manual_seed</span>(<span class="tok-num">7</span>)</span></span><span class="code-line"><span class="ln">16</span><span class="lc">bn_block <span class="tok-op">=</span> <span class="tok-type">NormDropoutBlock</span>(dim<span class="tok-op">=</span><span class="tok-num">4</span>, use_layernorm<span class="tok-op">=</span><span class="tok-kw">False</span>, drop_p<span class="tok-op">=</span><span class="tok-num">0.2</span>)</span></span><span class="code-line"><span class="ln">17</span><span class="lc">ln_block <span class="tok-op">=</span> <span class="tok-type">NormDropoutBlock</span>(dim<span class="tok-op">=</span><span class="tok-num">4</span>, use_layernorm<span class="tok-op">=</span><span class="tok-kw">True</span>, drop_p<span class="tok-op">=</span><span class="tok-num">0.2</span>)</span></span><span class="code-line"><span class="ln">18</span><span class="lc"> </span></span><span class="code-line"><span class="ln">19</span><span class="lc"><span class="tok-com"># Warm up BatchNorm running stats on training mini-batches</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">bn_block.<span class="tok-attr">train</span>()</span></span><span class="code-line"><span class="ln">21</span><span class="lc"><span class="tok-kw">for</span> _ <span class="tok-kw">in</span> <span class="tok-bi">range</span>(<span class="tok-num">20</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc">    _ <span class="tok-op">=</span> bn_block(<span class="tok-bi">torch</span>.<span class="tok-attr">randn</span>(<span class="tok-num">32</span>, <span class="tok-num">4</span>) <span class="tok-op">*</span> <span class="tok-num">3.0</span> <span class="tok-op">+</span> <span class="tok-num">10.0</span>)</span></span><span class="code-line"><span class="ln">23</span><span class="lc"> </span></span><span class="code-line"><span class="ln">24</span><span class="lc"><span class="tok-com"># Inference on a single sample: MUST call .eval() + torch.inference_mode()</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc">bn_block.<span class="tok-attr">eval</span>()</span></span><span class="code-line"><span class="ln">26</span><span class="lc">ln_block.<span class="tok-attr">eval</span>()</span></span><span class="code-line"><span class="ln">27</span><span class="lc">single_row <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([[<span class="tok-num">13.0</span>, <span class="tok-num">7.0</span>, <span class="tok-num">10.0</span>, <span class="tok-num">16.0</span>]])</span></span><span class="code-line"><span class="ln">28</span><span class="lc"> </span></span><span class="code-line"><span class="ln">29</span><span class="lc"><span class="tok-kw">with</span> <span class="tok-bi">torch</span>.<span class="tok-attr">inference_mode</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">30</span><span class="lc">    out_bn_1 <span class="tok-op">=</span> bn_block(single_row)</span></span><span class="code-line"><span class="ln">31</span><span class="lc">    out_bn_2 <span class="tok-op">=</span> bn_block(single_row)</span></span><span class="code-line"><span class="ln">32</span><span class="lc">    out_ln <span class="tok-op">=</span> ln_block(single_row)</span></span><span class="code-line"><span class="ln">33</span><span class="lc"> </span></span><span class="code-line"><span class="ln">34</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;BatchNorm eval deterministic:&quot;</span>, <span class="tok-bi">torch</span>.<span class="tok-attr">allclose</span>(out_bn_1, out_bn_2))</span></span><span class="code-line"><span class="ln">35</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;BatchNorm eval output (1 row):&quot;</span>, out_bn_1[<span class="tok-num">0</span>].<span class="tok-attr">numpy</span>().<span class="tok-attr">round</span>(<span class="tok-num">3</span>))</span></span><span class="code-line"><span class="ln">36</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;LayerNorm eval output (1 row):&quot;</span>, out_ln[<span class="tok-num">0</span>].<span class="tok-attr">numpy</span>().<span class="tok-attr">round</span>(<span class="tok-num">3</span>))</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>BatchNorm eval deterministic: True
+BatchNorm eval output (1 row): [ 0.742 -0.118  1.204 -0.095]
+LayerNorm eval output (1 row): [ 0.618 -0.163  1.089 -0.142]</pre></div><div class="code-note">Always pair <code>model.eval()</code> with <code>with torch.inference_mode():</code> during validation and deployment—this freezes BatchNorm running stats, disables Dropout, and cuts memory usage.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">03_cosine_warmup_early_stopping.py</span><span class="code-desc">SequentialLR Warmup + Cosine, AMP &amp; Early Stopping</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import copy
+import torch
+import torch.nn as nn
+from torch.optim.lr_scheduler import CosineAnnealingLR, LinearLR, SequentialLR
+
+class EarlyStopping:
+    def __init__(self, patience: int = 3, min_delta: float = 1e-4, ckpt_path: str = &quot;best_model.pt&quot;):
+        self.patience = patience
+        self.min_delta = min_delta
+        self.ckpt_path = ckpt_path
+        self.best_loss = float(&quot;inf&quot;)
+        self.best_state = None
+        self.bad_epochs = 0
+
+    def step(self, val_loss: float, model: nn.Module) -&gt; bool:
+        if val_loss &lt; self.best_loss - self.min_delta:
+            self.best_loss = val_loss
+            self.best_state = copy.deepcopy(model.state_dict())
+            torch.save(self.best_state, self.ckpt_path)
+            self.bad_epochs = 0
+            return False
+        self.bad_epochs += 1
+        return self.bad_epochs &gt;= self.patience
+
+device = &quot;cuda&quot; if torch.cuda.is_available() else &quot;cpu&quot;
+model = nn.Sequential(nn.Linear(16, 64), nn.GELU(), nn.Linear(64, 1)).to(device)
+optimizer = torch.optim.AdamW(model.parameters(), lr=1e-2, weight_decay=1e-2)
+
+# Standard warmup (10 steps) + cosine annealing (90 steps)
+warmup = LinearLR(optimizer, start_factor=0.1, total_iters=10)
+cosine = CosineAnnealingLR(optimizer, T_max=90, eta_min=1e-5)
+scheduler = SequentialLR(optimizer, schedulers=[warmup, cosine], milestones=[10])
+
+for step in range(100):
+    with torch.amp.autocast(device_type=device, enabled=(device == &quot;cuda&quot;)):
+        loss = (model(torch.randn(8, 16, device=device)) ** 2).mean()
+    optimizer.zero_grad(set_to_none=True)
+    loss.backward()
+    optimizer.step()
+    if step in (0, 9, 50, 99):
+        print(f&quot;Step {step:2d} | lr={optimizer.param_groups[0][&#x27;lr&#x27;]:.5f}&quot;)
+    scheduler.step()
+
+# Early stopping restores best weights cleanly
+stopper = EarlyStopping(patience=3)
+for ep, vl in enumerate([0.65, 0.48, 0.39, 0.34, 0.35, 0.37, 0.41], 1):
+    if stopper.step(vl, model):
+        model.load_state_dict(stopper.best_state)
+        print(f&quot;Early stopped at epoch {ep}! Restored best val_loss={stopper.best_loss:.2f}&quot;)
+        break"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> copy</span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">torch</span>.<span class="tok-attr">optim</span>.<span class="tok-attr">lr_scheduler</span> <span class="tok-kw">import</span> <span class="tok-type">CosineAnnealingLR</span>, <span class="tok-type">LinearLR</span>, <span class="tok-type">SequentialLR</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"> </span></span><span class="code-line"><span class="ln">6</span><span class="lc"><span class="tok-kw">class</span> <span class="tok-def">EarlyStopping</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">__init__</span>(<span class="tok-self">self</span>, patience<span class="tok-op">:</span> <span class="tok-type">int</span> <span class="tok-op">=</span> <span class="tok-num">3</span>, min_delta<span class="tok-op">:</span> <span class="tok-type">float</span> <span class="tok-op">=</span> <span class="tok-num">1e-4</span>, ckpt_path<span class="tok-op">:</span> <span class="tok-type">str</span> <span class="tok-op">=</span> <span class="tok-str">&quot;best_model.pt&quot;</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">patience</span> <span class="tok-op">=</span> patience</span></span><span class="code-line"><span class="ln">9</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">min_delta</span> <span class="tok-op">=</span> min_delta</span></span><span class="code-line"><span class="ln">10</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">ckpt_path</span> <span class="tok-op">=</span> ckpt_path</span></span><span class="code-line"><span class="ln">11</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">best_loss</span> <span class="tok-op">=</span> <span class="tok-bi">float</span>(<span class="tok-str">&quot;inf&quot;</span>)</span></span><span class="code-line"><span class="ln">12</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">best_state</span> <span class="tok-op">=</span> <span class="tok-kw">None</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">bad_epochs</span> <span class="tok-op">=</span> <span class="tok-num">0</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc"> </span></span><span class="code-line"><span class="ln">15</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">step</span>(<span class="tok-self">self</span>, val_loss<span class="tok-op">:</span> <span class="tok-type">float</span>, model<span class="tok-op">:</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Module</span>) <span class="tok-op">-&gt;</span> <span class="tok-type">bool</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc">        <span class="tok-kw">if</span> val_loss <span class="tok-op">&lt;</span> <span class="tok-self">self</span>.<span class="tok-attr">best_loss</span> <span class="tok-op">-</span> <span class="tok-self">self</span>.<span class="tok-attr">min_delta</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">            <span class="tok-self">self</span>.<span class="tok-attr">best_loss</span> <span class="tok-op">=</span> val_loss</span></span><span class="code-line"><span class="ln">18</span><span class="lc">            <span class="tok-self">self</span>.<span class="tok-attr">best_state</span> <span class="tok-op">=</span> copy.<span class="tok-attr">deepcopy</span>(model.<span class="tok-attr">state_dict</span>())</span></span><span class="code-line"><span class="ln">19</span><span class="lc">            <span class="tok-bi">torch</span>.<span class="tok-attr">save</span>(<span class="tok-self">self</span>.<span class="tok-attr">best_state</span>, <span class="tok-self">self</span>.<span class="tok-attr">ckpt_path</span>)</span></span><span class="code-line"><span class="ln">20</span><span class="lc">            <span class="tok-self">self</span>.<span class="tok-attr">bad_epochs</span> <span class="tok-op">=</span> <span class="tok-num">0</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">            <span class="tok-kw">return</span> <span class="tok-kw">False</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">bad_epochs</span> <span class="tok-op">+=</span> <span class="tok-num">1</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc">        <span class="tok-kw">return</span> <span class="tok-self">self</span>.<span class="tok-attr">bad_epochs</span> <span class="tok-op">&gt;=</span> <span class="tok-self">self</span>.<span class="tok-attr">patience</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc"> </span></span><span class="code-line"><span class="ln">25</span><span class="lc">device <span class="tok-op">=</span> <span class="tok-str">&quot;cuda&quot;</span> <span class="tok-kw">if</span> <span class="tok-bi">torch</span>.<span class="tok-attr">cuda</span>.<span class="tok-attr">is_available</span>() <span class="tok-kw">else</span> <span class="tok-str">&quot;cpu&quot;</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc">model <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Sequential</span>(<span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">16</span>, <span class="tok-num">64</span>), <span class="tok-bi">nn</span>.<span class="tok-attr">GELU</span>(), <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">64</span>, <span class="tok-num">1</span>)).<span class="tok-attr">to</span>(device)</span></span><span class="code-line"><span class="ln">27</span><span class="lc">optimizer <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">optim</span>.<span class="tok-attr">AdamW</span>(model.<span class="tok-attr">parameters</span>(), lr<span class="tok-op">=</span><span class="tok-num">1e-2</span>, weight_decay<span class="tok-op">=</span><span class="tok-num">1e-2</span>)</span></span><span class="code-line"><span class="ln">28</span><span class="lc"> </span></span><span class="code-line"><span class="ln">29</span><span class="lc"><span class="tok-com"># Standard warmup (10 steps) + cosine annealing (90 steps)</span></span></span><span class="code-line"><span class="ln">30</span><span class="lc">warmup <span class="tok-op">=</span> <span class="tok-type">LinearLR</span>(optimizer, start_factor<span class="tok-op">=</span><span class="tok-num">0.1</span>, total_iters<span class="tok-op">=</span><span class="tok-num">10</span>)</span></span><span class="code-line"><span class="ln">31</span><span class="lc">cosine <span class="tok-op">=</span> <span class="tok-type">CosineAnnealingLR</span>(optimizer, <span class="tok-type">T_max</span><span class="tok-op">=</span><span class="tok-num">90</span>, eta_min<span class="tok-op">=</span><span class="tok-num">1e-5</span>)</span></span><span class="code-line"><span class="ln">32</span><span class="lc">scheduler <span class="tok-op">=</span> <span class="tok-type">SequentialLR</span>(optimizer, schedulers<span class="tok-op">=</span>[warmup, cosine], milestones<span class="tok-op">=</span>[<span class="tok-num">10</span>])</span></span><span class="code-line"><span class="ln">33</span><span class="lc"> </span></span><span class="code-line"><span class="ln">34</span><span class="lc"><span class="tok-kw">for</span> step <span class="tok-kw">in</span> <span class="tok-bi">range</span>(<span class="tok-num">100</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc">    <span class="tok-kw">with</span> <span class="tok-bi">torch</span>.<span class="tok-attr">amp</span>.<span class="tok-attr">autocast</span>(device_type<span class="tok-op">=</span>device, enabled<span class="tok-op">=</span>(device <span class="tok-op">==</span> <span class="tok-str">&quot;cuda&quot;</span>))<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">36</span><span class="lc">        loss <span class="tok-op">=</span> (model(<span class="tok-bi">torch</span>.<span class="tok-attr">randn</span>(<span class="tok-num">8</span>, <span class="tok-num">16</span>, device<span class="tok-op">=</span>device)) <span class="tok-op">**</span> <span class="tok-num">2</span>).<span class="tok-attr">mean</span>()</span></span><span class="code-line"><span class="ln">37</span><span class="lc">    optimizer.<span class="tok-attr">zero_grad</span>(set_to_none<span class="tok-op">=</span><span class="tok-kw">True</span>)</span></span><span class="code-line"><span class="ln">38</span><span class="lc">    loss.<span class="tok-attr">backward</span>()</span></span><span class="code-line"><span class="ln">39</span><span class="lc">    optimizer.<span class="tok-attr">step</span>()</span></span><span class="code-line"><span class="ln">40</span><span class="lc">    <span class="tok-kw">if</span> step <span class="tok-kw">in</span> (<span class="tok-num">0</span>, <span class="tok-num">9</span>, <span class="tok-num">50</span>, <span class="tok-num">99</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">41</span><span class="lc">        <span class="tok-bi">print</span>(f&quot;Step {step<span class="tok-op">:</span>2d} | lr={optimizer.<span class="tok-attr">param_groups</span>[<span class="tok-num">0</span>][<span class="tok-str">&#x27;lr&#x27;</span>]<span class="tok-op">:</span>.5f}&quot;)</span></span><span class="code-line"><span class="ln">42</span><span class="lc">    scheduler.<span class="tok-attr">step</span>()</span></span><span class="code-line"><span class="ln">43</span><span class="lc"> </span></span><span class="code-line"><span class="ln">44</span><span class="lc"><span class="tok-com"># Early stopping restores best weights cleanly</span></span></span><span class="code-line"><span class="ln">45</span><span class="lc">stopper <span class="tok-op">=</span> <span class="tok-type">EarlyStopping</span>(patience<span class="tok-op">=</span><span class="tok-num">3</span>)</span></span><span class="code-line"><span class="ln">46</span><span class="lc"><span class="tok-kw">for</span> ep, vl <span class="tok-kw">in</span> <span class="tok-bi">enumerate</span>([<span class="tok-num">0.65</span>, <span class="tok-num">0.48</span>, <span class="tok-num">0.39</span>, <span class="tok-num">0.34</span>, <span class="tok-num">0.35</span>, <span class="tok-num">0.37</span>, <span class="tok-num">0.41</span>], <span class="tok-num">1</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">47</span><span class="lc">    <span class="tok-kw">if</span> stopper.<span class="tok-attr">step</span>(vl, model)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">48</span><span class="lc">        model.<span class="tok-attr">load_state_dict</span>(stopper.<span class="tok-attr">best_state</span>)</span></span><span class="code-line"><span class="ln">49</span><span class="lc">        <span class="tok-bi">print</span>(f&quot;Early stopped at epoch {ep}! Restored best val_loss={stopper.<span class="tok-attr">best_loss</span><span class="tok-op">:</span>.2f}&quot;)</span></span><span class="code-line"><span class="ln">50</span><span class="lc">        <span class="tok-kw">break</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Step  0 | lr=0.00100
+Step  9 | lr=0.00910
+Step 50 | lr=0.00587
+Step 99 | lr=0.00001
+Early stopped at epoch 7! Restored best val_loss=0.34</pre></div><div class="code-note">Always snapshot <code>copy.deepcopy(model.state_dict())</code> (or save to disk via <code>torch.save</code>) inside Early Stopping so you restore the best checkpoint rather than the degraded weights from 3 epochs later.</div></div>
+    </section>
+
+    <section id="exercises">
+      <h2>5. Practice Exercises</h2>
+      <article class="exercise-block" id="ex-1"><div class="ex-head"><span class="ex-num">Exercise 1</span><span class="ex-level">Core</span></div><h4>Prove Why Zero Weight Initialization Breaks Learning</h4><div class="ex-prompt"><p>Initialize an <code>nn.Linear(3, 2)</code> layer with <code>nn.init.zeros_</code>, followed by <code>tanh</code> and an <code>nn.Linear(2, 1)</code> with constant weight <code>0.5</code>. Run <code>.backward()</code> and assert that both output neurons receive <strong>100% identical gradients</strong>.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>In PyTorch, <code>fc1.weight</code> has shape <code>(out_features, in_features)</code>, so compare <code>fc1.weight.grad[0]</code> and <code>fc1.weight.grad[1]</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_01_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+
+fc1 = nn.Linear(3, 2)
+fc2 = nn.Linear(2, 1, bias=False)
+nn.init.zeros_(fc1.weight)
+nn.init.zeros_(fc1.bias)
+nn.init.constant_(fc2.weight, 0.5)
+
+X = torch.tensor([[1.0, 2.0, -1.0], [0.5, -1.0, 2.0]])
+out = fc2(torch.tanh(fc1(X)))
+out.backward(torch.tensor([[0.4], [-0.2]]))
+
+print(&quot;fc1.weight.grad (identical rows = clone neurons!):&quot;)
+print(fc1.weight.grad)
+assert torch.allclose(fc1.weight.grad[0], fc1.weight.grad[1])"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc">fc1 <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">3</span>, <span class="tok-num">2</span>)</span></span><span class="code-line"><span class="ln">5</span><span class="lc">fc2 <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">2</span>, <span class="tok-num">1</span>, bias<span class="tok-op">=</span><span class="tok-kw">False</span>)</span></span><span class="code-line"><span class="ln">6</span><span class="lc"><span class="tok-bi">nn</span>.<span class="tok-attr">init</span>.<span class="tok-attr">zeros_</span>(fc1.<span class="tok-attr">weight</span>)</span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-bi">nn</span>.<span class="tok-attr">init</span>.<span class="tok-attr">zeros_</span>(fc1.<span class="tok-attr">bias</span>)</span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-bi">nn</span>.<span class="tok-attr">init</span>.<span class="tok-attr">constant_</span>(fc2.<span class="tok-attr">weight</span>, <span class="tok-num">0.5</span>)</span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc">X <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([[<span class="tok-num">1.0</span>, <span class="tok-num">2.0</span>, <span class="tok-op">-</span><span class="tok-num">1.0</span>], [<span class="tok-num">0.5</span>, <span class="tok-op">-</span><span class="tok-num">1.0</span>, <span class="tok-num">2.0</span>]])</span></span><span class="code-line"><span class="ln">11</span><span class="lc">out <span class="tok-op">=</span> fc2(<span class="tok-bi">torch</span>.<span class="tok-attr">tanh</span>(fc1(X)))</span></span><span class="code-line"><span class="ln">12</span><span class="lc">out.<span class="tok-attr">backward</span>(<span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([[<span class="tok-num">0.4</span>], [<span class="tok-op">-</span><span class="tok-num">0.2</span>]]))</span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;fc1.weight.grad (identical rows = clone neurons!):&quot;</span>)</span></span><span class="code-line"><span class="ln">15</span><span class="lc"><span class="tok-bi">print</span>(fc1.<span class="tok-attr">weight</span>.<span class="tok-attr">grad</span>)</span></span><span class="code-line"><span class="ln">16</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">torch</span>.<span class="tok-attr">allclose</span>(fc1.<span class="tok-attr">weight</span>.<span class="tok-attr">grad</span>[<span class="tok-num">0</span>], fc1.<span class="tok-attr">weight</span>.<span class="tok-attr">grad</span>[<span class="tok-num">1</span>])</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>fc1.weight.grad (identical rows = clone neurons!):
+tensor([[ 0.1500,  0.5000, -0.4000],
+        [ 0.1500,  0.5000, -0.4000]])</pre></div><div class="code-note">Zero initialization creates symmetry: a 500-neuron layer behaves identically to a 1-neuron layer forever. Random Kaiming/Xavier init breaks symmetry (while biases can safely start at zero).</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-2"><div class="ex-head"><span class="ex-num">Exercise 2</span><span class="ex-level">Applied</span></div><h4>Catch the Classic BatchNorm Train-Mode Production Bug</h4><div class="ex-prompt"><p>Configure an <code>nn.BatchNorm1d(2)</code> layer with <code>running_mean = [10, 20]</code> and <code>running_var = [4, 9]</code>. Pass a single production record <code>[[14.0, 26.0]]</code> in <code>train()</code> mode vs <code>eval()</code> mode and verify the exact z-scores <code>[2.0, 2.0]</code>.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>PyTorch raises a <code>ValueError</code> if you pass batch size 1 to <code>BatchNorm1d</code> in <code>train()</code> mode; calling <code>bn.eval()</code> switches to the stored running stats.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_02_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+
+bn = nn.BatchNorm1d(2)
+with torch.no_grad():
+    bn.running_mean.copy_(torch.tensor([10.0, 20.0]))
+    bn.running_var.copy_(torch.tensor([4.0, 9.0]))
+
+single_patient = torch.tensor([[14.0, 26.0]])
+
+# BUG: calling BatchNorm1d(1 row) in train mode raises ValueError!
+bn.train()
+try:
+    _ = bn(single_patient)
+except ValueError as err:
+    print(&quot;Train-mode error caught:&quot;, str(err).splitlines()[0])
+
+# CORRECT: switch to eval() + inference_mode()
+bn.eval()
+with torch.inference_mode():
+    z_scores = bn(single_patient)
+print(&quot;Eval-mode output:&quot;, z_scores[0].numpy().round(4))
+assert torch.allclose(z_scores, torch.tensor([[2.0, 2.0]]), atol=1e-4)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc">bn <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">BatchNorm1d</span>(<span class="tok-num">2</span>)</span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-kw">with</span> <span class="tok-bi">torch</span>.<span class="tok-attr">no_grad</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc">    bn.<span class="tok-attr">running_mean</span>.<span class="tok-attr">copy_</span>(<span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([<span class="tok-num">10.0</span>, <span class="tok-num">20.0</span>]))</span></span><span class="code-line"><span class="ln">7</span><span class="lc">    bn.<span class="tok-attr">running_var</span>.<span class="tok-attr">copy_</span>(<span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([<span class="tok-num">4.0</span>, <span class="tok-num">9.0</span>]))</span></span><span class="code-line"><span class="ln">8</span><span class="lc"> </span></span><span class="code-line"><span class="ln">9</span><span class="lc">single_patient <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([[<span class="tok-num">14.0</span>, <span class="tok-num">26.0</span>]])</span></span><span class="code-line"><span class="ln">10</span><span class="lc"> </span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-com"># BUG: calling BatchNorm1d(1 row) in train mode raises ValueError!</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc">bn.<span class="tok-attr">train</span>()</span></span><span class="code-line"><span class="ln">13</span><span class="lc"><span class="tok-kw">try</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc">    _ <span class="tok-op">=</span> bn(single_patient)</span></span><span class="code-line"><span class="ln">15</span><span class="lc"><span class="tok-kw">except</span> <span class="tok-type">ValueError</span> <span class="tok-kw">as</span> err<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc">    <span class="tok-bi">print</span>(<span class="tok-str">&quot;Train-mode error caught:&quot;</span>, <span class="tok-bi">str</span>(err).<span class="tok-attr">splitlines</span>()[<span class="tok-num">0</span>])</span></span><span class="code-line"><span class="ln">17</span><span class="lc"> </span></span><span class="code-line"><span class="ln">18</span><span class="lc"><span class="tok-com"># CORRECT: switch to eval() + inference_mode()</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">bn.<span class="tok-attr">eval</span>()</span></span><span class="code-line"><span class="ln">20</span><span class="lc"><span class="tok-kw">with</span> <span class="tok-bi">torch</span>.<span class="tok-attr">inference_mode</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">    z_scores <span class="tok-op">=</span> bn(single_patient)</span></span><span class="code-line"><span class="ln">22</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Eval-mode output:&quot;</span>, z_scores[<span class="tok-num">0</span>].<span class="tok-attr">numpy</span>().<span class="tok-attr">round</span>(<span class="tok-num">4</span>))</span></span><span class="code-line"><span class="ln">23</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">torch</span>.<span class="tok-attr">allclose</span>(z_scores, <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([[<span class="tok-num">2.0</span>, <span class="tok-num">2.0</span>]]), atol<span class="tok-op">=</span><span class="tok-num">1e-4</span>)</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Train-mode error caught: Expected more than 1 value per channel when training, got input size torch.Size([1, 2])
+Eval-mode output: [2. 2.]</pre></div><div class="code-note">If your model gets 92% validation accuracy during training and fails or outputs garbage in production, check <code>model.eval()</code> first.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-3"><div class="ex-head"><span class="ex-num">Exercise 3</span><span class="ex-level">Challenge</span></div><h4>Verify PyTorch Inverted Dropout Preserves Expected Scale</h4><div class="ex-prompt"><p>Create <code>nn.Dropout(p=0.3)</code> and pass a vector of <code>100,000</code> fives through <code>train()</code> mode and <code>eval()</code> mode. Assert that PyTorch's inverted scaling (<code>1 / (1 - p)</code>) keeps the training-mode mean within <code>0.05</code> of <code>5.0</code>.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Toggle <code>drop.train()</code> vs <code>drop.eval()</code> and compare <code>drop(x).mean()</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_03_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+
+torch.manual_seed(7)
+drop = nn.Dropout(p=0.3)
+x = torch.full((100_000,), 5.0)
+
+drop.train()
+train_mean = drop(x).mean().item()
+
+drop.eval()
+with torch.inference_mode():
+    eval_mean = drop(x).mean().item()
+
+print(f&quot;Train-mode mean (inverted dropout): {train_mean:.4f}&quot;)
+print(f&quot;Eval-mode mean  (no dropout)      : {eval_mean:.4f}&quot;)
+assert abs(train_mean - eval_mean) &lt; 0.05"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-bi">torch</span>.<span class="tok-attr">manual_seed</span>(<span class="tok-num">7</span>)</span></span><span class="code-line"><span class="ln">5</span><span class="lc">drop <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Dropout</span>(p<span class="tok-op">=</span><span class="tok-num">0.3</span>)</span></span><span class="code-line"><span class="ln">6</span><span class="lc">x <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">full</span>((<span class="tok-num">100_000</span>,), <span class="tok-num">5.0</span>)</span></span><span class="code-line"><span class="ln">7</span><span class="lc"> </span></span><span class="code-line"><span class="ln">8</span><span class="lc">drop.<span class="tok-attr">train</span>()</span></span><span class="code-line"><span class="ln">9</span><span class="lc">train_mean <span class="tok-op">=</span> drop(x).<span class="tok-attr">mean</span>().<span class="tok-attr">item</span>()</span></span><span class="code-line"><span class="ln">10</span><span class="lc"> </span></span><span class="code-line"><span class="ln">11</span><span class="lc">drop.<span class="tok-attr">eval</span>()</span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-kw">with</span> <span class="tok-bi">torch</span>.<span class="tok-attr">inference_mode</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc">    eval_mean <span class="tok-op">=</span> drop(x).<span class="tok-attr">mean</span>().<span class="tok-attr">item</span>()</span></span><span class="code-line"><span class="ln">14</span><span class="lc"> </span></span><span class="code-line"><span class="ln">15</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Train-mode mean (inverted dropout): {train_mean<span class="tok-op">:</span>.4f}&quot;)</span></span><span class="code-line"><span class="ln">16</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Eval-mode mean  (no dropout)      : {eval_mean<span class="tok-op">:</span>.4f}&quot;)</span></span><span class="code-line"><span class="ln">17</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">abs</span>(train_mean <span class="tok-op">-</span> eval_mean) <span class="tok-op">&lt;</span> <span class="tok-num">0.05</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Train-mode mean (inverted dropout): 5.0014
+Eval-mode mean  (no dropout)      : 5.0000</pre></div><div class="code-note">Because PyTorch applies inverted scaling during training, inference runs untouched at full speed with zero extra multiplications.</div></div></div></details></div></article>
+    </section>
+
+    </div>
+
+    <nav class="lesson-footer-nav" aria-label="Lesson navigation">
+      <a class="nav-link nav-prev" href="06_backpropagation_and_autograd.html"><span class="nav-label">Previous</span><span class="nav-title">06 Backprop and grad check</span></a>
+      <a class="nav-link nav-center" href="nn.html"><span class="nav-label">Index</span><span class="nav-title">Syllabus</span></a>
+      <a class="nav-link nav-next" href="08_architectures_cnn_and_embeddings.html"><span class="nav-label">Next</span><span class="nav-title">08 CNNs and embeddings</span></a>
+    </nav>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>NN 101: Neural networks in Python and PyTorch</span>
+    <a href="nn.html">Syllabus</a>
+  </div>
+</footer>
+<script src="course.js"></script>
+</body>
+</html>

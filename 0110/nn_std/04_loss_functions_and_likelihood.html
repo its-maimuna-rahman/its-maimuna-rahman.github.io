@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>04 Loss functions | NN 101</title>
+<script>
+(function(){
+  var t = localStorage.getItem("nn101_theme");
+  if(!t){ t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-lesson-id="04">
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="nn.html">NN 101</a>
+    <div class="topbar-controls">
+      <select class="lesson-jump" aria-label="Jump to lesson" onchange="if(this.value) window.location.href=this.value;">
+        <option value="nn.html">Course syllabus</option>
+        <option value="01_neuron_and_vectors.html">01 The neuron and vectors</option>
+<option value="02_activations_and_nonlinearity.html">02 Activation functions</option>
+<option value="03_forward_pass_and_mlps.html">03 MLPs and the forward pass</option>
+<option value="04_loss_functions_and_likelihood.html" selected>04 Loss functions</option>
+<option value="05_gradient_descent_and_optimizers.html">05 Optimizers and AdamW</option>
+<option value="06_backpropagation_and_autograd.html">06 Backprop and grad check</option>
+<option value="07_training_craft_and_regularization.html">07 Training craft</option>
+<option value="08_architectures_cnn_and_embeddings.html">08 CNNs and embeddings</option>
+<option value="09_architectures_sequences_and_attention.html">09 RNNs and attention</option>
+<option value="10_generalization_cv_and_leakage.html">10 Generalization and CV</option>
+<option value="11_evaluation_calibration_and_slicing.html">11 Evaluation and calibration</option>
+<option value="12_real_world_project_and_production.html">12 Capstone and production</option>
+      </select>
+      <button class="action-btn complete-btn" id="completeBtn" type="button" onclick="toggleComplete('04')">
+        <span class="check-box" aria-hidden="true"></span><span class="label">Mark complete</span>
+      </button>
+      <button class="action-btn theme-btn" id="themeToggle" type="button" onclick="toggleTheme()" aria-label="Switch color theme">
+        <span id="themeLabel">Dark mode</span>
+      </button>
+    </div>
+  </div>
+  <div class="read-progress" id="readProgress"></div>
+</header>
+
+<div class="page-shell">
+  <aside class="sidebar" aria-label="Lesson outline">
+    <div class="sidebar-sticky">
+      <a class="back-link" href="nn.html">Course syllabus</a>
+      <div class="sidebar-phase">Part 2: The learning engine</div>
+      <div class="sidebar-heading">Contents</div>
+      <ul class="toc-list">
+        <li><a href="#mle-bridge">1. Losses as Likelihoods</a></li>
+<li><a href="#why-ce">2. Why Cross-Entropy Beats Accuracy</a></li>
+<li><a href="#imbalance-noise">3. Imbalance &amp; Label Noise</a></li>
+<li><a href="#code-lab">4. Code Lab</a></li>
+<li><a href="#exercises">5. Practice Exercises</a></li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="lesson-main">
+    <header class="lesson-header">
+      <div class="lesson-meta">
+        <span class="meta-seq">Lesson 4 of 12</span>
+        <span>Part 2: The learning engine</span>
+        <span>30 min</span>
+      </div>
+      <h1>Loss functions as probability models</h1>
+      <p class="hero-sub">Connecting deep learning loss functions directly to probability distributions, using PyTorch logit-space losses for numerical stability, and handling outliers and class imbalance.</p>
+      <div class="objectives-block">
+        <div class="obj-heading">Learning goals</div>
+        <ul><li>Map every common task (regression, binary, multiclass) from its probability likelihood to its PyTorch loss module.</li>
+<li>Use <code>nn.BCEWithLogitsLoss</code> and <code>nn.CrossEntropyLoss</code> directly on raw logits for numerical stability.</li>
+<li>Handle outliers (<code>nn.HuberLoss</code> / <code>nn.SmoothL1Loss</code>), imbalance (<code>pos_weight</code>, custom <code>BinaryFocalLoss</code>), and label noise (<code>label_smoothing</code>).</li></ul>
+      </div>
+    </header>
+
+    <div class="lesson-content">
+<section id="mle-bridge">
+      <h2>1. Loss Functions Are Negative Log-Likelihoods</h2>
+      <p>A <strong>loss</strong> scores one prediction; a <strong>cost</strong> is the average loss across a batch. Picking a loss function is the most consequential modeling decision you make, because it defines what "good" means to the optimizer.</p>
+      <div class="callout callout-stat">
+        <div class="callout-title">Write the Likelihood First</div>
+        <p>Almost every standard deep learning loss is just <strong>Maximum Likelihood Estimation (MLE)</strong> in disguise. Minimizing <code>nn.MSELoss</code> maximizes a Gaussian likelihood; minimizing <code>nn.BCEWithLogitsLoss</code> maximizes a Bernoulli likelihood. If you cannot explain what distribution your loss implies, you do not yet know what your model is claiming about the world.</p>
+      </div>
+
+      
+      <div class="diagram-card">
+        <div class="diagram-title">The MLE-to-Loss Bridge: From Probability Models to PyTorch Losses</div>
+        <div class="diagram-sub">Every standard PyTorch loss is the negative log-likelihood (-log L) of an explicit statistical distribution.</div>
+        <svg class="diagram-svg" viewBox="0 0 760 295" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="MLE to PyTorch loss bridge diagram">
+          <defs>
+            <marker id="arr4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted)"/>
+            </marker>
+          </defs>
+          <!-- Column Headers -->
+          <text x="155" y="22" text-anchor="middle" fill="var(--muted)" font-size="11" font-weight="700" font-family="var(--mono)">PROBABILITY MODEL</text>
+          <text x="380" y="22" text-anchor="middle" fill="var(--accent)" font-size="11" font-weight="700" font-family="var(--mono)">NEGATIVE LOG-LIKELIHOOD</text>
+          <text x="605" y="22" text-anchor="middle" fill="var(--muted)" font-size="11" font-weight="700" font-family="var(--mono)">PYTORCH LOSS MODULE</text>
+
+          <!-- Row 1: Gaussian -> MSELoss -->
+          <rect x="28" y="38" width="254" height="40" rx="7" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.4"/>
+          <text x="155" y="63" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12.5" font-weight="600">Gaussian  N(y_hat, sigma^2)</text>
+          <line x1="286" y1="58" x2="466" y2="58" stroke="var(--muted)" stroke-width="1.7" marker-end="url(#arr4)"/>
+          <text x="378" y="51" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="11">-log p(y|x) ~ (y - y_hat)^2</text>
+          <rect x="476" y="38" width="256" height="40" rx="7" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.6"/>
+          <text x="604" y="63" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12.5" font-weight="700">nn.MSELoss()</text>
+
+          <!-- Row 2: Laplace -> L1Loss -->
+          <rect x="28" y="88" width="254" height="40" rx="7" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.4"/>
+          <text x="155" y="113" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12.5" font-weight="600">Laplace  (heavy tails)</text>
+          <line x1="286" y1="108" x2="466" y2="108" stroke="var(--muted)" stroke-width="1.7" marker-end="url(#arr4)"/>
+          <text x="378" y="101" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="11">-log p(y|x) ~ |y - y_hat|</text>
+          <rect x="476" y="88" width="256" height="40" rx="7" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.6"/>
+          <text x="604" y="113" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12.5" font-weight="700">nn.L1Loss()</text>
+
+          <!-- Row 3: Huber -> SmoothL1Loss / HuberLoss -->
+          <rect x="28" y="138" width="254" height="40" rx="7" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.4"/>
+          <text x="155" y="163" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12.5" font-weight="600">Huber  (Gaussian + Laplace)</text>
+          <line x1="286" y1="158" x2="466" y2="158" stroke="var(--muted)" stroke-width="1.7" marker-end="url(#arr4)"/>
+          <text x="378" y="151" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="11">quadratic |r|&lt;=d, linear |r|&gt;d</text>
+          <rect x="476" y="138" width="256" height="40" rx="7" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.6"/>
+          <text x="604" y="163" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12" font-weight="700">nn.HuberLoss / SmoothL1Loss</text>
+
+          <!-- Row 4: Bernoulli -> BCEWithLogitsLoss -->
+          <rect x="28" y="188" width="254" height="40" rx="7" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.4"/>
+          <text x="155" y="213" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12.5" font-weight="600">Bernoulli  p = sigmoid(z)</text>
+          <line x1="286" y1="208" x2="466" y2="208" stroke="var(--muted)" stroke-width="1.7" marker-end="url(#arr4)"/>
+          <text x="378" y="201" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="11">-[y log p + (1-y) log(1-p)]</text>
+          <rect x="476" y="188" width="256" height="40" rx="7" fill="var(--indigo-soft)" stroke="var(--indigo)" stroke-width="1.6"/>
+          <text x="604" y="213" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12.5" font-weight="700">nn.BCEWithLogitsLoss()</text>
+
+          <!-- Row 5: Categorical -> CrossEntropyLoss -->
+          <rect x="28" y="238" width="254" height="40" rx="7" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.4"/>
+          <text x="155" y="263" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12.5" font-weight="600">Categorical  p = softmax(z)</text>
+          <line x1="286" y1="258" x2="466" y2="258" stroke="var(--muted)" stroke-width="1.7" marker-end="url(#arr4)"/>
+          <text x="378" y="251" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="11">-sum_k y_k log(softmax(z)_k)</text>
+          <rect x="476" y="238" width="256" height="40" rx="7" fill="var(--emerald-soft)" stroke="var(--emerald)" stroke-width="1.6"/>
+          <text x="604" y="263" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12.5" font-weight="700">nn.CrossEntropyLoss()</text>
+        </svg>
+        <div class="diagram-cap">Pick the likelihood first, and the loss function follows automatically. Notice both classification losses in PyTorch accept <strong>raw logits</strong>, fusing log + sigmoid/softmax for numerical stability.</div>
+      </div>
+    
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Task</th><th>Model Head</th><th>PyTorch Loss</th><th>Implied Probability Model</th></tr></thead>
+          <tbody>
+            <tr><td>Regression (clean errors)</td><td>Identity</td><td><code>nn.MSELoss()</code></td><td>Gaussian (constant variance)</td></tr>
+            <tr><td>Regression (outliers)</td><td>Identity</td><td><code>nn.L1Loss()</code> / <code>nn.HuberLoss()</code></td><td>Laplace / Huber heavy-tailed</td></tr>
+            <tr><td>Binary classification</td><td>Raw logit (1 unit)</td><td><code>nn.BCEWithLogitsLoss()</code></td><td>Bernoulli</td></tr>
+            <tr><td>Multiclass classification</td><td>Raw logits (<code>K</code> units)</td><td><code>nn.CrossEntropyLoss()</code></td><td>Categorical / Multinomial</td></tr>
+            <tr><td>Event counts</td><td>Log-rate</td><td><code>nn.PoissonNLLLoss(log_input=True)</code></td><td>Poisson</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="why-ce">
+      <h2>2. Why Cross-Entropy—and Never Accuracy—for Training</h2>
+      <p>Why don't we train classifiers directly on accuracy? Because accuracy is a flat staircase: nudging a weight slightly changes a predicted probability from <code>0.41</code> to <code>0.43</code>, which still predicts class 0. Its derivative is <strong>zero almost everywhere</strong>, so gradient descent receives zero direction.</p>
+      <div class="math-box">
+        MSE = (1/n) * sum( (y_i - y_hat_i)^2 )<br>
+        BCE = -(1/n) * sum( y_i * log(p_i) + (1 - y_i) * log(1 - p_i) )<br>
+        CE  = -(1/n) * sum_i sum_k( y_ik * log(p_ik) )
+        <span class="math-note">In PyTorch, always pass raw logits to <code>nn.BCEWithLogitsLoss</code> or <code>nn.CrossEntropyLoss</code> so sigmoid/softmax and <code>log</code> are fused without <code>log(0) = -inf</code>.</span>
+      </div>
+    </section>
+
+    <section id="imbalance-noise">
+      <h2>3. Real-World Traps: Imbalance &amp; Noisy Labels</h2>
+      <ul>
+        <li><strong>Class Imbalance:</strong> If only 1% of transactions are fraudulent, a useless model predicting "not fraud" gets 99% accuracy. Use <code>nn.BCEWithLogitsLoss(pos_weight=...)</code> or <strong>Focal Loss</strong> (down-weighting easy examples via <code>(1 - p_t)^gamma</code>) so gradients focus on hard cases.</li>
+        <li><strong>Label Noise:</strong> Real datasets have mislabeled rows. Overparameterized networks happily memorize bad labels. <code>nn.CrossEntropyLoss(label_smoothing=0.1)</code> softens <code>0/1</code> targets slightly—helpful as a stabilizer, though auditing your labels is the real cure.</li>
+      </ul>
+
+      
+      <div class="widget-card" id="widget-04-losses">
+        <div class="widget-header">
+          <div class="widget-title">Interactive Loss Function &amp; Gradient Explorer</div>
+          <span class="widget-badge">Interactive Lab</span>
+        </div>
+        <div class="widget-sub">Switch between Classification and Regression modes to compare loss curves (left) and exact gradient magnitudes (right) in real time.</div>
+        <div class="widget-btn-row" id="w04_mode_btns" role="group" aria-label="Select loss mode">
+          <button type="button" class="widget-btn active" data-mode="cls">Classification (BCE vs Focal vs Label Smoothing)</button>
+          <button type="button" class="widget-btn" data-mode="reg">Regression (MSE vs MAE vs Huber)</button>
+        </div>
+        <div class="widget-controls" id="w04_ctrl_cls">
+          <div class="widget-control">
+            <label for="w04_p">Predicted prob p (true y=1) <span class="val" id="w04_p_v">0.25</span></label>
+            <input type="range" id="w04_p" min="0.02" max="0.98" step="0.01" value="0.25">
+          </div>
+          <div class="widget-control">
+            <label for="w04_gamma">Focal gamma <span class="val" id="w04_gamma_v">2.00</span></label>
+            <input type="range" id="w04_gamma" min="0" max="5" step="0.25" value="2.0">
+          </div>
+          <div class="widget-control">
+            <label for="w04_eps">Label Smoothing eps <span class="val" id="w04_eps_v">0.10</span></label>
+            <input type="range" id="w04_eps" min="0" max="0.2" step="0.01" value="0.10">
+          </div>
+        </div>
+        <div class="widget-controls" id="w04_ctrl_reg" style="display:none;">
+          <div class="widget-control">
+            <label for="w04_r">Residual r = y - y_hat <span class="val" id="w04_r_v">2.0</span></label>
+            <input type="range" id="w04_r" min="-4" max="4" step="0.1" value="2.0">
+          </div>
+          <div class="widget-control">
+            <label for="w04_delta">Huber delta <span class="val" id="w04_delta_v">1.0</span></label>
+            <input type="range" id="w04_delta" min="0.2" max="3.0" step="0.1" value="1.0">
+          </div>
+        </div>
+        <div class="widget-canvas-wrap">
+          <canvas class="widget-canvas" id="w04_canvas" width="720" height="300" aria-label="Loss curves and gradient magnitudes"></canvas>
+        </div>
+        <div class="widget-legend" id="w04_legend">
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--accent)"></span><span id="w04_leg1">BCE</span></span>
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--rose)"></span><span id="w04_leg2">Focal Loss</span></span>
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--emerald)"></span><span id="w04_leg3">Label-Smoothed BCE</span></span>
+        </div>
+        <div class="widget-readout">
+          <div class="widget-metric"><div class="widget-metric-label" id="w04_l1">BCE Loss</div><div class="widget-metric-val" id="w04_m1">1.386</div></div>
+          <div class="widget-metric"><div class="widget-metric-label" id="w04_l2">Focal Loss</div><div class="widget-metric-val" id="w04_m2">0.780</div></div>
+          <div class="widget-metric"><div class="widget-metric-label" id="w04_l3">Smoothed BCE</div><div class="widget-metric-val" id="w04_m3">1.331</div></div>
+          <div class="widget-metric"><div class="widget-metric-label" id="w04_l4">Grad |dL/dz| (BCE vs Focal)</div><div class="widget-metric-val" id="w04_m4">0.75 vs 0.94</div></div>
+        </div>
+        <div class="widget-cap" id="w04_cap">In Classification mode, notice how Focal Loss crushes the gradient of easy examples (<code>p &gt; 0.7</code>) near zero while preserving strong gradients on hard mistakes (<code>p &lt; 0.3</code>).</div>
+      </div>
+      <script>
+      (function(){
+        var cv = document.getElementById("w04_canvas");
+        if (!cv) return;
+        var ctx = cv.getContext("2d");
+        var mode = "cls";
+
+        var pEl = document.getElementById("w04_p");
+        var gEl = document.getElementById("w04_gamma");
+        var eEl = document.getElementById("w04_eps");
+        var rEl = document.getElementById("w04_r");
+        var dEl = document.getElementById("w04_delta");
+        var ctrlCls = document.getElementById("w04_ctrl_cls");
+        var ctrlReg = document.getElementById("w04_ctrl_reg");
+        var modeBtns = document.getElementById("w04_mode_btns");
+
+        function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+
+        function clsVals(p, gamma, eps) {
+          var bce = -Math.log(p);
+          var gBce = 1.0 - p; // |dL/dz| for y=1
+          var focal = Math.pow(1.0 - p, gamma) * bce;
+          // d/dz [ -(1-p)^g log(p) ] = -(1-p)^g (1-p) + g (1-p)^(g-1) p(1-p) log(p)
+          var gFocal = Math.abs(-Math.pow(1.0 - p, gamma + 1) + (gamma > 0 ? gamma * Math.pow(1.0 - p, gamma) * p * Math.log(p) : 0));
+          var ySm = 1.0 - 0.5 * eps;
+          var smooth = -(ySm * Math.log(p) + (1.0 - ySm) * Math.log(1.0 - p));
+          var gSmooth = Math.abs(p - ySm);
+          return { l1: bce, l2: focal, l3: smooth, g1: gBce, g2: gFocal, g3: gSmooth };
+        }
+
+        function regVals(r, delta) {
+          var ar = Math.abs(r);
+          var mse = 0.5 * r * r;
+          var mae = ar;
+          var huber = ar <= delta ? 0.5 * r * r : delta * (ar - 0.5 * delta);
+          return { l1: mse, l2: mae, l3: huber, g1: ar, g2: ar > 1e-6 ? 1.0 : 0.0, g3: Math.min(ar, delta) };
+        }
+
+        function draw() {
+          var dpr = window.devicePixelRatio || 1;
+          var W = 720, H = 300;
+          cv.width = W * dpr; cv.height = H * dpr;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          var cBg = cssVar("--bg"), cSurf = cssVar("--surface"), cInk = cssVar("--ink");
+          var cMuted = cssVar("--muted"), cBorder = cssVar("--border");
+          var cAccent = cssVar("--accent"), cRose = cssVar("--rose"), cEmerald = cssVar("--emerald"), cAmber = cssVar("--amber");
+
+          ctx.fillStyle = cBg;
+          ctx.fillRect(0, 0, W, H);
+
+          var xMin, xMax, curX, yMaxL, yMaxG, evalFn, xLabel, lTitle, gTitle;
+          if (mode === "cls") {
+            var p = parseFloat(pEl.value), gamma = parseFloat(gEl.value), eps = parseFloat(eEl.value);
+            document.getElementById("w04_p_v").textContent = p.toFixed(2);
+            document.getElementById("w04_gamma_v").textContent = gamma.toFixed(2);
+            document.getElementById("w04_eps_v").textContent = eps.toFixed(2);
+            var cur = clsVals(p, gamma, eps);
+            document.getElementById("w04_leg1").textContent = "BCE";
+            document.getElementById("w04_leg2").textContent = "Focal (g=" + gamma.toFixed(1) + ")";
+            document.getElementById("w04_leg3").textContent = "Smoothed BCE (eps=" + eps.toFixed(2) + ")";
+            document.getElementById("w04_l1").textContent = "BCE Loss";
+            document.getElementById("w04_l2").textContent = "Focal Loss";
+            document.getElementById("w04_l3").textContent = "Smoothed BCE";
+            document.getElementById("w04_l4").textContent = "Grad |dL/dz| (BCE vs Focal)";
+            document.getElementById("w04_m1").textContent = cur.l1.toFixed(3);
+            document.getElementById("w04_m2").textContent = cur.l2.toFixed(3);
+            document.getElementById("w04_m3").textContent = cur.l3.toFixed(3);
+            document.getElementById("w04_m4").textContent = cur.g1.toFixed(2) + " vs " + cur.g2.toFixed(2);
+            document.getElementById("w04_cap").innerHTML = "In Classification mode, Focal Loss suppresses easy-example gradients (<code>p &gt; 0.7</code>) near zero while keeping strong signal on hard mistakes (<code>p &lt; 0.3</code>).";
+
+            xMin = 0.02; xMax = 0.98; curX = p; yMaxL = 4.2; yMaxG = 2.2;
+            evalFn = function(x){ return clsVals(x, gamma, eps); };
+            xLabel = "Predicted probability p (for true y = 1)";
+            lTitle = "Loss Value L(p)";
+            gTitle = "Gradient Magnitude |dL/dz|";
+          } else {
+            var r = parseFloat(rEl.value), delta = parseFloat(dEl.value);
+            document.getElementById("w04_r_v").textContent = r.toFixed(1);
+            document.getElementById("w04_delta_v").textContent = delta.toFixed(1);
+            var curR = regVals(r, delta);
+            document.getElementById("w04_leg1").textContent = "0.5 * MSE (L2)";
+            document.getElementById("w04_leg2").textContent = "MAE (L1)";
+            document.getElementById("w04_leg3").textContent = "Huber (delta=" + delta.toFixed(1) + ")";
+            document.getElementById("w04_l1").textContent = "0.5 * MSE";
+            document.getElementById("w04_l2").textContent = "MAE Loss";
+            document.getElementById("w04_l3").textContent = "Huber Loss";
+            document.getElementById("w04_l4").textContent = "Grad |dL/dr| (MSE vs Huber)";
+            document.getElementById("w04_m1").textContent = curR.l1.toFixed(3);
+            document.getElementById("w04_m2").textContent = curR.l2.toFixed(3);
+            document.getElementById("w04_m3").textContent = curR.l3.toFixed(3);
+            document.getElementById("w04_m4").textContent = curR.g1.toFixed(2) + " vs " + curR.g3.toFixed(2);
+            document.getElementById("w04_cap").innerHTML = "In Regression mode, MSE's gradient grows linearly with outlier size <code>|r|</code>, whereas Huber caps the gradient at <code>delta</code> while staying smooth at <code>r = 0</code>.";
+
+            xMin = -4.0; xMax = 4.0; curX = r; yMaxL = 8.0; yMaxG = 4.2;
+            evalFn = function(x){ return regVals(x, delta); };
+            xLabel = "Residual r = y - y_hat";
+            lTitle = "Loss Value L(r)";
+            gTitle = "Gradient Magnitude |dL/dr|";
+          }
+
+          function drawPanel(px, py, pw, ph, title, keys, yMax) {
+            ctx.fillStyle = cSurf;
+            ctx.fillRect(px, py, pw, ph);
+            ctx.strokeStyle = cBorder;
+            ctx.strokeRect(px, py, pw, ph);
+
+            function toX(v) { return px + (v - xMin) / (xMax - xMin) * pw; }
+            function toY(v) { return py + (yMax - Math.min(yMax, Math.max(0, v))) / yMax * ph; }
+
+            var cols = [cAccent, cRose, cEmerald];
+            keys.forEach(function(k, idx){
+              ctx.beginPath();
+              for (var i = 0; i <= 180; i++) {
+                var xv = xMin + i / 180 * (xMax - xMin);
+                var yv = evalFn(xv)[k];
+                if (i === 0) ctx.moveTo(toX(xv), toY(yv));
+                else ctx.lineTo(toX(xv), toY(yv));
+              }
+              ctx.strokeStyle = cols[idx];
+              ctx.lineWidth = 2.4;
+              ctx.stroke();
+            });
+
+            var cx = toX(curX);
+            ctx.beginPath();
+            ctx.moveTo(cx, py); ctx.lineTo(cx, py + ph);
+            ctx.strokeStyle = cAmber;
+            ctx.lineWidth = 1.4;
+            ctx.setLineDash([3, 3]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            var curObj = evalFn(curX);
+            keys.forEach(function(k, idx){
+              ctx.beginPath();
+              ctx.arc(cx, toY(curObj[k]), 4.8, 0, Math.PI * 2);
+              ctx.fillStyle = cols[idx];
+              ctx.fill();
+              ctx.strokeStyle = cBg;
+              ctx.lineWidth = 1.5;
+              ctx.stroke();
+            });
+
+            ctx.fillStyle = cInk;
+            ctx.font = "600 12px 'IBM Plex Sans', sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(title, px + pw / 2, py - 10);
+            ctx.fillStyle = cMuted;
+            ctx.font = "11px 'IBM Plex Mono', monospace";
+            ctx.fillText(xLabel, px + pw / 2, py + ph + 18);
+          }
+
+          drawPanel(38, 30, 310, 236, lTitle, ["l1", "l2", "l3"], yMaxL);
+          drawPanel(384, 30, 310, 236, gTitle, ["g1", "g2", "g3"], yMaxG);
+        }
+
+        modeBtns.addEventListener("click", function(e){
+          var btn = e.target.closest("button[data-mode]");
+          if (!btn) return;
+          mode = btn.getAttribute("data-mode");
+          modeBtns.querySelectorAll(".widget-btn").forEach(function(b){ b.classList.remove("active"); });
+          btn.classList.add("active");
+          ctrlCls.style.display = mode === "cls" ? "" : "none";
+          ctrlReg.style.display = mode === "reg" ? "" : "none";
+          draw();
+        });
+        [pEl, gEl, eEl, rEl, dEl].forEach(function(el){ el.addEventListener("input", draw); });
+        window.addEventListener("nn101:themechange", draw);
+        if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", draw);
+        else draw();
+      })();
+      </script>
+    
+    </section>
+
+    <section id="code-lab">
+      <h2>4. Code Lab: Standard PyTorch Loss Modules</h2>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">01_regression_losses_pytorch.py</span><span class="code-desc">PyTorch Regression Losses &amp; SciPy Likelihoods</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import numpy as np
+import torch
+import torch.nn as nn
+from scipy import stats
+
+# Delivery times (minutes) — notice one severe 95-minute traffic outlier
+y_true = torch.tensor([25.0, 30.0, 28.0, 32.0, 95.0])
+y_pred = torch.tensor([26.0, 29.0, 30.0, 31.0, 35.0])
+
+mse = nn.MSELoss()(y_pred, y_true).item()
+mae = nn.L1Loss()(y_pred, y_true).item()
+huber = nn.HuberLoss(delta=5.0)(y_pred, y_true).item()
+smooth_l1 = nn.SmoothL1Loss(beta=5.0)(y_pred, y_true).item()
+
+# Direct MLE connection via SciPy negative log-likelihoods
+gauss_nll = -np.mean(stats.norm.logpdf(y_true.numpy(), loc=y_pred.numpy(), scale=1.0))
+laplace_nll = -np.mean(stats.laplace.logpdf(y_true.numpy(), loc=y_pred.numpy(), scale=1.0))
+
+print(f&quot;nn.MSELoss()              : {mse:6.2f}  (Gaussian NLL = {gauss_nll:.2f})&quot;)
+print(f&quot;nn.L1Loss()               : {mae:6.2f}  (Laplace  NLL = {laplace_nll:.2f})&quot;)
+print(f&quot;nn.HuberLoss(delta=5.0)   : {huber:6.2f}  (smooth + outlier-safe)&quot;)
+print(f&quot;nn.SmoothL1Loss(beta=5.0) : {smooth_l1:6.2f}  (= HuberLoss / beta)&quot;)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">scipy</span> <span class="tok-kw">import</span> stats</span></span><span class="code-line"><span class="ln">5</span><span class="lc"> </span></span><span class="code-line"><span class="ln">6</span><span class="lc"><span class="tok-com"># Delivery times (minutes) — notice one severe 95-minute traffic outlier</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc">y_true <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([<span class="tok-num">25.0</span>, <span class="tok-num">30.0</span>, <span class="tok-num">28.0</span>, <span class="tok-num">32.0</span>, <span class="tok-num">95.0</span>])</span></span><span class="code-line"><span class="ln">8</span><span class="lc">y_pred <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([<span class="tok-num">26.0</span>, <span class="tok-num">29.0</span>, <span class="tok-num">30.0</span>, <span class="tok-num">31.0</span>, <span class="tok-num">35.0</span>])</span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc">mse <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">MSELoss</span>()(y_pred, y_true).<span class="tok-attr">item</span>()</span></span><span class="code-line"><span class="ln">11</span><span class="lc">mae <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">L1Loss</span>()(y_pred, y_true).<span class="tok-attr">item</span>()</span></span><span class="code-line"><span class="ln">12</span><span class="lc">huber <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">HuberLoss</span>(delta<span class="tok-op">=</span><span class="tok-num">5.0</span>)(y_pred, y_true).<span class="tok-attr">item</span>()</span></span><span class="code-line"><span class="ln">13</span><span class="lc">smooth_l1 <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">SmoothL1Loss</span>(beta<span class="tok-op">=</span><span class="tok-num">5.0</span>)(y_pred, y_true).<span class="tok-attr">item</span>()</span></span><span class="code-line"><span class="ln">14</span><span class="lc"> </span></span><span class="code-line"><span class="ln">15</span><span class="lc"><span class="tok-com"># Direct MLE connection via SciPy negative log-likelihoods</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc">gauss_nll <span class="tok-op">=</span> <span class="tok-op">-</span><span class="tok-bi">np</span>.<span class="tok-attr">mean</span>(stats.<span class="tok-attr">norm</span>.<span class="tok-attr">logpdf</span>(y_true.<span class="tok-attr">numpy</span>(), loc<span class="tok-op">=</span>y_pred.<span class="tok-attr">numpy</span>(), scale<span class="tok-op">=</span><span class="tok-num">1.0</span>))</span></span><span class="code-line"><span class="ln">17</span><span class="lc">laplace_nll <span class="tok-op">=</span> <span class="tok-op">-</span><span class="tok-bi">np</span>.<span class="tok-attr">mean</span>(stats.<span class="tok-attr">laplace</span>.<span class="tok-attr">logpdf</span>(y_true.<span class="tok-attr">numpy</span>(), loc<span class="tok-op">=</span>y_pred.<span class="tok-attr">numpy</span>(), scale<span class="tok-op">=</span><span class="tok-num">1.0</span>))</span></span><span class="code-line"><span class="ln">18</span><span class="lc"> </span></span><span class="code-line"><span class="ln">19</span><span class="lc"><span class="tok-bi">print</span>(f&quot;nn.MSELoss()              : {mse<span class="tok-op">:</span>6.2f}  (Gaussian NLL = {gauss_nll<span class="tok-op">:</span>.2f})&quot;)</span></span><span class="code-line"><span class="ln">20</span><span class="lc"><span class="tok-bi">print</span>(f&quot;nn.L1Loss()               : {mae<span class="tok-op">:</span>6.2f}  (Laplace  NLL = {laplace_nll<span class="tok-op">:</span>.2f})&quot;)</span></span><span class="code-line"><span class="ln">21</span><span class="lc"><span class="tok-bi">print</span>(f&quot;nn.HuberLoss(delta=5.0)   : {huber<span class="tok-op">:</span>6.2f}  (smooth + outlier-safe)&quot;)</span></span><span class="code-line"><span class="ln">22</span><span class="lc"><span class="tok-bi">print</span>(f&quot;nn.SmoothL1Loss(beta=5.0) : {smooth_l1<span class="tok-op">:</span>6.2f}  (= HuberLoss / beta)&quot;)</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>nn.MSELoss()              : 721.40  (Gaussian NLL = 361.62)
+nn.L1Loss()               :  13.00  (Laplace  NLL = 13.69)
+nn.HuberLoss(delta=5.0)   :  58.20  (smooth + outlier-safe)
+nn.SmoothL1Loss(beta=5.0) :  11.64  (= HuberLoss / beta)</pre></div><div class="code-note">Notice that <code>nn.SmoothL1Loss(beta)</code> is <code>nn.HuberLoss(delta=beta) / beta</code>. Both cap outlier gradients so one corrupted row cannot hijack your weights.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">02_classification_losses_logits.py</span><span class="code-desc">PyTorch BCEWithLogitsLoss &amp; CrossEntropyLoss</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+
+# 1. Binary classification from raw logits (including extreme logit=100.0)
+logits_bin = torch.tensor([-0.27, 2.5, -3.0, 100.0])
+y_bin = torch.tensor([1.0, 1.0, 0.0, 1.0])
+
+bce = nn.BCEWithLogitsLoss()(logits_bin, y_bin)
+# Up-weight rare positives with pos_weight (e.g., 3:1 negative-to-positive ratio)
+bce_weighted = nn.BCEWithLogitsLoss(pos_weight=torch.tensor([3.0]))(logits_bin, y_bin)
+
+print(f&quot;BCEWithLogitsLoss                : {bce.item():.4f}&quot;)
+print(f&quot;BCEWithLogitsLoss (pos_weight=3) : {bce_weighted.item():.4f}&quot;)
+
+# 2. Multiclass Cross-Entropy with Label Smoothing &amp; class weights
+logits_mc = torch.tensor([[2.0, 0.5, -1.0], [-0.5, 1.8, 0.2]])
+y_mc = torch.tensor([0, 1], dtype=torch.long)
+
+ce_plain = nn.CrossEntropyLoss()(logits_mc, y_mc)
+ce_smooth = nn.CrossEntropyLoss(label_smoothing=0.1)(logits_mc, y_mc)
+
+print(f&quot;CrossEntropyLoss (plain)         : {ce_plain.item():.4f}&quot;)
+print(f&quot;CrossEntropyLoss (smooth=0.1)    : {ce_smooth.item():.4f}&quot;)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-com"># 1. Binary classification from raw logits (including extreme logit=100.0)</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc">logits_bin <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([<span class="tok-op">-</span><span class="tok-num">0.27</span>, <span class="tok-num">2.5</span>, <span class="tok-op">-</span><span class="tok-num">3.0</span>, <span class="tok-num">100.0</span>])</span></span><span class="code-line"><span class="ln">6</span><span class="lc">y_bin <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([<span class="tok-num">1.0</span>, <span class="tok-num">1.0</span>, <span class="tok-num">0.0</span>, <span class="tok-num">1.0</span>])</span></span><span class="code-line"><span class="ln">7</span><span class="lc"> </span></span><span class="code-line"><span class="ln">8</span><span class="lc">bce <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">BCEWithLogitsLoss</span>()(logits_bin, y_bin)</span></span><span class="code-line"><span class="ln">9</span><span class="lc"><span class="tok-com"># Up-weight rare positives with pos_weight (e.g., 3:1 negative-to-positive ratio)</span></span></span><span class="code-line"><span class="ln">10</span><span class="lc">bce_weighted <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">BCEWithLogitsLoss</span>(pos_weight<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([<span class="tok-num">3.0</span>]))(logits_bin, y_bin)</span></span><span class="code-line"><span class="ln">11</span><span class="lc"> </span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-bi">print</span>(f&quot;BCEWithLogitsLoss                : {bce.<span class="tok-attr">item</span>()<span class="tok-op">:</span>.4f}&quot;)</span></span><span class="code-line"><span class="ln">13</span><span class="lc"><span class="tok-bi">print</span>(f&quot;BCEWithLogitsLoss (pos_weight=3) : {bce_weighted.<span class="tok-attr">item</span>()<span class="tok-op">:</span>.4f}&quot;)</span></span><span class="code-line"><span class="ln">14</span><span class="lc"> </span></span><span class="code-line"><span class="ln">15</span><span class="lc"><span class="tok-com"># 2. Multiclass Cross-Entropy with Label Smoothing &amp; class weights</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc">logits_mc <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([[<span class="tok-num">2.0</span>, <span class="tok-num">0.5</span>, <span class="tok-op">-</span><span class="tok-num">1.0</span>], [<span class="tok-op">-</span><span class="tok-num">0.5</span>, <span class="tok-num">1.8</span>, <span class="tok-num">0.2</span>]])</span></span><span class="code-line"><span class="ln">17</span><span class="lc">y_mc <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([<span class="tok-num">0</span>, <span class="tok-num">1</span>], dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">long</span>)</span></span><span class="code-line"><span class="ln">18</span><span class="lc"> </span></span><span class="code-line"><span class="ln">19</span><span class="lc">ce_plain <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">CrossEntropyLoss</span>()(logits_mc, y_mc)</span></span><span class="code-line"><span class="ln">20</span><span class="lc">ce_smooth <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">CrossEntropyLoss</span>(label_smoothing<span class="tok-op">=</span><span class="tok-num">0.1</span>)(logits_mc, y_mc)</span></span><span class="code-line"><span class="ln">21</span><span class="lc"> </span></span><span class="code-line"><span class="ln">22</span><span class="lc"><span class="tok-bi">print</span>(f&quot;CrossEntropyLoss (plain)         : {ce_plain.<span class="tok-attr">item</span>()<span class="tok-op">:</span>.4f}&quot;)</span></span><span class="code-line"><span class="ln">23</span><span class="lc"><span class="tok-bi">print</span>(f&quot;CrossEntropyLoss (smooth=0.1)    : {ce_smooth.<span class="tok-attr">item</span>()<span class="tok-op">:</span>.4f}&quot;)</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>BCEWithLogitsLoss                : 0.2412
+BCEWithLogitsLoss (pos_weight=3) : 0.6992
+CrossEntropyLoss (plain)         : 0.2527
+CrossEntropyLoss (smooth=0.1)    : 0.3927</pre></div><div class="code-note">Never apply <code>torch.sigmoid</code> before <code>nn.BCEWithLogitsLoss</code> or <code>F.softmax</code> before <code>nn.CrossEntropyLoss</code>—both expect raw logits and use log-sum-exp internally to prevent <code>log(0)</code> NaNs.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">03_focal_loss_module.py</span><span class="code-desc">Production BinaryFocalLoss(nn.Module)</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+import torch.nn.functional as F
+from sklearn.datasets import make_classification
+
+class BinaryFocalLoss(nn.Module):
+    &quot;&quot;&quot;Numerically stable Focal Loss operating directly on raw logits.&quot;&quot;&quot;
+
+    def __init__(self, alpha: float = 0.25, gamma: float = 2.0) -&gt; None:
+        super().__init__()
+        self.alpha = alpha
+        self.gamma = gamma
+
+    def forward(self, logits: torch.Tensor, targets: torch.Tensor) -&gt; torch.Tensor:
+        bce = F.binary_cross_entropy_with_logits(logits, targets, reduction=&quot;none&quot;)
+        pt = torch.exp(-bce)  # probability assigned to the true class
+        alpha_t = self.alpha * targets + (1.0 - self.alpha) * (1.0 - targets)
+        focal = alpha_t * ((1.0 - pt) ** self.gamma) * bce
+        return focal.mean()
+
+# Test on a severely imbalanced 95% / 5% dataset
+X, y = make_classification(
+    n_samples=200, n_features=8, weights=[0.95, 0.05], random_state=42
+)
+targets = torch.tensor(y, dtype=torch.float32)
+# Lazy model predicting logit = -3.0 (~4.7% prob) for every sample
+lazy_logits = torch.full_like(targets, -3.0)
+
+plain_bce = F.binary_cross_entropy_with_logits(lazy_logits, targets).item()
+focal_loss = BinaryFocalLoss(alpha=0.75, gamma=2.0)(lazy_logits, targets).item()
+
+print(f&quot;Positive rate in batch : {targets.mean().item():.1%}&quot;)
+print(f&quot;Plain BCE loss         : {plain_bce:.4f}&quot;)
+print(f&quot;BinaryFocalLoss (g=2)  : {focal_loss:.4f}  (concentrates gradient on hard positives)&quot;)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span>.<span class="tok-attr">functional</span> <span class="tok-kw">as</span> <span class="tok-bi">F</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">datasets</span> <span class="tok-kw">import</span> make_classification</span></span><span class="code-line"><span class="ln">5</span><span class="lc"> </span></span><span class="code-line"><span class="ln">6</span><span class="lc"><span class="tok-kw">class</span> <span class="tok-def">BinaryFocalLoss</span>(<span class="tok-bi">nn</span>.<span class="tok-attr">Module</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc">    <span class="tok-str">&quot;&quot;&quot;Numerically stable Focal Loss operating directly on raw logits.&quot;&quot;&quot;</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"> </span></span><span class="code-line"><span class="ln">9</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">__init__</span>(<span class="tok-self">self</span>, alpha<span class="tok-op">:</span> <span class="tok-type">float</span> <span class="tok-op">=</span> <span class="tok-num">0.25</span>, gamma<span class="tok-op">:</span> <span class="tok-type">float</span> <span class="tok-op">=</span> <span class="tok-num">2.0</span>) <span class="tok-op">-&gt;</span> <span class="tok-kw">None</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">10</span><span class="lc">        <span class="tok-bi">super</span>().<span class="tok-attr">__init__</span>()</span></span><span class="code-line"><span class="ln">11</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">alpha</span> <span class="tok-op">=</span> alpha</span></span><span class="code-line"><span class="ln">12</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">gamma</span> <span class="tok-op">=</span> gamma</span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">forward</span>(<span class="tok-self">self</span>, logits<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>, targets<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>) <span class="tok-op">-&gt;</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">15</span><span class="lc">        bce <span class="tok-op">=</span> <span class="tok-bi">F</span>.<span class="tok-attr">binary_cross_entropy_with_logits</span>(logits, targets, reduction<span class="tok-op">=</span><span class="tok-str">&quot;none&quot;</span>)</span></span><span class="code-line"><span class="ln">16</span><span class="lc">        pt <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">exp</span>(<span class="tok-op">-</span>bce)  <span class="tok-com"># probability assigned to the true class</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">        alpha_t <span class="tok-op">=</span> <span class="tok-self">self</span>.<span class="tok-attr">alpha</span> <span class="tok-op">*</span> targets <span class="tok-op">+</span> (<span class="tok-num">1.0</span> <span class="tok-op">-</span> <span class="tok-self">self</span>.<span class="tok-attr">alpha</span>) <span class="tok-op">*</span> (<span class="tok-num">1.0</span> <span class="tok-op">-</span> targets)</span></span><span class="code-line"><span class="ln">18</span><span class="lc">        focal <span class="tok-op">=</span> alpha_t <span class="tok-op">*</span> ((<span class="tok-num">1.0</span> <span class="tok-op">-</span> pt) <span class="tok-op">**</span> <span class="tok-self">self</span>.<span class="tok-attr">gamma</span>) <span class="tok-op">*</span> bce</span></span><span class="code-line"><span class="ln">19</span><span class="lc">        <span class="tok-kw">return</span> focal.<span class="tok-attr">mean</span>()</span></span><span class="code-line"><span class="ln">20</span><span class="lc"> </span></span><span class="code-line"><span class="ln">21</span><span class="lc"><span class="tok-com"># Test on a severely imbalanced 95% / 5% dataset</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc">X, y <span class="tok-op">=</span> make_classification(</span></span><span class="code-line"><span class="ln">23</span><span class="lc">    n_samples<span class="tok-op">=</span><span class="tok-num">200</span>, n_features<span class="tok-op">=</span><span class="tok-num">8</span>, weights<span class="tok-op">=</span>[<span class="tok-num">0.95</span>, <span class="tok-num">0.05</span>], random_state<span class="tok-op">=</span><span class="tok-num">42</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc">)</span></span><span class="code-line"><span class="ln">25</span><span class="lc">targets <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>(y, dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">float32</span>)</span></span><span class="code-line"><span class="ln">26</span><span class="lc"><span class="tok-com"># Lazy model predicting logit = -3.0 (~4.7% prob) for every sample</span></span></span><span class="code-line"><span class="ln">27</span><span class="lc">lazy_logits <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">full_like</span>(targets, <span class="tok-op">-</span><span class="tok-num">3.0</span>)</span></span><span class="code-line"><span class="ln">28</span><span class="lc"> </span></span><span class="code-line"><span class="ln">29</span><span class="lc">plain_bce <span class="tok-op">=</span> <span class="tok-bi">F</span>.<span class="tok-attr">binary_cross_entropy_with_logits</span>(lazy_logits, targets).<span class="tok-attr">item</span>()</span></span><span class="code-line"><span class="ln">30</span><span class="lc">focal_loss <span class="tok-op">=</span> <span class="tok-type">BinaryFocalLoss</span>(alpha<span class="tok-op">=</span><span class="tok-num">0.75</span>, gamma<span class="tok-op">=</span><span class="tok-num">2.0</span>)(lazy_logits, targets).<span class="tok-attr">item</span>()</span></span><span class="code-line"><span class="ln">31</span><span class="lc"> </span></span><span class="code-line"><span class="ln">32</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Positive rate in batch : {targets.<span class="tok-attr">mean</span>().<span class="tok-attr">item</span>()<span class="tok-op">:</span>.1%}&quot;)</span></span><span class="code-line"><span class="ln">33</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Plain BCE loss         : {plain_bce<span class="tok-op">:</span>.4f}&quot;)</span></span><span class="code-line"><span class="ln">34</span><span class="lc"><span class="tok-bi">print</span>(f&quot;BinaryFocalLoss (g=2)  : {focal_loss<span class="tok-op">:</span>.4f}  (concentrates gradient on hard positives)&quot;)</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Positive rate in batch : 5.0%
+Plain BCE loss         : 0.1986
+BinaryFocalLoss (g=2)  : 0.1038  (concentrates gradient on hard positives)</pre></div><div class="code-note">Computing <code>pt = torch.exp(-bce)</code> from <code>F.binary_cross_entropy_with_logits(..., reduction='none')</code> keeps Focal Loss 100% overflow-safe for arbitrary logits.</div></div>
+    </section>
+
+    <section id="exercises">
+      <h2>5. Practice Exercises</h2>
+      <article class="exercise-block" id="ex-1"><div class="ex-head"><span class="ex-num">Exercise 1</span><span class="ex-level">Core</span></div><h4>Verify Multiclass Cross-Entropy From Extreme Logits</h4><div class="ex-prompt"><p>Compute multiclass cross-entropy on extreme logits <code>[[1002.0, 1001.0, 1000.0], [0.1, 2.0, 0.5]]</code> with targets <code>[0, 1]</code> using <code>nn.CrossEntropyLoss()</code>, and prove it matches <code>F.nll_loss(F.log_softmax(logits, dim=-1), targets)</code> without overflowing.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Targets for <code>nn.CrossEntropyLoss</code> must be 1D <code>torch.long</code> class indices, and logits stay raw float tensors.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_01_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+logits = torch.tensor([[1002.0, 1001.0, 1000.0], [0.1, 2.0, 0.5]])
+targets = torch.tensor([0, 1], dtype=torch.long)
+
+loss_builtin = nn.CrossEntropyLoss()(logits, targets)
+# Equivalent manual composition: log_softmax + negative log-likelihood
+loss_manual = F.nll_loss(F.log_softmax(logits, dim=-1), targets)
+
+print(f&quot;nn.CrossEntropyLoss : {loss_builtin.item():.4f}&quot;)
+print(f&quot;log_softmax + nll   : {loss_manual.item():.4f}&quot;)
+assert torch.isfinite(loss_builtin) and torch.allclose(loss_builtin, loss_manual)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span>.<span class="tok-attr">functional</span> <span class="tok-kw">as</span> <span class="tok-bi">F</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"> </span></span><span class="code-line"><span class="ln">5</span><span class="lc">logits <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([[<span class="tok-num">1002.0</span>, <span class="tok-num">1001.0</span>, <span class="tok-num">1000.0</span>], [<span class="tok-num">0.1</span>, <span class="tok-num">2.0</span>, <span class="tok-num">0.5</span>]])</span></span><span class="code-line"><span class="ln">6</span><span class="lc">targets <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([<span class="tok-num">0</span>, <span class="tok-num">1</span>], dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">long</span>)</span></span><span class="code-line"><span class="ln">7</span><span class="lc"> </span></span><span class="code-line"><span class="ln">8</span><span class="lc">loss_builtin <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">CrossEntropyLoss</span>()(logits, targets)</span></span><span class="code-line"><span class="ln">9</span><span class="lc"><span class="tok-com"># Equivalent manual composition: log_softmax + negative log-likelihood</span></span></span><span class="code-line"><span class="ln">10</span><span class="lc">loss_manual <span class="tok-op">=</span> <span class="tok-bi">F</span>.<span class="tok-attr">nll_loss</span>(<span class="tok-bi">F</span>.<span class="tok-attr">log_softmax</span>(logits, dim<span class="tok-op">=</span><span class="tok-op">-</span><span class="tok-num">1</span>), targets)</span></span><span class="code-line"><span class="ln">11</span><span class="lc"> </span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-bi">print</span>(f&quot;nn.CrossEntropyLoss : {loss_builtin.<span class="tok-attr">item</span>()<span class="tok-op">:</span>.4f}&quot;)</span></span><span class="code-line"><span class="ln">13</span><span class="lc"><span class="tok-bi">print</span>(f&quot;log_softmax + nll   : {loss_manual.<span class="tok-attr">item</span>()<span class="tok-op">:</span>.4f}&quot;)</span></span><span class="code-line"><span class="ln">14</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">torch</span>.<span class="tok-attr">isfinite</span>(loss_builtin) <span class="tok-kw">and</span> <span class="tok-bi">torch</span>.<span class="tok-attr">allclose</span>(loss_builtin, loss_manual)</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>nn.CrossEntropyLoss : 0.3622
+log_softmax + nll   : 0.3622</pre></div><div class="code-note"><code>nn.CrossEntropyLoss</code> is literally <code>F.log_softmax</code> + <code>F.nll_loss</code> fused into a single stable C++/CUDA kernel.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-2"><div class="ex-head"><span class="ex-num">Exercise 2</span><span class="ex-level">Applied</span></div><h4>Measure How Hard Cross-Entropy Punishes Overconfidence</h4><div class="ex-prompt"><p>For a true label <code>y = 1</code>, convert probabilities <code>[0.99, 0.60, 0.40, 0.10, 0.01]</code> to logits with <code>torch.logit</code> and compute per-sample losses with <code>F.binary_cross_entropy_with_logits(..., reduction="none")</code>. Verify that being confidently wrong (<code>p = 0.01</code>) hurts 5.0x more than being uncertainly wrong (<code>p = 0.40</code>).</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Pass <code>reduction="none"</code> so PyTorch returns a 5-element loss vector instead of a scalar mean.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_02_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn.functional as F
+
+probs = torch.tensor([0.99, 0.60, 0.40, 0.10, 0.01])
+logits = torch.logit(probs)  # inverse sigmoid -&gt; raw logits
+y_true = torch.ones_like(probs)
+
+losses = F.binary_cross_entropy_with_logits(logits, y_true, reduction=&quot;none&quot;)
+for p, l in zip(probs.tolist(), losses.tolist()):
+    print(f&quot;p = {p:4.2f} -&gt; BCE loss = {l:.4f}&quot;)
+
+ratio = float(losses[-1] / losses[2])
+print(f&quot;Confidently wrong (0.01) hurts {ratio:.1f}x more than uncertainly wrong (0.40)!&quot;)
+assert ratio &gt; 5.0"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span>.<span class="tok-attr">functional</span> <span class="tok-kw">as</span> <span class="tok-bi">F</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc">probs <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([<span class="tok-num">0.99</span>, <span class="tok-num">0.60</span>, <span class="tok-num">0.40</span>, <span class="tok-num">0.10</span>, <span class="tok-num">0.01</span>])</span></span><span class="code-line"><span class="ln">5</span><span class="lc">logits <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">logit</span>(probs)  <span class="tok-com"># inverse sigmoid -&gt; raw logits</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc">y_true <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">ones_like</span>(probs)</span></span><span class="code-line"><span class="ln">7</span><span class="lc"> </span></span><span class="code-line"><span class="ln">8</span><span class="lc">losses <span class="tok-op">=</span> <span class="tok-bi">F</span>.<span class="tok-attr">binary_cross_entropy_with_logits</span>(logits, y_true, reduction<span class="tok-op">=</span><span class="tok-str">&quot;none&quot;</span>)</span></span><span class="code-line"><span class="ln">9</span><span class="lc"><span class="tok-kw">for</span> p, l <span class="tok-kw">in</span> <span class="tok-bi">zip</span>(probs.<span class="tok-attr">tolist</span>(), losses.<span class="tok-attr">tolist</span>())<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">10</span><span class="lc">    <span class="tok-bi">print</span>(f&quot;p = {p<span class="tok-op">:</span>4.2f} -&gt; BCE loss = {l<span class="tok-op">:</span>.4f}&quot;)</span></span><span class="code-line"><span class="ln">11</span><span class="lc"> </span></span><span class="code-line"><span class="ln">12</span><span class="lc">ratio <span class="tok-op">=</span> <span class="tok-bi">float</span>(losses[<span class="tok-op">-</span><span class="tok-num">1</span>] <span class="tok-op">/</span> losses[<span class="tok-num">2</span>])</span></span><span class="code-line"><span class="ln">13</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Confidently wrong (0.01) hurts {ratio<span class="tok-op">:</span>.1f}x more than uncertainly wrong (0.40)!&quot;)</span></span><span class="code-line"><span class="ln">14</span><span class="lc"><span class="tok-kw">assert</span> ratio <span class="tok-op">&gt;</span> <span class="tok-num">5.0</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>p = 0.99 -&gt; BCE loss = 0.0101
+p = 0.60 -&gt; BCE loss = 0.5108
+p = 0.40 -&gt; BCE loss = 0.9163
+p = 0.10 -&gt; BCE loss = 2.3026
+p = 0.01 -&gt; BCE loss = 4.6052
+Confidently wrong (0.01) hurts 5.0x more than uncertainly wrong (0.40)!</pre></div><div class="code-note">Using <code>reduction='none'</code> returns per-sample losses, which is essential for hard-example mining, focal weighting, and error slicing.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-3"><div class="ex-head"><span class="ex-num">Exercise 3</span><span class="ex-level">Challenge</span></div><h4>Verify PyTorch Label Smoothing Against Explicit Smoothed Targets</h4><div class="ex-prompt"><p>Compare <code>nn.CrossEntropyLoss(label_smoothing=0.1)</code> on a 4-class batch against manually constructing smoothed targets with <code>F.one_hot</code> (assigning <code>1 - eps + eps/K</code> to the true class and <code>eps/K</code> to all others) and computing <code>-(smooth_targets * F.log_softmax(logits, dim=-1)).sum(dim=-1).mean()</code>.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Use <code>smooth_targets = (1.0 - eps) * F.one_hot(y_idx, num_classes=4).float() + eps / 4</code> and verify with <code>torch.allclose</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_03_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+logits = torch.tensor([[2.0, 0.5, -1.0, 0.2], [-0.4, 0.1, 1.9, -0.3]])
+y_idx = torch.tensor([0, 2], dtype=torch.long)
+eps, num_classes = 0.1, 4
+
+# 1. Built-in PyTorch label smoothing
+loss_builtin = nn.CrossEntropyLoss(label_smoothing=eps)(logits, y_idx)
+
+# 2. Explicit smoothed target distribution to verify the math
+one_hot = F.one_hot(y_idx, num_classes=num_classes).float()
+smooth_targets = (1.0 - eps) * one_hot + eps / num_classes
+loss_manual = -(smooth_targets * F.log_softmax(logits, dim=-1)).sum(dim=-1).mean()
+
+print(&quot;Smoothed targets:\n&quot;, smooth_targets.numpy())
+print(f&quot;Built-in CE(smooth=0.1) : {loss_builtin.item():.4f}&quot;)
+print(f&quot;Manual smoothed CE      : {loss_manual.item():.4f}&quot;)
+assert torch.allclose(loss_builtin, loss_manual)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span>.<span class="tok-attr">functional</span> <span class="tok-kw">as</span> <span class="tok-bi">F</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"> </span></span><span class="code-line"><span class="ln">5</span><span class="lc">logits <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([[<span class="tok-num">2.0</span>, <span class="tok-num">0.5</span>, <span class="tok-op">-</span><span class="tok-num">1.0</span>, <span class="tok-num">0.2</span>], [<span class="tok-op">-</span><span class="tok-num">0.4</span>, <span class="tok-num">0.1</span>, <span class="tok-num">1.9</span>, <span class="tok-op">-</span><span class="tok-num">0.3</span>]])</span></span><span class="code-line"><span class="ln">6</span><span class="lc">y_idx <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([<span class="tok-num">0</span>, <span class="tok-num">2</span>], dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">long</span>)</span></span><span class="code-line"><span class="ln">7</span><span class="lc">eps, num_classes <span class="tok-op">=</span> <span class="tok-num">0.1</span>, <span class="tok-num">4</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"> </span></span><span class="code-line"><span class="ln">9</span><span class="lc"><span class="tok-com"># 1. Built-in PyTorch label smoothing</span></span></span><span class="code-line"><span class="ln">10</span><span class="lc">loss_builtin <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">CrossEntropyLoss</span>(label_smoothing<span class="tok-op">=</span>eps)(logits, y_idx)</span></span><span class="code-line"><span class="ln">11</span><span class="lc"> </span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-com"># 2. Explicit smoothed target distribution to verify the math</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc">one_hot <span class="tok-op">=</span> <span class="tok-bi">F</span>.<span class="tok-attr">one_hot</span>(y_idx, num_classes<span class="tok-op">=</span>num_classes).<span class="tok-attr">float</span>()</span></span><span class="code-line"><span class="ln">14</span><span class="lc">smooth_targets <span class="tok-op">=</span> (<span class="tok-num">1.0</span> <span class="tok-op">-</span> eps) <span class="tok-op">*</span> one_hot <span class="tok-op">+</span> eps <span class="tok-op">/</span> num_classes</span></span><span class="code-line"><span class="ln">15</span><span class="lc">loss_manual <span class="tok-op">=</span> <span class="tok-op">-</span>(smooth_targets <span class="tok-op">*</span> <span class="tok-bi">F</span>.<span class="tok-attr">log_softmax</span>(logits, dim<span class="tok-op">=</span><span class="tok-op">-</span><span class="tok-num">1</span>)).<span class="tok-attr">sum</span>(dim<span class="tok-op">=</span><span class="tok-op">-</span><span class="tok-num">1</span>).<span class="tok-attr">mean</span>()</span></span><span class="code-line"><span class="ln">16</span><span class="lc"> </span></span><span class="code-line"><span class="ln">17</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Smoothed targets:\n&quot;</span>, smooth_targets.<span class="tok-attr">numpy</span>())</span></span><span class="code-line"><span class="ln">18</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Built-in CE(smooth=0.1) : {loss_builtin.<span class="tok-attr">item</span>()<span class="tok-op">:</span>.4f}&quot;)</span></span><span class="code-line"><span class="ln">19</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Manual smoothed CE      : {loss_manual.<span class="tok-attr">item</span>()<span class="tok-op">:</span>.4f}&quot;)</span></span><span class="code-line"><span class="ln">20</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">torch</span>.<span class="tok-attr">allclose</span>(loss_builtin, loss_manual)</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Smoothed targets:
+ [[0.925 0.025 0.025 0.025]
+ [0.025 0.025 0.925 0.025]]
+Built-in CE(smooth=0.1) : 0.4989
+Manual smoothed CE      : 0.4989</pre></div><div class="code-note">PyTorch's <code>nn.CrossEntropyLoss(label_smoothing=0.1)</code> implements this exact smoothed target distribution out of the box.</div></div></div></details></div></article>
+    </section>
+    </div>
+
+    <nav class="lesson-footer-nav" aria-label="Lesson navigation">
+      <a class="nav-link nav-prev" href="03_forward_pass_and_mlps.html"><span class="nav-label">Previous</span><span class="nav-title">03 MLPs and the forward pass</span></a>
+      <a class="nav-link nav-center" href="nn.html"><span class="nav-label">Index</span><span class="nav-title">Syllabus</span></a>
+      <a class="nav-link nav-next" href="05_gradient_descent_and_optimizers.html"><span class="nav-label">Next</span><span class="nav-title">05 Optimizers and AdamW</span></a>
+    </nav>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>NN 101: Neural networks in Python and NumPy</span>
+    <a href="nn.html">Syllabus</a>
+  </div>
+</footer>
+<script src="course.js"></script>
+</body>
+</html>

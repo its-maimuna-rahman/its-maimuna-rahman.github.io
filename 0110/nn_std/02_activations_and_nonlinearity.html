@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>02 Activation functions | NN 101</title>
+<script>
+(function(){
+  var t = localStorage.getItem("nn101_theme");
+  if(!t){ t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-lesson-id="02">
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="nn.html">NN 101</a>
+    <div class="topbar-controls">
+      <select class="lesson-jump" aria-label="Jump to lesson" onchange="if(this.value) window.location.href=this.value;">
+        <option value="nn.html">Course syllabus</option>
+        <option value="01_neuron_and_vectors.html">01 The neuron and vectors</option>
+<option value="02_activations_and_nonlinearity.html" selected>02 Activation functions</option>
+<option value="03_forward_pass_and_mlps.html">03 MLPs and the forward pass</option>
+<option value="04_loss_functions_and_likelihood.html">04 Loss functions</option>
+<option value="05_gradient_descent_and_optimizers.html">05 Optimizers and AdamW</option>
+<option value="06_backpropagation_and_autograd.html">06 Backprop and grad check</option>
+<option value="07_training_craft_and_regularization.html">07 Training craft</option>
+<option value="08_architectures_cnn_and_embeddings.html">08 CNNs and embeddings</option>
+<option value="09_architectures_sequences_and_attention.html">09 RNNs and attention</option>
+<option value="10_generalization_cv_and_leakage.html">10 Generalization and CV</option>
+<option value="11_evaluation_calibration_and_slicing.html">11 Evaluation and calibration</option>
+<option value="12_real_world_project_and_production.html">12 Capstone and production</option>
+      </select>
+      <button class="action-btn complete-btn" id="completeBtn" type="button" onclick="toggleComplete('02')">
+        <span class="check-box" aria-hidden="true"></span><span class="label">Mark complete</span>
+      </button>
+      <button class="action-btn theme-btn" id="themeToggle" type="button" onclick="toggleTheme()" aria-label="Switch color theme">
+        <span id="themeLabel">Dark mode</span>
+      </button>
+    </div>
+  </div>
+  <div class="read-progress" id="readProgress"></div>
+</header>
+
+<div class="page-shell">
+  <aside class="sidebar" aria-label="Lesson outline">
+    <div class="sidebar-sticky">
+      <a class="back-link" href="nn.html">Course syllabus</a>
+      <div class="sidebar-phase">Part 1: Building blocks</div>
+      <div class="sidebar-heading">Contents</div>
+      <ul class="toc-list">
+        <li><a href="#why-nonlinear">1. Why Nonlinearity Matters</a></li>
+<li><a href="#common-activations">2. The Activation Toolkit</a></li>
+<li><a href="#uat-honesty">3. Universal Approximation Limits</a></li>
+<li><a href="#code-lab">4. Code Lab</a></li>
+<li><a href="#exercises">5. Practice Exercises</a></li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="lesson-main">
+    <header class="lesson-header">
+      <div class="lesson-meta">
+        <span class="meta-seq">Lesson 2 of 12</span>
+        <span>Part 1: Building blocks</span>
+        <span>30 min</span>
+      </div>
+      <h1>Activation functions and why depth needs nonlinearity</h1>
+      <p class="hero-sub">Why depth collapses without nonlinearity, comparing every core activation and its autograd slope in PyTorch, and using overflow-proof Softmax with temperature scaling.</p>
+      <div class="objectives-block">
+        <div class="obj-heading">Learning goals</div>
+        <ul><li>Prove algebraically and with <code>nn.Sequential</code> why stacking linear layers collapses into one affine map.</li>
+<li>Compare <code>ReLU</code>, <code>LeakyReLU</code>, <code>GELU</code>, <code>SiLU</code>, <code>Sigmoid</code>, and <code>Tanh</code> using <code>torch.autograd</code> exact derivatives.</li>
+<li>Use numerically stable <code>F.softmax</code>, <code>F.log_softmax</code>, <code>torch.logsumexp</code>, and temperature scaling without NaN overflows.</li></ul>
+      </div>
+    </header>
+
+    <div class="lesson-content">
+<section id="why-nonlinear">
+      <h2>1. Why Nonlinearity Is Non-Optional</h2>
+      <p>Suppose you stack two dense layers with no activation function between them: <code>h = X W1</code> and <code>y = h W2</code>. By matrix associativity:</p>
+      <div class="math-box">
+        y = (X W1) W2 = X (W1 W2) = X W_eff
+        <span class="math-note">Two linear layers collapse into one single matrix <code>W_eff</code>. Stacking 50 linear layers still only produces straight hyperplanes.</span>
+      </div>
+      <p>Placing a nonlinear function <code>phi</code> between layers breaks this collapse. Each layer can now fold, bend, and warp the feature space so complex patterns become separable.</p>
+    </section>
+
+    <section id="common-activations">
+      <h2>2. The Activation Toolkit</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Activation</th><th>PyTorch API</th><th>Output Range</th><th>Where To Use</th><th>Key Failure Mode</th></tr></thead>
+          <tbody>
+            <tr><td><strong>ReLU</strong></td><td><code>nn.ReLU()</code> / <code>F.relu</code></td><td><code>[0, inf)</code></td><td>Fast baseline hidden layers</td><td>Dead units stuck at 0 forever</td></tr>
+            <tr><td><strong>Leaky ReLU</strong></td><td><code>nn.LeakyReLU(0.01)</code></td><td><code>(-inf, inf)</code></td><td>When ReLU neurons die</td><td>Extra hyperparameter <code>negative_slope</code></td></tr>
+            <tr><td><strong>GELU / SiLU</strong></td><td><code>nn.GELU()</code> / <code>nn.SiLU()</code></td><td><code>~(-0.17, inf)</code></td><td>Transformers &amp; modern deep nets</td><td>Slightly more compute than ReLU</td></tr>
+            <tr><td><strong>Sigmoid</strong></td><td><code>torch.sigmoid</code></td><td><code>(0, 1)</code></td><td>Binary inference probabilities</td><td>Saturates; max derivative 0.25 (vanishing gradients)</td></tr>
+            <tr><td><strong>Tanh</strong></td><td><code>torch.tanh</code></td><td><code>(-1, 1)</code></td><td>RNN gates, small centered nets</td><td>Saturates at +/-3</td></tr>
+            <tr><td><strong>Softmax</strong></td><td><code>F.softmax(z, dim=-1)</code></td><td><code>(0, 1)</code>, sums to 1</td><td>Multiclass inference probabilities</td><td>Use raw logits with <code>nn.CrossEntropyLoss</code> in training</td></tr>
+            <tr><td><strong>Identity</strong></td><td>Raw <code>nn.Linear</code> output</td><td><code>(-inf, inf)</code></td><td>Regression &amp; raw logits</td><td>No nonlinearity</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      
+      <div class="widget-card" id="widget-02a-activations">
+        <div class="widget-header">
+          <div class="widget-title">Interactive Activation Function &amp; Derivative Lab</div>
+          <span class="widget-badge">Interactive Lab</span>
+        </div>
+        <div class="widget-sub">Switch between modern activations, optionally overlay a second curve for comparison, and scrub <code>z</code> to inspect live slope and gradient health.</div>
+        <div class="widget-btn-row" id="w02a_btns" role="group" aria-label="Select primary activation">
+          <button type="button" class="widget-btn active" data-act="relu">ReLU</button>
+          <button type="button" class="widget-btn" data-act="leaky">LeakyReLU</button>
+          <button type="button" class="widget-btn" data-act="gelu">GELU</button>
+          <button type="button" class="widget-btn" data-act="silu">SiLU (Swish)</button>
+          <button type="button" class="widget-btn" data-act="sigmoid">Sigmoid</button>
+          <button type="button" class="widget-btn" data-act="tanh">Tanh</button>
+        </div>
+        <div class="widget-controls">
+          <div class="widget-control">
+            <label for="w02a_z">Pre-activation z <span class="val" id="w02a_z_v">0.50</span></label>
+            <input type="range" id="w02a_z" min="-5" max="5" step="0.05" value="0.5">
+          </div>
+          <div class="widget-control">
+            <label for="w02a_cmp">Overlay comparison curve</label>
+            <select id="w02a_cmp">
+              <option value="none">None</option>
+              <option value="gelu" selected>GELU</option>
+              <option value="relu">ReLU</option>
+              <option value="leaky">LeakyReLU</option>
+              <option value="silu">SiLU (Swish)</option>
+              <option value="sigmoid">Sigmoid</option>
+              <option value="tanh">Tanh</option>
+            </select>
+          </div>
+        </div>
+        <div class="widget-canvas-wrap">
+          <canvas class="widget-canvas" id="w02a_canvas" width="720" height="300" aria-label="Activation and derivative dual plot"></canvas>
+        </div>
+        <div class="widget-legend">
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--accent)"></span>Primary Activation</span>
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--indigo)"></span>Comparison Overlay (dashed)</span>
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--amber)"></span>Current z cursor</span>
+        </div>
+        <div class="widget-readout">
+          <div class="widget-metric"><div class="widget-metric-label">Input z</div><div class="widget-metric-val" id="w02a_m_z">0.50</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">Output phi(z)</div><div class="widget-metric-val" id="w02a_m_y">0.5000</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">Derivative phi'(z)</div><div class="widget-metric-val" id="w02a_m_dy">1.0000</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">Gradient Health</div><div class="widget-metric-val" id="w02a_m_health">Healthy</div></div>
+        </div>
+        <div class="widget-cap">Try scrubbing <code>z</code> to <code>-3.5</code> on <strong>ReLU</strong> (dead neuron, slope = 0) vs. <strong>GELU</strong> / <strong>LeakyReLU</strong> vs. <strong>Sigmoid</strong> (saturated, slope &lt; 0.03).</div>
+      </div>
+      <script>
+      (function(){
+        var cv = document.getElementById("w02a_canvas");
+        if (!cv) return;
+        var ctx = cv.getContext("2d");
+        var zEl = document.getElementById("w02a_z");
+        var cmpEl = document.getElementById("w02a_cmp");
+        var btnWrap = document.getElementById("w02a_btns");
+        var primary = "relu";
+
+        function erf(x) {
+          var s = x >= 0 ? 1 : -1;
+          x = Math.abs(x);
+          var t = 1.0 / (1.0 + 0.3275911 * x);
+          var y = 1.0 - (((((1.061405429*t - 1.453152027)*t) + 1.421413741)*t - 0.284496736)*t + 0.254829592)*t*Math.exp(-x*x);
+          return s * y;
+        }
+
+        function evalAct(name, z) {
+          var s = 1.0 / (1.0 + Math.exp(-z));
+          if (name === "relu")  return [z > 0 ? z : 0, z > 0 ? 1 : 0];
+          if (name === "leaky") return [z > 0 ? z : 0.1 * z, z > 0 ? 1 : 0.1];
+          if (name === "sigmoid") return [s, s * (1 - s)];
+          if (name === "tanh") { var t = Math.tanh(z); return [t, 1 - t * t]; }
+          if (name === "silu") return [z * s, s + z * s * (1 - s)];
+          if (name === "gelu") {
+            var cdf = 0.5 * (1.0 + erf(z / Math.SQRT2));
+            var pdf = Math.exp(-0.5 * z * z) / Math.sqrt(2 * Math.PI);
+            return [z * cdf, cdf + z * pdf];
+          }
+          return [z, 1];
+        }
+
+        function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+
+        function draw() {
+          var z = parseFloat(zEl.value);
+          var cmp = cmpEl.value;
+          document.getElementById("w02a_z_v").textContent = z.toFixed(2);
+          var res = evalAct(primary, z);
+          var y = res[0], dy = res[1];
+          document.getElementById("w02a_m_z").textContent = z.toFixed(2);
+          document.getElementById("w02a_m_y").textContent = y.toFixed(4);
+          document.getElementById("w02a_m_dy").textContent = dy.toFixed(4);
+
+          var healthEl = document.getElementById("w02a_m_health");
+          if (primary === "relu" && z <= 0) {
+            healthEl.textContent = "Dead Neuron";
+            healthEl.style.color = cssVar("--rose");
+          } else if (Math.abs(dy) < 0.05) {
+            healthEl.textContent = "Saturated / Vanishing";
+            healthEl.style.color = cssVar("--amber");
+          } else {
+            healthEl.textContent = "Healthy";
+            healthEl.style.color = cssVar("--emerald");
+          }
+
+          var dpr = window.devicePixelRatio || 1;
+          var W = 720, H = 300;
+          cv.width = W * dpr; cv.height = H * dpr;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          var cBg = cssVar("--bg"), cSurf = cssVar("--surface"), cInk = cssVar("--ink");
+          var cMuted = cssVar("--muted"), cBorder = cssVar("--border");
+          var cAccent = cssVar("--accent"), cIndigo = cssVar("--indigo"), cAmber = cssVar("--amber");
+
+          ctx.fillStyle = cBg;
+          ctx.fillRect(0, 0, W, H);
+
+          function plotPanel(px, py, pw, ph, title, idx, yMin, yMax) {
+            ctx.fillStyle = cSurf;
+            ctx.fillRect(px, py, pw, ph);
+            ctx.strokeStyle = cBorder;
+            ctx.lineWidth = 1;
+            ctx.strokeRect(px, py, pw, ph);
+
+            function toX(v) { return px + (v + 5) / 10 * pw; }
+            function toY(v) { return py + (yMax - Math.max(yMin, Math.min(yMax, v))) / (yMax - yMin) * ph; }
+
+            // Zero axes
+            ctx.strokeStyle = cBorder;
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(toX(0), py); ctx.lineTo(toX(0), py + ph);
+            if (yMin < 0 && yMax > 0) {
+              ctx.moveTo(px, toY(0)); ctx.lineTo(px + pw, toY(0));
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Comparison curve
+            if (cmp !== "none" && cmp !== primary) {
+              ctx.beginPath();
+              for (var i = 0; i <= 200; i++) {
+                var zv = -5 + i / 200 * 10;
+                var val = evalAct(cmp, zv)[idx];
+                if (i === 0) ctx.moveTo(toX(zv), toY(val));
+                else ctx.lineTo(toX(zv), toY(val));
+              }
+              ctx.strokeStyle = cIndigo;
+              ctx.lineWidth = 2;
+              ctx.setLineDash([5, 4]);
+              ctx.stroke();
+              ctx.setLineDash([]);
+            }
+
+            // Primary curve
+            ctx.beginPath();
+            for (var j = 0; j <= 200; j++) {
+              var zv2 = -5 + j / 200 * 10;
+              var val2 = evalAct(primary, zv2)[idx];
+              if (j === 0) ctx.moveTo(toX(zv2), toY(val2));
+              else ctx.lineTo(toX(zv2), toY(val2));
+            }
+            ctx.strokeStyle = cAccent;
+            ctx.lineWidth = 2.6;
+            ctx.stroke();
+
+            // Live cursor
+            var cx = toX(z), cy = toY(res[idx]);
+            ctx.beginPath();
+            ctx.moveTo(cx, py); ctx.lineTo(cx, py + ph);
+            ctx.strokeStyle = cAmber;
+            ctx.lineWidth = 1.4;
+            ctx.setLineDash([3, 3]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, 5.5, 0, Math.PI * 2);
+            ctx.fillStyle = cAmber;
+            ctx.fill();
+            ctx.strokeStyle = cBg;
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+
+            ctx.fillStyle = cInk;
+            ctx.font = "600 12px 'IBM Plex Sans', sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(title, px + pw / 2, py - 10);
+            ctx.fillStyle = cMuted;
+            ctx.font = "11px 'IBM Plex Mono', monospace";
+            ctx.fillText("z from -5 to +5", px + pw / 2, py + ph + 18);
+          }
+
+          plotPanel(38, 30, 310, 236, "Activation Output phi(z)", 0, -1.5, 4.5);
+          plotPanel(384, 30, 310, 236, "Derivative phi'(z)", 1, -0.25, 1.35);
+        }
+
+        btnWrap.addEventListener("click", function(e){
+          var btn = e.target.closest("button[data-act]");
+          if (!btn) return;
+          primary = btn.getAttribute("data-act");
+          btnWrap.querySelectorAll(".widget-btn").forEach(function(b){ b.classList.remove("active"); });
+          btn.classList.add("active");
+          draw();
+        });
+        zEl.addEventListener("input", draw);
+        cmpEl.addEventListener("change", draw);
+        window.addEventListener("nn101:themechange", draw);
+        if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", draw);
+        else draw();
+      })();
+      </script>
+    
+
+      
+      <div class="widget-card" id="widget-02b-softmax">
+        <div class="widget-header">
+          <div class="widget-title">Temperature-Scaled Softmax Visualizer</div>
+          <span class="widget-badge">Interactive Lab</span>
+        </div>
+        <div class="widget-sub">Adjust raw class logits <code>z1, z2, z3</code> and temperature <code>T</code> to see how <code>softmax(z / T)</code> controls confidence and Shannon entropy <code>H(p)</code>.</div>
+        <div class="widget-controls">
+          <div class="widget-control">
+            <label for="w02b_z1">Logit z1 (Healthy) <span class="val" id="w02b_z1_v">2.2</span></label>
+            <input type="range" id="w02b_z1" min="-4" max="6" step="0.1" value="2.2">
+          </div>
+          <div class="widget-control">
+            <label for="w02b_z2">Logit z2 (Dry) <span class="val" id="w02b_z2_v">1.0</span></label>
+            <input type="range" id="w02b_z2" min="-4" max="6" step="0.1" value="1.0">
+          </div>
+          <div class="widget-control">
+            <label for="w02b_z3">Logit z3 (Diseased) <span class="val" id="w02b_z3_v">-0.4</span></label>
+            <input type="range" id="w02b_z3" min="-4" max="6" step="0.1" value="-0.4">
+          </div>
+          <div class="widget-control">
+            <label for="w02b_T">Temperature T <span class="val" id="w02b_T_v">1.00</span></label>
+            <input type="range" id="w02b_T" min="0.2" max="3.0" step="0.05" value="1.0">
+          </div>
+        </div>
+        <div class="widget-canvas-wrap">
+          <canvas class="widget-canvas" id="w02b_canvas" width="720" height="205" aria-label="Temperature-scaled softmax probability bars"></canvas>
+        </div>
+        <div class="widget-readout">
+          <div class="widget-metric"><div class="widget-metric-label">Top Probability p_max</div><div class="widget-metric-val" id="w02b_m_pmax">72.9%</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">Shannon Entropy H(p)</div><div class="widget-metric-val" id="w02b_m_ent">0.708 nats</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">Perplexity exp(H)</div><div class="widget-metric-val" id="w02b_m_perp">2.03 / 3.0</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">Distribution Regime</div><div class="widget-metric-val" id="w02b_m_reg">Standard</div></div>
+        </div>
+        <div class="widget-cap">Lowering <code>T -&gt; 0</code> sharpens Softmax toward one-hot <code>argmax</code>; raising <code>T -&gt; inf</code> flattens it toward uniform <code>[1/3, 1/3, 1/3]</code> (maximum entropy <code>ln(3) = 1.099</code>). Used for LLM sampling and post-hoc calibration (Lesson 11).</div>
+      </div>
+      <script>
+      (function(){
+        var cv = document.getElementById("w02b_canvas");
+        if (!cv) return;
+        var ctx = cv.getContext("2d");
+        var ids = ["w02b_z1", "w02b_z2", "w02b_z3", "w02b_T"];
+        var els = {};
+        ids.forEach(function(id){ els[id] = document.getElementById(id); });
+        function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+
+        function draw() {
+          var z = [parseFloat(els.w02b_z1.value), parseFloat(els.w02b_z2.value), parseFloat(els.w02b_z3.value)];
+          var T = parseFloat(els.w02b_T.value);
+          document.getElementById("w02b_z1_v").textContent = z[0].toFixed(1);
+          document.getElementById("w02b_z2_v").textContent = z[1].toFixed(1);
+          document.getElementById("w02b_z3_v").textContent = z[2].toFixed(1);
+          document.getElementById("w02b_T_v").textContent  = T.toFixed(2);
+
+          var scaled = z.map(function(v){ return v / T; });
+          var m = Math.max.apply(null, scaled);
+          var exps = scaled.map(function(v){ return Math.exp(v - m); });
+          var sumE = exps.reduce(function(a, b){ return a + b; }, 0);
+          var probs = exps.map(function(v){ return v / sumE; });
+
+          var pmax = Math.max.apply(null, probs);
+          var H = -probs.reduce(function(acc, p){ return acc + (p > 1e-12 ? p * Math.log(p) : 0); }, 0);
+          document.getElementById("w02b_m_pmax").textContent = (pmax * 100).toFixed(1) + "%";
+          document.getElementById("w02b_m_ent").textContent  = H.toFixed(3) + " nats";
+          document.getElementById("w02b_m_perp").textContent = Math.exp(H).toFixed(2) + " / 3.0";
+          var regEl = document.getElementById("w02b_m_reg");
+          if (T < 0.65) { regEl.textContent = "Sharp / Peaked"; regEl.style.color = cssVar("--accent"); }
+          else if (T > 1.45) { regEl.textContent = "Flat / High-Entropy"; regEl.style.color = cssVar("--amber"); }
+          else { regEl.textContent = "Standard"; regEl.style.color = cssVar("--emerald"); }
+
+          var dpr = window.devicePixelRatio || 1;
+          var W = 720, Hc = 205;
+          cv.width = W * dpr; cv.height = Hc * dpr;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          var cBg = cssVar("--bg"), cSurfAlt = cssVar("--surface-alt"), cInk = cssVar("--ink");
+          var cMuted = cssVar("--muted"), cBorder = cssVar("--border");
+          var colors = [cssVar("--emerald"), cssVar("--indigo"), cssVar("--rose")];
+          var labels = ["Class 0: Healthy", "Class 1: Dry", "Class 2: Diseased"];
+
+          ctx.fillStyle = cBg;
+          ctx.fillRect(0, 0, W, Hc);
+
+          var bx = 165, bw = 445, bh = 34, gap = 22, topY = 26;
+          for (var i = 0; i < 3; i++) {
+            var y = topY + i * (bh + gap);
+            ctx.fillStyle = cInk;
+            ctx.font = "600 12px 'IBM Plex Sans', sans-serif";
+            ctx.textAlign = "right";
+            ctx.fillText(labels[i], bx - 14, y + 15);
+            ctx.fillStyle = cMuted;
+            ctx.font = "11px 'IBM Plex Mono', monospace";
+            ctx.fillText("z/T=" + scaled[i].toFixed(2), bx - 14, y + 30);
+
+            ctx.fillStyle = cSurfAlt;
+            ctx.fillRect(bx, y, bw, bh);
+            ctx.strokeStyle = cBorder;
+            ctx.strokeRect(bx, y, bw, bh);
+
+            ctx.fillStyle = colors[i];
+            ctx.fillRect(bx, y, Math.max(2, probs[i] * bw), bh);
+
+            ctx.fillStyle = cInk;
+            ctx.font = "600 13px 'IBM Plex Mono', monospace";
+            ctx.textAlign = "left";
+            ctx.fillText((probs[i] * 100).toFixed(1) + "%", bx + bw + 12, y + 22);
+          }
+        }
+
+        ids.forEach(function(id){ els[id].addEventListener("input", draw); });
+        window.addEventListener("nn101:themechange", draw);
+        if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", draw);
+        else draw();
+      })();
+      </script>
+    
+    </section>
+
+    <section id="uat-honesty">
+      <h2>3. The Universal Approximation Theorem (With Honesty)</h2>
+      <p>A famous theorem (Cybenko, 1989; Hornik, 1991) proves that a single hidden layer with enough nonlinear neurons can approximate any continuous function on a bounded domain as closely as you want. Textbooks love quoting this—and beginners routinely misread it as a guarantee of success.</p>
+      <div class="callout callout-warn">
+        <div class="callout-title">Three Things Universal Approximation Does NOT Guarantee</div>
+        <ul>
+          <li><strong>Optimization:</strong> Saying a good set of weights <em>exists</em> does not mean gradient descent will find them.</li>
+          <li><strong>Sample efficiency:</strong> A wide single layer might need millions of parameters—and you will overfit long before you have enough data to pin them down.</li>
+          <li><strong>Depth efficiency:</strong> Many real-world hierarchical functions (edges &rarr; shapes &rarr; objects) require exponentially many neurons in 1 shallow layer, but only polynomially many across 5-10 deep layers.</li>
+        </ul>
+      </div>
+      <div class="callout callout-stat">
+        <div class="callout-title">Statistical Bridge: Output Activation = Link Function</div>
+        <p>Choosing an output activation is not just an engineering tweak—it sets your probability model. Sigmoid + Cross-Entropy is Bernoulli (logistic regression). Softmax + Cross-Entropy is Categorical. Identity + Squared Error is Gaussian. You are picking a generalized linear model (GLM) link function on top of learned features.</p>
+      </div>
+    </section>
+
+    <section id="code-lab">
+      <h2>4. Code Lab: PyTorch Activations, Autograd &amp; Stable Softmax</h2>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">01_linear_collapse_pytorch.py</span><span class="code-desc">Proving Linear Collapse in PyTorch</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+
+torch.manual_seed(7)
+X = torch.randn(5, 3)
+
+# Two stacked linear layers with NO nonlinearity in between
+linear_net = nn.Sequential(
+    nn.Linear(3, 4),
+    nn.Linear(4, 2),
+)
+
+with torch.inference_mode():
+    out_two_layers = linear_net(X)
+
+    # Collapse both layers algebraically into ONE equivalent affine map
+    W1, b1 = linear_net[0].weight, linear_net[0].bias
+    W2, b2 = linear_net[1].weight, linear_net[1].bias
+    W_eff = W2 @ W1                # shape (2, 3)
+    b_eff = W2 @ b1 + b2           # shape (2,)
+    out_collapsed = X @ W_eff.T + b_eff
+
+max_diff = (out_two_layers - out_collapsed).abs().max().item()
+print(f&quot;Max diff (2 linear layers vs 1 collapsed): {max_diff:.2e}&quot;)
+assert max_diff &lt; 1e-6
+
+# Inserting GELU breaks linear collapse and enables curved boundaries
+nonlinear_net = nn.Sequential(nn.Linear(3, 4), nn.GELU(), nn.Linear(4, 2))
+print(&quot;Nonlinear architecture:&quot;, nonlinear_net)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-bi">torch</span>.<span class="tok-attr">manual_seed</span>(<span class="tok-num">7</span>)</span></span><span class="code-line"><span class="ln">5</span><span class="lc">X <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">randn</span>(<span class="tok-num">5</span>, <span class="tok-num">3</span>)</span></span><span class="code-line"><span class="ln">6</span><span class="lc"> </span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-com"># Two stacked linear layers with NO nonlinearity in between</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc">linear_net <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Sequential</span>(</span></span><span class="code-line"><span class="ln">9</span><span class="lc">    <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">3</span>, <span class="tok-num">4</span>),</span></span><span class="code-line"><span class="ln">10</span><span class="lc">    <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">4</span>, <span class="tok-num">2</span>),</span></span><span class="code-line"><span class="ln">11</span><span class="lc">)</span></span><span class="code-line"><span class="ln">12</span><span class="lc"> </span></span><span class="code-line"><span class="ln">13</span><span class="lc"><span class="tok-kw">with</span> <span class="tok-bi">torch</span>.<span class="tok-attr">inference_mode</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc">    out_two_layers <span class="tok-op">=</span> linear_net(X)</span></span><span class="code-line"><span class="ln">15</span><span class="lc"> </span></span><span class="code-line"><span class="ln">16</span><span class="lc">    <span class="tok-com"># Collapse both layers algebraically into ONE equivalent affine map</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">    W1, b1 <span class="tok-op">=</span> linear_net[<span class="tok-num">0</span>].<span class="tok-attr">weight</span>, linear_net[<span class="tok-num">0</span>].<span class="tok-attr">bias</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc">    W2, b2 <span class="tok-op">=</span> linear_net[<span class="tok-num">1</span>].<span class="tok-attr">weight</span>, linear_net[<span class="tok-num">1</span>].<span class="tok-attr">bias</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">    <span class="tok-type">W_eff</span> <span class="tok-op">=</span> W2 <span class="tok-op">@</span> W1                <span class="tok-com"># shape (2, 3)</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">    b_eff <span class="tok-op">=</span> W2 <span class="tok-op">@</span> b1 <span class="tok-op">+</span> b2           <span class="tok-com"># shape (2,)</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">    out_collapsed <span class="tok-op">=</span> X <span class="tok-op">@</span> <span class="tok-type">W_eff</span>.<span class="tok-attr">T</span> <span class="tok-op">+</span> b_eff</span></span><span class="code-line"><span class="ln">22</span><span class="lc"> </span></span><span class="code-line"><span class="ln">23</span><span class="lc">max_diff <span class="tok-op">=</span> (out_two_layers <span class="tok-op">-</span> out_collapsed).<span class="tok-attr">abs</span>().<span class="tok-attr">max</span>().<span class="tok-attr">item</span>()</span></span><span class="code-line"><span class="ln">24</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Max diff (2 linear layers vs 1 collapsed): {max_diff<span class="tok-op">:</span>.2e}&quot;)</span></span><span class="code-line"><span class="ln">25</span><span class="lc"><span class="tok-kw">assert</span> max_diff <span class="tok-op">&lt;</span> <span class="tok-num">1e-6</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc"> </span></span><span class="code-line"><span class="ln">27</span><span class="lc"><span class="tok-com"># Inserting GELU breaks linear collapse and enables curved boundaries</span></span></span><span class="code-line"><span class="ln">28</span><span class="lc">nonlinear_net <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Sequential</span>(<span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">3</span>, <span class="tok-num">4</span>), <span class="tok-bi">nn</span>.<span class="tok-attr">GELU</span>(), <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">4</span>, <span class="tok-num">2</span>))</span></span><span class="code-line"><span class="ln">29</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Nonlinear architecture:&quot;</span>, nonlinear_net)</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Max diff (2 linear layers vs 1 collapsed): 1.19e-07
+Nonlinear architecture: Sequential(
+  (0): Linear(in_features=3, out_features=4, bias=True)
+  (1): GELU(approximate=&#x27;none&#x27;)
+  (2): Linear(in_features=4, out_features=2, bias=True)
+)</pre></div><div class="code-note">Without an activation function between layers, a 100-layer <code>nn.Sequential</code> of <code>nn.Linear</code> blocks collapses to a single matrix multiply.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">02_activations_and_derivatives.py</span><span class="code-desc">torch.nn.functional + Autograd + Matplotlib</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import matplotlib.pyplot as plt
+import torch
+import torch.nn.functional as F
+
+def eval_with_grad(fn, z_vals: torch.Tensor) -&gt; tuple[torch.Tensor, torch.Tensor]:
+    z = z_vals.clone().detach().requires_grad_(True)
+    y = fn(z)
+    # Exact elementwise derivative dy/dz via PyTorch autograd
+    (dy_dz,) = torch.autograd.grad(y.sum(), z)
+    return y.detach(), dy_dz.detach()
+
+z_probe = torch.tensor([-3.0, -1.0, 0.0, 1.0, 3.0])
+activations = {
+    &quot;ReLU&quot;:      F.relu,
+    &quot;LeakyReLU&quot;: lambda x: F.leaky_relu(x, negative_slope=0.1),
+    &quot;GELU&quot;:      F.gelu,
+    &quot;SiLU&quot;:      F.silu,
+    &quot;Sigmoid&quot;:   torch.sigmoid,
+    &quot;Tanh&quot;:      torch.tanh,
+}
+
+for name, fn in activations.items():
+    y, dy = eval_with_grad(fn, z_probe)
+    print(f&quot;{name:9s} | phi(z): {y.numpy().round(4)} | phi&#x27;(z): {dy.numpy().round(4)}&quot;)
+
+# Visualize curves &amp; derivatives cleanly with Matplotlib
+grid = torch.linspace(-4.0, 4.0, 200)
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4))
+for name in [&quot;ReLU&quot;, &quot;GELU&quot;, &quot;SiLU&quot;, &quot;Sigmoid&quot;]:
+    y, dy = eval_with_grad(activations[name], grid)
+    ax1.plot(grid.numpy(), y.numpy(), label=name)
+    ax2.plot(grid.numpy(), dy.numpy(), label=name)
+ax1.set_title(&quot;Activation phi(z)&quot;); ax2.set_title(&quot;Autograd Derivative phi&#x27;(z)&quot;)
+ax1.legend(); ax2.legend(); fig.tight_layout()"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> matplotlib.<span class="tok-attr">pyplot</span> <span class="tok-kw">as</span> <span class="tok-bi">plt</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span>.<span class="tok-attr">functional</span> <span class="tok-kw">as</span> <span class="tok-bi">F</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"> </span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">eval_with_grad</span>(fn, z_vals<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>) <span class="tok-op">-&gt;</span> <span class="tok-type">tuple</span>[<span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>, <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>]<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc">    z <span class="tok-op">=</span> z_vals.<span class="tok-attr">clone</span>().<span class="tok-attr">detach</span>().<span class="tok-attr">requires_grad_</span>(<span class="tok-kw">True</span>)</span></span><span class="code-line"><span class="ln">7</span><span class="lc">    y <span class="tok-op">=</span> fn(z)</span></span><span class="code-line"><span class="ln">8</span><span class="lc">    <span class="tok-com"># Exact elementwise derivative dy/dz via PyTorch autograd</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc">    (dy_dz,) <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">autograd</span>.<span class="tok-attr">grad</span>(y.<span class="tok-attr">sum</span>(), z)</span></span><span class="code-line"><span class="ln">10</span><span class="lc">    <span class="tok-kw">return</span> y.<span class="tok-attr">detach</span>(), dy_dz.<span class="tok-attr">detach</span>()</span></span><span class="code-line"><span class="ln">11</span><span class="lc"> </span></span><span class="code-line"><span class="ln">12</span><span class="lc">z_probe <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([<span class="tok-op">-</span><span class="tok-num">3.0</span>, <span class="tok-op">-</span><span class="tok-num">1.0</span>, <span class="tok-num">0.0</span>, <span class="tok-num">1.0</span>, <span class="tok-num">3.0</span>])</span></span><span class="code-line"><span class="ln">13</span><span class="lc">activations <span class="tok-op">=</span> {</span></span><span class="code-line"><span class="ln">14</span><span class="lc">    <span class="tok-str">&quot;ReLU&quot;</span><span class="tok-op">:</span>      <span class="tok-bi">F</span>.<span class="tok-attr">relu</span>,</span></span><span class="code-line"><span class="ln">15</span><span class="lc">    <span class="tok-str">&quot;LeakyReLU&quot;</span><span class="tok-op">:</span> <span class="tok-kw">lambda</span> x<span class="tok-op">:</span> <span class="tok-bi">F</span>.<span class="tok-attr">leaky_relu</span>(x, negative_slope<span class="tok-op">=</span><span class="tok-num">0.1</span>),</span></span><span class="code-line"><span class="ln">16</span><span class="lc">    <span class="tok-str">&quot;GELU&quot;</span><span class="tok-op">:</span>      <span class="tok-bi">F</span>.<span class="tok-attr">gelu</span>,</span></span><span class="code-line"><span class="ln">17</span><span class="lc">    <span class="tok-str">&quot;SiLU&quot;</span><span class="tok-op">:</span>      <span class="tok-bi">F</span>.<span class="tok-attr">silu</span>,</span></span><span class="code-line"><span class="ln">18</span><span class="lc">    <span class="tok-str">&quot;Sigmoid&quot;</span><span class="tok-op">:</span>   <span class="tok-bi">torch</span>.<span class="tok-attr">sigmoid</span>,</span></span><span class="code-line"><span class="ln">19</span><span class="lc">    <span class="tok-str">&quot;Tanh&quot;</span><span class="tok-op">:</span>      <span class="tok-bi">torch</span>.<span class="tok-attr">tanh</span>,</span></span><span class="code-line"><span class="ln">20</span><span class="lc">}</span></span><span class="code-line"><span class="ln">21</span><span class="lc"> </span></span><span class="code-line"><span class="ln">22</span><span class="lc"><span class="tok-kw">for</span> name, fn <span class="tok-kw">in</span> activations.<span class="tok-attr">items</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc">    y, dy <span class="tok-op">=</span> eval_with_grad(fn, z_probe)</span></span><span class="code-line"><span class="ln">24</span><span class="lc">    <span class="tok-bi">print</span>(f&quot;{name<span class="tok-op">:</span>9s} | phi(z): {y.<span class="tok-attr">numpy</span>().<span class="tok-attr">round</span>(<span class="tok-num">4</span>)} | phi&#x27;(z): {dy.<span class="tok-attr">numpy</span>().<span class="tok-attr">round</span>(<span class="tok-num">4</span>)}&quot;)</span></span><span class="code-line"><span class="ln">25</span><span class="lc"> </span></span><span class="code-line"><span class="ln">26</span><span class="lc"><span class="tok-com"># Visualize curves &amp; derivatives cleanly with Matplotlib</span></span></span><span class="code-line"><span class="ln">27</span><span class="lc">grid <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">linspace</span>(<span class="tok-op">-</span><span class="tok-num">4.0</span>, <span class="tok-num">4.0</span>, <span class="tok-num">200</span>)</span></span><span class="code-line"><span class="ln">28</span><span class="lc">fig, (ax1, ax2) <span class="tok-op">=</span> <span class="tok-bi">plt</span>.<span class="tok-attr">subplots</span>(<span class="tok-num">1</span>, <span class="tok-num">2</span>, figsize<span class="tok-op">=</span>(<span class="tok-num">10</span>, <span class="tok-num">4</span>))</span></span><span class="code-line"><span class="ln">29</span><span class="lc"><span class="tok-kw">for</span> name <span class="tok-kw">in</span> [<span class="tok-str">&quot;ReLU&quot;</span>, <span class="tok-str">&quot;GELU&quot;</span>, <span class="tok-str">&quot;SiLU&quot;</span>, <span class="tok-str">&quot;Sigmoid&quot;</span>]<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">30</span><span class="lc">    y, dy <span class="tok-op">=</span> eval_with_grad(activations[name], grid)</span></span><span class="code-line"><span class="ln">31</span><span class="lc">    ax1.<span class="tok-attr">plot</span>(grid.<span class="tok-attr">numpy</span>(), y.<span class="tok-attr">numpy</span>(), label<span class="tok-op">=</span>name)</span></span><span class="code-line"><span class="ln">32</span><span class="lc">    ax2.<span class="tok-attr">plot</span>(grid.<span class="tok-attr">numpy</span>(), dy.<span class="tok-attr">numpy</span>(), label<span class="tok-op">=</span>name)</span></span><span class="code-line"><span class="ln">33</span><span class="lc">ax1.<span class="tok-attr">set_title</span>(<span class="tok-str">&quot;Activation phi(z)&quot;</span>); ax2.<span class="tok-attr">set_title</span>(<span class="tok-str">&quot;Autograd Derivative phi&#x27;(z)&quot;</span>)</span></span><span class="code-line"><span class="ln">34</span><span class="lc">ax1.<span class="tok-attr">legend</span>(); ax2.<span class="tok-attr">legend</span>(); fig.<span class="tok-attr">tight_layout</span>()</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>ReLU      | phi(z): [0.     0.     0.     1.     3.    ] | phi&#x27;(z): [0.     0.     0.     1.     1.    ]
+LeakyReLU | phi(z): [-0.3   -0.1    0.     1.     3.    ] | phi&#x27;(z): [0.1    0.1    0.1    1.     1.    ]
+GELU      | phi(z): [-0.004  -0.1587  0.      0.8413  2.996 ] | phi&#x27;(z): [-0.0119 -0.0833  0.5     1.0833  1.0119]
+SiLU      | phi(z): [-0.1423 -0.2689  0.      0.7311  2.8577] | phi&#x27;(z): [-0.0881  0.0723  0.5     0.9277  1.0881]
+Sigmoid   | phi(z): [0.0474 0.2689 0.5    0.7311 0.9526] | phi&#x27;(z): [0.0452 0.1966 0.25   0.1966 0.0452]
+Tanh      | phi(z): [-0.9951 -0.7616  0.      0.7616  0.9951] | phi&#x27;(z): [0.0099 0.42   1.     0.42   0.0099]</pre></div><div class="code-note">In PyTorch, you never hand-code activation derivatives for training—<code>torch.autograd</code> computes exact derivatives for <code>F.gelu</code>, <code>F.silu</code>, and custom ops automatically.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">03_stable_softmax_and_temperature.py</span><span class="code-desc">F.softmax, logsumexp, SciPy &amp; Temperature</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import numpy as np
+import torch
+import torch.nn.functional as F
+from scipy.special import softmax as scipy_softmax
+
+# Extreme logits where naive exp(logits) immediately overflows to inf / nan
+huge_logits = torch.tensor([[1000.0, 1001.0, 999.0]], dtype=torch.float32)
+
+# PyTorch F.softmax &amp; F.log_softmax apply the max-shift / log-sum-exp trick internally
+probs_pt = F.softmax(huge_logits, dim=-1)
+log_probs_pt = F.log_softmax(huge_logits, dim=-1)
+lse = torch.logsumexp(huge_logits, dim=-1)
+
+# Cross-check against SciPy&#x27;s numerically stable softmax
+probs_scipy = scipy_softmax(huge_logits.numpy(), axis=-1)
+assert np.allclose(probs_pt.numpy(), probs_scipy, atol=1e-6)
+print(f&quot;logsumexp(huge_logits) : {lse.item():.4f}&quot;)
+
+# Temperature scaling: T &lt; 1 sharpens, T &gt; 1 flattens (higher Shannon entropy)
+for T in [0.5, 1.0, 2.0]:
+    p = F.softmax(huge_logits / T, dim=-1)
+    entropy = -(p * torch.log(p.clamp_min(1e-12))).sum(dim=-1).item()
+    print(f&quot;T={T:3.1f} -&gt; probs={p[0].numpy().round(4)}, entropy H={entropy:.4f} nats&quot;)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span>.<span class="tok-attr">functional</span> <span class="tok-kw">as</span> <span class="tok-bi">F</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">scipy</span>.<span class="tok-attr">special</span> <span class="tok-kw">import</span> softmax <span class="tok-kw">as</span> scipy_softmax</span></span><span class="code-line"><span class="ln">5</span><span class="lc"> </span></span><span class="code-line"><span class="ln">6</span><span class="lc"><span class="tok-com"># Extreme logits where naive exp(logits) immediately overflows to inf / nan</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc">huge_logits <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([[<span class="tok-num">1000.0</span>, <span class="tok-num">1001.0</span>, <span class="tok-num">999.0</span>]], dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">float32</span>)</span></span><span class="code-line"><span class="ln">8</span><span class="lc"> </span></span><span class="code-line"><span class="ln">9</span><span class="lc"><span class="tok-com"># PyTorch F.softmax &amp; F.log_softmax apply the max-shift / log-sum-exp trick internally</span></span></span><span class="code-line"><span class="ln">10</span><span class="lc">probs_pt <span class="tok-op">=</span> <span class="tok-bi">F</span>.<span class="tok-attr">softmax</span>(huge_logits, dim<span class="tok-op">=</span><span class="tok-op">-</span><span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">11</span><span class="lc">log_probs_pt <span class="tok-op">=</span> <span class="tok-bi">F</span>.<span class="tok-attr">log_softmax</span>(huge_logits, dim<span class="tok-op">=</span><span class="tok-op">-</span><span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">12</span><span class="lc">lse <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">logsumexp</span>(huge_logits, dim<span class="tok-op">=</span><span class="tok-op">-</span><span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc"><span class="tok-com"># Cross-check against SciPy&#x27;s numerically stable softmax</span></span></span><span class="code-line"><span class="ln">15</span><span class="lc">probs_scipy <span class="tok-op">=</span> scipy_softmax(huge_logits.<span class="tok-attr">numpy</span>(), axis<span class="tok-op">=</span><span class="tok-op">-</span><span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">16</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">np</span>.<span class="tok-attr">allclose</span>(probs_pt.<span class="tok-attr">numpy</span>(), probs_scipy, atol<span class="tok-op">=</span><span class="tok-num">1e-6</span>)</span></span><span class="code-line"><span class="ln">17</span><span class="lc"><span class="tok-bi">print</span>(f&quot;logsumexp(huge_logits) : {lse.<span class="tok-attr">item</span>()<span class="tok-op">:</span>.4f}&quot;)</span></span><span class="code-line"><span class="ln">18</span><span class="lc"> </span></span><span class="code-line"><span class="ln">19</span><span class="lc"><span class="tok-com"># Temperature scaling: T &lt; 1 sharpens, T &gt; 1 flattens (higher Shannon entropy)</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc"><span class="tok-kw">for</span> T <span class="tok-kw">in</span> [<span class="tok-num">0.5</span>, <span class="tok-num">1.0</span>, <span class="tok-num">2.0</span>]<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">    p <span class="tok-op">=</span> <span class="tok-bi">F</span>.<span class="tok-attr">softmax</span>(huge_logits <span class="tok-op">/</span> T, dim<span class="tok-op">=</span><span class="tok-op">-</span><span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">22</span><span class="lc">    entropy <span class="tok-op">=</span> <span class="tok-op">-</span>(p <span class="tok-op">*</span> <span class="tok-bi">torch</span>.<span class="tok-attr">log</span>(p.<span class="tok-attr">clamp_min</span>(<span class="tok-num">1e-12</span>))).<span class="tok-attr">sum</span>(dim<span class="tok-op">=</span><span class="tok-op">-</span><span class="tok-num">1</span>).<span class="tok-attr">item</span>()</span></span><span class="code-line"><span class="ln">23</span><span class="lc">    <span class="tok-bi">print</span>(f&quot;T={T<span class="tok-op">:</span>3.1f} -&gt; probs={p[<span class="tok-num">0</span>].<span class="tok-attr">numpy</span>().<span class="tok-attr">round</span>(<span class="tok-num">4</span>)}, entropy H={entropy<span class="tok-op">:</span>.4f} nats&quot;)</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>logsumexp(huge_logits) : 1001.4076
+T=0.5 -&gt; probs=[0.1173 0.8668 0.0159], entropy H=0.4411 nats
+T=1.0 -&gt; probs=[0.2447 0.6652 0.09  ], entropy H=0.8324 nats
+T=2.0 -&gt; probs=[0.3072 0.5065 0.1863], entropy H=1.0202 nats</pre></div><div class="code-note">Always use <code>F.softmax</code>, <code>F.log_softmax</code>, or <code>scipy.special.softmax</code> instead of hand-writing <code>exp(z)/sum(exp(z))</code>. During training, pass raw logits directly to <code>nn.CrossEntropyLoss</code>.</div></div>
+    </section>
+
+    <section id="exercises">
+      <h2>5. Practice Exercises</h2>
+      <article class="exercise-block" id="ex-1"><div class="ex-head"><span class="ex-num">Exercise 1</span><span class="ex-level">Core</span></div><h4>Compute Leaky ReLU and Its Exact Derivative with Autograd</h4><div class="ex-prompt"><p>Standard ReLU outputs <code>0</code> for every negative input, which can cause neurons to stop updating permanently (the 'dying ReLU' problem). Use <code>torch.nn.functional.leaky_relu</code> with <code>negative_slope=0.05</code> and <code>torch.autograd.grad</code> to compute both the forward output and exact derivative on <code>z = [-2.0, -0.5, 0.0, 1.5]</code>.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Create <code>z</code> with <code>requires_grad=True</code>, compute <code>out = F.leaky_relu(z, negative_slope=0.05)</code>, and call <code>torch.autograd.grad(out.sum(), z)</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_01_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn.functional as F
+
+z = torch.tensor([-2.0, -0.5, 0.0, 1.5], requires_grad=True)
+out = F.leaky_relu(z, negative_slope=0.05)
+(grad,) = torch.autograd.grad(out.sum(), z)
+
+print(&quot;Output:&quot;, out.detach().numpy().round(4))
+print(&quot;Grad  :&quot;, grad.numpy().round(4))
+assert torch.allclose(out.detach(), torch.tensor([-0.1, -0.025, 0.0, 1.5]))
+assert torch.allclose(grad, torch.tensor([0.05, 0.05, 0.05, 1.0]))"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span>.<span class="tok-attr">functional</span> <span class="tok-kw">as</span> <span class="tok-bi">F</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc">z <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([<span class="tok-op">-</span><span class="tok-num">2.0</span>, <span class="tok-op">-</span><span class="tok-num">0.5</span>, <span class="tok-num">0.0</span>, <span class="tok-num">1.5</span>], requires_grad<span class="tok-op">=</span><span class="tok-kw">True</span>)</span></span><span class="code-line"><span class="ln">5</span><span class="lc">out <span class="tok-op">=</span> <span class="tok-bi">F</span>.<span class="tok-attr">leaky_relu</span>(z, negative_slope<span class="tok-op">=</span><span class="tok-num">0.05</span>)</span></span><span class="code-line"><span class="ln">6</span><span class="lc">(grad,) <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">autograd</span>.<span class="tok-attr">grad</span>(out.<span class="tok-attr">sum</span>(), z)</span></span><span class="code-line"><span class="ln">7</span><span class="lc"> </span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Output:&quot;</span>, out.<span class="tok-attr">detach</span>().<span class="tok-attr">numpy</span>().<span class="tok-attr">round</span>(<span class="tok-num">4</span>))</span></span><span class="code-line"><span class="ln">9</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Grad  :&quot;</span>, grad.<span class="tok-attr">numpy</span>().<span class="tok-attr">round</span>(<span class="tok-num">4</span>))</span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">torch</span>.<span class="tok-attr">allclose</span>(out.<span class="tok-attr">detach</span>(), <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([<span class="tok-op">-</span><span class="tok-num">0.1</span>, <span class="tok-op">-</span><span class="tok-num">0.025</span>, <span class="tok-num">0.0</span>, <span class="tok-num">1.5</span>]))</span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">torch</span>.<span class="tok-attr">allclose</span>(grad, <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([<span class="tok-num">0.05</span>, <span class="tok-num">0.05</span>, <span class="tok-num">0.05</span>, <span class="tok-num">1.0</span>]))</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Output: [-0.1   -0.025  0.     1.5  ]
+Grad  : [0.05 0.05 0.05 1.  ]</pre></div><div class="code-note"><code>F.leaky_relu</code> preserves a non-zero slope (<code>negative_slope</code>) for negative inputs so autograd never stalls at 0.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-2"><div class="ex-head"><span class="ex-num">Exercise 2</span><span class="ex-level">Applied</span></div><h4>Diagnose Dead ReLU Neurons in a PyTorch Hidden Layer</h4><div class="ex-prompt"><p>Given a hidden layer's pre-activation tensor <code>Z</code> of shape <code>(100, 8)</code> (100 samples, 8 hidden neurons), write a PyTorch diagnostic function <code>dead_relu_report(Z)</code> that applies <code>F.relu</code> and returns the indices of any neuron that outputs <code>0.0</code> for <strong>every single sample</strong> in the batch, plus the overall fraction of zero activations.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Apply <code>A = F.relu(Z)</code>. A neuron column is completely dead if <code>torch.all(A == 0.0, dim=0)</code> is True. Use <code>torch.where(dead_mask)[0].tolist()</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_02_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn.functional as F
+
+torch.manual_seed(12)
+Z = torch.randn(100, 8) + 0.5
+Z[:, 2] -= 10.0  # force neuron 2 permanently negative
+Z[:, 6] -= 12.0  # force neuron 6 permanently negative
+
+def dead_relu_report(pre_act: torch.Tensor) -&gt; tuple[list[int], float]:
+    A = F.relu(pre_act)
+    dead_mask = torch.all(A == 0.0, dim=0)
+    dead_indices = torch.where(dead_mask)[0].tolist()
+    zero_fraction = float((A == 0.0).float().mean())
+    return dead_indices, zero_fraction
+
+dead, frac = dead_relu_report(Z)
+print(f&quot;Dead neuron indices : {dead}&quot;)
+print(f&quot;Overall zero frac   : {frac:.2%}&quot;)
+assert dead == [2, 6]"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span>.<span class="tok-attr">functional</span> <span class="tok-kw">as</span> <span class="tok-bi">F</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-bi">torch</span>.<span class="tok-attr">manual_seed</span>(<span class="tok-num">12</span>)</span></span><span class="code-line"><span class="ln">5</span><span class="lc">Z <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">randn</span>(<span class="tok-num">100</span>, <span class="tok-num">8</span>) <span class="tok-op">+</span> <span class="tok-num">0.5</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc">Z[<span class="tok-op">:</span>, <span class="tok-num">2</span>] <span class="tok-op">-=</span> <span class="tok-num">10.0</span>  <span class="tok-com"># force neuron 2 permanently negative</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc">Z[<span class="tok-op">:</span>, <span class="tok-num">6</span>] <span class="tok-op">-=</span> <span class="tok-num">12.0</span>  <span class="tok-com"># force neuron 6 permanently negative</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"> </span></span><span class="code-line"><span class="ln">9</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">dead_relu_report</span>(pre_act<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>) <span class="tok-op">-&gt;</span> <span class="tok-type">tuple</span>[<span class="tok-type">list</span>[<span class="tok-type">int</span>], <span class="tok-bi">float</span>]<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">10</span><span class="lc">    A <span class="tok-op">=</span> <span class="tok-bi">F</span>.<span class="tok-attr">relu</span>(pre_act)</span></span><span class="code-line"><span class="ln">11</span><span class="lc">    dead_mask <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">all</span>(A <span class="tok-op">==</span> <span class="tok-num">0.0</span>, dim<span class="tok-op">=</span><span class="tok-num">0</span>)</span></span><span class="code-line"><span class="ln">12</span><span class="lc">    dead_indices <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">where</span>(dead_mask)[<span class="tok-num">0</span>].<span class="tok-attr">tolist</span>()</span></span><span class="code-line"><span class="ln">13</span><span class="lc">    zero_fraction <span class="tok-op">=</span> <span class="tok-bi">float</span>((A <span class="tok-op">==</span> <span class="tok-num">0.0</span>).<span class="tok-attr">float</span>().<span class="tok-attr">mean</span>())</span></span><span class="code-line"><span class="ln">14</span><span class="lc">    <span class="tok-kw">return</span> dead_indices, zero_fraction</span></span><span class="code-line"><span class="ln">15</span><span class="lc"> </span></span><span class="code-line"><span class="ln">16</span><span class="lc">dead, frac <span class="tok-op">=</span> dead_relu_report(Z)</span></span><span class="code-line"><span class="ln">17</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Dead neuron indices : {dead}&quot;)</span></span><span class="code-line"><span class="ln">18</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Overall zero frac   : {frac<span class="tok-op">:</span>.2%}&quot;)</span></span><span class="code-line"><span class="ln">19</span><span class="lc"><span class="tok-kw">assert</span> dead <span class="tok-op">==</span> [<span class="tok-num">2</span>, <span class="tok-num">6</span>]</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Dead neuron indices : [2, 6]
+Overall zero frac   : 47.75%</pre></div><div class="code-note">You can attach this diagnostic to any PyTorch layer using <code>register_forward_hook</code> to catch dying ReLUs during real training runs.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-3"><div class="ex-head"><span class="ex-num">Exercise 3</span><span class="ex-level">Challenge</span></div><h4>Approximate a Parabola Using a 4-Unit PyTorch ReLU Network</h4><div class="ex-prompt"><p>Show geometrically how ReLU turns straight lines into curves. Using 1D input <code>x = torch.linspace(-2, 2, 50).unsqueeze(1)</code>, construct a tiny <code>nn.Sequential(nn.Linear(1, 4), nn.ReLU(), nn.Linear(4, 1))</code> network (setting its 4 hidden hinges explicitly) that approximates <code>y = x^2</code> with <code>F.mse_loss</code> under <code>0.02</code>.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Set <code>net[0].weight</code> to <code>[[1], [1], [-1], [-1]]</code> and <code>net[0].bias</code> to <code>[0, -1, 0, -1]</code> so hinges fold at <code>0</code> and <code>+/-1</code>, then combine with output weights <code>[1, 2, 1, 2]</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_03_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+x = torch.linspace(-2.0, 2.0, 50).unsqueeze(1)
+y_true = x ** 2
+linear_mse = F.mse_loss(y_true.mean().expand_as(y_true), y_true).item()
+
+# 4-unit ReLU MLP: 1 -&gt; 4 (ReLU) -&gt; 1
+net = nn.Sequential(nn.Linear(1, 4), nn.ReLU(), nn.Linear(4, 1))
+with torch.no_grad():
+    net[0].weight.copy_(torch.tensor([[1.0], [1.0], [-1.0], [-1.0]]))
+    net[0].bias.copy_(torch.tensor([0.0, -1.0, 0.0, -1.0]))
+    net[2].weight.copy_(torch.tensor([[1.0, 2.0, 1.0, 2.0]]))
+    net[2].bias.copy_(torch.tensor([-0.15]))
+
+with torch.inference_mode():
+    y_pred = net(x)
+    relu_mse = F.mse_loss(y_pred, y_true).item()
+
+print(f&quot;Best linear MSE    : {linear_mse:.4f}&quot;)
+print(f&quot;4-unit ReLU NN MSE : {relu_mse:.4f}&quot;)
+assert relu_mse &lt; 0.02"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span>.<span class="tok-attr">functional</span> <span class="tok-kw">as</span> <span class="tok-bi">F</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"> </span></span><span class="code-line"><span class="ln">5</span><span class="lc">x <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">linspace</span>(<span class="tok-op">-</span><span class="tok-num">2.0</span>, <span class="tok-num">2.0</span>, <span class="tok-num">50</span>).<span class="tok-attr">unsqueeze</span>(<span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">6</span><span class="lc">y_true <span class="tok-op">=</span> x <span class="tok-op">**</span> <span class="tok-num">2</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc">linear_mse <span class="tok-op">=</span> <span class="tok-bi">F</span>.<span class="tok-attr">mse_loss</span>(y_true.<span class="tok-attr">mean</span>().<span class="tok-attr">expand_as</span>(y_true), y_true).<span class="tok-attr">item</span>()</span></span><span class="code-line"><span class="ln">8</span><span class="lc"> </span></span><span class="code-line"><span class="ln">9</span><span class="lc"><span class="tok-com"># 4-unit ReLU MLP: 1 -&gt; 4 (ReLU) -&gt; 1</span></span></span><span class="code-line"><span class="ln">10</span><span class="lc">net <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Sequential</span>(<span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">1</span>, <span class="tok-num">4</span>), <span class="tok-bi">nn</span>.<span class="tok-attr">ReLU</span>(), <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">4</span>, <span class="tok-num">1</span>))</span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-kw">with</span> <span class="tok-bi">torch</span>.<span class="tok-attr">no_grad</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc">    net[<span class="tok-num">0</span>].<span class="tok-attr">weight</span>.<span class="tok-attr">copy_</span>(<span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([[<span class="tok-num">1.0</span>], [<span class="tok-num">1.0</span>], [<span class="tok-op">-</span><span class="tok-num">1.0</span>], [<span class="tok-op">-</span><span class="tok-num">1.0</span>]]))</span></span><span class="code-line"><span class="ln">13</span><span class="lc">    net[<span class="tok-num">0</span>].<span class="tok-attr">bias</span>.<span class="tok-attr">copy_</span>(<span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([<span class="tok-num">0.0</span>, <span class="tok-op">-</span><span class="tok-num">1.0</span>, <span class="tok-num">0.0</span>, <span class="tok-op">-</span><span class="tok-num">1.0</span>]))</span></span><span class="code-line"><span class="ln">14</span><span class="lc">    net[<span class="tok-num">2</span>].<span class="tok-attr">weight</span>.<span class="tok-attr">copy_</span>(<span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([[<span class="tok-num">1.0</span>, <span class="tok-num">2.0</span>, <span class="tok-num">1.0</span>, <span class="tok-num">2.0</span>]]))</span></span><span class="code-line"><span class="ln">15</span><span class="lc">    net[<span class="tok-num">2</span>].<span class="tok-attr">bias</span>.<span class="tok-attr">copy_</span>(<span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([<span class="tok-op">-</span><span class="tok-num">0.15</span>]))</span></span><span class="code-line"><span class="ln">16</span><span class="lc"> </span></span><span class="code-line"><span class="ln">17</span><span class="lc"><span class="tok-kw">with</span> <span class="tok-bi">torch</span>.<span class="tok-attr">inference_mode</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc">    y_pred <span class="tok-op">=</span> net(x)</span></span><span class="code-line"><span class="ln">19</span><span class="lc">    relu_mse <span class="tok-op">=</span> <span class="tok-bi">F</span>.<span class="tok-attr">mse_loss</span>(y_pred, y_true).<span class="tok-attr">item</span>()</span></span><span class="code-line"><span class="ln">20</span><span class="lc"> </span></span><span class="code-line"><span class="ln">21</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Best linear MSE    : {linear_mse<span class="tok-op">:</span>.4f}&quot;)</span></span><span class="code-line"><span class="ln">22</span><span class="lc"><span class="tok-bi">print</span>(f&quot;4-unit ReLU NN MSE : {relu_mse<span class="tok-op">:</span>.4f}&quot;)</span></span><span class="code-line"><span class="ln">23</span><span class="lc"><span class="tok-kw">assert</span> relu_mse <span class="tok-op">&lt;</span> <span class="tok-num">0.02</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Best linear MSE    : 1.5388
+4-unit ReLU NN MSE : 0.0062</pre></div><div class="code-note">Every ReLU neuron places one piecewise-linear hinge in input space. Stacking hinges inside <code>nn.Sequential</code> lets MLPs approximate smooth nonlinear curves.</div></div></div></details></div></article>
+    </section>
+    </div>
+
+    <nav class="lesson-footer-nav" aria-label="Lesson navigation">
+      <a class="nav-link nav-prev" href="01_neuron_and_vectors.html"><span class="nav-label">Previous</span><span class="nav-title">01 The neuron and vectors</span></a>
+      <a class="nav-link nav-center" href="nn.html"><span class="nav-label">Index</span><span class="nav-title">Syllabus</span></a>
+      <a class="nav-link nav-next" href="03_forward_pass_and_mlps.html"><span class="nav-label">Next</span><span class="nav-title">03 MLPs and the forward pass</span></a>
+    </nav>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>NN 101: Neural networks in Python and NumPy</span>
+    <a href="nn.html">Syllabus</a>
+  </div>
+</footer>
+<script src="course.js"></script>
+</body>
+</html>

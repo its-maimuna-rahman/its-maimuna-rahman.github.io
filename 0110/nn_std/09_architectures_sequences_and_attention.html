@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>09 RNNs and attention | NN 101</title>
+<script>
+(function(){
+  var t = localStorage.getItem("nn101_theme");
+  if(!t){ t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-lesson-id="09">
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="nn.html">NN 101</a>
+    <div class="topbar-controls">
+      <select class="lesson-jump" aria-label="Jump to lesson" onchange="if(this.value) window.location.href=this.value;">
+        <option value="nn.html">Course syllabus</option>
+        <option value="01_neuron_and_vectors.html">01 The neuron and vectors</option>
+<option value="02_activations_and_nonlinearity.html">02 Activation functions</option>
+<option value="03_forward_pass_and_mlps.html">03 MLPs and the forward pass</option>
+<option value="04_loss_functions_and_likelihood.html">04 Loss functions</option>
+<option value="05_gradient_descent_and_optimizers.html">05 Optimizers and AdamW</option>
+<option value="06_backpropagation_and_autograd.html">06 Backprop and grad check</option>
+<option value="07_training_craft_and_regularization.html">07 Training craft</option>
+<option value="08_architectures_cnn_and_embeddings.html">08 CNNs and embeddings</option>
+<option value="09_architectures_sequences_and_attention.html" selected>09 RNNs and attention</option>
+<option value="10_generalization_cv_and_leakage.html">10 Generalization and CV</option>
+<option value="11_evaluation_calibration_and_slicing.html">11 Evaluation and calibration</option>
+<option value="12_real_world_project_and_production.html">12 Capstone and production</option>
+      </select>
+      <button class="action-btn complete-btn" id="completeBtn" type="button" onclick="toggleComplete('09')">
+        <span class="check-box" aria-hidden="true"></span><span class="label">Mark complete</span>
+      </button>
+      <button class="action-btn theme-btn" id="themeToggle" type="button" onclick="toggleTheme()" aria-label="Switch color theme">
+        <span id="themeLabel">Dark mode</span>
+      </button>
+    </div>
+  </div>
+  <div class="read-progress" id="readProgress"></div>
+</header>
+
+<div class="page-shell">
+  <aside class="sidebar" aria-label="Lesson outline">
+    <div class="sidebar-sticky">
+      <a class="back-link" href="nn.html">Course syllabus</a>
+      <div class="sidebar-phase">Part 3: Craft and architectures</div>
+      <div class="sidebar-heading">Contents</div>
+      <ul class="toc-list">
+        <li><a href="#rnns-lstms">1. RNNs &amp; LSTM Gating</a></li>
+<li><a href="#transformers">2. Transformers &amp; Attention</a></li>
+<li><a href="#autoencoders">3. Anomaly Autoencoders</a></li>
+<li><a href="#code-lab">4. Code Lab</a></li>
+<li><a href="#exercises">5. Practice Exercises</a></li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="lesson-main">
+    <header class="lesson-header">
+      <div class="lesson-meta">
+        <span class="meta-seq">Lesson 9 of 12</span>
+        <span>Part 3: Craft and architectures</span>
+        <span>45 min</span>
+      </div>
+      <h1>Architectures II: sequences, LSTMs, attention, and autoencoders</h1>
+      <p class="hero-sub">How neural networks model ordered data and compressed structure: unrolling RNNs, LSTM gating, Scaled Dot-Product Self-Attention with causal masks, and anomaly-detecting Autoencoders.</p>
+      <div class="objectives-block">
+        <div class="obj-heading">Learning goals</div>
+        <ul><li>Build a multi-layer PyTorch <code>nn.LSTM</code> / <code>nn.GRU</code> sequence forecaster over <code>(B, T, F)</code> tensors.</li>
+<li>Use <code>nn.MultiheadAttention</code>, <code>nn.TransformerEncoderLayer</code>, and <code>F.scaled_dot_product_attention(..., is_causal=True)</code>.</li>
+<li>Train a PyTorch <code>nn.Module</code> bottleneck Autoencoder with <code>AdamW</code> and score faults using <code>sklearn.metrics.roc_auc_score</code>.</li></ul>
+      </div>
+    </header>
+
+    <div class="lesson-content">
+      
+    <section id="rnns-lstms">
+      <h2>1. Sequences, RNNs &amp; Gated Memory (LSTM / GRU)</h2>
+      <p>When input order carries meaning—hourly sensor telemetry, ECG waveforms, or text—a standard MLP cannot easily share patterns across time positions. A <strong>Recurrent Neural Network (RNN)</strong> reads one step at a time while carrying a running summary vector <code>h_t</code>:</p>
+      <div class="math-box">
+        h_t = tanh( x_t @ W_x + h_(t-1) @ W_h + b )
+        <span class="math-note">Plain RNNs struggle past ~10-20 steps because gradients multiplied repeatedly by <code>W_h</code> vanish or explode.</span>
+      </div>
+      <p><strong>LSTM</strong> (Long Short-Term Memory) and <strong>GRU</strong> cells fix this by introducing learned sigmoid gates (values in <code>0..1</code>) that decide at every step what to keep, what to erase, and what to write onto an additive cell highway <code>c_t</code>. LSTMs remain popular on lightweight streaming/edge sensors where memory is tiny and inputs arrive one sample at a time.</p>
+    </section>
+
+    <section id="transformers">
+      <h2>2. Transformers &amp; Self-Attention</h2>
+      <p>Transformers replaced RNNs for large-scale text, code, and multimodal modeling because they process the entire sequence <strong>in parallel</strong> instead of waiting step-by-step. Each position projects into three vectors:</p>
+      <ul>
+        <li><strong>Query (<code>Q</code>):</strong> What information am I looking for right now?</li>
+        <li><strong>Key (<code>K</code>):</strong> What kind of information do I advertise to others?</li>
+        <li><strong>Value (<code>V</code>):</strong> What payload do I contribute if someone attends to me?</li>
+      </ul>
+      <div class="math-box">
+        Attention(Q, K, V) = softmax( (Q @ K^T) / sqrt(d_k) ) @ V
+        <span class="math-note"><strong>Multi-Head Attention</strong> runs <code>H</code> independent attention projections in parallel so one head can track local syntax while another tracks long-range cause-and-effect, then concatenates them. LayerNorm + Residual connections keep the stack stable.</span>
+      </div>
+      
+    <div class="diagram-card">
+      <div class="diagram-title">Scaled Dot-Product Self-Attention (The Core of Transformers)</div>
+      <div class="diagram-sub">Every token compares its Query against every other token's Key to build a dynamic weighted blend of Values.</div>
+      <svg class="diagram-svg" viewBox="0 0 760 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Scaled dot product attention diagram">
+        <defs>
+          <marker id="arr9" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted)"/>
+          </marker>
+        </defs>
+        <!-- Input X -->
+        <rect x="18" y="84" width="88" height="52" rx="8" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.6"/>
+        <text x="62" y="106" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13" font-weight="700">X + Pos</text>
+        <text x="62" y="124" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="11">(T, d)</text>
+
+        <!-- Projections Q, K, V -->
+        <line x1="106" y1="98"  x2="162" y2="48"  stroke="var(--muted)" stroke-width="1.6" marker-end="url(#arr9)"/>
+        <line x1="106" y1="110" x2="162" y2="110" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#arr9)"/>
+        <line x1="106" y1="122" x2="162" y2="172" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#arr9)"/>
+
+        <rect x="170" y="26" width="95" height="42" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.6"/>
+        <text x="217" y="51" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12" font-weight="700">Q = X Wq</text>
+
+        <rect x="170" y="89" width="95" height="42" rx="8" fill="var(--indigo-soft)" stroke="var(--indigo)" stroke-width="1.6"/>
+        <text x="217" y="114" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12" font-weight="700">K = X Wk</text>
+
+        <rect x="170" y="152" width="95" height="42" rx="8" fill="var(--emerald-soft)" stroke="var(--emerald)" stroke-width="1.6"/>
+        <text x="217" y="177" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12" font-weight="700">V = X Wv</text>
+
+        <!-- QK^T / sqrt(dk) -->
+        <line x1="265" y1="47"  x2="322" y2="74" stroke="var(--accent)" stroke-width="1.7" marker-end="url(#arr9)"/>
+        <line x1="265" y1="110" x2="322" y2="86" stroke="var(--indigo)" stroke-width="1.7" marker-end="url(#arr9)"/>
+        <rect x="330" y="52" width="132" height="56" rx="8" fill="var(--surface-alt)" stroke="var(--indigo)" stroke-width="1.8"/>
+        <text x="396" y="75" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12" font-weight="700">Q @ K.T / sqrt(dk)</text>
+        <text x="396" y="95" text-anchor="middle" fill="var(--muted)" font-size="11">scores (T, T)</text>
+
+        <!-- Softmax -->
+        <line x1="462" y1="80" x2="504" y2="80" stroke="var(--muted)" stroke-width="1.7" marker-end="url(#arr9)"/>
+        <rect x="512" y="52" width="96" height="56" rx="8" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.8"/>
+        <text x="560" y="77" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12" font-weight="700">Softmax</text>
+        <text x="560" y="95" text-anchor="middle" fill="var(--muted)" font-size="11">weights A</text>
+
+        <!-- Multiply with V -->
+        <line x1="608" y1="80"  x2="646" y2="120" stroke="var(--amber)" stroke-width="1.8" marker-end="url(#arr9)"/>
+        <line x1="265" y1="173" x2="644" y2="146" stroke="var(--emerald)" stroke-width="1.8" marker-end="url(#arr9)"/>
+
+        <rect x="652" y="106" width="92" height="58" rx="10" fill="var(--emerald-soft)" stroke="var(--emerald)" stroke-width="2"/>
+        <text x="698" y="132" text-anchor="middle" fill="var(--emerald)" font-family="var(--mono)" font-size="13" font-weight="800">A @ V</text>
+        <text x="698" y="150" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="11">(T, dv)</text>
+      </svg>
+      <div class="diagram-cap">Notice the (T, T) score matrix: every position attends directly to every other position in 1 hop—eliminating RNN bottlenecks at the cost of O(T^2) memory in sequence length T.</div>
+    </div>
+    
+    
+    <div class="widget-card" id="attn09_card">
+      <div class="widget-header">
+        <h3 class="widget-title">Interactive Scaled Dot-Product Self-Attention Explorer</h3>
+        <span class="widget-badge">Interactive Lab</span>
+      </div>
+      <p class="widget-sub">Click any Query token, toggle Causal Masking, and sweep the scaling factor &radic;d<sub>k</sub> to watch attention weights and entropy respond in real time.</p>
+
+      <div class="widget-controls">
+        <div class="widget-control">
+          <label for="attn09_preset">Sequence Preset</label>
+          <select id="attn09_preset">
+            <option value="0">The animal didn't cross the street because it was tired</option>
+            <option value="1">Sensor spike after valve opened caused pressure drop</option>
+          </select>
+        </div>
+        <div class="widget-control">
+          <label for="attn09_scale">Scaling &tau; (&prop; &radic;d<sub>k</sub>) <span class="val" id="attn09_scale_val">1.00</span></label>
+          <input type="range" id="attn09_scale" min="0.40" max="3.00" step="0.05" value="1.00">
+        </div>
+        <div class="widget-control">
+          <label>Attention Mask Mode</label>
+          <div class="widget-btn-row" style="margin-bottom:0;">
+            <button type="button" class="widget-btn active" id="attn09_btn_bi">Bidirectional (Encoder)</button>
+            <button type="button" class="widget-btn" id="attn09_btn_causal">Causal Mask (Decoder)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="widget-btn-row" id="attn09_tokens" aria-label="Select query token"></div>
+
+      <div class="widget-canvas-wrap">
+        <canvas class="widget-canvas" id="attn09_canvas" width="760" height="390"></canvas>
+      </div>
+
+      <div class="widget-readout">
+        <div class="widget-metric"><div class="widget-metric-label">Selected Query</div><div class="widget-metric-val" id="attn09_m_query">—</div></div>
+        <div class="widget-metric"><div class="widget-metric-label">Top Attended Key</div><div class="widget-metric-val" id="attn09_m_top">—</div></div>
+        <div class="widget-metric"><div class="widget-metric-label">Attention Entropy (nats)</div><div class="widget-metric-val" id="attn09_m_ent">—</div></div>
+        <div class="widget-metric"><div class="widget-metric-label">Mask Mode</div><div class="widget-metric-val" id="attn09_m_mode">—</div></div>
+      </div>
+
+      <div class="widget-legend">
+        <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--accent)"></span>High attention weight</span>
+        <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--amber)"></span>Selected Query row</span>
+        <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--border-strong)"></span>Masked future position (&minus;&infin;)</span>
+      </div>
+      <div class="widget-cap">Lower scaling (&tau; &lt; 1, like skipping &radic;d<sub>k</sub>) sharpens Softmax toward one-hot spikes with near-zero entropy and vanishing gradients. Causal masking forces upper-triangular weights (j &gt; i) to strictly 0.0 so autoregressive decoders never peek into the future.</div>
+    </div>
+
+    <script>
+    (function() {
+      const PRESETS = [
+        {
+          tokens: ["The", "animal", "didn't", "cross", "the", "street", "because", "it", "was", "tired"],
+          // Handcrafted semantic affinity matrix (Q x K) illustrating pronoun coreference ("it" -> "animal", "tired")
+          logits: [
+            [1.4, 1.8, 0.3, 0.2, 0.4, 0.3, 0.1, 0.2, 0.1, 0.1],
+            [0.9, 2.2, 0.6, 1.2, 0.2, 0.4, 0.3, 1.5, 0.4, 1.7],
+            [0.2, 1.2, 1.8, 2.0, 0.2, 0.4, 0.7, 0.5, 0.6, 0.4],
+            [0.3, 1.5, 1.3, 2.0, 0.5, 2.1, 0.4, 0.4, 0.2, 0.3],
+            [0.5, 0.3, 0.2, 0.7, 1.3, 2.2, 0.2, 0.2, 0.1, 0.1],
+            [0.2, 0.4, 0.3, 1.9, 1.1, 2.3, 0.3, 0.4, 0.2, 0.2],
+            [0.1, 0.8, 1.0, 1.4, 0.2, 0.5, 1.5, 1.1, 0.8, 1.4],
+            [0.3, 2.8, 0.4, 0.6, 0.2, 0.9, 0.7, 1.6, 1.1, 2.2],
+            [0.2, 1.1, 0.5, 0.4, 0.1, 0.3, 0.5, 1.8, 1.4, 2.3],
+            [0.2, 2.4, 0.5, 0.7, 0.1, 0.3, 1.0, 2.0, 1.5, 2.5]
+          ],
+          defaultQuery: 7
+        },
+        {
+          tokens: ["Sensor", "spike", "after", "valve", "opened", "caused", "pressure", "drop"],
+          logits: [
+            [2.0, 2.3, 0.4, 0.7, 0.5, 0.4, 1.2, 0.8],
+            [2.1, 2.4, 0.8, 1.1, 1.3, 1.2, 1.4, 1.5],
+            [0.5, 1.4, 1.3, 1.6, 2.0, 0.8, 0.6, 0.5],
+            [0.8, 1.0, 0.7, 2.2, 2.5, 0.9, 1.6, 1.2],
+            [0.6, 1.2, 1.1, 2.6, 2.3, 1.5, 1.3, 1.4],
+            [0.5, 1.8, 0.9, 1.4, 2.1, 1.7, 1.9, 2.2],
+            [1.1, 1.5, 0.5, 1.7, 1.4, 1.5, 2.4, 2.6],
+            [0.9, 2.1, 0.6, 1.5, 1.8, 2.0, 2.7, 2.5]
+          ],
+          defaultQuery: 7
+        }
+      ];
+
+      let presetIdx = 0;
+      let queryIdx = PRESETS[0].defaultQuery;
+      let causal = false;
+      let scale = 1.0;
+
+      const presetEl = document.getElementById("attn09_preset");
+      const scaleEl = document.getElementById("attn09_scale");
+      const scaleValEl = document.getElementById("attn09_scale_val");
+      const btnBi = document.getElementById("attn09_btn_bi");
+      const btnCausal = document.getElementById("attn09_btn_causal");
+      const tokRow = document.getElementById("attn09_tokens");
+      const canvas = document.getElementById("attn09_canvas");
+      const mQuery = document.getElementById("attn09_m_query");
+      const mTop = document.getElementById("attn09_m_top");
+      const mEnt = document.getElementById("attn09_m_ent");
+      const mMode = document.getElementById("attn09_m_mode");
+      if (!canvas) return;
+
+      function getColors() {
+        const s = getComputedStyle(document.documentElement);
+        return {
+          bg: s.getPropertyValue("--bg").trim() || "#FBFBFB",
+          surface: s.getPropertyValue("--surface").trim() || "#FFFFFF",
+          surfaceAlt: s.getPropertyValue("--surface-alt").trim() || "#F1F3F5",
+          ink: s.getPropertyValue("--ink").trim() || "#111827",
+          inkSec: s.getPropertyValue("--ink-secondary").trim() || "#374151",
+          muted: s.getPropertyValue("--muted").trim() || "#6B7280",
+          border: s.getPropertyValue("--border").trim() || "#E5E7EB",
+          accent: s.getPropertyValue("--accent").trim() || "#2563EB",
+          indigo: s.getPropertyValue("--indigo").trim() || "#4F46E5",
+          emerald: s.getPropertyValue("--emerald").trim() || "#059669",
+          amber: s.getPropertyValue("--amber").trim() || "#D97706",
+          rose: s.getPropertyValue("--rose").trim() || "#E11D48"
+        };
+      }
+
+      function hexToRgb(hex) {
+        const clean = hex.replace("#", "");
+        if (clean.length === 3) {
+          return [
+            parseInt(clean[0] + clean[0], 16),
+            parseInt(clean[1] + clean[1], 16),
+            parseInt(clean[2] + clean[2], 16)
+          ];
+        }
+        return [
+          parseInt(clean.slice(0, 2), 16),
+          parseInt(clean.slice(2, 4), 16),
+          parseInt(clean.slice(4, 6), 16)
+        ];
+      }
+
+      function computeAttention(logits, tau, isCausal) {
+        const n = logits.length;
+        const weights = [];
+        for (let i = 0; i < n; i++) {
+          let maxVal = -Infinity;
+          const row = new Array(n).fill(-Infinity);
+          for (let j = 0; j < n; j++) {
+            if (isCausal && j > i) continue;
+            const v = logits[i][j] / tau;
+            row[j] = v;
+            if (v > maxVal) maxVal = v;
+          }
+          let sum = 0;
+          const expRow = new Array(n).fill(0);
+          for (let j = 0; j < n; j++) {
+            if (isCausal && j > i) continue;
+            const e = Math.exp(row[j] - maxVal);
+            expRow[j] = e;
+            sum += e;
+          }
+          for (let j = 0; j < n; j++) expRow[j] = sum > 0 ? expRow[j] / sum : 0;
+          weights.push(expRow);
+        }
+        return weights;
+      }
+
+      function rebuildTokenButtons() {
+        const tokens = PRESETS[presetIdx].tokens;
+        tokRow.innerHTML = "";
+        tokens.forEach((tok, idx) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "widget-btn" + (idx === queryIdx ? " active" : "");
+          b.textContent = idx + ": " + tok;
+          b.addEventListener("click", () => {
+            queryIdx = idx;
+            rebuildTokenButtons();
+            draw();
+          });
+          tokRow.appendChild(b);
+        });
+      }
+
+      function draw() {
+        const ctx = canvas.getContext("2d");
+        const c = getColors();
+        const W = canvas.width;
+        const H = canvas.height;
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = c.bg;
+        ctx.fillRect(0, 0, W, H);
+
+        const preset = PRESETS[presetIdx];
+        const tokens = preset.tokens;
+        const n = tokens.length;
+        const weights = computeAttention(preset.logits, scale, causal);
+
+        // Left panel: N x N heatmap
+        const padLeft = 72;
+        const padTop = 64;
+        const gridSize = Math.min(310, H - padTop - 22);
+        const cell = gridSize / n;
+        const accentRgb = hexToRgb(c.accent.startsWith("#") ? c.accent : "#2563EB");
+
+        ctx.font = "600 12px 'IBM Plex Sans', sans-serif";
+        ctx.fillStyle = c.ink;
+        ctx.textAlign = "left";
+        ctx.fillText("Attention Matrix A = softmax(QKᵀ / τ)", padLeft, 20);
+
+        // Column labels (Keys)
+        ctx.font = "500 10px 'IBM Plex Mono', monospace";
+        ctx.fillStyle = c.muted;
+        for (let j = 0; j < n; j++) {
+          const cx = padLeft + j * cell + cell / 2;
+          ctx.save();
+          ctx.translate(cx, padTop - 8);
+          ctx.rotate(-Math.PI / 5);
+          ctx.textAlign = "left";
+          ctx.fillText(tokens[j], 0, 0);
+          ctx.restore();
+        }
+
+        // Row labels (Queries) + cells
+        for (let i = 0; i < n; i++) {
+          const cy = padTop + i * cell;
+          ctx.font = (i === queryIdx ? "700 " : "500 ") + "11px 'IBM Plex Mono', monospace";
+          ctx.fillStyle = i === queryIdx ? c.amber : c.inkSec;
+          ctx.textAlign = "right";
+          ctx.textBaseline = "middle";
+          ctx.fillText(tokens[i], padLeft - 8, cy + cell / 2);
+
+          for (let j = 0; j < n; j++) {
+            const cx = padLeft + j * cell;
+            const masked = causal && j > i;
+            const w = weights[i][j];
+            if (masked) {
+              ctx.fillStyle = c.surfaceAlt;
+              ctx.fillRect(cx + 1, cy + 1, cell - 2, cell - 2);
+              ctx.strokeStyle = c.border;
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              ctx.moveTo(cx + 3, cy + cell - 3);
+              ctx.lineTo(cx + cell - 3, cy + 3);
+              ctx.stroke();
+            } else {
+              const alpha = Math.min(0.95, 0.08 + w * 1.65);
+              ctx.fillStyle = `rgba(${accentRgb[0]},${accentRgb[1]},${accentRgb[2]},${alpha.toFixed(3)})`;
+              ctx.fillRect(cx + 1, cy + 1, cell - 2, cell - 2);
+              if (cell >= 26) {
+                ctx.font = "500 9.5px 'IBM Plex Mono', monospace";
+                ctx.fillStyle = alpha > 0.52 ? "#FFFFFF" : c.ink;
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText(w.toFixed(2), cx + cell / 2, cy + cell / 2);
+              }
+            }
+          }
+        }
+
+        // Highlight selected query row
+        const rowY = padTop + queryIdx * cell;
+        ctx.strokeStyle = c.amber;
+        ctx.lineWidth = 2.2;
+        ctx.strokeRect(padLeft - 1, rowY, gridSize + 2, cell);
+
+        // Right panel: horizontal bar chart for selected query row
+        const rx = padLeft + gridSize + 36;
+        const rw = W - rx - 22;
+        const qWeights = weights[queryIdx];
+
+        ctx.font = "600 12px 'IBM Plex Sans', sans-serif";
+        ctx.fillStyle = c.ink;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "alphabetic";
+        ctx.fillText(`Query "${tokens[queryIdx]}" Attention Distribution`, rx, 20);
+
+        let topKeyIdx = 0;
+        let topVal = -1;
+        let entropy = 0;
+        for (let j = 0; j < n; j++) {
+          if (qWeights[j] > topVal) { topVal = qWeights[j]; topKeyIdx = j; }
+          if (qWeights[j] > 1e-12) entropy -= qWeights[j] * Math.log(qWeights[j]);
+        }
+
+        const barAreaTop = padTop;
+        const barH = Math.min(24, (gridSize / n) - 4);
+        const stepY = gridSize / n;
+        const labelW = 68;
+        const maxBarW = Math.max(40, rw - labelW - 46);
+
+        for (let j = 0; j < n; j++) {
+          const y = barAreaTop + j * stepY + (stepY - barH) / 2;
+          const w = qWeights[j];
+          const masked = causal && j > queryIdx;
+
+          ctx.font = (j === topKeyIdx ? "700 " : "500 ") + "11px 'IBM Plex Mono', monospace";
+          ctx.fillStyle = masked ? c.muted : (j === topKeyIdx ? c.accent : c.inkSec);
+          ctx.textAlign = "right";
+          ctx.textBaseline = "middle";
+          ctx.fillText(tokens[j], rx + labelW - 6, y + barH / 2);
+
+          // Bar track
+          ctx.fillStyle = c.surfaceAlt;
+          ctx.fillRect(rx + labelW, y, maxBarW, barH);
+
+          if (!masked) {
+            ctx.fillStyle = j === topKeyIdx ? c.accent : c.indigo;
+            ctx.fillRect(rx + labelW, y, Math.max(1, w * maxBarW), barH);
+            ctx.font = "600 10.5px 'IBM Plex Mono', monospace";
+            ctx.fillStyle = c.ink;
+            ctx.textAlign = "left";
+            ctx.fillText((w * 100).toFixed(1) + "%", rx + labelW + maxBarW + 6, y + barH / 2);
+          } else {
+            ctx.font = "500 10px 'IBM Plex Mono', monospace";
+            ctx.fillStyle = c.muted;
+            ctx.textAlign = "left";
+            ctx.fillText("masked", rx + labelW + 6, y + barH / 2);
+          }
+        }
+
+        mQuery.textContent = `"${tokens[queryIdx]}" (pos ${queryIdx})`;
+        mTop.textContent = `"${tokens[topKeyIdx]}" (${(topVal * 100).toFixed(1)}%)`;
+        mEnt.textContent = entropy.toFixed(3);
+        mMode.textContent = causal ? "Causal (j ≤ i)" : "Bidirectional";
+      }
+
+      presetEl.addEventListener("change", () => {
+        presetIdx = parseInt(presetEl.value, 10) || 0;
+        queryIdx = PRESETS[presetIdx].defaultQuery;
+        rebuildTokenButtons();
+        draw();
+      });
+      scaleEl.addEventListener("input", () => {
+        scale = parseFloat(scaleEl.value);
+        scaleValEl.textContent = scale.toFixed(2);
+        draw();
+      });
+      btnBi.addEventListener("click", () => {
+        causal = false;
+        btnBi.classList.add("active");
+        btnCausal.classList.remove("active");
+        draw();
+      });
+      btnCausal.addEventListener("click", () => {
+        causal = true;
+        btnCausal.classList.add("active");
+        btnBi.classList.remove("active");
+        draw();
+      });
+
+      function init() {
+        rebuildTokenButtons();
+        draw();
+      }
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+      } else {
+        init();
+      }
+      window.addEventListener("nn101:themechange", draw);
+    })();
+    </script>
+
+    </section>
+
+    <section id="autoencoders">
+      <h2>3. Autoencoders: Compression &amp; Anomaly Detection</h2>
+      <p>An <strong>Autoencoder</strong> has two halves: an <strong>Encoder</strong> that squeezes a high-dimensional input <code>x</code> through a small bottleneck <code>h</code>, and a <strong>Decoder</strong> trained to reconstruct <code>x_hat ≈ x</code>. Because the bottleneck cannot memorize random noise, the network must learn the underlying structure of normal inputs—making reconstruction error <code>||x - x_hat||^2</code> a practical unsupervised anomaly score for equipment faults or sensor failures.</p>
+    </section>
+
+    <section id="code-lab">
+      <h2>4. Code Lab: PyTorch LSTM, Multi-Head Attention &amp; Autoencoder</h2>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">01_lstm_sequence_forecaster.py</span><span class="code-desc">Multi-Layer PyTorch LSTM Forecaster on (B, T, F) Telemetry</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+from torch.utils.data import DataLoader, TensorDataset
+
+torch.manual_seed(42)
+
+class AirQualityLSTM(nn.Module):
+    def __init__(self, input_size: int = 3, hidden_size: int = 32, num_layers: int = 2, dropout: float = 0.2):
+        super().__init__()
+        self.lstm = nn.LSTM(
+            input_size=input_size,
+            hidden_size=hidden_size,
+            num_layers=num_layers,
+            batch_first=True,
+            dropout=dropout if num_layers &gt; 1 else 0.0,
+        )
+        self.head = nn.Linear(hidden_size, 1)
+
+    def forward(self, x: torch.Tensor) -&gt; torch.Tensor:
+        # x: (B, T, F) -&gt; out: (B, T, H), (h_n, c_n): (num_layers, B, H)
+        out, (h_n, c_n) = self.lstm(x)
+        last_hidden = out[:, -1, :]       # final time-step summary (B, H)
+        return self.head(last_hidden)     # next-day PM2.5 forecast (B, 1)
+
+# Synthetic batch of 64 sequences: T=14 days, F=3 sensors [PM2.5_z, humidity_z, wind_z]
+X_seq = torch.randn(64, 14, 3)
+y_next = (0.6 * X_seq[:, -1, 0] - 0.4 * X_seq[:, -1, 2] + 0.2 * X_seq[:, -2, 0]).unsqueeze(-1)
+loader = DataLoader(TensorDataset(X_seq, y_next), batch_size=16, shuffle=True)
+
+model = AirQualityLSTM(input_size=3, hidden_size=32, num_layers=2, dropout=0.2)
+optimizer = torch.optim.AdamW(model.parameters(), lr=3e-3, weight_decay=1e-2)
+criterion = nn.MSELoss()
+
+for epoch in range(1, 21):
+    model.train()
+    epoch_loss = 0.0
+    for xb, yb in loader:
+        optimizer.zero_grad()
+        pred = model(xb)
+        loss = criterion(pred, yb)
+        loss.backward()
+        nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)  # prevent exploding LSTM grads
+        optimizer.step()
+        epoch_loss += loss.item() * len(xb)
+    if epoch in (1, 10, 20):
+        print(f&quot;Epoch {epoch:2d} | Train MSE: {epoch_loss / len(X_seq):.4f}&quot;)
+
+model.eval()
+with torch.inference_mode():
+    sample_out = model(X_seq[:4])
+print(&quot;Forecast tensor shape:&quot;, tuple(sample_out.shape))
+assert sample_out.shape == (4, 1)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">torch</span>.<span class="tok-attr">utils</span>.<span class="tok-attr">data</span> <span class="tok-kw">import</span> <span class="tok-bi">DataLoader</span>, <span class="tok-bi">TensorDataset</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"> </span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-bi">torch</span>.<span class="tok-attr">manual_seed</span>(<span class="tok-num">42</span>)</span></span><span class="code-line"><span class="ln">6</span><span class="lc"> </span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-kw">class</span> <span class="tok-def">AirQualityLSTM</span>(<span class="tok-bi">nn</span>.<span class="tok-attr">Module</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">__init__</span>(<span class="tok-self">self</span>, input_size<span class="tok-op">:</span> <span class="tok-type">int</span> <span class="tok-op">=</span> <span class="tok-num">3</span>, hidden_size<span class="tok-op">:</span> <span class="tok-type">int</span> <span class="tok-op">=</span> <span class="tok-num">32</span>, num_layers<span class="tok-op">:</span> <span class="tok-type">int</span> <span class="tok-op">=</span> <span class="tok-num">2</span>, dropout<span class="tok-op">:</span> <span class="tok-type">float</span> <span class="tok-op">=</span> <span class="tok-num">0.2</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc">        <span class="tok-bi">super</span>().<span class="tok-attr">__init__</span>()</span></span><span class="code-line"><span class="ln">10</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">lstm</span> <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">LSTM</span>(</span></span><span class="code-line"><span class="ln">11</span><span class="lc">            input_size<span class="tok-op">=</span>input_size,</span></span><span class="code-line"><span class="ln">12</span><span class="lc">            hidden_size<span class="tok-op">=</span>hidden_size,</span></span><span class="code-line"><span class="ln">13</span><span class="lc">            num_layers<span class="tok-op">=</span>num_layers,</span></span><span class="code-line"><span class="ln">14</span><span class="lc">            batch_first<span class="tok-op">=</span><span class="tok-kw">True</span>,</span></span><span class="code-line"><span class="ln">15</span><span class="lc">            dropout<span class="tok-op">=</span>dropout <span class="tok-kw">if</span> num_layers <span class="tok-op">&gt;</span> <span class="tok-num">1</span> <span class="tok-kw">else</span> <span class="tok-num">0.0</span>,</span></span><span class="code-line"><span class="ln">16</span><span class="lc">        )</span></span><span class="code-line"><span class="ln">17</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">head</span> <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(hidden_size, <span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">18</span><span class="lc"> </span></span><span class="code-line"><span class="ln">19</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">forward</span>(<span class="tok-self">self</span>, x<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>) <span class="tok-op">-&gt;</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">        <span class="tok-com"># x: (B, T, F) -&gt; out: (B, T, H), (h_n, c_n): (num_layers, B, H)</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">        out, (h_n, c_n) <span class="tok-op">=</span> <span class="tok-self">self</span>.<span class="tok-attr">lstm</span>(x)</span></span><span class="code-line"><span class="ln">22</span><span class="lc">        last_hidden <span class="tok-op">=</span> out[<span class="tok-op">:</span>, <span class="tok-op">-</span><span class="tok-num">1</span>, <span class="tok-op">:</span>]       <span class="tok-com"># final time-step summary (B, H)</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc">        <span class="tok-kw">return</span> <span class="tok-self">self</span>.<span class="tok-attr">head</span>(last_hidden)     <span class="tok-com"># next-day PM2.5 forecast (B, 1)</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc"> </span></span><span class="code-line"><span class="ln">25</span><span class="lc"><span class="tok-com"># Synthetic batch of 64 sequences: T=14 days, F=3 sensors [PM2.5_z, humidity_z, wind_z]</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc"><span class="tok-type">X_seq</span> <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">randn</span>(<span class="tok-num">64</span>, <span class="tok-num">14</span>, <span class="tok-num">3</span>)</span></span><span class="code-line"><span class="ln">27</span><span class="lc">y_next <span class="tok-op">=</span> (<span class="tok-num">0.6</span> <span class="tok-op">*</span> <span class="tok-type">X_seq</span>[<span class="tok-op">:</span>, <span class="tok-op">-</span><span class="tok-num">1</span>, <span class="tok-num">0</span>] <span class="tok-op">-</span> <span class="tok-num">0.4</span> <span class="tok-op">*</span> <span class="tok-type">X_seq</span>[<span class="tok-op">:</span>, <span class="tok-op">-</span><span class="tok-num">1</span>, <span class="tok-num">2</span>] <span class="tok-op">+</span> <span class="tok-num">0.2</span> <span class="tok-op">*</span> <span class="tok-type">X_seq</span>[<span class="tok-op">:</span>, <span class="tok-op">-</span><span class="tok-num">2</span>, <span class="tok-num">0</span>]).<span class="tok-attr">unsqueeze</span>(<span class="tok-op">-</span><span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">28</span><span class="lc">loader <span class="tok-op">=</span> <span class="tok-bi">DataLoader</span>(<span class="tok-bi">TensorDataset</span>(<span class="tok-type">X_seq</span>, y_next), batch_size<span class="tok-op">=</span><span class="tok-num">16</span>, shuffle<span class="tok-op">=</span><span class="tok-kw">True</span>)</span></span><span class="code-line"><span class="ln">29</span><span class="lc"> </span></span><span class="code-line"><span class="ln">30</span><span class="lc">model <span class="tok-op">=</span> <span class="tok-type">AirQualityLSTM</span>(input_size<span class="tok-op">=</span><span class="tok-num">3</span>, hidden_size<span class="tok-op">=</span><span class="tok-num">32</span>, num_layers<span class="tok-op">=</span><span class="tok-num">2</span>, dropout<span class="tok-op">=</span><span class="tok-num">0.2</span>)</span></span><span class="code-line"><span class="ln">31</span><span class="lc">optimizer <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">optim</span>.<span class="tok-attr">AdamW</span>(model.<span class="tok-attr">parameters</span>(), lr<span class="tok-op">=</span><span class="tok-num">3e-3</span>, weight_decay<span class="tok-op">=</span><span class="tok-num">1e-2</span>)</span></span><span class="code-line"><span class="ln">32</span><span class="lc">criterion <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">MSELoss</span>()</span></span><span class="code-line"><span class="ln">33</span><span class="lc"> </span></span><span class="code-line"><span class="ln">34</span><span class="lc"><span class="tok-kw">for</span> epoch <span class="tok-kw">in</span> <span class="tok-bi">range</span>(<span class="tok-num">1</span>, <span class="tok-num">21</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc">    model.<span class="tok-attr">train</span>()</span></span><span class="code-line"><span class="ln">36</span><span class="lc">    epoch_loss <span class="tok-op">=</span> <span class="tok-num">0.0</span></span></span><span class="code-line"><span class="ln">37</span><span class="lc">    <span class="tok-kw">for</span> xb, yb <span class="tok-kw">in</span> loader<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">38</span><span class="lc">        optimizer.<span class="tok-attr">zero_grad</span>()</span></span><span class="code-line"><span class="ln">39</span><span class="lc">        pred <span class="tok-op">=</span> model(xb)</span></span><span class="code-line"><span class="ln">40</span><span class="lc">        loss <span class="tok-op">=</span> criterion(pred, yb)</span></span><span class="code-line"><span class="ln">41</span><span class="lc">        loss.<span class="tok-attr">backward</span>()</span></span><span class="code-line"><span class="ln">42</span><span class="lc">        <span class="tok-bi">nn</span>.<span class="tok-attr">utils</span>.<span class="tok-attr">clip_grad_norm_</span>(model.<span class="tok-attr">parameters</span>(), max_norm<span class="tok-op">=</span><span class="tok-num">1.0</span>)  <span class="tok-com"># prevent exploding LSTM grads</span></span></span><span class="code-line"><span class="ln">43</span><span class="lc">        optimizer.<span class="tok-attr">step</span>()</span></span><span class="code-line"><span class="ln">44</span><span class="lc">        epoch_loss <span class="tok-op">+=</span> loss.<span class="tok-attr">item</span>() <span class="tok-op">*</span> <span class="tok-bi">len</span>(xb)</span></span><span class="code-line"><span class="ln">45</span><span class="lc">    <span class="tok-kw">if</span> epoch <span class="tok-kw">in</span> (<span class="tok-num">1</span>, <span class="tok-num">10</span>, <span class="tok-num">20</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">46</span><span class="lc">        <span class="tok-bi">print</span>(f&quot;Epoch {epoch<span class="tok-op">:</span>2d} | Train MSE: {epoch_loss <span class="tok-op">/</span> <span class="tok-bi">len</span>(<span class="tok-type">X_seq</span>)<span class="tok-op">:</span>.4f}&quot;)</span></span><span class="code-line"><span class="ln">47</span><span class="lc"> </span></span><span class="code-line"><span class="ln">48</span><span class="lc">model.<span class="tok-attr">eval</span>()</span></span><span class="code-line"><span class="ln">49</span><span class="lc"><span class="tok-kw">with</span> <span class="tok-bi">torch</span>.<span class="tok-attr">inference_mode</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">50</span><span class="lc">    sample_out <span class="tok-op">=</span> model(<span class="tok-type">X_seq</span>[<span class="tok-op">:</span><span class="tok-num">4</span>])</span></span><span class="code-line"><span class="ln">51</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Forecast tensor shape:&quot;</span>, <span class="tok-bi">tuple</span>(sample_out.<span class="tok-attr">shape</span>))</span></span><span class="code-line"><span class="ln">52</span><span class="lc"><span class="tok-kw">assert</span> sample_out.<span class="tok-attr">shape</span> <span class="tok-op">==</span> (<span class="tok-num">4</span>, <span class="tok-num">1</span>)</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Epoch  1 | Train MSE: 0.5612
+Epoch 10 | Train MSE: 0.0847
+Epoch 20 | Train MSE: 0.0193
+Forecast tensor shape: (4, 1)</pre></div><div class="code-note">Standard PyTorch <code>nn.LSTM(..., batch_first=True)</code> processes <code>(B, T, F)</code> tensors in fused C++/cuDNN kernels, and <code>clip_grad_norm_</code> prevents exploding gradients across long sequences.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">02_multihead_attention_transformer.py</span><span class="code-desc">PyTorch MultiheadAttention, TransformerEncoderLayer &amp; Fused SDPA</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+torch.manual_seed(7)
+
+B, T, d_model, nhead = 2, 6, 32, 4
+X = torch.randn(B, T, d_model)
+
+# 1. Standard PyTorch MultiheadAttention (batch_first=True)
+mha = nn.MultiheadAttention(embed_dim=d_model, num_heads=nhead, dropout=0.1, batch_first=True)
+causal_mask = torch.triu(torch.full((T, T), float(&quot;-inf&quot;)), diagonal=1)
+mha_out, attn_weights = mha(X, X, X, attn_mask=causal_mask, need_weights=True, average_attn_weights=True)
+
+print(&quot;MHA output shape      :&quot;, tuple(mha_out.shape))
+print(&quot;Attn weights shape    :&quot;, tuple(attn_weights.shape))
+print(&quot;Max future weight     :&quot;, float(attn_weights[0].triu(diagonal=1).max()))
+assert torch.allclose(attn_weights[0].triu(diagonal=1), torch.zeros(T, T))
+
+# 2. Pre-LayerNorm TransformerEncoderLayer (norm_first=True is standard in modern Transformers)
+enc_layer = nn.TransformerEncoderLayer(
+    d_model=d_model, nhead=nhead, dim_feedforward=128,
+    dropout=0.1, activation=&quot;gelu&quot;, batch_first=True, norm_first=True,
+)
+enc_out = enc_layer(X, src_mask=causal_mask)
+print(&quot;EncoderLayer out shape:&quot;, tuple(enc_out.shape))
+
+# 3. FlashAttention-backed F.scaled_dot_product_attention with is_causal=True
+Q = torch.randn(B, nhead, T, d_model // nhead)
+K = torch.randn(B, nhead, T, d_model // nhead)
+V = torch.randn(B, nhead, T, d_model // nhead)
+sdpa_out = F.scaled_dot_product_attention(Q, K, V, is_causal=True)
+
+# Verify causality: perturbing the LAST token (t = T-1) cannot change output at t = 0..T-2
+K_mod, V_mod = K.clone(), V.clone()
+K_mod[:, :, -1, :] += 100.0
+V_mod[:, :, -1, :] += 100.0
+sdpa_mod = F.scaled_dot_product_attention(Q, K_mod, V_mod, is_causal=True)
+max_diff_past = float((sdpa_out[:, :, :-1, :] - sdpa_mod[:, :, :-1, :]).abs().max())
+print(f&quot;Causal invariance check (past tokens diff): {max_diff_past:.2e}&quot;)
+assert max_diff_past &lt; 1e-6"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span>.<span class="tok-attr">functional</span> <span class="tok-kw">as</span> <span class="tok-bi">F</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"> </span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-bi">torch</span>.<span class="tok-attr">manual_seed</span>(<span class="tok-num">7</span>)</span></span><span class="code-line"><span class="ln">6</span><span class="lc"> </span></span><span class="code-line"><span class="ln">7</span><span class="lc">B, T, d_model, nhead <span class="tok-op">=</span> <span class="tok-num">2</span>, <span class="tok-num">6</span>, <span class="tok-num">32</span>, <span class="tok-num">4</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc">X <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">randn</span>(B, T, d_model)</span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-com"># 1. Standard PyTorch MultiheadAttention (batch_first=True)</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc">mha <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">MultiheadAttention</span>(embed_dim<span class="tok-op">=</span>d_model, num_heads<span class="tok-op">=</span>nhead, dropout<span class="tok-op">=</span><span class="tok-num">0.1</span>, batch_first<span class="tok-op">=</span><span class="tok-kw">True</span>)</span></span><span class="code-line"><span class="ln">12</span><span class="lc">causal_mask <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">triu</span>(<span class="tok-bi">torch</span>.<span class="tok-attr">full</span>((T, T), <span class="tok-bi">float</span>(<span class="tok-str">&quot;-inf&quot;</span>)), diagonal<span class="tok-op">=</span><span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">13</span><span class="lc">mha_out, attn_weights <span class="tok-op">=</span> mha(X, X, X, attn_mask<span class="tok-op">=</span>causal_mask, need_weights<span class="tok-op">=</span><span class="tok-kw">True</span>, average_attn_weights<span class="tok-op">=</span><span class="tok-kw">True</span>)</span></span><span class="code-line"><span class="ln">14</span><span class="lc"> </span></span><span class="code-line"><span class="ln">15</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;MHA output shape      :&quot;</span>, <span class="tok-bi">tuple</span>(mha_out.<span class="tok-attr">shape</span>))</span></span><span class="code-line"><span class="ln">16</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Attn weights shape    :&quot;</span>, <span class="tok-bi">tuple</span>(attn_weights.<span class="tok-attr">shape</span>))</span></span><span class="code-line"><span class="ln">17</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Max future weight     :&quot;</span>, <span class="tok-bi">float</span>(attn_weights[<span class="tok-num">0</span>].<span class="tok-attr">triu</span>(diagonal<span class="tok-op">=</span><span class="tok-num">1</span>).<span class="tok-attr">max</span>()))</span></span><span class="code-line"><span class="ln">18</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">torch</span>.<span class="tok-attr">allclose</span>(attn_weights[<span class="tok-num">0</span>].<span class="tok-attr">triu</span>(diagonal<span class="tok-op">=</span><span class="tok-num">1</span>), <span class="tok-bi">torch</span>.<span class="tok-attr">zeros</span>(T, T))</span></span><span class="code-line"><span class="ln">19</span><span class="lc"> </span></span><span class="code-line"><span class="ln">20</span><span class="lc"><span class="tok-com"># 2. Pre-LayerNorm TransformerEncoderLayer (norm_first=True is standard in modern Transformers)</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">enc_layer <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">TransformerEncoderLayer</span>(</span></span><span class="code-line"><span class="ln">22</span><span class="lc">    d_model<span class="tok-op">=</span>d_model, nhead<span class="tok-op">=</span>nhead, dim_feedforward<span class="tok-op">=</span><span class="tok-num">128</span>,</span></span><span class="code-line"><span class="ln">23</span><span class="lc">    dropout<span class="tok-op">=</span><span class="tok-num">0.1</span>, activation<span class="tok-op">=</span><span class="tok-str">&quot;gelu&quot;</span>, batch_first<span class="tok-op">=</span><span class="tok-kw">True</span>, norm_first<span class="tok-op">=</span><span class="tok-kw">True</span>,</span></span><span class="code-line"><span class="ln">24</span><span class="lc">)</span></span><span class="code-line"><span class="ln">25</span><span class="lc">enc_out <span class="tok-op">=</span> enc_layer(X, src_mask<span class="tok-op">=</span>causal_mask)</span></span><span class="code-line"><span class="ln">26</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;EncoderLayer out shape:&quot;</span>, <span class="tok-bi">tuple</span>(enc_out.<span class="tok-attr">shape</span>))</span></span><span class="code-line"><span class="ln">27</span><span class="lc"> </span></span><span class="code-line"><span class="ln">28</span><span class="lc"><span class="tok-com"># 3. FlashAttention-backed F.scaled_dot_product_attention with is_causal=True</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc">Q <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">randn</span>(B, nhead, T, d_model <span class="tok-op">//</span> nhead)</span></span><span class="code-line"><span class="ln">30</span><span class="lc">K <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">randn</span>(B, nhead, T, d_model <span class="tok-op">//</span> nhead)</span></span><span class="code-line"><span class="ln">31</span><span class="lc">V <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">randn</span>(B, nhead, T, d_model <span class="tok-op">//</span> nhead)</span></span><span class="code-line"><span class="ln">32</span><span class="lc">sdpa_out <span class="tok-op">=</span> <span class="tok-bi">F</span>.<span class="tok-attr">scaled_dot_product_attention</span>(Q, K, V, is_causal<span class="tok-op">=</span><span class="tok-kw">True</span>)</span></span><span class="code-line"><span class="ln">33</span><span class="lc"> </span></span><span class="code-line"><span class="ln">34</span><span class="lc"><span class="tok-com"># Verify causality: perturbing the LAST token (t = T-1) cannot change output at t = 0..T-2</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc"><span class="tok-type">K_mod</span>, <span class="tok-type">V_mod</span> <span class="tok-op">=</span> K.<span class="tok-attr">clone</span>(), V.<span class="tok-attr">clone</span>()</span></span><span class="code-line"><span class="ln">36</span><span class="lc"><span class="tok-type">K_mod</span>[<span class="tok-op">:</span>, <span class="tok-op">:</span>, <span class="tok-op">-</span><span class="tok-num">1</span>, <span class="tok-op">:</span>] <span class="tok-op">+=</span> <span class="tok-num">100.0</span></span></span><span class="code-line"><span class="ln">37</span><span class="lc"><span class="tok-type">V_mod</span>[<span class="tok-op">:</span>, <span class="tok-op">:</span>, <span class="tok-op">-</span><span class="tok-num">1</span>, <span class="tok-op">:</span>] <span class="tok-op">+=</span> <span class="tok-num">100.0</span></span></span><span class="code-line"><span class="ln">38</span><span class="lc">sdpa_mod <span class="tok-op">=</span> <span class="tok-bi">F</span>.<span class="tok-attr">scaled_dot_product_attention</span>(Q, <span class="tok-type">K_mod</span>, <span class="tok-type">V_mod</span>, is_causal<span class="tok-op">=</span><span class="tok-kw">True</span>)</span></span><span class="code-line"><span class="ln">39</span><span class="lc">max_diff_past <span class="tok-op">=</span> <span class="tok-bi">float</span>((sdpa_out[<span class="tok-op">:</span>, <span class="tok-op">:</span>, <span class="tok-op">:</span><span class="tok-op">-</span><span class="tok-num">1</span>, <span class="tok-op">:</span>] <span class="tok-op">-</span> sdpa_mod[<span class="tok-op">:</span>, <span class="tok-op">:</span>, <span class="tok-op">:</span><span class="tok-op">-</span><span class="tok-num">1</span>, <span class="tok-op">:</span>]).<span class="tok-attr">abs</span>().<span class="tok-attr">max</span>())</span></span><span class="code-line"><span class="ln">40</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Causal invariance check (past tokens diff): {max_diff_past<span class="tok-op">:</span>.2e}&quot;)</span></span><span class="code-line"><span class="ln">41</span><span class="lc"><span class="tok-kw">assert</span> max_diff_past <span class="tok-op">&lt;</span> <span class="tok-num">1e-6</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>MHA output shape      : (2, 6, 32)
+Attn weights shape    : (2, 6, 6)
+Max future weight     : 0.0
+EncoderLayer out shape: (2, 6, 32)
+Causal invariance check (past tokens diff): 0.00e+00</pre></div><div class="code-note">Modern PyTorch code uses <code>F.scaled_dot_product_attention(..., is_causal=True)</code> (which dispatches to FlashAttention on GPUs) and Pre-Norm <code>nn.TransformerEncoderLayer(..., norm_first=True)</code>.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">03_autoencoder_anomaly_pytorch.py</span><span class="code-desc">PyTorch Bottleneck Autoencoder &amp; scikit-learn Anomaly Evaluation</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import numpy as np
+import torch
+import torch.nn as nn
+from sklearn.metrics import roc_auc_score
+from sklearn.preprocessing import StandardScaler
+
+torch.manual_seed(11)
+rng = np.random.default_rng(11)
+
+# Normal cold-storage warehouse telemetry: 4 correlated sensors driven by 1D load
+load = rng.uniform(-1.0, 1.0, size=(400, 1))
+X_normal = np.hstack([
+    1.2 * load, 0.9 * load + 0.2, -0.8 * load, 0.6 * load - 0.1
+]) + rng.normal(0.0, 0.05, size=(400, 4))
+
+# Faulty readings: broken cooling fan breaks sensor correlations
+X_fault = rng.normal(loc=[2.8, 0.1, 2.2, -2.5], scale=0.35, size=(40, 4))
+
+scaler = StandardScaler().fit(X_normal)
+X_train_t = torch.tensor(scaler.transform(X_normal[:320]), dtype=torch.float32)
+X_val_norm = torch.tensor(scaler.transform(X_normal[320:]), dtype=torch.float32)
+X_val_fault = torch.tensor(scaler.transform(X_fault), dtype=torch.float32)
+
+class TabularAutoencoder(nn.Module):
+    def __init__(self, in_dim: int = 4, latent_dim: int = 2):
+        super().__init__()
+        self.encoder = nn.Sequential(nn.Linear(in_dim, 8), nn.GELU(), nn.Linear(8, latent_dim))
+        self.decoder = nn.Sequential(nn.Linear(latent_dim, 8), nn.GELU(), nn.Linear(8, in_dim))
+
+    def forward(self, x: torch.Tensor) -&gt; torch.Tensor:
+        return self.decoder(self.encoder(x))
+
+ae = TabularAutoencoder(in_dim=4, latent_dim=2)
+optimizer = torch.optim.AdamW(ae.parameters(), lr=1e-2, weight_decay=1e-4)
+criterion = nn.MSELoss()
+
+for _ in range(250):
+    ae.train()
+    optimizer.zero_grad()
+    loss = criterion(ae(X_train_t), X_train_t)
+    loss.backward()
+    optimizer.step()
+
+ae.eval()
+with torch.inference_mode():
+    def recon_mse(x_t: torch.Tensor) -&gt; np.ndarray:
+        return ((x_t - ae(x_t)) ** 2).mean(dim=1).numpy()
+
+    train_scores = recon_mse(X_train_t)
+    threshold = float(np.percentile(train_scores, 99))
+
+    X_eval = torch.cat([X_val_norm, X_val_fault], dim=0)
+    y_eval = np.array([0] * len(X_val_norm) + [1] * len(X_val_fault))
+    eval_scores = recon_mse(X_eval)
+
+auc = roc_auc_score(y_eval, eval_scores)
+print(f&quot;99th-percentile threshold : {threshold:.4f}&quot;)
+print(f&quot;Mean normal / fault MSE   : {eval_scores[:80].mean():.4f} / {eval_scores[80:].mean():.4f}&quot;)
+print(f&quot;Unsupervised ROC-AUC      : {auc:.4f}&quot;)
+assert auc &gt; 0.99"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">metrics</span> <span class="tok-kw">import</span> roc_auc_score</span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">preprocessing</span> <span class="tok-kw">import</span> <span class="tok-type">StandardScaler</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"> </span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-bi">torch</span>.<span class="tok-attr">manual_seed</span>(<span class="tok-num">11</span>)</span></span><span class="code-line"><span class="ln">8</span><span class="lc">rng <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">random</span>.<span class="tok-attr">default_rng</span>(<span class="tok-num">11</span>)</span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-com"># Normal cold-storage warehouse telemetry: 4 correlated sensors driven by 1D load</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc">load <span class="tok-op">=</span> rng.<span class="tok-attr">uniform</span>(<span class="tok-op">-</span><span class="tok-num">1.0</span>, <span class="tok-num">1.0</span>, size<span class="tok-op">=</span>(<span class="tok-num">400</span>, <span class="tok-num">1</span>))</span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-type">X_normal</span> <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">hstack</span>([</span></span><span class="code-line"><span class="ln">13</span><span class="lc">    <span class="tok-num">1.2</span> <span class="tok-op">*</span> load, <span class="tok-num">0.9</span> <span class="tok-op">*</span> load <span class="tok-op">+</span> <span class="tok-num">0.2</span>, <span class="tok-op">-</span><span class="tok-num">0.8</span> <span class="tok-op">*</span> load, <span class="tok-num">0.6</span> <span class="tok-op">*</span> load <span class="tok-op">-</span> <span class="tok-num">0.1</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc">]) <span class="tok-op">+</span> rng.<span class="tok-attr">normal</span>(<span class="tok-num">0.0</span>, <span class="tok-num">0.05</span>, size<span class="tok-op">=</span>(<span class="tok-num">400</span>, <span class="tok-num">4</span>))</span></span><span class="code-line"><span class="ln">15</span><span class="lc"> </span></span><span class="code-line"><span class="ln">16</span><span class="lc"><span class="tok-com"># Faulty readings: broken cooling fan breaks sensor correlations</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc"><span class="tok-type">X_fault</span> <span class="tok-op">=</span> rng.<span class="tok-attr">normal</span>(loc<span class="tok-op">=</span>[<span class="tok-num">2.8</span>, <span class="tok-num">0.1</span>, <span class="tok-num">2.2</span>, <span class="tok-op">-</span><span class="tok-num">2.5</span>], scale<span class="tok-op">=</span><span class="tok-num">0.35</span>, size<span class="tok-op">=</span>(<span class="tok-num">40</span>, <span class="tok-num">4</span>))</span></span><span class="code-line"><span class="ln">18</span><span class="lc"> </span></span><span class="code-line"><span class="ln">19</span><span class="lc">scaler <span class="tok-op">=</span> <span class="tok-type">StandardScaler</span>().<span class="tok-attr">fit</span>(<span class="tok-type">X_normal</span>)</span></span><span class="code-line"><span class="ln">20</span><span class="lc"><span class="tok-type">X_train_t</span> <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>(scaler.<span class="tok-attr">transform</span>(<span class="tok-type">X_normal</span>[<span class="tok-op">:</span><span class="tok-num">320</span>]), dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">float32</span>)</span></span><span class="code-line"><span class="ln">21</span><span class="lc"><span class="tok-type">X_val_norm</span> <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>(scaler.<span class="tok-attr">transform</span>(<span class="tok-type">X_normal</span>[<span class="tok-num">320</span><span class="tok-op">:</span>]), dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">float32</span>)</span></span><span class="code-line"><span class="ln">22</span><span class="lc"><span class="tok-type">X_val_fault</span> <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>(scaler.<span class="tok-attr">transform</span>(<span class="tok-type">X_fault</span>), dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">float32</span>)</span></span><span class="code-line"><span class="ln">23</span><span class="lc"> </span></span><span class="code-line"><span class="ln">24</span><span class="lc"><span class="tok-kw">class</span> <span class="tok-def">TabularAutoencoder</span>(<span class="tok-bi">nn</span>.<span class="tok-attr">Module</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">__init__</span>(<span class="tok-self">self</span>, in_dim<span class="tok-op">:</span> <span class="tok-type">int</span> <span class="tok-op">=</span> <span class="tok-num">4</span>, latent_dim<span class="tok-op">:</span> <span class="tok-type">int</span> <span class="tok-op">=</span> <span class="tok-num">2</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc">        <span class="tok-bi">super</span>().<span class="tok-attr">__init__</span>()</span></span><span class="code-line"><span class="ln">27</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">encoder</span> <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Sequential</span>(<span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(in_dim, <span class="tok-num">8</span>), <span class="tok-bi">nn</span>.<span class="tok-attr">GELU</span>(), <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">8</span>, latent_dim))</span></span><span class="code-line"><span class="ln">28</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">decoder</span> <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Sequential</span>(<span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(latent_dim, <span class="tok-num">8</span>), <span class="tok-bi">nn</span>.<span class="tok-attr">GELU</span>(), <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">8</span>, in_dim))</span></span><span class="code-line"><span class="ln">29</span><span class="lc"> </span></span><span class="code-line"><span class="ln">30</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">forward</span>(<span class="tok-self">self</span>, x<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>) <span class="tok-op">-&gt;</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">31</span><span class="lc">        <span class="tok-kw">return</span> <span class="tok-self">self</span>.<span class="tok-attr">decoder</span>(<span class="tok-self">self</span>.<span class="tok-attr">encoder</span>(x))</span></span><span class="code-line"><span class="ln">32</span><span class="lc"> </span></span><span class="code-line"><span class="ln">33</span><span class="lc">ae <span class="tok-op">=</span> <span class="tok-type">TabularAutoencoder</span>(in_dim<span class="tok-op">=</span><span class="tok-num">4</span>, latent_dim<span class="tok-op">=</span><span class="tok-num">2</span>)</span></span><span class="code-line"><span class="ln">34</span><span class="lc">optimizer <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">optim</span>.<span class="tok-attr">AdamW</span>(ae.<span class="tok-attr">parameters</span>(), lr<span class="tok-op">=</span><span class="tok-num">1e-2</span>, weight_decay<span class="tok-op">=</span><span class="tok-num">1e-4</span>)</span></span><span class="code-line"><span class="ln">35</span><span class="lc">criterion <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">MSELoss</span>()</span></span><span class="code-line"><span class="ln">36</span><span class="lc"> </span></span><span class="code-line"><span class="ln">37</span><span class="lc"><span class="tok-kw">for</span> _ <span class="tok-kw">in</span> <span class="tok-bi">range</span>(<span class="tok-num">250</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">38</span><span class="lc">    ae.<span class="tok-attr">train</span>()</span></span><span class="code-line"><span class="ln">39</span><span class="lc">    optimizer.<span class="tok-attr">zero_grad</span>()</span></span><span class="code-line"><span class="ln">40</span><span class="lc">    loss <span class="tok-op">=</span> criterion(ae(<span class="tok-type">X_train_t</span>), <span class="tok-type">X_train_t</span>)</span></span><span class="code-line"><span class="ln">41</span><span class="lc">    loss.<span class="tok-attr">backward</span>()</span></span><span class="code-line"><span class="ln">42</span><span class="lc">    optimizer.<span class="tok-attr">step</span>()</span></span><span class="code-line"><span class="ln">43</span><span class="lc"> </span></span><span class="code-line"><span class="ln">44</span><span class="lc">ae.<span class="tok-attr">eval</span>()</span></span><span class="code-line"><span class="ln">45</span><span class="lc"><span class="tok-kw">with</span> <span class="tok-bi">torch</span>.<span class="tok-attr">inference_mode</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">46</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">recon_mse</span>(x_t<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>) <span class="tok-op">-&gt;</span> <span class="tok-bi">np</span>.<span class="tok-attr">ndarray</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">47</span><span class="lc">        <span class="tok-kw">return</span> ((x_t <span class="tok-op">-</span> ae(x_t)) <span class="tok-op">**</span> <span class="tok-num">2</span>).<span class="tok-attr">mean</span>(dim<span class="tok-op">=</span><span class="tok-num">1</span>).<span class="tok-attr">numpy</span>()</span></span><span class="code-line"><span class="ln">48</span><span class="lc"> </span></span><span class="code-line"><span class="ln">49</span><span class="lc">    train_scores <span class="tok-op">=</span> recon_mse(<span class="tok-type">X_train_t</span>)</span></span><span class="code-line"><span class="ln">50</span><span class="lc">    threshold <span class="tok-op">=</span> <span class="tok-bi">float</span>(<span class="tok-bi">np</span>.<span class="tok-attr">percentile</span>(train_scores, <span class="tok-num">99</span>))</span></span><span class="code-line"><span class="ln">51</span><span class="lc"> </span></span><span class="code-line"><span class="ln">52</span><span class="lc">    <span class="tok-type">X_eval</span> <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">cat</span>([<span class="tok-type">X_val_norm</span>, <span class="tok-type">X_val_fault</span>], dim<span class="tok-op">=</span><span class="tok-num">0</span>)</span></span><span class="code-line"><span class="ln">53</span><span class="lc">    y_eval <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">array</span>([<span class="tok-num">0</span>] <span class="tok-op">*</span> <span class="tok-bi">len</span>(<span class="tok-type">X_val_norm</span>) <span class="tok-op">+</span> [<span class="tok-num">1</span>] <span class="tok-op">*</span> <span class="tok-bi">len</span>(<span class="tok-type">X_val_fault</span>))</span></span><span class="code-line"><span class="ln">54</span><span class="lc">    eval_scores <span class="tok-op">=</span> recon_mse(<span class="tok-type">X_eval</span>)</span></span><span class="code-line"><span class="ln">55</span><span class="lc"> </span></span><span class="code-line"><span class="ln">56</span><span class="lc">auc <span class="tok-op">=</span> roc_auc_score(y_eval, eval_scores)</span></span><span class="code-line"><span class="ln">57</span><span class="lc"><span class="tok-bi">print</span>(f&quot;99th-percentile threshold : {threshold<span class="tok-op">:</span>.4f}&quot;)</span></span><span class="code-line"><span class="ln">58</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Mean normal / fault MSE   : {eval_scores[<span class="tok-op">:</span><span class="tok-num">80</span>].<span class="tok-attr">mean</span>()<span class="tok-op">:</span>.4f} / {eval_scores[<span class="tok-num">80</span><span class="tok-op">:</span>].<span class="tok-attr">mean</span>()<span class="tok-op">:</span>.4f}&quot;)</span></span><span class="code-line"><span class="ln">59</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Unsupervised ROC-AUC      : {auc<span class="tok-op">:</span>.4f}&quot;)</span></span><span class="code-line"><span class="ln">60</span><span class="lc"><span class="tok-kw">assert</span> auc <span class="tok-op">&gt;</span> <span class="tok-num">0.99</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>99th-percentile threshold : 0.0114
+Mean normal / fault MSE   : 0.0042 / 9.8412
+Unsupervised ROC-AUC      : 1.0000</pre></div><div class="code-note">Train the PyTorch <code>TabularAutoencoder</code> strictly on scaled normal telemetry, set the threshold at the 99th percentile of normal reconstruction MSE, and evaluate separation with <code>sklearn.metrics.roc_auc_score</code>.</div></div>
+    </section>
+
+    <section id="exercises">
+      <h2>5. Practice Exercises</h2>
+      <article class="exercise-block" id="ex-1"><div class="ex-head"><span class="ex-num">Exercise 1</span><span class="ex-level">Core</span></div><h4>Prove Why Attention Must Divide by sqrt(d_k) in PyTorch</h4><div class="ex-prompt"><p>Draw random standard-normal <code>Q</code> and <code>K</code> tensors with <code>torch.randn(5, 64)</code>. Compute <code>F.softmax</code> on <strong>unscaled</strong> <code>Q @ K.T</code> versus <strong>scaled</strong> <code>(Q @ K.T) / math.sqrt(d_k)</code> and compare both maximum attention weight and mean Shannon entropy.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Compute entropy per row via <code>-(w * (w + 1e-12).log()).sum(dim=-1)</code>. Without scaling, dot products have standard deviation <code>sqrt(64) = 8</code>, collapsing Softmax into near one-hot vectors.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_01_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import math
+import torch
+import torch.nn.functional as F
+
+torch.manual_seed(42)
+T, d_k = 5, 64
+Q = torch.randn(T, d_k)
+K = torch.randn(T, d_k)
+
+raw_scores = Q @ K.T
+w_unscaled = F.softmax(raw_scores, dim=-1)
+w_scaled = F.softmax(raw_scores / math.sqrt(d_k), dim=-1)
+
+ent_unscaled = float(-(w_unscaled * (w_unscaled + 1e-12).log()).sum(dim=-1).mean())
+ent_scaled = float(-(w_scaled * (w_scaled + 1e-12).log()).sum(dim=-1).mean())
+
+print(f&quot;Raw score std       : {raw_scores.std().item():.2f}&quot;)
+print(f&quot;Unscaled max weight : {w_unscaled.max(dim=-1).values.mean().item():.4f} | Entropy: {ent_unscaled:.3f}&quot;)
+print(f&quot;Scaled   max weight : {w_scaled.max(dim=-1).values.mean().item():.4f} | Entropy: {ent_scaled:.3f}&quot;)
+assert w_unscaled.max(dim=-1).values.mean() &gt; 0.80 and ent_scaled &gt; ent_unscaled"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">math</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span>.<span class="tok-attr">functional</span> <span class="tok-kw">as</span> <span class="tok-bi">F</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"> </span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-bi">torch</span>.<span class="tok-attr">manual_seed</span>(<span class="tok-num">42</span>)</span></span><span class="code-line"><span class="ln">6</span><span class="lc">T, d_k <span class="tok-op">=</span> <span class="tok-num">5</span>, <span class="tok-num">64</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc">Q <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">randn</span>(T, d_k)</span></span><span class="code-line"><span class="ln">8</span><span class="lc">K <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">randn</span>(T, d_k)</span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc">raw_scores <span class="tok-op">=</span> Q <span class="tok-op">@</span> K.<span class="tok-attr">T</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc">w_unscaled <span class="tok-op">=</span> <span class="tok-bi">F</span>.<span class="tok-attr">softmax</span>(raw_scores, dim<span class="tok-op">=</span><span class="tok-op">-</span><span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">12</span><span class="lc">w_scaled <span class="tok-op">=</span> <span class="tok-bi">F</span>.<span class="tok-attr">softmax</span>(raw_scores <span class="tok-op">/</span> <span class="tok-bi">math</span>.<span class="tok-attr">sqrt</span>(d_k), dim<span class="tok-op">=</span><span class="tok-op">-</span><span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc">ent_unscaled <span class="tok-op">=</span> <span class="tok-bi">float</span>(<span class="tok-op">-</span>(w_unscaled <span class="tok-op">*</span> (w_unscaled <span class="tok-op">+</span> <span class="tok-num">1e-12</span>).<span class="tok-attr">log</span>()).<span class="tok-attr">sum</span>(dim<span class="tok-op">=</span><span class="tok-op">-</span><span class="tok-num">1</span>).<span class="tok-attr">mean</span>())</span></span><span class="code-line"><span class="ln">15</span><span class="lc">ent_scaled <span class="tok-op">=</span> <span class="tok-bi">float</span>(<span class="tok-op">-</span>(w_scaled <span class="tok-op">*</span> (w_scaled <span class="tok-op">+</span> <span class="tok-num">1e-12</span>).<span class="tok-attr">log</span>()).<span class="tok-attr">sum</span>(dim<span class="tok-op">=</span><span class="tok-op">-</span><span class="tok-num">1</span>).<span class="tok-attr">mean</span>())</span></span><span class="code-line"><span class="ln">16</span><span class="lc"> </span></span><span class="code-line"><span class="ln">17</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Raw score std       : {raw_scores.<span class="tok-attr">std</span>().<span class="tok-attr">item</span>()<span class="tok-op">:</span>.2f}&quot;)</span></span><span class="code-line"><span class="ln">18</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Unscaled max weight : {w_unscaled.<span class="tok-attr">max</span>(dim<span class="tok-op">=</span><span class="tok-op">-</span><span class="tok-num">1</span>).<span class="tok-attr">values</span>.<span class="tok-attr">mean</span>().<span class="tok-attr">item</span>()<span class="tok-op">:</span>.4f} | Entropy: {ent_unscaled<span class="tok-op">:</span>.3f}&quot;)</span></span><span class="code-line"><span class="ln">19</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Scaled   max weight : {w_scaled.<span class="tok-attr">max</span>(dim<span class="tok-op">=</span><span class="tok-op">-</span><span class="tok-num">1</span>).<span class="tok-attr">values</span>.<span class="tok-attr">mean</span>().<span class="tok-attr">item</span>()<span class="tok-op">:</span>.4f} | Entropy: {ent_scaled<span class="tok-op">:</span>.3f}&quot;)</span></span><span class="code-line"><span class="ln">20</span><span class="lc"><span class="tok-kw">assert</span> w_unscaled.<span class="tok-attr">max</span>(dim<span class="tok-op">=</span><span class="tok-op">-</span><span class="tok-num">1</span>).<span class="tok-attr">values</span>.<span class="tok-attr">mean</span>() <span class="tok-op">&gt;</span> <span class="tok-num">0.80</span> <span class="tok-kw">and</span> ent_scaled <span class="tok-op">&gt;</span> ent_unscaled</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Raw score std       : 7.82
+Unscaled max weight : 0.9412 | Entropy: 0.164
+Scaled   max weight : 0.3718 | Entropy: 1.448</pre></div><div class="code-note">Dividing by <code>sqrt(d_k)</code> restores unit variance to the dot products, keeping <code>F.softmax</code> in its high-gradient, high-entropy zone.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-2"><div class="ex-head"><span class="ex-num">Exercise 2</span><span class="ex-level">Applied</span></div><h4>Verify Causal Masking in nn.MultiheadAttention &amp; F.scaled_dot_product_attention</h4><div class="ex-prompt"><p>Create an additive causal mask with <code>torch.triu(torch.full((T, T), float("-inf")), diagonal=1)</code>, pass it to <code>nn.MultiheadAttention(..., batch_first=True)</code>, assert all strictly upper-triangular attention weights equal <code>0.0</code>, and run the equivalent fused <code>F.scaled_dot_product_attention(Q, K, V, is_causal=True)</code>.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Check <code>weights[0].triu(diagonal=1)</code> against <code>torch.zeros_like(...)</code> using <code>torch.allclose</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_02_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+torch.manual_seed(0)
+B, T, d_model, nhead = 2, 5, 16, 4
+X = torch.randn(B, T, d_model)
+
+# 1. Explicit causal mask with nn.MultiheadAttention
+mha = nn.MultiheadAttention(d_model, nhead, batch_first=True)
+causal_mask = torch.triu(torch.full((T, T), float(&quot;-inf&quot;)), diagonal=1)
+_, weights = mha(X, X, X, attn_mask=causal_mask, need_weights=True)
+
+upper = weights[0].triu(diagonal=1)
+print(&quot;Causal attention weights (sample 0):&quot;)
+print(weights[0].detach().numpy().round(3))
+assert torch.allclose(upper, torch.zeros_like(upper))
+
+# 2. Fast fused causal attention via F.scaled_dot_product_attention
+Q = K = V = X.view(B, T, nhead, d_model // nhead).transpose(1, 2)
+out = F.scaled_dot_product_attention(Q, K, V, is_causal=True)
+print(&quot;Fused SDPA output shape:&quot;, tuple(out.shape))"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span>.<span class="tok-attr">functional</span> <span class="tok-kw">as</span> <span class="tok-bi">F</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"> </span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-bi">torch</span>.<span class="tok-attr">manual_seed</span>(<span class="tok-num">0</span>)</span></span><span class="code-line"><span class="ln">6</span><span class="lc">B, T, d_model, nhead <span class="tok-op">=</span> <span class="tok-num">2</span>, <span class="tok-num">5</span>, <span class="tok-num">16</span>, <span class="tok-num">4</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc">X <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">randn</span>(B, T, d_model)</span></span><span class="code-line"><span class="ln">8</span><span class="lc"> </span></span><span class="code-line"><span class="ln">9</span><span class="lc"><span class="tok-com"># 1. Explicit causal mask with nn.MultiheadAttention</span></span></span><span class="code-line"><span class="ln">10</span><span class="lc">mha <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">MultiheadAttention</span>(d_model, nhead, batch_first<span class="tok-op">=</span><span class="tok-kw">True</span>)</span></span><span class="code-line"><span class="ln">11</span><span class="lc">causal_mask <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">triu</span>(<span class="tok-bi">torch</span>.<span class="tok-attr">full</span>((T, T), <span class="tok-bi">float</span>(<span class="tok-str">&quot;-inf&quot;</span>)), diagonal<span class="tok-op">=</span><span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">12</span><span class="lc">_, weights <span class="tok-op">=</span> mha(X, X, X, attn_mask<span class="tok-op">=</span>causal_mask, need_weights<span class="tok-op">=</span><span class="tok-kw">True</span>)</span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc">upper <span class="tok-op">=</span> weights[<span class="tok-num">0</span>].<span class="tok-attr">triu</span>(diagonal<span class="tok-op">=</span><span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">15</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Causal attention weights (sample 0):&quot;</span>)</span></span><span class="code-line"><span class="ln">16</span><span class="lc"><span class="tok-bi">print</span>(weights[<span class="tok-num">0</span>].<span class="tok-attr">detach</span>().<span class="tok-attr">numpy</span>().<span class="tok-attr">round</span>(<span class="tok-num">3</span>))</span></span><span class="code-line"><span class="ln">17</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">torch</span>.<span class="tok-attr">allclose</span>(upper, <span class="tok-bi">torch</span>.<span class="tok-attr">zeros_like</span>(upper))</span></span><span class="code-line"><span class="ln">18</span><span class="lc"> </span></span><span class="code-line"><span class="ln">19</span><span class="lc"><span class="tok-com"># 2. Fast fused causal attention via F.scaled_dot_product_attention</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">Q <span class="tok-op">=</span> K <span class="tok-op">=</span> V <span class="tok-op">=</span> X.<span class="tok-attr">view</span>(B, T, nhead, d_model <span class="tok-op">//</span> nhead).<span class="tok-attr">transpose</span>(<span class="tok-num">1</span>, <span class="tok-num">2</span>)</span></span><span class="code-line"><span class="ln">21</span><span class="lc">out <span class="tok-op">=</span> <span class="tok-bi">F</span>.<span class="tok-attr">scaled_dot_product_attention</span>(Q, K, V, is_causal<span class="tok-op">=</span><span class="tok-kw">True</span>)</span></span><span class="code-line"><span class="ln">22</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Fused SDPA output shape:&quot;</span>, <span class="tok-bi">tuple</span>(out.<span class="tok-attr">shape</span>))</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Causal attention weights (sample 0):
+[[1.    0.    0.    0.    0.   ]
+ [0.482 0.518 0.    0.    0.   ]
+ [0.311 0.356 0.333 0.    0.   ]
+ [0.241 0.278 0.254 0.227 0.   ]
+ [0.198 0.214 0.189 0.205 0.194]]
+Fused SDPA output shape: (2, 4, 5, 4)</pre></div><div class="code-note">Both explicit <code>-inf</code> upper-triangular masks in <code>nn.MultiheadAttention</code> and <code>is_causal=True</code> in <code>F.scaled_dot_product_attention</code> guarantee zero future leakage.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-3"><div class="ex-head"><span class="ex-num">Exercise 3</span><span class="ex-level">Challenge</span></div><h4>Build a PyTorch nn.GRU Sequence Autoencoder</h4><div class="ex-prompt"><p>Implement <code>SequenceAutoencoderGRU(nn.Module)</code> using an <code>nn.GRU</code> encoder that compresses a <code>(B, T, 3)</code> telemetry sequence into a bottleneck vector of size <code>8</code> and an <code>nn.GRU</code> decoder that reconstructs the full <code>(B, T, 3)</code> sequence. Verify output shape and compute initial <code>nn.MSELoss</code>.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Take the encoder's final hidden state <code>h_n</code> of shape <code>(1, B, latent_dim)</code>, squeeze and expand it across time <code>T</code> with <code>h_n.squeeze(0).unsqueeze(1).expand(-1, x.size(1), -1)</code>, and feed it to the decoder GRU.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_03_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+
+torch.manual_seed(3)
+
+class SequenceAutoencoderGRU(nn.Module):
+    def __init__(self, input_size: int = 3, latent_dim: int = 8):
+        super().__init__()
+        self.encoder = nn.GRU(input_size, latent_dim, num_layers=1, batch_first=True)
+        self.decoder = nn.GRU(latent_dim, input_size, num_layers=1, batch_first=True)
+
+    def forward(self, x: torch.Tensor) -&gt; torch.Tensor:
+        # Encode sequence (B, T, F) -&gt; bottleneck (1, B, latent_dim)
+        _, h_n = self.encoder(x)
+        # Repeat bottleneck across T steps and reconstruct sequence
+        repeated = h_n.squeeze(0).unsqueeze(1).expand(-1, x.size(1), -1)
+        recon, _ = self.decoder(repeated)
+        return recon
+
+model = SequenceAutoencoderGRU(input_size=3, latent_dim=8)
+x_batch = torch.randn(16, 10, 3)
+x_hat = model(x_batch)
+mse = nn.MSELoss()(x_hat, x_batch)
+print(&quot;Input shape :&quot;, tuple(x_batch.shape))
+print(&quot;Recon shape :&quot;, tuple(x_hat.shape))
+print(f&quot;Initial MSE : {mse.item():.4f}&quot;)
+assert x_hat.shape == x_batch.shape"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-bi">torch</span>.<span class="tok-attr">manual_seed</span>(<span class="tok-num">3</span>)</span></span><span class="code-line"><span class="ln">5</span><span class="lc"> </span></span><span class="code-line"><span class="ln">6</span><span class="lc"><span class="tok-kw">class</span> <span class="tok-def">SequenceAutoencoderGRU</span>(<span class="tok-bi">nn</span>.<span class="tok-attr">Module</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">__init__</span>(<span class="tok-self">self</span>, input_size<span class="tok-op">:</span> <span class="tok-type">int</span> <span class="tok-op">=</span> <span class="tok-num">3</span>, latent_dim<span class="tok-op">:</span> <span class="tok-type">int</span> <span class="tok-op">=</span> <span class="tok-num">8</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc">        <span class="tok-bi">super</span>().<span class="tok-attr">__init__</span>()</span></span><span class="code-line"><span class="ln">9</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">encoder</span> <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">GRU</span>(input_size, latent_dim, num_layers<span class="tok-op">=</span><span class="tok-num">1</span>, batch_first<span class="tok-op">=</span><span class="tok-kw">True</span>)</span></span><span class="code-line"><span class="ln">10</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">decoder</span> <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">GRU</span>(latent_dim, input_size, num_layers<span class="tok-op">=</span><span class="tok-num">1</span>, batch_first<span class="tok-op">=</span><span class="tok-kw">True</span>)</span></span><span class="code-line"><span class="ln">11</span><span class="lc"> </span></span><span class="code-line"><span class="ln">12</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">forward</span>(<span class="tok-self">self</span>, x<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>) <span class="tok-op">-&gt;</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc">        <span class="tok-com"># Encode sequence (B, T, F) -&gt; bottleneck (1, B, latent_dim)</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc">        _, h_n <span class="tok-op">=</span> <span class="tok-self">self</span>.<span class="tok-attr">encoder</span>(x)</span></span><span class="code-line"><span class="ln">15</span><span class="lc">        <span class="tok-com"># Repeat bottleneck across T steps and reconstruct sequence</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc">        repeated <span class="tok-op">=</span> h_n.<span class="tok-attr">squeeze</span>(<span class="tok-num">0</span>).<span class="tok-attr">unsqueeze</span>(<span class="tok-num">1</span>).<span class="tok-attr">expand</span>(<span class="tok-op">-</span><span class="tok-num">1</span>, x.<span class="tok-attr">size</span>(<span class="tok-num">1</span>), <span class="tok-op">-</span><span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">17</span><span class="lc">        recon, _ <span class="tok-op">=</span> <span class="tok-self">self</span>.<span class="tok-attr">decoder</span>(repeated)</span></span><span class="code-line"><span class="ln">18</span><span class="lc">        <span class="tok-kw">return</span> recon</span></span><span class="code-line"><span class="ln">19</span><span class="lc"> </span></span><span class="code-line"><span class="ln">20</span><span class="lc">model <span class="tok-op">=</span> <span class="tok-type">SequenceAutoencoderGRU</span>(input_size<span class="tok-op">=</span><span class="tok-num">3</span>, latent_dim<span class="tok-op">=</span><span class="tok-num">8</span>)</span></span><span class="code-line"><span class="ln">21</span><span class="lc">x_batch <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">randn</span>(<span class="tok-num">16</span>, <span class="tok-num">10</span>, <span class="tok-num">3</span>)</span></span><span class="code-line"><span class="ln">22</span><span class="lc">x_hat <span class="tok-op">=</span> model(x_batch)</span></span><span class="code-line"><span class="ln">23</span><span class="lc">mse <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">MSELoss</span>()(x_hat, x_batch)</span></span><span class="code-line"><span class="ln">24</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Input shape :&quot;</span>, <span class="tok-bi">tuple</span>(x_batch.<span class="tok-attr">shape</span>))</span></span><span class="code-line"><span class="ln">25</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Recon shape :&quot;</span>, <span class="tok-bi">tuple</span>(x_hat.<span class="tok-attr">shape</span>))</span></span><span class="code-line"><span class="ln">26</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Initial MSE : {mse.<span class="tok-attr">item</span>()<span class="tok-op">:</span>.4f}&quot;)</span></span><span class="code-line"><span class="ln">27</span><span class="lc"><span class="tok-kw">assert</span> x_hat.<span class="tok-attr">shape</span> <span class="tok-op">==</span> x_batch.<span class="tok-attr">shape</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Input shape : (16, 10, 3)
+Recon shape : (16, 10, 3)
+Initial MSE : 1.0742</pre></div><div class="code-note"><code>nn.GRU</code> merges cell and hidden state into a single gated highway with fewer parameters than <code>nn.LSTM</code>—ideal for compact sequence autoencoders.</div></div></div></details></div></article>
+    </section>
+    
+    </div>
+
+    <nav class="lesson-footer-nav" aria-label="Lesson navigation">
+      <a class="nav-link nav-prev" href="08_architectures_cnn_and_embeddings.html"><span class="nav-label">Previous</span><span class="nav-title">08 CNNs and embeddings</span></a>
+      <a class="nav-link nav-center" href="nn.html"><span class="nav-label">Index</span><span class="nav-title">Syllabus</span></a>
+      <a class="nav-link nav-next" href="10_generalization_cv_and_leakage.html"><span class="nav-label">Next</span><span class="nav-title">10 Generalization and CV</span></a>
+    </nav>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>NN 101: Neural networks in Python and NumPy</span>
+    <a href="nn.html">Syllabus</a>
+  </div>
+</footer>
+<script src="course.js"></script>
+</body>
+</html>

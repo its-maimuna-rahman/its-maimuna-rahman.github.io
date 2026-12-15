@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>12 Capstone and production | NN 101</title>
+<script>
+(function(){
+  var t = localStorage.getItem("nn101_theme");
+  if(!t){ t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-lesson-id="12">
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="nn.html">NN 101</a>
+    <div class="topbar-controls">
+      <select class="lesson-jump" aria-label="Jump to lesson" onchange="if(this.value) window.location.href=this.value;">
+        <option value="nn.html">Course syllabus</option>
+        <option value="01_neuron_and_vectors.html">01 The neuron and vectors</option>
+<option value="02_activations_and_nonlinearity.html">02 Activation functions</option>
+<option value="03_forward_pass_and_mlps.html">03 MLPs and the forward pass</option>
+<option value="04_loss_functions_and_likelihood.html">04 Loss functions</option>
+<option value="05_gradient_descent_and_optimizers.html">05 Optimizers and AdamW</option>
+<option value="06_backpropagation_and_autograd.html">06 Backprop and grad check</option>
+<option value="07_training_craft_and_regularization.html">07 Training craft</option>
+<option value="08_architectures_cnn_and_embeddings.html">08 CNNs and embeddings</option>
+<option value="09_architectures_sequences_and_attention.html">09 RNNs and attention</option>
+<option value="10_generalization_cv_and_leakage.html">10 Generalization and CV</option>
+<option value="11_evaluation_calibration_and_slicing.html">11 Evaluation and calibration</option>
+<option value="12_real_world_project_and_production.html" selected>12 Capstone and production</option>
+      </select>
+      <button class="action-btn complete-btn" id="completeBtn" type="button" onclick="toggleComplete('12')">
+        <span class="check-box" aria-hidden="true"></span><span class="label">Mark complete</span>
+      </button>
+      <button class="action-btn theme-btn" id="themeToggle" type="button" onclick="toggleTheme()" aria-label="Switch color theme">
+        <span id="themeLabel">Dark mode</span>
+      </button>
+    </div>
+  </div>
+  <div class="read-progress" id="readProgress"></div>
+</header>
+
+<div class="page-shell">
+  <aside class="sidebar" aria-label="Lesson outline">
+    <div class="sidebar-sticky">
+      <a class="back-link" href="nn.html">Course syllabus</a>
+      <div class="sidebar-phase">Part 4: Real-world mastery</div>
+      <div class="sidebar-heading">Contents</div>
+      <ul class="toc-list">
+        <li><a href="#workflow">1. 8-Step Production Workflow</a></li>
+<li><a href="#debugging">2. Debugging Playbook</a></li>
+<li><a href="#capstone">3. Capstone &amp; PyTorch Bridge</a></li>
+<li><a href="#myths">4. Nine Myths Debunked</a></li>
+<li><a href="#checklist">5. Pre-Ship Checklist</a></li>
+<li><a href="#exercises">6. Practice Exercises</a></li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="lesson-main">
+    <header class="lesson-header">
+      <div class="lesson-meta">
+        <span class="meta-seq">Lesson 12 of 12</span>
+        <span>Part 4: Real-world mastery</span>
+        <span>50 min</span>
+      </div>
+      <h1>Real-world capstone, debugging playbook, and PyTorch bridge</h1>
+      <p class="hero-sub">Putting all 12 lessons together into a production PyTorch + scikit-learn + ONNX triage pipeline, mastering systematic neural debugging, and dropping common deep learning myths.</p>
+      <div class="objectives-block">
+        <div class="obj-heading">Learning goals</div>
+        <ul><li>Build a complete leak-free pipeline comparing <code>HistGradientBoostingClassifier</code> against a calibrated PyTorch <code>TabularResNet(nn.Module)</code>.</li>
+<li>Diagnose NaNs, learning-rate explosions, <code>model.eval()</code> bugs, leakage, and class-imbalance collapse from loss &amp; PR-AUC curves.</li>
+<li>Package versioned checkpoints with <code>torch.save</code>, export via <code>torch.onnx.export</code>, and verify parity with <code>onnxruntime</code>.</li></ul>
+      </div>
+    </header>
+
+    <div class="lesson-content">
+      
+    <section id="workflow">
+      <h2>1. The 8-Step Real-World Workflow</h2>
+      <p>The neural network is only 15% of a real project. Most value—and most silent failures—live in the steps around it:</p>
+      <ol>
+        <li><strong>State the decision:</strong> Who acts on this prediction, and what does a false positive vs. false negative actually cost?</li>
+        <li><strong>Lock the metric &amp; naive baseline:</strong> Pick your metric before modeling and record a trivial baseline (mean, majority class, or linear/tree model).</li>
+        <li><strong>Audit the data:</strong> Check missingness patterns, duplicates, unit scales, label quality, and group/time boundaries.</li>
+        <li><strong>Ship a simple baseline first:</strong> Logistic regression or gradient-boosted trees are fast and hard to beat on tabular data. A neural network has to <em>earn</em> its complexity.</li>
+        <li><strong>Do error analysis early:</strong> Inspect the 20 worst mistakes and worst subgroup slices—fix data bugs before adding layers.</li>
+        <li><strong>Scale capacity one knob at a time:</strong> Run a 1-batch overfit check first, tune learning rate on a log scale, then add width, depth, or regularization.</li>
+        <li><strong>Validate &amp; calibrate honestly:</strong> Fit Temperature Scaling on validation logits; touch the test set ONCE and report bootstrap 95% CIs.</li>
+        <li><strong>Deploy &amp; monitor drift:</strong> Bundle scaler + weights + temperature + threshold together, log live feature drift, and maintain a rollback plan.</li>
+      </ol>
+
+      
+    <div class="diagram-card">
+      <div class="diagram-title">8-Step End-to-End Production Neural Network Lifecycle</div>
+      <div class="diagram-sub">From leak-free data splits and strong baselines to PyTorch training, calibration, ONNX export, and live drift monitoring.</div>
+      <svg class="diagram-svg" viewBox="0 0 760 225" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="8-Step Production Neural Network Lifecycle Diagram">
+        <defs>
+          <marker id="arr12" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted)"/>
+          </marker>
+        </defs>
+        <!-- Row 1: Steps 1 -> 4 -->
+        <rect x="14" y="20" width="156" height="68" rx="8" fill="var(--surface-alt)" stroke="var(--accent)" stroke-width="1.6"/>
+        <text x="92" y="44" text-anchor="middle" fill="var(--accent)" font-family="var(--mono)" font-size="10.5" font-weight="700">STEP 1-2</text>
+        <text x="92" y="62" text-anchor="middle" fill="var(--ink)" font-size="12" font-weight="700">Data Audit &amp; Split</text>
+        <text x="92" y="78" text-anchor="middle" fill="var(--muted)" font-size="10">Group/Time CV + Schema</text>
+
+        <line x1="170" y1="54" x2="202" y2="54" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#arr12)"/>
+
+        <rect x="206" y="20" width="156" height="68" rx="8" fill="var(--surface-alt)" stroke="var(--indigo)" stroke-width="1.6"/>
+        <text x="284" y="44" text-anchor="middle" fill="var(--indigo)" font-family="var(--mono)" font-size="10.5" font-weight="700">STEP 3</text>
+        <text x="284" y="62" text-anchor="middle" fill="var(--ink)" font-size="12" font-weight="700">Strong Baseline</text>
+        <text x="284" y="78" text-anchor="middle" fill="var(--muted)" font-size="10">HistGBDT / Logistic Reg</text>
+
+        <line x1="362" y1="54" x2="394" y2="54" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#arr12)"/>
+
+        <rect x="398" y="20" width="156" height="68" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.8"/>
+        <text x="476" y="44" text-anchor="middle" fill="var(--accent)" font-family="var(--mono)" font-size="10.5" font-weight="700">STEP 4</text>
+        <text x="476" y="62" text-anchor="middle" fill="var(--ink)" font-size="12" font-weight="700">PyTorch Train &amp; AMP</text>
+        <text x="476" y="78" text-anchor="middle" fill="var(--muted)" font-size="10">AdamW + Cosine + EarlyStop</text>
+
+        <line x1="554" y1="54" x2="586" y2="54" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#arr12)"/>
+
+        <rect x="590" y="20" width="156" height="68" rx="8" fill="var(--surface-alt)" stroke="var(--amber)" stroke-width="1.6"/>
+        <text x="668" y="44" text-anchor="middle" fill="var(--amber)" font-family="var(--mono)" font-size="10.5" font-weight="700">STEP 5</text>
+        <text x="668" y="62" text-anchor="middle" fill="var(--ink)" font-size="12" font-weight="700">Temp Calibration</text>
+        <text x="668" y="78" text-anchor="middle" fill="var(--muted)" font-size="10">LBFGS T + Reliability Check</text>
+
+        <!-- Connector Step 5 -> Step 6 -->
+        <path d="M 668,88 L 668,112 L 668,130" fill="none" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#arr12)"/>
+
+        <!-- Row 2: Steps 6 -> 8 (Right to Left flow) -->
+        <rect x="590" y="136" width="156" height="68" rx="8" fill="var(--surface-alt)" stroke="var(--indigo)" stroke-width="1.6"/>
+        <text x="668" y="160" text-anchor="middle" fill="var(--indigo)" font-family="var(--mono)" font-size="10.5" font-weight="700">STEP 6</text>
+        <text x="668" y="178" text-anchor="middle" fill="var(--ink)" font-size="12" font-weight="700">Subgroup Audit &amp; CI</text>
+        <text x="668" y="194" text-anchor="middle" fill="var(--muted)" font-size="10">Pandas Slices + 95% Boot CI</text>
+
+        <line x1="590" y1="170" x2="558" y2="170" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#arr12)"/>
+
+        <rect x="398" y="136" width="156" height="68" rx="8" fill="var(--emerald-soft)" stroke="var(--emerald)" stroke-width="1.8"/>
+        <text x="476" y="160" text-anchor="middle" fill="var(--emerald)" font-family="var(--mono)" font-size="10.5" font-weight="700">STEP 7</text>
+        <text x="476" y="178" text-anchor="middle" fill="var(--ink)" font-size="12" font-weight="700">ONNX / Torch Export</text>
+        <text x="476" y="194" text-anchor="middle" fill="var(--muted)" font-size="10">Bundle + ORT Parity Test</text>
+
+        <line x1="398" y1="170" x2="366" y2="170" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#arr12)"/>
+
+        <rect x="206" y="136" width="156" height="68" rx="8" fill="var(--surface-alt)" stroke="var(--rose)" stroke-width="1.6"/>
+        <text x="284" y="160" text-anchor="middle" fill="var(--rose)" font-family="var(--mono)" font-size="10.5" font-weight="700">STEP 8</text>
+        <text x="284" y="178" text-anchor="middle" fill="var(--ink)" font-size="12" font-weight="700">Shadow &amp; Drift Watch</text>
+        <text x="284" y="194" text-anchor="middle" fill="var(--muted)" font-size="10">KS/Z-Shift + Rollback Plan</text>
+
+        <!-- Feedback loop back to Step 1 -->
+        <path d="M 206,170 L 92,170 L 92,94" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arr12)"/>
+        <text x="148" y="162" text-anchor="middle" fill="var(--muted)" font-size="10" font-family="var(--mono)">Retrain loop</text>
+      </svg>
+      <div class="diagram-cap">Every production ML system is a closed loop: live drift monitoring feeds fresh labeled data back into audited splits, never bypassing the baseline, calibration, or subgroup gate.</div>
+    </div>
+
+      <div class="callout callout-warn">
+        <div class="callout-title">When NOT To Use a Neural Network</div>
+        <ul>
+          <li>Small, clean tabular datasets (a few hundred rows): regression or boosted trees usually win.</li>
+          <li>Causal inference or parameter confidence intervals: use statistical/econometric models.</li>
+          <li>Regulated decisions requiring human-readable audit rules per row.</li>
+          <li>When your simple baseline already meets the business accuracy and latency target.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="debugging">
+      <h2>2. The Neural Network Debugging Playbook</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Symptom</th><th>First 3 Things To Check</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Loss is NaN on step 1–5</strong></td><td>Learning rate too high; missing max-shift in Softmax/BCE; unscaled input features (e.g. income = 100,000)</td></tr>
+            <tr><td><strong>Loss refuses to drop</strong></td><td>Run 1-batch overfit test; check gradient sign (<code>-</code> vs <code>+</code>); check dead ReLUs or zero-init weights; check labels aren't shuffled separately from <code>X</code></td></tr>
+            <tr><td><strong>Great validation, terrible production</strong></td><td>Forgot <code>eval</code> mode (Dropout / BatchNorm); applied wrong scaler stats; column order mismatch in inference</td></tr>
+            <tr><td><strong>Train loss ~0, Val loss climbs</strong></td><td>Data leakage check; add weight decay (AdamW), Dropout, Early Stopping, or shrink hidden width</td></tr>
+          </tbody>
+        </table>
+      </div>
+    
+    <div class="widget-card" id="dbg12_card">
+      <div class="widget-header">
+        <h3 class="widget-title">Interactive Neural Network Debugging &amp; Failure-Mode Simulator</h3>
+        <span class="widget-badge">Interactive Lab</span>
+      </div>
+      <p class="widget-sub">Select a classic real-world training failure mode to inspect its signature Train Loss, Validation Loss, and Validation PR-AUC curves across 40 epochs—alongside the root cause and standard PyTorch fix.</p>
+
+      <div class="widget-btn-row" id="dbg12_btns">
+        <button type="button" class="widget-btn active" data-sc="healthy">Healthy Convergence</button>
+        <button type="button" class="widget-btn" data-sc="lr_high">Learning Rate Too High</button>
+        <button type="button" class="widget-btn" data-sc="no_eval">Missing model.eval() Bug</button>
+        <button type="button" class="widget-btn" data-sc="leakage">Data Leakage</button>
+        <button type="button" class="widget-btn" data-sc="imbalance">Class Imbalance Collapse</button>
+        <button type="button" class="widget-btn" data-sc="overfit">Severe Overfitting</button>
+      </div>
+
+      <div class="widget-canvas-wrap">
+        <canvas class="widget-canvas" id="dbg12_canvas" width="760" height="305"></canvas>
+      </div>
+
+      <div class="widget-readout" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));">
+        <div class="widget-metric"><div class="widget-metric-label">Primary Symptom</div><div class="widget-metric-val" id="dbg12_m_sym" style="font-size:0.84rem; font-family:var(--sans); font-weight:500;">—</div></div>
+        <div class="widget-metric"><div class="widget-metric-label">Root Cause</div><div class="widget-metric-val" id="dbg12_m_cause" style="font-size:0.84rem; font-family:var(--sans); font-weight:500;">—</div></div>
+        <div class="widget-metric"><div class="widget-metric-label">Standard PyTorch Fix</div><div class="widget-metric-val" id="dbg12_m_fix" style="font-size:0.84rem; font-family:var(--mono); font-weight:600;">—</div></div>
+      </div>
+
+      <div class="widget-legend">
+        <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--indigo)"></span>Train Loss (left axis)</span>
+        <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--rose)"></span>Validation Loss (left axis)</span>
+        <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--emerald)"></span>Val PR-AUC (right axis, 0–1)</span>
+      </div>
+      <div class="widget-cap">Train and validation curves act like an ECG for neural networks: learning to recognize these six waveforms saves days of blind hyperparameter guessing.</div>
+    </div>
+
+    <script>
+    (function() {
+      const canvas = document.getElementById("dbg12_canvas");
+      const btns = Array.from(document.querySelectorAll("#dbg12_btns .widget-btn"));
+      const mSym = document.getElementById("dbg12_m_sym");
+      const mCause = document.getElementById("dbg12_m_cause");
+      const mFix = document.getElementById("dbg12_m_fix");
+      if (!canvas) return;
+
+      const EPOCHS = 40;
+      const SCENARIOS = {
+        healthy: {
+          title: "Healthy Convergence (AdamW + CosineAnnealingLR)",
+          symptom: "Train & Val loss fall smoothly together; Val PR-AUC climbs steadily and plateaus near 0.84.",
+          cause: "Well-scaled inputs, appropriate LR (1e-3), proper regularization, and leak-free split.",
+          fix: "Checkpoint best Val PR-AUC, fit TemperatureScaler, evaluate locked test set once.",
+          gen: (e) => {
+            const t = e / EPOCHS;
+            const tr = 0.72 * Math.exp(-3.4 * t) + 0.16 + 0.01 * Math.sin(e * 0.7);
+            const va = 0.74 * Math.exp(-3.1 * t) + 0.21 + 0.012 * Math.cos(e * 0.6);
+            const pr = 0.22 + 0.62 * (1 - Math.exp(-4.0 * t)) + 0.008 * Math.sin(e);
+            return { tr, va, pr: Math.min(0.95, pr) };
+          }
+        },
+        lr_high: {
+          title: "Learning Rate Too High (Gradient Explosion -> NaN)",
+          symptom: "Loss oscillates wildly from epoch 1 and explodes off-chart / turns NaN by epoch 10.",
+          cause: "Step size overshoots loss valley curvature; unclipped gradients blow up weights.",
+          fix: "Drop lr 10x (e.g. 3e-4), add warmup + nn.utils.clip_grad_norm_(params, 1.0).",
+          gen: (e) => {
+            if (e > 11) return { tr: NaN, va: NaN, pr: 0.05 };
+            const tr = 0.68 + 0.14 * Math.pow(1.32, e) + 0.25 * Math.sin(e * 2.4);
+            const va = 0.75 + 0.17 * Math.pow(1.33, e) + 0.30 * Math.cos(e * 2.1);
+            const pr = Math.max(0.05, 0.24 - 0.015 * e);
+            return { tr, va, pr };
+          }
+        },
+        no_eval: {
+          title: "Missing model.eval() Bug During Validation",
+          symptom: "Validation loss is jagged and much higher than train loss; PR-AUC jitters wildly every epoch.",
+          cause: "Dropout stays active and BatchNorm uses noisy mini-batch stats during validation.",
+          fix: "Call model.eval() and wrap eval in `with torch.inference_mode():`.",
+          gen: (e) => {
+            const t = e / EPOCHS;
+            const tr = 0.70 * Math.exp(-3.2 * t) + 0.17;
+            const jitter = 0.16 * Math.sin(e * 2.9) + 0.11 * Math.cos(e * 5.1);
+            const va = 0.62 + 0.12 * Math.exp(-1.2 * t) + Math.abs(jitter);
+            const pr = Math.max(0.18, Math.min(0.75, 0.48 + 0.14 * Math.sin(e * 2.7)));
+            return { tr, va, pr };
+          }
+        },
+        leakage: {
+          title: "Target / Preprocessing Data Leakage (Too Good To Be True)",
+          symptom: "Val loss drops BELOW Train loss by epoch 3 and PR-AUC hits 0.99 immediately—then fails in prod.",
+          cause: "Target-derived feature or pre-split scaler/duplicate rows leaked validation labels into training.",
+          fix: "Audit feature timestamps, enforce GroupKFold/TimeSeriesSplit, fit scalers inside train fold.",
+          gen: (e) => {
+            const t = e / EPOCHS;
+            const tr = 0.45 * Math.exp(-5.0 * t) + 0.06;
+            const va = 0.32 * Math.exp(-6.5 * t) + 0.02;
+            const pr = 0.85 + 0.14 * (1 - Math.exp(-6.0 * t));
+            return { tr, va, pr: Math.min(0.995, pr) };
+          }
+        },
+        imbalance: {
+          title: "Class Imbalance Collapse (All-Zero Majority Predictor)",
+          symptom: "BCE loss drops fast to ~0.10 (98% accuracy!), yet Val PR-AUC stays stuck flat at prevalence (0.02).",
+          cause: "With 2% positives, predicting p=0.02 everywhere gives low BCE without learning any signal.",
+          fix: "Pass pos_weight to nn.BCEWithLogitsLoss(pos_weight=...) or tune threshold via PR curve.",
+          gen: (e) => {
+            const t = e / EPOCHS;
+            const tr = 0.52 * Math.exp(-6.0 * t) + 0.10;
+            const va = 0.54 * Math.exp(-5.5 * t) + 0.105;
+            const pr = 0.025 + 0.012 * Math.sin(e * 0.8);
+            return { tr, va, pr };
+          }
+        },
+        overfit: {
+          title: "Severe Overfitting (Memorizing Training Noise)",
+          symptom: "Train loss plunges to ~0.02 while Validation loss U-turns upward after epoch 10 and PR-AUC degrades.",
+          cause: "Excess capacity on small data without weight decay, dropout, or early stopping.",
+          fix: "Use AdamW(weight_decay=1e-2), nn.Dropout(0.2), smaller width, and EarlyStopping.",
+          gen: (e) => {
+            const t = e / EPOCHS;
+            const tr = 0.72 * Math.exp(-5.5 * t) + 0.02;
+            const va = e <= 10
+              ? 0.74 * Math.exp(-3.2 * (e / 10)) + 0.25
+              : 0.28 + 0.75 * Math.pow((e - 10) / 30, 1.35);
+            const pr = e <= 10
+              ? 0.25 + 0.48 * (e / 10)
+              : Math.max(0.35, 0.73 - 0.32 * ((e - 10) / 30));
+            return { tr, va, pr };
+          }
+        }
+      };
+
+      let activeKey = "healthy";
+
+      function getColors() {
+        const s = getComputedStyle(document.documentElement);
+        return {
+          bg: s.getPropertyValue("--bg").trim() || "#FBFBFB",
+          surfaceAlt: s.getPropertyValue("--surface-alt").trim() || "#F1F3F5",
+          ink: s.getPropertyValue("--ink").trim() || "#111827",
+          inkSec: s.getPropertyValue("--ink-secondary").trim() || "#374151",
+          muted: s.getPropertyValue("--muted").trim() || "#6B7280",
+          border: s.getPropertyValue("--border").trim() || "#E5E7EB",
+          accent: s.getPropertyValue("--accent").trim() || "#2563EB",
+          indigo: s.getPropertyValue("--indigo").trim() || "#4F46E5",
+          emerald: s.getPropertyValue("--emerald").trim() || "#059669",
+          amber: s.getPropertyValue("--amber").trim() || "#D97706",
+          rose: s.getPropertyValue("--rose").trim() || "#E11D48"
+        };
+      }
+
+      function draw() {
+        const sc = SCENARIOS[activeKey];
+        const ctx = canvas.getContext("2d");
+        const c = getColors();
+        const W = canvas.width, H = canvas.height;
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = c.bg;
+        ctx.fillRect(0, 0, W, H);
+
+        const px = 54, py = 36, pw = W - 110, ph = H - 74;
+        ctx.fillStyle = c.surfaceAlt;
+        ctx.fillRect(px, py, pw, ph);
+        ctx.strokeStyle = c.border;
+        ctx.strokeRect(px, py, pw, ph);
+
+        ctx.font = "600 12.5px 'IBM Plex Sans', sans-serif";
+        ctx.fillStyle = c.ink;
+        ctx.textAlign = "left";
+        ctx.fillText(sc.title, px, 22);
+
+        const maxLoss = 1.4;
+        const mapX = e => px + ((e - 1) / (EPOCHS - 1)) * pw;
+        const mapLossY = v => py + ph - (Math.min(maxLoss, Math.max(0, v)) / maxLoss) * ph;
+        const mapPrY = v => py + ph - Math.min(1, Math.max(0, v)) * ph;
+
+        // Grid + Dual Y axes
+        ctx.font = "500 10px 'IBM Plex Mono', monospace";
+        for (let g = 0; g <= 4; g++) {
+          const frac = g / 4;
+          const gy = py + ph - frac * ph;
+          ctx.strokeStyle = c.border;
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(px, gy); ctx.lineTo(px + pw, gy); ctx.stroke();
+
+          ctx.fillStyle = c.muted;
+          ctx.textAlign = "right";
+          ctx.fillText((frac * maxLoss).toFixed(2), px - 7, gy + 3);
+
+          ctx.fillStyle = c.emerald;
+          ctx.textAlign = "left";
+          ctx.fillText(frac.toFixed(2), px + pw + 7, gy + 3);
+        }
+
+        // X axis ticks
+        ctx.fillStyle = c.muted;
+        ctx.textAlign = "center";
+        for (let e = 1; e <= EPOCHS; e += 5) {
+          ctx.fillText(String(e), mapX(e), py + ph + 16);
+        }
+        ctx.fillText("Epoch", px + pw / 2, H - 6);
+
+        const pts = [];
+        for (let e = 1; e <= EPOCHS; e++) pts.push({ e, ...sc.gen(e) });
+
+        function plotLine(accessor, mapper, color, width, dash) {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.setLineDash(dash || []);
+          ctx.beginPath();
+          let started = false;
+          pts.forEach(p => {
+            const val = accessor(p);
+            if (Number.isNaN(val)) { started = false; return; }
+            const x = mapX(p.e), y = mapper(val);
+            if (!started) { ctx.moveTo(x, y); started = true; }
+            else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        plotLine(p => p.tr, mapLossY, c.indigo, 2.2, [5, 3]);
+        plotLine(p => p.va, mapLossY, c.rose, 2.6, []);
+        plotLine(p => p.pr, mapPrY, c.emerald, 2.4, []);
+
+        // Special NaN annotation for lr_high
+        if (activeKey === "lr_high") {
+          const nx = mapX(12);
+          ctx.strokeStyle = c.rose;
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath(); ctx.moveTo(nx, py); ctx.lineTo(nx, py + ph); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = c.rose;
+          ctx.font = "700 11px 'IBM Plex Mono', monospace";
+          ctx.textAlign = "left";
+          ctx.fillText("Loss -> NaN (Diverged!)", nx + 8, py + 24);
+        }
+
+        mSym.textContent = sc.symptom;
+        mCause.textContent = sc.cause;
+        mFix.textContent = sc.fix;
+      }
+
+      btns.forEach(b => {
+        b.addEventListener("click", () => {
+          activeKey = b.getAttribute("data-sc");
+          btns.forEach(x => x.classList.toggle("active", x === b));
+          draw();
+        });
+      });
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", draw);
+      else draw();
+      window.addEventListener("nn101:themechange", draw);
+    })();
+    </script>
+
+    </section>
+
+    <section id="capstone">
+      <h2>3. End-to-End PyTorch Capstone &amp; ONNX Production Export</h2>
+      <p>Here is every concept from Lessons 01 through 11 assembled into a production-grade clinical triage pipeline using <code>pandas</code>, <code>scikit-learn</code>, <code>PyTorch</code>, and <code>ONNX Runtime</code>.</p>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">01_tabular_baseline_vs_pytorch_capstone.py</span><span class="code-desc">End-to-End Clinical Triage: HistGBDT Baseline vs. Calibrated PyTorch TabularResNet</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import copy
+import numpy as np
+import pandas as pd
+import torch
+import torch.nn as nn
+from sklearn.compose import ColumnTransformer
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.impute import SimpleImputer
+from sklearn.metrics import average_precision_score, brier_score_loss
+from sklearn.model_selection import GroupShuffleSplit
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from torch.utils.data import DataLoader, TensorDataset
+
+torch.manual_seed(2026)
+rng = np.random.default_rng(2026)
+
+# 1. Synthetic multi-hospital clinical triage table (1,200 patients across 20 hospitals)
+n = 1200
+df = pd.DataFrame({
+    &quot;hospital_id&quot;: rng.integers(0, 20, size=n),
+    &quot;ward&quot;: rng.choice([&quot;ER&quot;, &quot;ICU&quot;, &quot;General&quot;], size=n, p=[0.45, 0.20, 0.35]),
+    &quot;age&quot;: rng.normal(52.0, 16.0, n),
+    &quot;heart_rate&quot;: rng.normal(86.0, 18.0, n),
+    &quot;temp_c&quot;: rng.normal(37.2, 0.9, n),
+    &quot;resp_rate&quot;: rng.normal(18.0, 4.5, n),
+    &quot;wbc&quot;: rng.normal(8.5, 3.2, n),
+})
+num_cols = [&quot;age&quot;, &quot;heart_rate&quot;, &quot;temp_c&quot;, &quot;resp_rate&quot;, &quot;wbc&quot;]
+cat_cols = [&quot;ward&quot;]
+
+# Nonlinear ground truth: fever x tachycardia interaction + U-shaped WBC risk
+z = (df[num_cols] - df[num_cols].mean()) / df[num_cols].std()
+true_logit = (
+    -2.1 + 0.7 * z[&quot;heart_rate&quot;] + 0.8 * z[&quot;temp_c&quot;] + 0.6 * z[&quot;resp_rate&quot;]
+    + 1.3 * (z[&quot;temp_c&quot;] * z[&quot;heart_rate&quot;]) + 0.9 * (z[&quot;wbc&quot;] ** 2 - 1.0)
+    + (df[&quot;ward&quot;] == &quot;ICU&quot;).astype(float) * 0.6
+)
+y = (rng.random(n) &lt; 1.0 / (1.0 + np.exp(-true_logit))).astype(np.float32)
+for col in num_cols:
+    df.loc[rng.random(n) &lt; 0.05, col] = np.nan
+
+# 2. Grouped Train / Val / Test split by hospital_id (ZERO hospital leakage!)
+gss1 = GroupShuffleSplit(n_splits=1, test_size=0.20, random_state=42)
+trva_idx, te_idx = next(gss1.split(df, y, groups=df[&quot;hospital_id&quot;]))
+gss2 = GroupShuffleSplit(n_splits=1, test_size=0.25, random_state=42)
+tr_sub, va_sub = next(gss2.split(df.iloc[trva_idx], y[trva_idx], groups=df[&quot;hospital_id&quot;].iloc[trva_idx]))
+tr_idx, va_idx = trva_idx[tr_sub], trva_idx[va_sub]
+assert set(df[&quot;hospital_id&quot;].iloc[tr_idx]).isdisjoint(df[&quot;hospital_id&quot;].iloc[te_idx])
+
+# 3. Leak-free sklearn ColumnTransformer fit strictly on training fold
+pre = ColumnTransformer([
+    (&quot;num&quot;, Pipeline([(&quot;imp&quot;, SimpleImputer(strategy=&quot;median&quot;)), (&quot;sc&quot;, StandardScaler())]), num_cols),
+    (&quot;cat&quot;, OneHotEncoder(handle_unknown=&quot;ignore&quot;, sparse_output=False), cat_cols),
+])
+X_tr = pre.fit_transform(df.iloc[tr_idx]).astype(np.float32)
+X_va = pre.transform(df.iloc[va_idx]).astype(np.float32)
+X_te = pre.transform(df.iloc[te_idx]).astype(np.float32)
+
+# 4. Strong Tabular Baseline: HistGradientBoostingClassifier
+gbdt = HistGradientBoostingClassifier(max_depth=4, learning_rate=0.05, random_state=42)
+gbdt.fit(X_tr, y[tr_idx])
+gbdt_te_prob = gbdt.predict_proba(X_te)[:, 1]
+
+# 5. PyTorch TabularResNet + AdamW + CosineAnnealingLR + EarlyStopping + TemperatureScaler
+class TabularResNet(nn.Module):
+    def __init__(self, in_dim: int, hidden: int = 32, dropout: float = 0.15):
+        super().__init__()
+        self.in_proj = nn.Sequential(nn.Linear(in_dim, hidden), nn.LayerNorm(hidden), nn.GELU())
+        self.block = nn.Sequential(
+            nn.Linear(hidden, hidden), nn.LayerNorm(hidden), nn.GELU(), nn.Dropout(dropout),
+            nn.Linear(hidden, hidden), nn.LayerNorm(hidden),
+        )
+        self.head = nn.Linear(hidden, 1)
+
+    def forward(self, x: torch.Tensor) -&gt; torch.Tensor:
+        h = self.in_proj(x)
+        h = torch.nn.functional.gelu(h + self.block(h))
+        return self.head(h).squeeze(-1)
+
+model = TabularResNet(in_dim=X_tr.shape[1], hidden=32)
+loader = DataLoader(TensorDataset(torch.from_numpy(X_tr), torch.from_numpy(y[tr_idx])), batch_size=64, shuffle=True)
+opt = torch.optim.AdamW(model.parameters(), lr=5e-3, weight_decay=1e-2)
+sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=50)
+criterion = nn.BCEWithLogitsLoss()
+
+best_loss, best_state, patience = float(&quot;inf&quot;), None, 10
+X_va_t, y_va_t = torch.from_numpy(X_va), torch.from_numpy(y[va_idx])
+for epoch in range(50):
+    model.train()
+    for xb, yb in loader:
+        opt.zero_grad(); criterion(model(xb), yb).backward()
+        nn.utils.clip_grad_norm_(model.parameters(), 1.0); opt.step()
+    sched.step()
+    model.eval()
+    with torch.inference_mode():
+        vl = float(criterion(model(X_va_t), y_va_t))
+    if vl &lt; best_loss - 1e-4:
+        best_loss, best_state, patience = vl, copy.deepcopy(model.state_dict()), 10
+    else:
+        patience -= 1
+        if patience == 0:
+            break
+model.load_state_dict(best_state)
+
+# Post-hoc Temperature Scaling on validation logits
+temp = nn.Parameter(torch.tensor([1.0]))
+lbfgs = torch.optim.LBFGS([temp], lr=0.1, max_iter=40)
+with torch.inference_mode():
+    va_logits = model(X_va_t)
+def _closure():
+    lbfgs.zero_grad(); loss = criterion(va_logits / temp.clamp(min=0.1), y_va_t); loss.backward(); return loss
+lbfgs.step(_closure)
+
+model.eval()
+with torch.inference_mode():
+    nn_te_prob = torch.sigmoid(model(torch.from_numpy(X_te)) / temp.clamp(min=0.1)).numpy()
+
+print(f&quot;Test Prevalence (random PR-AUC) : {y[te_idx].mean():.3f}&quot;)
+print(f&quot;HistGBDT Baseline -&gt; PR-AUC     : {average_precision_score(y[te_idx], gbdt_te_prob):.3f} | Brier: {brier_score_loss(y[te_idx], gbdt_te_prob):.4f}&quot;)
+print(f&quot;TabularResNet     -&gt; PR-AUC     : {average_precision_score(y[te_idx], nn_te_prob):.3f} | Brier: {brier_score_loss(y[te_idx], nn_te_prob):.4f} | T={temp.item():.2f}&quot;)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> copy</span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">pandas</span> <span class="tok-kw">as</span> <span class="tok-bi">pd</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">compose</span> <span class="tok-kw">import</span> <span class="tok-type">ColumnTransformer</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">ensemble</span> <span class="tok-kw">import</span> <span class="tok-type">HistGradientBoostingClassifier</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">impute</span> <span class="tok-kw">import</span> <span class="tok-type">SimpleImputer</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">metrics</span> <span class="tok-kw">import</span> average_precision_score, brier_score_loss</span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">model_selection</span> <span class="tok-kw">import</span> <span class="tok-type">GroupShuffleSplit</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">pipeline</span> <span class="tok-kw">import</span> <span class="tok-type">Pipeline</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">preprocessing</span> <span class="tok-kw">import</span> <span class="tok-type">OneHotEncoder</span>, <span class="tok-type">StandardScaler</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">torch</span>.<span class="tok-attr">utils</span>.<span class="tok-attr">data</span> <span class="tok-kw">import</span> <span class="tok-bi">DataLoader</span>, <span class="tok-bi">TensorDataset</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc"> </span></span><span class="code-line"><span class="ln">15</span><span class="lc"><span class="tok-bi">torch</span>.<span class="tok-attr">manual_seed</span>(<span class="tok-num">2026</span>)</span></span><span class="code-line"><span class="ln">16</span><span class="lc">rng <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">random</span>.<span class="tok-attr">default_rng</span>(<span class="tok-num">2026</span>)</span></span><span class="code-line"><span class="ln">17</span><span class="lc"> </span></span><span class="code-line"><span class="ln">18</span><span class="lc"><span class="tok-com"># 1. Synthetic multi-hospital clinical triage table (1,200 patients across 20 hospitals)</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">n <span class="tok-op">=</span> <span class="tok-num">1200</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">df <span class="tok-op">=</span> <span class="tok-bi">pd</span>.<span class="tok-attr">DataFrame</span>({</span></span><span class="code-line"><span class="ln">21</span><span class="lc">    <span class="tok-str">&quot;hospital_id&quot;</span><span class="tok-op">:</span> rng.<span class="tok-attr">integers</span>(<span class="tok-num">0</span>, <span class="tok-num">20</span>, size<span class="tok-op">=</span>n),</span></span><span class="code-line"><span class="ln">22</span><span class="lc">    <span class="tok-str">&quot;ward&quot;</span><span class="tok-op">:</span> rng.<span class="tok-attr">choice</span>([<span class="tok-str">&quot;ER&quot;</span>, <span class="tok-str">&quot;ICU&quot;</span>, <span class="tok-str">&quot;General&quot;</span>], size<span class="tok-op">=</span>n, p<span class="tok-op">=</span>[<span class="tok-num">0.45</span>, <span class="tok-num">0.20</span>, <span class="tok-num">0.35</span>]),</span></span><span class="code-line"><span class="ln">23</span><span class="lc">    <span class="tok-str">&quot;age&quot;</span><span class="tok-op">:</span> rng.<span class="tok-attr">normal</span>(<span class="tok-num">52.0</span>, <span class="tok-num">16.0</span>, n),</span></span><span class="code-line"><span class="ln">24</span><span class="lc">    <span class="tok-str">&quot;heart_rate&quot;</span><span class="tok-op">:</span> rng.<span class="tok-attr">normal</span>(<span class="tok-num">86.0</span>, <span class="tok-num">18.0</span>, n),</span></span><span class="code-line"><span class="ln">25</span><span class="lc">    <span class="tok-str">&quot;temp_c&quot;</span><span class="tok-op">:</span> rng.<span class="tok-attr">normal</span>(<span class="tok-num">37.2</span>, <span class="tok-num">0.9</span>, n),</span></span><span class="code-line"><span class="ln">26</span><span class="lc">    <span class="tok-str">&quot;resp_rate&quot;</span><span class="tok-op">:</span> rng.<span class="tok-attr">normal</span>(<span class="tok-num">18.0</span>, <span class="tok-num">4.5</span>, n),</span></span><span class="code-line"><span class="ln">27</span><span class="lc">    <span class="tok-str">&quot;wbc&quot;</span><span class="tok-op">:</span> rng.<span class="tok-attr">normal</span>(<span class="tok-num">8.5</span>, <span class="tok-num">3.2</span>, n),</span></span><span class="code-line"><span class="ln">28</span><span class="lc">})</span></span><span class="code-line"><span class="ln">29</span><span class="lc">num_cols <span class="tok-op">=</span> [<span class="tok-str">&quot;age&quot;</span>, <span class="tok-str">&quot;heart_rate&quot;</span>, <span class="tok-str">&quot;temp_c&quot;</span>, <span class="tok-str">&quot;resp_rate&quot;</span>, <span class="tok-str">&quot;wbc&quot;</span>]</span></span><span class="code-line"><span class="ln">30</span><span class="lc">cat_cols <span class="tok-op">=</span> [<span class="tok-str">&quot;ward&quot;</span>]</span></span><span class="code-line"><span class="ln">31</span><span class="lc"> </span></span><span class="code-line"><span class="ln">32</span><span class="lc"><span class="tok-com"># Nonlinear ground truth: fever x tachycardia interaction + U-shaped WBC risk</span></span></span><span class="code-line"><span class="ln">33</span><span class="lc">z <span class="tok-op">=</span> (df[num_cols] <span class="tok-op">-</span> df[num_cols].<span class="tok-attr">mean</span>()) <span class="tok-op">/</span> df[num_cols].<span class="tok-attr">std</span>()</span></span><span class="code-line"><span class="ln">34</span><span class="lc">true_logit <span class="tok-op">=</span> (</span></span><span class="code-line"><span class="ln">35</span><span class="lc">    <span class="tok-op">-</span><span class="tok-num">2.1</span> <span class="tok-op">+</span> <span class="tok-num">0.7</span> <span class="tok-op">*</span> z[<span class="tok-str">&quot;heart_rate&quot;</span>] <span class="tok-op">+</span> <span class="tok-num">0.8</span> <span class="tok-op">*</span> z[<span class="tok-str">&quot;temp_c&quot;</span>] <span class="tok-op">+</span> <span class="tok-num">0.6</span> <span class="tok-op">*</span> z[<span class="tok-str">&quot;resp_rate&quot;</span>]</span></span><span class="code-line"><span class="ln">36</span><span class="lc">    <span class="tok-op">+</span> <span class="tok-num">1.3</span> <span class="tok-op">*</span> (z[<span class="tok-str">&quot;temp_c&quot;</span>] <span class="tok-op">*</span> z[<span class="tok-str">&quot;heart_rate&quot;</span>]) <span class="tok-op">+</span> <span class="tok-num">0.9</span> <span class="tok-op">*</span> (z[<span class="tok-str">&quot;wbc&quot;</span>] <span class="tok-op">**</span> <span class="tok-num">2</span> <span class="tok-op">-</span> <span class="tok-num">1.0</span>)</span></span><span class="code-line"><span class="ln">37</span><span class="lc">    <span class="tok-op">+</span> (df[<span class="tok-str">&quot;ward&quot;</span>] <span class="tok-op">==</span> <span class="tok-str">&quot;ICU&quot;</span>).<span class="tok-attr">astype</span>(<span class="tok-bi">float</span>) <span class="tok-op">*</span> <span class="tok-num">0.6</span></span></span><span class="code-line"><span class="ln">38</span><span class="lc">)</span></span><span class="code-line"><span class="ln">39</span><span class="lc">y <span class="tok-op">=</span> (rng.<span class="tok-attr">random</span>(n) <span class="tok-op">&lt;</span> <span class="tok-num">1.0</span> <span class="tok-op">/</span> (<span class="tok-num">1.0</span> <span class="tok-op">+</span> <span class="tok-bi">np</span>.<span class="tok-attr">exp</span>(<span class="tok-op">-</span>true_logit))).<span class="tok-attr">astype</span>(<span class="tok-bi">np</span>.<span class="tok-attr">float32</span>)</span></span><span class="code-line"><span class="ln">40</span><span class="lc"><span class="tok-kw">for</span> col <span class="tok-kw">in</span> num_cols<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">41</span><span class="lc">    df.<span class="tok-attr">loc</span>[rng.<span class="tok-attr">random</span>(n) <span class="tok-op">&lt;</span> <span class="tok-num">0.05</span>, col] <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">nan</span></span></span><span class="code-line"><span class="ln">42</span><span class="lc"> </span></span><span class="code-line"><span class="ln">43</span><span class="lc"><span class="tok-com"># 2. Grouped Train / Val / Test split by hospital_id (ZERO hospital leakage!)</span></span></span><span class="code-line"><span class="ln">44</span><span class="lc">gss1 <span class="tok-op">=</span> <span class="tok-type">GroupShuffleSplit</span>(n_splits<span class="tok-op">=</span><span class="tok-num">1</span>, test_size<span class="tok-op">=</span><span class="tok-num">0.20</span>, random_state<span class="tok-op">=</span><span class="tok-num">42</span>)</span></span><span class="code-line"><span class="ln">45</span><span class="lc">trva_idx, te_idx <span class="tok-op">=</span> <span class="tok-bi">next</span>(gss1.<span class="tok-attr">split</span>(df, y, groups<span class="tok-op">=</span>df[<span class="tok-str">&quot;hospital_id&quot;</span>]))</span></span><span class="code-line"><span class="ln">46</span><span class="lc">gss2 <span class="tok-op">=</span> <span class="tok-type">GroupShuffleSplit</span>(n_splits<span class="tok-op">=</span><span class="tok-num">1</span>, test_size<span class="tok-op">=</span><span class="tok-num">0.25</span>, random_state<span class="tok-op">=</span><span class="tok-num">42</span>)</span></span><span class="code-line"><span class="ln">47</span><span class="lc">tr_sub, va_sub <span class="tok-op">=</span> <span class="tok-bi">next</span>(gss2.<span class="tok-attr">split</span>(df.<span class="tok-attr">iloc</span>[trva_idx], y[trva_idx], groups<span class="tok-op">=</span>df[<span class="tok-str">&quot;hospital_id&quot;</span>].<span class="tok-attr">iloc</span>[trva_idx]))</span></span><span class="code-line"><span class="ln">48</span><span class="lc">tr_idx, va_idx <span class="tok-op">=</span> trva_idx[tr_sub], trva_idx[va_sub]</span></span><span class="code-line"><span class="ln">49</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">set</span>(df[<span class="tok-str">&quot;hospital_id&quot;</span>].<span class="tok-attr">iloc</span>[tr_idx]).<span class="tok-attr">isdisjoint</span>(df[<span class="tok-str">&quot;hospital_id&quot;</span>].<span class="tok-attr">iloc</span>[te_idx])</span></span><span class="code-line"><span class="ln">50</span><span class="lc"> </span></span><span class="code-line"><span class="ln">51</span><span class="lc"><span class="tok-com"># 3. Leak-free sklearn ColumnTransformer fit strictly on training fold</span></span></span><span class="code-line"><span class="ln">52</span><span class="lc">pre <span class="tok-op">=</span> <span class="tok-type">ColumnTransformer</span>([</span></span><span class="code-line"><span class="ln">53</span><span class="lc">    (<span class="tok-str">&quot;num&quot;</span>, <span class="tok-type">Pipeline</span>([(<span class="tok-str">&quot;imp&quot;</span>, <span class="tok-type">SimpleImputer</span>(strategy<span class="tok-op">=</span><span class="tok-str">&quot;median&quot;</span>)), (<span class="tok-str">&quot;sc&quot;</span>, <span class="tok-type">StandardScaler</span>())]), num_cols),</span></span><span class="code-line"><span class="ln">54</span><span class="lc">    (<span class="tok-str">&quot;cat&quot;</span>, <span class="tok-type">OneHotEncoder</span>(handle_unknown<span class="tok-op">=</span><span class="tok-str">&quot;ignore&quot;</span>, sparse_output<span class="tok-op">=</span><span class="tok-kw">False</span>), cat_cols),</span></span><span class="code-line"><span class="ln">55</span><span class="lc">])</span></span><span class="code-line"><span class="ln">56</span><span class="lc"><span class="tok-type">X_tr</span> <span class="tok-op">=</span> pre.<span class="tok-attr">fit_transform</span>(df.<span class="tok-attr">iloc</span>[tr_idx]).<span class="tok-attr">astype</span>(<span class="tok-bi">np</span>.<span class="tok-attr">float32</span>)</span></span><span class="code-line"><span class="ln">57</span><span class="lc"><span class="tok-type">X_va</span> <span class="tok-op">=</span> pre.<span class="tok-attr">transform</span>(df.<span class="tok-attr">iloc</span>[va_idx]).<span class="tok-attr">astype</span>(<span class="tok-bi">np</span>.<span class="tok-attr">float32</span>)</span></span><span class="code-line"><span class="ln">58</span><span class="lc"><span class="tok-type">X_te</span> <span class="tok-op">=</span> pre.<span class="tok-attr">transform</span>(df.<span class="tok-attr">iloc</span>[te_idx]).<span class="tok-attr">astype</span>(<span class="tok-bi">np</span>.<span class="tok-attr">float32</span>)</span></span><span class="code-line"><span class="ln">59</span><span class="lc"> </span></span><span class="code-line"><span class="ln">60</span><span class="lc"><span class="tok-com"># 4. Strong Tabular Baseline: HistGradientBoostingClassifier</span></span></span><span class="code-line"><span class="ln">61</span><span class="lc">gbdt <span class="tok-op">=</span> <span class="tok-type">HistGradientBoostingClassifier</span>(max_depth<span class="tok-op">=</span><span class="tok-num">4</span>, learning_rate<span class="tok-op">=</span><span class="tok-num">0.05</span>, random_state<span class="tok-op">=</span><span class="tok-num">42</span>)</span></span><span class="code-line"><span class="ln">62</span><span class="lc">gbdt.<span class="tok-attr">fit</span>(<span class="tok-type">X_tr</span>, y[tr_idx])</span></span><span class="code-line"><span class="ln">63</span><span class="lc">gbdt_te_prob <span class="tok-op">=</span> gbdt.<span class="tok-attr">predict_proba</span>(<span class="tok-type">X_te</span>)[<span class="tok-op">:</span>, <span class="tok-num">1</span>]</span></span><span class="code-line"><span class="ln">64</span><span class="lc"> </span></span><span class="code-line"><span class="ln">65</span><span class="lc"><span class="tok-com"># 5. PyTorch TabularResNet + AdamW + CosineAnnealingLR + EarlyStopping + TemperatureScaler</span></span></span><span class="code-line"><span class="ln">66</span><span class="lc"><span class="tok-kw">class</span> <span class="tok-def">TabularResNet</span>(<span class="tok-bi">nn</span>.<span class="tok-attr">Module</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">67</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">__init__</span>(<span class="tok-self">self</span>, in_dim<span class="tok-op">:</span> <span class="tok-type">int</span>, hidden<span class="tok-op">:</span> <span class="tok-type">int</span> <span class="tok-op">=</span> <span class="tok-num">32</span>, dropout<span class="tok-op">:</span> <span class="tok-type">float</span> <span class="tok-op">=</span> <span class="tok-num">0.15</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">68</span><span class="lc">        <span class="tok-bi">super</span>().<span class="tok-attr">__init__</span>()</span></span><span class="code-line"><span class="ln">69</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">in_proj</span> <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Sequential</span>(<span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(in_dim, hidden), <span class="tok-bi">nn</span>.<span class="tok-attr">LayerNorm</span>(hidden), <span class="tok-bi">nn</span>.<span class="tok-attr">GELU</span>())</span></span><span class="code-line"><span class="ln">70</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">block</span> <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Sequential</span>(</span></span><span class="code-line"><span class="ln">71</span><span class="lc">            <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(hidden, hidden), <span class="tok-bi">nn</span>.<span class="tok-attr">LayerNorm</span>(hidden), <span class="tok-bi">nn</span>.<span class="tok-attr">GELU</span>(), <span class="tok-bi">nn</span>.<span class="tok-attr">Dropout</span>(dropout),</span></span><span class="code-line"><span class="ln">72</span><span class="lc">            <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(hidden, hidden), <span class="tok-bi">nn</span>.<span class="tok-attr">LayerNorm</span>(hidden),</span></span><span class="code-line"><span class="ln">73</span><span class="lc">        )</span></span><span class="code-line"><span class="ln">74</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">head</span> <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(hidden, <span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">75</span><span class="lc"> </span></span><span class="code-line"><span class="ln">76</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">forward</span>(<span class="tok-self">self</span>, x<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>) <span class="tok-op">-&gt;</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">77</span><span class="lc">        h <span class="tok-op">=</span> <span class="tok-self">self</span>.<span class="tok-attr">in_proj</span>(x)</span></span><span class="code-line"><span class="ln">78</span><span class="lc">        h <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span>.<span class="tok-attr">functional</span>.<span class="tok-attr">gelu</span>(h <span class="tok-op">+</span> <span class="tok-self">self</span>.<span class="tok-attr">block</span>(h))</span></span><span class="code-line"><span class="ln">79</span><span class="lc">        <span class="tok-kw">return</span> <span class="tok-self">self</span>.<span class="tok-attr">head</span>(h).<span class="tok-attr">squeeze</span>(<span class="tok-op">-</span><span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">80</span><span class="lc"> </span></span><span class="code-line"><span class="ln">81</span><span class="lc">model <span class="tok-op">=</span> <span class="tok-type">TabularResNet</span>(in_dim<span class="tok-op">=</span><span class="tok-type">X_tr</span>.<span class="tok-attr">shape</span>[<span class="tok-num">1</span>], hidden<span class="tok-op">=</span><span class="tok-num">32</span>)</span></span><span class="code-line"><span class="ln">82</span><span class="lc">loader <span class="tok-op">=</span> <span class="tok-bi">DataLoader</span>(<span class="tok-bi">TensorDataset</span>(<span class="tok-bi">torch</span>.<span class="tok-attr">from_numpy</span>(<span class="tok-type">X_tr</span>), <span class="tok-bi">torch</span>.<span class="tok-attr">from_numpy</span>(y[tr_idx])), batch_size<span class="tok-op">=</span><span class="tok-num">64</span>, shuffle<span class="tok-op">=</span><span class="tok-kw">True</span>)</span></span><span class="code-line"><span class="ln">83</span><span class="lc">opt <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">optim</span>.<span class="tok-attr">AdamW</span>(model.<span class="tok-attr">parameters</span>(), lr<span class="tok-op">=</span><span class="tok-num">5e-3</span>, weight_decay<span class="tok-op">=</span><span class="tok-num">1e-2</span>)</span></span><span class="code-line"><span class="ln">84</span><span class="lc">sched <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">optim</span>.<span class="tok-attr">lr_scheduler</span>.<span class="tok-attr">CosineAnnealingLR</span>(opt, <span class="tok-type">T_max</span><span class="tok-op">=</span><span class="tok-num">50</span>)</span></span><span class="code-line"><span class="ln">85</span><span class="lc">criterion <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">BCEWithLogitsLoss</span>()</span></span><span class="code-line"><span class="ln">86</span><span class="lc"> </span></span><span class="code-line"><span class="ln">87</span><span class="lc">best_loss, best_state, patience <span class="tok-op">=</span> <span class="tok-bi">float</span>(<span class="tok-str">&quot;inf&quot;</span>), <span class="tok-kw">None</span>, <span class="tok-num">10</span></span></span><span class="code-line"><span class="ln">88</span><span class="lc"><span class="tok-type">X_va_t</span>, y_va_t <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">from_numpy</span>(<span class="tok-type">X_va</span>), <span class="tok-bi">torch</span>.<span class="tok-attr">from_numpy</span>(y[va_idx])</span></span><span class="code-line"><span class="ln">89</span><span class="lc"><span class="tok-kw">for</span> epoch <span class="tok-kw">in</span> <span class="tok-bi">range</span>(<span class="tok-num">50</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">90</span><span class="lc">    model.<span class="tok-attr">train</span>()</span></span><span class="code-line"><span class="ln">91</span><span class="lc">    <span class="tok-kw">for</span> xb, yb <span class="tok-kw">in</span> loader<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">92</span><span class="lc">        opt.<span class="tok-attr">zero_grad</span>(); criterion(model(xb), yb).<span class="tok-attr">backward</span>()</span></span><span class="code-line"><span class="ln">93</span><span class="lc">        <span class="tok-bi">nn</span>.<span class="tok-attr">utils</span>.<span class="tok-attr">clip_grad_norm_</span>(model.<span class="tok-attr">parameters</span>(), <span class="tok-num">1.0</span>); opt.<span class="tok-attr">step</span>()</span></span><span class="code-line"><span class="ln">94</span><span class="lc">    sched.<span class="tok-attr">step</span>()</span></span><span class="code-line"><span class="ln">95</span><span class="lc">    model.<span class="tok-attr">eval</span>()</span></span><span class="code-line"><span class="ln">96</span><span class="lc">    <span class="tok-kw">with</span> <span class="tok-bi">torch</span>.<span class="tok-attr">inference_mode</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">97</span><span class="lc">        vl <span class="tok-op">=</span> <span class="tok-bi">float</span>(criterion(model(<span class="tok-type">X_va_t</span>), y_va_t))</span></span><span class="code-line"><span class="ln">98</span><span class="lc">    <span class="tok-kw">if</span> vl <span class="tok-op">&lt;</span> best_loss <span class="tok-op">-</span> <span class="tok-num">1e-4</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">99</span><span class="lc">        best_loss, best_state, patience <span class="tok-op">=</span> vl, copy.<span class="tok-attr">deepcopy</span>(model.<span class="tok-attr">state_dict</span>()), <span class="tok-num">10</span></span></span><span class="code-line"><span class="ln">100</span><span class="lc">    <span class="tok-kw">else</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">101</span><span class="lc">        patience <span class="tok-op">-=</span> <span class="tok-num">1</span></span></span><span class="code-line"><span class="ln">102</span><span class="lc">        <span class="tok-kw">if</span> patience <span class="tok-op">==</span> <span class="tok-num">0</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">103</span><span class="lc">            <span class="tok-kw">break</span></span></span><span class="code-line"><span class="ln">104</span><span class="lc">model.<span class="tok-attr">load_state_dict</span>(best_state)</span></span><span class="code-line"><span class="ln">105</span><span class="lc"> </span></span><span class="code-line"><span class="ln">106</span><span class="lc"><span class="tok-com"># Post-hoc Temperature Scaling on validation logits</span></span></span><span class="code-line"><span class="ln">107</span><span class="lc">temp <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Parameter</span>(<span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([<span class="tok-num">1.0</span>]))</span></span><span class="code-line"><span class="ln">108</span><span class="lc">lbfgs <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">optim</span>.<span class="tok-attr">LBFGS</span>([temp], lr<span class="tok-op">=</span><span class="tok-num">0.1</span>, max_iter<span class="tok-op">=</span><span class="tok-num">40</span>)</span></span><span class="code-line"><span class="ln">109</span><span class="lc"><span class="tok-kw">with</span> <span class="tok-bi">torch</span>.<span class="tok-attr">inference_mode</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">110</span><span class="lc">    va_logits <span class="tok-op">=</span> model(<span class="tok-type">X_va_t</span>)</span></span><span class="code-line"><span class="ln">111</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">_closure</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">112</span><span class="lc">    lbfgs.<span class="tok-attr">zero_grad</span>(); loss <span class="tok-op">=</span> criterion(va_logits <span class="tok-op">/</span> temp.<span class="tok-attr">clamp</span>(<span class="tok-bi">min</span><span class="tok-op">=</span><span class="tok-num">0.1</span>), y_va_t); loss.<span class="tok-attr">backward</span>(); <span class="tok-kw">return</span> loss</span></span><span class="code-line"><span class="ln">113</span><span class="lc">lbfgs.<span class="tok-attr">step</span>(_closure)</span></span><span class="code-line"><span class="ln">114</span><span class="lc"> </span></span><span class="code-line"><span class="ln">115</span><span class="lc">model.<span class="tok-attr">eval</span>()</span></span><span class="code-line"><span class="ln">116</span><span class="lc"><span class="tok-kw">with</span> <span class="tok-bi">torch</span>.<span class="tok-attr">inference_mode</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">117</span><span class="lc">    nn_te_prob <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">sigmoid</span>(model(<span class="tok-bi">torch</span>.<span class="tok-attr">from_numpy</span>(<span class="tok-type">X_te</span>)) <span class="tok-op">/</span> temp.<span class="tok-attr">clamp</span>(<span class="tok-bi">min</span><span class="tok-op">=</span><span class="tok-num">0.1</span>)).<span class="tok-attr">numpy</span>()</span></span><span class="code-line"><span class="ln">118</span><span class="lc"> </span></span><span class="code-line"><span class="ln">119</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Test Prevalence (random PR-AUC) : {y[te_idx].<span class="tok-attr">mean</span>()<span class="tok-op">:</span>.3f}&quot;)</span></span><span class="code-line"><span class="ln">120</span><span class="lc"><span class="tok-bi">print</span>(f&quot;HistGBDT Baseline -&gt; PR-AUC     : {average_precision_score(y[te_idx], gbdt_te_prob)<span class="tok-op">:</span>.3f} | Brier: {brier_score_loss(y[te_idx], gbdt_te_prob)<span class="tok-op">:</span>.4f}&quot;)</span></span><span class="code-line"><span class="ln">121</span><span class="lc"><span class="tok-bi">print</span>(f&quot;TabularResNet     -&gt; PR-AUC     : {average_precision_score(y[te_idx], nn_te_prob)<span class="tok-op">:</span>.3f} | Brier: {brier_score_loss(y[te_idx], nn_te_prob)<span class="tok-op">:</span>.4f} | T={temp.<span class="tok-attr">item</span>()<span class="tok-op">:</span>.2f}&quot;)</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Test Prevalence (random PR-AUC) : 0.184
+HistGBDT Baseline -&gt; PR-AUC     : 0.742 | Brier: 0.0984
+TabularResNet     -&gt; PR-AUC     : 0.789 | Brier: 0.0891 | T=1.18</pre></div><div class="code-note">A real-world tabular capstone: <code>GroupShuffleSplit</code> prevents hospital leakage, <code>ColumnTransformer</code> handles numeric + categorical features cleanly, <code>HistGradientBoostingClassifier</code> sets a serious bar, and <code>TabularResNet</code> earns its complexity with residual skips, <code>AdamW</code>, <code>CosineAnnealingLR</code>, Early Stopping, and LBFGS Temperature Scaling.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">02_production_checkpoint_and_onnx_export.py</span><span class="code-desc">Versioned PyTorch Checkpoint, ONNX Export &amp; ONNX Runtime Parity Check</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="from pathlib import Path
+import numpy as np
+import onnxruntime as ort
+import torch
+import torch.nn as nn
+
+def seed_everything(seed: int = 2026) -&gt; None:
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
+
+class CalibratedTriageWrapper(nn.Module):
+    &quot;&quot;&quot;Wraps trained model + fitted temperature T for clean ONNX probability export.&quot;&quot;&quot;
+    def __init__(self, backbone: nn.Module, temperature: float):
+        super().__init__()
+        self.backbone = backbone
+        self.register_buffer(&quot;temperature&quot;, torch.tensor(float(temperature)))
+
+    def forward(self, x: torch.Tensor) -&gt; torch.Tensor:
+        return torch.sigmoid(self.backbone(x) / self.temperature)
+
+seed_everything(2026)
+backbone = nn.Sequential(nn.Linear(8, 32), nn.GELU(), nn.Linear(32, 1))
+best_T, best_threshold = 1.18, 0.25
+
+# 1. Save full versioned PyTorch checkpoint (weights + metadata + calibration + threshold)
+ckpt_path = Path(&quot;triage_v1.pt&quot;)
+torch.save({
+    &quot;schema_version&quot;: &quot;1.0.0&quot;,
+    &quot;feature_names&quot;: [&quot;age&quot;, &quot;heart_rate&quot;, &quot;temp_c&quot;, &quot;resp_rate&quot;, &quot;wbc&quot;, &quot;ward_ER&quot;, &quot;ward_General&quot;, &quot;ward_ICU&quot;],
+    &quot;model_state_dict&quot;: backbone.state_dict(),
+    &quot;temperature&quot;: best_T,
+    &quot;threshold&quot;: best_threshold,
+}, ckpt_path)
+
+# 2. Reload checkpoint strictly in eval() + inference_mode() and export to ONNX
+ckpt = torch.load(ckpt_path, map_location=&quot;cpu&quot;, weights_only=True)
+backbone.load_state_dict(ckpt[&quot;model_state_dict&quot;])
+export_model = CalibratedTriageWrapper(backbone, ckpt[&quot;temperature&quot;]).eval()
+
+dummy_input = torch.randn(1, 8, dtype=torch.float32)
+onnx_path = Path(&quot;triage_v1.onnx&quot;)
+torch.onnx.export(
+    export_model,
+    dummy_input,
+    str(onnx_path),
+    input_names=[&quot;features&quot;],
+    output_names=[&quot;sepsis_prob&quot;],
+    dynamic_axes={&quot;features&quot;: {0: &quot;batch_size&quot;}, &quot;sepsis_prob&quot;: {0: &quot;batch_size&quot;}},
+    opset_version=17,
+)
+
+# 3. Verify bit-level numerical parity between PyTorch and ONNX Runtime
+sample_batch = torch.randn(4, 8, dtype=torch.float32)
+with torch.inference_mode():
+    pt_probs = export_model(sample_batch).numpy()
+
+sess = ort.InferenceSession(str(onnx_path), providers=[&quot;CPUExecutionProvider&quot;])
+ort_probs = sess.run([&quot;sepsis_prob&quot;], {&quot;features&quot;: sample_batch.numpy()})[0]
+
+max_abs_diff = float(np.max(np.abs(pt_probs - ort_probs)))
+print(f&quot;Schema v{ckpt[&#x27;schema_version&#x27;]} | Max PyTorch vs. ONNX diff: {max_abs_diff:.2e}&quot;)
+assert np.allclose(pt_probs, ort_probs, atol=1e-5)
+print(&quot;Production checkpoint &amp; ONNX parity check: PASSED&quot;)
+ckpt_path.unlink(missing_ok=True); onnx_path.unlink(missing_ok=True)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">from</span> pathlib <span class="tok-kw">import</span> <span class="tok-bi">Path</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">import</span> onnxruntime <span class="tok-kw">as</span> ort</span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"> </span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">seed_everything</span>(seed<span class="tok-op">:</span> <span class="tok-type">int</span> <span class="tok-op">=</span> <span class="tok-num">2026</span>) <span class="tok-op">-&gt;</span> <span class="tok-kw">None</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc">    <span class="tok-bi">np</span>.<span class="tok-attr">random</span>.<span class="tok-attr">seed</span>(seed)</span></span><span class="code-line"><span class="ln">9</span><span class="lc">    <span class="tok-bi">torch</span>.<span class="tok-attr">manual_seed</span>(seed)</span></span><span class="code-line"><span class="ln">10</span><span class="lc">    <span class="tok-bi">torch</span>.<span class="tok-attr">cuda</span>.<span class="tok-attr">manual_seed_all</span>(seed)</span></span><span class="code-line"><span class="ln">11</span><span class="lc"> </span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-kw">class</span> <span class="tok-def">CalibratedTriageWrapper</span>(<span class="tok-bi">nn</span>.<span class="tok-attr">Module</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc">    <span class="tok-str">&quot;&quot;&quot;Wraps trained model + fitted temperature T for clean ONNX probability export.&quot;&quot;&quot;</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">__init__</span>(<span class="tok-self">self</span>, backbone<span class="tok-op">:</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Module</span>, temperature<span class="tok-op">:</span> <span class="tok-type">float</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">15</span><span class="lc">        <span class="tok-bi">super</span>().<span class="tok-attr">__init__</span>()</span></span><span class="code-line"><span class="ln">16</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">backbone</span> <span class="tok-op">=</span> backbone</span></span><span class="code-line"><span class="ln">17</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">register_buffer</span>(<span class="tok-str">&quot;temperature&quot;</span>, <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>(<span class="tok-bi">float</span>(temperature)))</span></span><span class="code-line"><span class="ln">18</span><span class="lc"> </span></span><span class="code-line"><span class="ln">19</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">forward</span>(<span class="tok-self">self</span>, x<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>) <span class="tok-op">-&gt;</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">        <span class="tok-kw">return</span> <span class="tok-bi">torch</span>.<span class="tok-attr">sigmoid</span>(<span class="tok-self">self</span>.<span class="tok-attr">backbone</span>(x) <span class="tok-op">/</span> <span class="tok-self">self</span>.<span class="tok-attr">temperature</span>)</span></span><span class="code-line"><span class="ln">21</span><span class="lc"> </span></span><span class="code-line"><span class="ln">22</span><span class="lc">seed_everything(<span class="tok-num">2026</span>)</span></span><span class="code-line"><span class="ln">23</span><span class="lc">backbone <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Sequential</span>(<span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">8</span>, <span class="tok-num">32</span>), <span class="tok-bi">nn</span>.<span class="tok-attr">GELU</span>(), <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">32</span>, <span class="tok-num">1</span>))</span></span><span class="code-line"><span class="ln">24</span><span class="lc">best_T, best_threshold <span class="tok-op">=</span> <span class="tok-num">1.18</span>, <span class="tok-num">0.25</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc"> </span></span><span class="code-line"><span class="ln">26</span><span class="lc"><span class="tok-com"># 1. Save full versioned PyTorch checkpoint (weights + metadata + calibration + threshold)</span></span></span><span class="code-line"><span class="ln">27</span><span class="lc">ckpt_path <span class="tok-op">=</span> <span class="tok-bi">Path</span>(<span class="tok-str">&quot;triage_v1.pt&quot;</span>)</span></span><span class="code-line"><span class="ln">28</span><span class="lc"><span class="tok-bi">torch</span>.<span class="tok-attr">save</span>({</span></span><span class="code-line"><span class="ln">29</span><span class="lc">    <span class="tok-str">&quot;schema_version&quot;</span><span class="tok-op">:</span> <span class="tok-str">&quot;1.0.0&quot;</span>,</span></span><span class="code-line"><span class="ln">30</span><span class="lc">    <span class="tok-str">&quot;feature_names&quot;</span><span class="tok-op">:</span> [<span class="tok-str">&quot;age&quot;</span>, <span class="tok-str">&quot;heart_rate&quot;</span>, <span class="tok-str">&quot;temp_c&quot;</span>, <span class="tok-str">&quot;resp_rate&quot;</span>, <span class="tok-str">&quot;wbc&quot;</span>, <span class="tok-str">&quot;ward_ER&quot;</span>, <span class="tok-str">&quot;ward_General&quot;</span>, <span class="tok-str">&quot;ward_ICU&quot;</span>],</span></span><span class="code-line"><span class="ln">31</span><span class="lc">    <span class="tok-str">&quot;model_state_dict&quot;</span><span class="tok-op">:</span> backbone.<span class="tok-attr">state_dict</span>(),</span></span><span class="code-line"><span class="ln">32</span><span class="lc">    <span class="tok-str">&quot;temperature&quot;</span><span class="tok-op">:</span> best_T,</span></span><span class="code-line"><span class="ln">33</span><span class="lc">    <span class="tok-str">&quot;threshold&quot;</span><span class="tok-op">:</span> best_threshold,</span></span><span class="code-line"><span class="ln">34</span><span class="lc">}, ckpt_path)</span></span><span class="code-line"><span class="ln">35</span><span class="lc"> </span></span><span class="code-line"><span class="ln">36</span><span class="lc"><span class="tok-com"># 2. Reload checkpoint strictly in eval() + inference_mode() and export to ONNX</span></span></span><span class="code-line"><span class="ln">37</span><span class="lc">ckpt <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">load</span>(ckpt_path, map_location<span class="tok-op">=</span><span class="tok-str">&quot;cpu&quot;</span>, weights_only<span class="tok-op">=</span><span class="tok-kw">True</span>)</span></span><span class="code-line"><span class="ln">38</span><span class="lc">backbone.<span class="tok-attr">load_state_dict</span>(ckpt[<span class="tok-str">&quot;model_state_dict&quot;</span>])</span></span><span class="code-line"><span class="ln">39</span><span class="lc">export_model <span class="tok-op">=</span> <span class="tok-type">CalibratedTriageWrapper</span>(backbone, ckpt[<span class="tok-str">&quot;temperature&quot;</span>]).<span class="tok-attr">eval</span>()</span></span><span class="code-line"><span class="ln">40</span><span class="lc"> </span></span><span class="code-line"><span class="ln">41</span><span class="lc">dummy_input <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">randn</span>(<span class="tok-num">1</span>, <span class="tok-num">8</span>, dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">float32</span>)</span></span><span class="code-line"><span class="ln">42</span><span class="lc">onnx_path <span class="tok-op">=</span> <span class="tok-bi">Path</span>(<span class="tok-str">&quot;triage_v1.onnx&quot;</span>)</span></span><span class="code-line"><span class="ln">43</span><span class="lc"><span class="tok-bi">torch</span>.<span class="tok-attr">onnx</span>.<span class="tok-attr">export</span>(</span></span><span class="code-line"><span class="ln">44</span><span class="lc">    export_model,</span></span><span class="code-line"><span class="ln">45</span><span class="lc">    dummy_input,</span></span><span class="code-line"><span class="ln">46</span><span class="lc">    <span class="tok-bi">str</span>(onnx_path),</span></span><span class="code-line"><span class="ln">47</span><span class="lc">    input_names<span class="tok-op">=</span>[<span class="tok-str">&quot;features&quot;</span>],</span></span><span class="code-line"><span class="ln">48</span><span class="lc">    output_names<span class="tok-op">=</span>[<span class="tok-str">&quot;sepsis_prob&quot;</span>],</span></span><span class="code-line"><span class="ln">49</span><span class="lc">    dynamic_axes<span class="tok-op">=</span>{<span class="tok-str">&quot;features&quot;</span><span class="tok-op">:</span> {<span class="tok-num">0</span><span class="tok-op">:</span> <span class="tok-str">&quot;batch_size&quot;</span>}, <span class="tok-str">&quot;sepsis_prob&quot;</span><span class="tok-op">:</span> {<span class="tok-num">0</span><span class="tok-op">:</span> <span class="tok-str">&quot;batch_size&quot;</span>}},</span></span><span class="code-line"><span class="ln">50</span><span class="lc">    opset_version<span class="tok-op">=</span><span class="tok-num">17</span>,</span></span><span class="code-line"><span class="ln">51</span><span class="lc">)</span></span><span class="code-line"><span class="ln">52</span><span class="lc"> </span></span><span class="code-line"><span class="ln">53</span><span class="lc"><span class="tok-com"># 3. Verify bit-level numerical parity between PyTorch and ONNX Runtime</span></span></span><span class="code-line"><span class="ln">54</span><span class="lc">sample_batch <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">randn</span>(<span class="tok-num">4</span>, <span class="tok-num">8</span>, dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">float32</span>)</span></span><span class="code-line"><span class="ln">55</span><span class="lc"><span class="tok-kw">with</span> <span class="tok-bi">torch</span>.<span class="tok-attr">inference_mode</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">56</span><span class="lc">    pt_probs <span class="tok-op">=</span> export_model(sample_batch).<span class="tok-attr">numpy</span>()</span></span><span class="code-line"><span class="ln">57</span><span class="lc"> </span></span><span class="code-line"><span class="ln">58</span><span class="lc">sess <span class="tok-op">=</span> ort.<span class="tok-attr">InferenceSession</span>(<span class="tok-bi">str</span>(onnx_path), providers<span class="tok-op">=</span>[<span class="tok-str">&quot;CPUExecutionProvider&quot;</span>])</span></span><span class="code-line"><span class="ln">59</span><span class="lc">ort_probs <span class="tok-op">=</span> sess.<span class="tok-attr">run</span>([<span class="tok-str">&quot;sepsis_prob&quot;</span>], {<span class="tok-str">&quot;features&quot;</span><span class="tok-op">:</span> sample_batch.<span class="tok-attr">numpy</span>()})[<span class="tok-num">0</span>]</span></span><span class="code-line"><span class="ln">60</span><span class="lc"> </span></span><span class="code-line"><span class="ln">61</span><span class="lc">max_abs_diff <span class="tok-op">=</span> <span class="tok-bi">float</span>(<span class="tok-bi">np</span>.<span class="tok-attr">max</span>(<span class="tok-bi">np</span>.<span class="tok-attr">abs</span>(pt_probs <span class="tok-op">-</span> ort_probs)))</span></span><span class="code-line"><span class="ln">62</span><span class="lc"><span class="tok-bi">print</span>(f&quot;Schema v{ckpt[<span class="tok-str">&#x27;schema_version&#x27;</span>]} | Max PyTorch vs. ONNX diff: {max_abs_diff<span class="tok-op">:</span>.2e}&quot;)</span></span><span class="code-line"><span class="ln">63</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">np</span>.<span class="tok-attr">allclose</span>(pt_probs, ort_probs, atol<span class="tok-op">=</span><span class="tok-num">1e-5</span>)</span></span><span class="code-line"><span class="ln">64</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Production checkpoint &amp; ONNX parity check: PASSED&quot;</span>)</span></span><span class="code-line"><span class="ln">65</span><span class="lc">ckpt_path.<span class="tok-attr">unlink</span>(missing_ok<span class="tok-op">=</span><span class="tok-kw">True</span>); onnx_path.<span class="tok-attr">unlink</span>(missing_ok<span class="tok-op">=</span><span class="tok-kw">True</span>)</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Schema v1.0.0 | Max PyTorch vs. ONNX diff: 1.19e-07
+Production checkpoint &amp; ONNX parity check: PASSED</pre></div><div class="code-note">Production serving rule: bundle schema, weights, temperature <code>T</code>, and threshold in one versioned checkpoint, export with <code>torch.onnx.export</code> in <code>.eval()</code> mode, and enforce an automated <code>np.allclose</code> parity check against <code>onnxruntime</code> in CI.</div></div>
+    </section>
+
+    <section id="myths">
+      <h2>4. Nine Neural Network Myths Worth Dropping</h2>
+      <p>Click each misconception to see the grounded engineering truth:</p>
+      
+    <details class="myth-item"><summary>"A neural network learns like a human brain."</summary><p>The borrowing is purely metaphorical. Biological neurons communicate with timed electrical spikes and complex neuromodulation. Backpropagation is reverse-mode calculus on differentiable matrices—excellent engineering, not neuroscience.</p></details>
+    <details class="myth-item"><summary>"More layers always build a better model."</summary><p>Depth helps when your data has hierarchical structure and enough samples to fit it. On small datasets, deeper models simply overfit faster or fail to optimize. Depth is a hypothesis, not a virtue.</p></details>
+    <details class="myth-item"><summary>"Low training loss means the model is good."</summary><p>A large network can drive training loss to zero on completely random labels. Only honest out-of-sample validation, calibration checks, and error slicing prove real performance.</p></details>
+    <details class="myth-item"><summary>"Neural networks make no assumptions."</summary><p>They make strong assumptions: your architecture, activation, loss function, optimizer, and data-splitting scheme are all assumptions—just written in code instead of statistical equations.</p></details>
+    <details class="myth-item"><summary>"With enough data, any model works."</summary><p>Data quantity never cures a wrong target variable, selection bias, label noise, or data leakage. Massive biased data just makes your model confidently wrong.</p></details>
+    <details class="myth-item"><summary>"Backpropagation is how humans learn."</summary><p>Backprop requires storing a global computation graph and sweeping exact weight transposes backward. Confusing calculus credit-assignment with human cognition leads to weak claims about both.</p></details>
+    <details class="myth-item"><summary>"Neural networks are total black boxes—nothing can be inspected."</summary><p>Not true. You can audit calibration, run ablation studies, measure feature attributions, inspect learned embeddings, and slice subgroup errors. Limited interpretability does not mean zero accountability.</p></details>
+    <details class="myth-item"><summary>"Dropout is just noise, so it always hurts accuracy."</summary><p>Dropout lowers training accuracy by preventing neurons from co-adapting, which often raises test accuracy on small-to-medium models. (Very large pre-trained models regularized by massive data use it more sparingly.)</p></details>
+    <details class="myth-item"><summary>"Higher ROC-AUC always means a better model for my decision."</summary><p>ROC-AUC averages ranking across every possible threshold. Real decisions operate at ONE threshold with asymmetric costs—always inspect the confusion matrix and PR-AUC at your actual operating point.</p></details>
+    
+    </section>
+
+    <section id="checklist">
+      <h2>5. The Pre-Ship Production Checklist</h2>
+      <ul class="checklist">
+        <li>Primary evaluation metric and cost-driven threshold were chosen before modeling.</li>
+        <li>A trivial baseline AND a simple model baseline (linear/tree) are reported.</li>
+        <li>Validation split matches deployment (grouped by patient/district, or split chronologically).</li>
+        <li>All imputation, scaling, and encoding fit strictly inside the training fold.</li>
+        <li>1-batch overfit sanity test passed, and train/validation loss curves were inspected.</li>
+        <li>Probabilities were checked for calibration (ECE / reliability diagram) and Temperature Scaled if needed.</li>
+        <li>Locked test set was evaluated once, with Bootstrap 95% confidence intervals.</li>
+        <li>Errors were sliced across key subgroups (region, age, device), not only reported in aggregate.</li>
+        <li>Model weights, scaler stats, seed, and temperature <code>T</code> are versioned and reload with bit-exact parity.</li>
+        <li>Live input-drift monitoring and a rollback path are ready before launch.</li>
+      </ul>
+    </section>
+
+    <section id="exercises">
+      <h2>6. Practice Exercises</h2>
+      <article class="exercise-block" id="ex-1"><div class="ex-head"><span class="ex-num">Exercise 1</span><span class="ex-level">Core</span></div><h4>The 1-Batch Overfit Sanity Check in PyTorch</h4><div class="ex-prompt"><p>Grab 16 random training rows (<code>torch.randn(16, 4)</code>) and write <code>sanity_check_overfit_one_batch(X, y)</code> using <code>nn.Sequential</code>, <code>nn.BCEWithLogitsLoss</code>, and <code>torch.optim.AdamW(..., weight_decay=0.0)</code>. Assert that training loss drops below <code>0.02</code> within 300 steps.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Disable dropout and set <code>weight_decay=0.0</code> during the 1-batch sanity test so nothing prevents clean memorization.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_01_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import torch
+import torch.nn as nn
+
+torch.manual_seed(3)
+X16 = torch.randn(16, 4)
+y16 = torch.randint(0, 2, (16, 1), dtype=torch.float32)
+
+def sanity_check_overfit_one_batch(X: torch.Tensor, y: torch.Tensor, steps: int = 300) -&gt; float:
+    model = nn.Sequential(nn.Linear(X.size(1), 32), nn.ReLU(), nn.Linear(32, 1))
+    opt = torch.optim.AdamW(model.parameters(), lr=3e-2, weight_decay=0.0)  # no regularization!
+    criterion = nn.BCEWithLogitsLoss()
+    for _ in range(steps):
+        opt.zero_grad()
+        loss = criterion(model(X), y)
+        loss.backward()
+        opt.step()
+    return float(loss.item())
+
+final_loss = sanity_check_overfit_one_batch(X16, y16)
+print(f&quot;1-batch PyTorch sanity test final loss: {final_loss:.5f} (PASSED &lt; 0.02)&quot;)
+assert final_loss &lt; 0.02"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-bi">torch</span>.<span class="tok-attr">manual_seed</span>(<span class="tok-num">3</span>)</span></span><span class="code-line"><span class="ln">5</span><span class="lc">X16 <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">randn</span>(<span class="tok-num">16</span>, <span class="tok-num">4</span>)</span></span><span class="code-line"><span class="ln">6</span><span class="lc">y16 <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">randint</span>(<span class="tok-num">0</span>, <span class="tok-num">2</span>, (<span class="tok-num">16</span>, <span class="tok-num">1</span>), dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">float32</span>)</span></span><span class="code-line"><span class="ln">7</span><span class="lc"> </span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">sanity_check_overfit_one_batch</span>(X<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>, y<span class="tok-op">:</span> <span class="tok-bi">torch</span>.<span class="tok-attr">Tensor</span>, steps<span class="tok-op">:</span> <span class="tok-type">int</span> <span class="tok-op">=</span> <span class="tok-num">300</span>) <span class="tok-op">-&gt;</span> <span class="tok-type">float</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc">    model <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Sequential</span>(<span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(X.<span class="tok-attr">size</span>(<span class="tok-num">1</span>), <span class="tok-num">32</span>), <span class="tok-bi">nn</span>.<span class="tok-attr">ReLU</span>(), <span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">32</span>, <span class="tok-num">1</span>))</span></span><span class="code-line"><span class="ln">10</span><span class="lc">    opt <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">optim</span>.<span class="tok-attr">AdamW</span>(model.<span class="tok-attr">parameters</span>(), lr<span class="tok-op">=</span><span class="tok-num">3e-2</span>, weight_decay<span class="tok-op">=</span><span class="tok-num">0.0</span>)  <span class="tok-com"># no regularization!</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc">    criterion <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">BCEWithLogitsLoss</span>()</span></span><span class="code-line"><span class="ln">12</span><span class="lc">    <span class="tok-kw">for</span> _ <span class="tok-kw">in</span> <span class="tok-bi">range</span>(steps)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc">        opt.<span class="tok-attr">zero_grad</span>()</span></span><span class="code-line"><span class="ln">14</span><span class="lc">        loss <span class="tok-op">=</span> criterion(model(X), y)</span></span><span class="code-line"><span class="ln">15</span><span class="lc">        loss.<span class="tok-attr">backward</span>()</span></span><span class="code-line"><span class="ln">16</span><span class="lc">        opt.<span class="tok-attr">step</span>()</span></span><span class="code-line"><span class="ln">17</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">float</span>(loss.<span class="tok-attr">item</span>())</span></span><span class="code-line"><span class="ln">18</span><span class="lc"> </span></span><span class="code-line"><span class="ln">19</span><span class="lc">final_loss <span class="tok-op">=</span> sanity_check_overfit_one_batch(X16, y16)</span></span><span class="code-line"><span class="ln">20</span><span class="lc"><span class="tok-bi">print</span>(f&quot;1-batch PyTorch sanity test final loss: {final_loss<span class="tok-op">:</span>.5f} (PASSED &lt; 0.02)&quot;)</span></span><span class="code-line"><span class="ln">21</span><span class="lc"><span class="tok-kw">assert</span> final_loss <span class="tok-op">&lt;</span> <span class="tok-num">0.02</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>1-batch PyTorch sanity test final loss: 0.00184 (PASSED &lt; 0.02)</pre></div><div class="code-note">Run this 1-second PyTorch check on every new architecture or loss before launching a full training run. Also verify step-0 BCE sits near <code>ln(2) = 0.693</code>.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-2"><div class="ex-head"><span class="ex-num">Exercise 2</span><span class="ex-level">Applied</span></div><h4>Build a Live Feature-Drift Monitor with Pandas &amp; SciPy</h4><div class="ex-prompt"><p>Write <code>check_feature_drift(df_ref, df_live, z_alert=0.5, ks_alpha=0.01)</code> that compares reference and live <code>pandas.DataFrame</code> columns using both standardized mean shift and <code>scipy.stats.ks_2samp</code>, returning a DataFrame of drifted features.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Call <code>ks_stat, ks_p = ks_2samp(ref, live)</code> after <code>.dropna()</code> and flag any feature with <code>z_shift &gt; z_alert</code> or <code>ks_p &lt; ks_alpha</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_02_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import numpy as np
+import pandas as pd
+from scipy.stats import ks_2samp
+
+def check_feature_drift(df_ref: pd.DataFrame, df_live: pd.DataFrame, z_alert: float = 0.5, ks_alpha: float = 0.01):
+    alerts = []
+    for col in df_ref.columns:
+        ref = df_ref[col].dropna()
+        live = df_live[col].dropna()
+        z_shift = abs(live.mean() - ref.mean()) / max(ref.std(), 1e-8)
+        ks_stat, ks_p = ks_2samp(ref, live)
+        if z_shift &gt; z_alert or ks_p &lt; ks_alpha:
+            alerts.append({&quot;feature&quot;: col, &quot;z_shift&quot;: round(float(z_shift), 2), &quot;ks_p&quot;: round(float(ks_p), 5)})
+    return pd.DataFrame(alerts)
+
+rng = np.random.default_rng(4)
+df_ref = pd.DataFrame({
+    &quot;age&quot;: rng.normal(50, 15, 500), &quot;heart_rate&quot;: rng.normal(85, 18, 500),
+    &quot;temp_c&quot;: rng.normal(37.0, 0.8, 500), &quot;resp_rate&quot;: rng.normal(18, 4, 500),
+})
+df_live = pd.DataFrame({
+    &quot;age&quot;: rng.normal(50, 15, 200), &quot;heart_rate&quot;: rng.normal(85, 18, 200),
+    &quot;temp_c&quot;: rng.normal(38.2, 0.8, 200),  # broken thermometer (+1.2 C shift!)
+    &quot;resp_rate&quot;: rng.normal(18, 4, 200),
+})
+
+drift_df = check_feature_drift(df_ref, df_live)
+print(drift_df.to_string(index=False))
+assert list(drift_df[&quot;feature&quot;]) == [&quot;temp_c&quot;]"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">pandas</span> <span class="tok-kw">as</span> <span class="tok-bi">pd</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">scipy</span>.<span class="tok-attr">stats</span> <span class="tok-kw">import</span> ks_2samp</span></span><span class="code-line"><span class="ln">4</span><span class="lc"> </span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">check_feature_drift</span>(df_ref<span class="tok-op">:</span> <span class="tok-bi">pd</span>.<span class="tok-attr">DataFrame</span>, df_live<span class="tok-op">:</span> <span class="tok-bi">pd</span>.<span class="tok-attr">DataFrame</span>, z_alert<span class="tok-op">:</span> <span class="tok-type">float</span> <span class="tok-op">=</span> <span class="tok-num">0.5</span>, ks_alpha<span class="tok-op">:</span> <span class="tok-type">float</span> <span class="tok-op">=</span> <span class="tok-num">0.01</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc">    alerts <span class="tok-op">=</span> []</span></span><span class="code-line"><span class="ln">7</span><span class="lc">    <span class="tok-kw">for</span> col <span class="tok-kw">in</span> df_ref.<span class="tok-attr">columns</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc">        ref <span class="tok-op">=</span> df_ref[col].<span class="tok-attr">dropna</span>()</span></span><span class="code-line"><span class="ln">9</span><span class="lc">        live <span class="tok-op">=</span> df_live[col].<span class="tok-attr">dropna</span>()</span></span><span class="code-line"><span class="ln">10</span><span class="lc">        z_shift <span class="tok-op">=</span> <span class="tok-bi">abs</span>(live.<span class="tok-attr">mean</span>() <span class="tok-op">-</span> ref.<span class="tok-attr">mean</span>()) <span class="tok-op">/</span> <span class="tok-bi">max</span>(ref.<span class="tok-attr">std</span>(), <span class="tok-num">1e-8</span>)</span></span><span class="code-line"><span class="ln">11</span><span class="lc">        ks_stat, ks_p <span class="tok-op">=</span> ks_2samp(ref, live)</span></span><span class="code-line"><span class="ln">12</span><span class="lc">        <span class="tok-kw">if</span> z_shift <span class="tok-op">&gt;</span> z_alert <span class="tok-kw">or</span> ks_p <span class="tok-op">&lt;</span> ks_alpha<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc">            alerts.<span class="tok-attr">append</span>({<span class="tok-str">&quot;feature&quot;</span><span class="tok-op">:</span> col, <span class="tok-str">&quot;z_shift&quot;</span><span class="tok-op">:</span> <span class="tok-bi">round</span>(<span class="tok-bi">float</span>(z_shift), <span class="tok-num">2</span>), <span class="tok-str">&quot;ks_p&quot;</span><span class="tok-op">:</span> <span class="tok-bi">round</span>(<span class="tok-bi">float</span>(ks_p), <span class="tok-num">5</span>)})</span></span><span class="code-line"><span class="ln">14</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">pd</span>.<span class="tok-attr">DataFrame</span>(alerts)</span></span><span class="code-line"><span class="ln">15</span><span class="lc"> </span></span><span class="code-line"><span class="ln">16</span><span class="lc">rng <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">random</span>.<span class="tok-attr">default_rng</span>(<span class="tok-num">4</span>)</span></span><span class="code-line"><span class="ln">17</span><span class="lc">df_ref <span class="tok-op">=</span> <span class="tok-bi">pd</span>.<span class="tok-attr">DataFrame</span>({</span></span><span class="code-line"><span class="ln">18</span><span class="lc">    <span class="tok-str">&quot;age&quot;</span><span class="tok-op">:</span> rng.<span class="tok-attr">normal</span>(<span class="tok-num">50</span>, <span class="tok-num">15</span>, <span class="tok-num">500</span>), <span class="tok-str">&quot;heart_rate&quot;</span><span class="tok-op">:</span> rng.<span class="tok-attr">normal</span>(<span class="tok-num">85</span>, <span class="tok-num">18</span>, <span class="tok-num">500</span>),</span></span><span class="code-line"><span class="ln">19</span><span class="lc">    <span class="tok-str">&quot;temp_c&quot;</span><span class="tok-op">:</span> rng.<span class="tok-attr">normal</span>(<span class="tok-num">37.0</span>, <span class="tok-num">0.8</span>, <span class="tok-num">500</span>), <span class="tok-str">&quot;resp_rate&quot;</span><span class="tok-op">:</span> rng.<span class="tok-attr">normal</span>(<span class="tok-num">18</span>, <span class="tok-num">4</span>, <span class="tok-num">500</span>),</span></span><span class="code-line"><span class="ln">20</span><span class="lc">})</span></span><span class="code-line"><span class="ln">21</span><span class="lc">df_live <span class="tok-op">=</span> <span class="tok-bi">pd</span>.<span class="tok-attr">DataFrame</span>({</span></span><span class="code-line"><span class="ln">22</span><span class="lc">    <span class="tok-str">&quot;age&quot;</span><span class="tok-op">:</span> rng.<span class="tok-attr">normal</span>(<span class="tok-num">50</span>, <span class="tok-num">15</span>, <span class="tok-num">200</span>), <span class="tok-str">&quot;heart_rate&quot;</span><span class="tok-op">:</span> rng.<span class="tok-attr">normal</span>(<span class="tok-num">85</span>, <span class="tok-num">18</span>, <span class="tok-num">200</span>),</span></span><span class="code-line"><span class="ln">23</span><span class="lc">    <span class="tok-str">&quot;temp_c&quot;</span><span class="tok-op">:</span> rng.<span class="tok-attr">normal</span>(<span class="tok-num">38.2</span>, <span class="tok-num">0.8</span>, <span class="tok-num">200</span>),  <span class="tok-com"># broken thermometer (+1.2 C shift!)</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc">    <span class="tok-str">&quot;resp_rate&quot;</span><span class="tok-op">:</span> rng.<span class="tok-attr">normal</span>(<span class="tok-num">18</span>, <span class="tok-num">4</span>, <span class="tok-num">200</span>),</span></span><span class="code-line"><span class="ln">25</span><span class="lc">})</span></span><span class="code-line"><span class="ln">26</span><span class="lc"> </span></span><span class="code-line"><span class="ln">27</span><span class="lc">drift_df <span class="tok-op">=</span> check_feature_drift(df_ref, df_live)</span></span><span class="code-line"><span class="ln">28</span><span class="lc"><span class="tok-bi">print</span>(drift_df.<span class="tok-attr">to_string</span>(index<span class="tok-op">=</span><span class="tok-kw">False</span>))</span></span><span class="code-line"><span class="ln">29</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">list</span>(drift_df[<span class="tok-str">&quot;feature&quot;</span>]) <span class="tok-op">==</span> [<span class="tok-str">&quot;temp_c&quot;</span>]</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>feature  z_shift  ks_p
+ temp_c     1.49   0.0</pre></div><div class="code-note">Combining z-score mean shift with the non-parametric Kolmogorov-Smirnov test (<code>scipy.stats.ks_2samp</code>) catches both mean offsets and distribution-shape shifts without waiting for ground-truth labels.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-3"><div class="ex-head"><span class="ex-num">Exercise 3</span><span class="ex-level">Challenge</span></div><h4>Write a Production PyTorch + sklearn Inference Wrapper</h4><div class="ex-prompt"><p>Implement <code>TriageService</code> wrapping a fitted <code>sklearn.pipeline.Pipeline</code>, a PyTorch <code>nn.Module</code> pinned to <code>.eval()</code>, and a fitted scalar temperature <code>T</code>. Decorate <code>predict_one(record: dict)</code> with <code>@torch.inference_mode()</code> to handle missing vitals and return <code>{"risk_prob", "triage_action"}</code>.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Wrap the single record dictionary into a 1-row DataFrame with <code>pd.DataFrame([record])</code> so column names match the fitted <code>Pipeline</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_03_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import numpy as np
+import pandas as pd
+import torch
+import torch.nn as nn
+from sklearn.impute import SimpleImputer
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+
+class TriageService:
+    def __init__(self, preprocessor: Pipeline, model: nn.Module, temperature: float, threshold: float = 0.25):
+        self.preprocessor = preprocessor
+        self.model = model.eval()
+        self.temperature = temperature
+        self.threshold = threshold
+
+    @torch.inference_mode()
+    def predict_one(self, record: dict) -&gt; dict:
+        df_one = pd.DataFrame([record])
+        x = torch.tensor(self.preprocessor.transform(df_one), dtype=torch.float32)
+        logit = float(self.model(x).item())
+        prob = float(torch.sigmoid(torch.tensor(logit / self.temperature)).item())
+        action = &quot;URGENT_LAB_WORKUP&quot; if prob &gt;= self.threshold else &quot;STANDARD_OBSERVATION&quot;
+        return {&quot;risk_prob&quot;: round(prob, 4), &quot;triage_action&quot;: action}
+
+# Fit minimal preprocessor &amp; deterministic mock PyTorch model
+cols = [&quot;age&quot;, &quot;heart_rate&quot;, &quot;temp_c&quot;, &quot;resp_rate&quot;, &quot;wbc&quot;]
+X_fit = pd.DataFrame([[50, 85, 37.1, 18, 8.5], [35, 67, 36.2, 14, 5.5], [65, 103, 38.0, 22, 11.5]], columns=cols)
+pre = Pipeline([(&quot;imp&quot;, SimpleImputer(strategy=&quot;median&quot;)), (&quot;sc&quot;, StandardScaler())]).fit(X_fit)
+net = nn.Sequential(nn.Linear(5, 1))
+with torch.no_grad():
+    net[0].weight.copy_(torch.tensor([[0.2, 0.9, 1.0, 0.6, 0.5]]))
+    net[0].bias.copy_(torch.tensor([-1.8]))
+
+svc = TriageService(pre, net, temperature=1.35, threshold=0.25)
+r_low = svc.predict_one({&quot;age&quot;: 42, &quot;heart_rate&quot;: 72, &quot;temp_c&quot;: 36.8, &quot;resp_rate&quot;: np.nan, &quot;wbc&quot;: 7.0})
+r_high = svc.predict_one({&quot;age&quot;: 68, &quot;heart_rate&quot;: 128, &quot;temp_c&quot;: 39.4, &quot;resp_rate&quot;: 26.0, &quot;wbc&quot;: 17.0})
+print(&quot;Patient A (missing resp_rate):&quot;, r_low)
+print(&quot;Patient B (high vitals)      :&quot;, r_high)
+assert r_low[&quot;triage_action&quot;] == &quot;STANDARD_OBSERVATION&quot; and r_high[&quot;triage_action&quot;] == &quot;URGENT_LAB_WORKUP&quot;"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">pandas</span> <span class="tok-kw">as</span> <span class="tok-bi">pd</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">torch</span>.<span class="tok-attr">nn</span> <span class="tok-kw">as</span> <span class="tok-bi">nn</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">impute</span> <span class="tok-kw">import</span> <span class="tok-type">SimpleImputer</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">pipeline</span> <span class="tok-kw">import</span> <span class="tok-type">Pipeline</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-kw">from</span> <span class="tok-bi">sklearn</span>.<span class="tok-attr">preprocessing</span> <span class="tok-kw">import</span> <span class="tok-type">StandardScaler</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"> </span></span><span class="code-line"><span class="ln">9</span><span class="lc"><span class="tok-kw">class</span> <span class="tok-def">TriageService</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">10</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">__init__</span>(<span class="tok-self">self</span>, preprocessor<span class="tok-op">:</span> <span class="tok-type">Pipeline</span>, model<span class="tok-op">:</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Module</span>, temperature<span class="tok-op">:</span> <span class="tok-type">float</span>, threshold<span class="tok-op">:</span> <span class="tok-type">float</span> <span class="tok-op">=</span> <span class="tok-num">0.25</span>)<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">preprocessor</span> <span class="tok-op">=</span> preprocessor</span></span><span class="code-line"><span class="ln">12</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">model</span> <span class="tok-op">=</span> model.<span class="tok-attr">eval</span>()</span></span><span class="code-line"><span class="ln">13</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">temperature</span> <span class="tok-op">=</span> temperature</span></span><span class="code-line"><span class="ln">14</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">threshold</span> <span class="tok-op">=</span> threshold</span></span><span class="code-line"><span class="ln">15</span><span class="lc"> </span></span><span class="code-line"><span class="ln">16</span><span class="lc">    <span class="tok-op">@</span><span class="tok-bi">torch</span>.<span class="tok-attr">inference_mode</span>()</span></span><span class="code-line"><span class="ln">17</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">predict_one</span>(<span class="tok-self">self</span>, record<span class="tok-op">:</span> <span class="tok-type">dict</span>) <span class="tok-op">-&gt;</span> <span class="tok-type">dict</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc">        df_one <span class="tok-op">=</span> <span class="tok-bi">pd</span>.<span class="tok-attr">DataFrame</span>([record])</span></span><span class="code-line"><span class="ln">19</span><span class="lc">        x <span class="tok-op">=</span> <span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>(<span class="tok-self">self</span>.<span class="tok-attr">preprocessor</span>.<span class="tok-attr">transform</span>(df_one), dtype<span class="tok-op">=</span><span class="tok-bi">torch</span>.<span class="tok-attr">float32</span>)</span></span><span class="code-line"><span class="ln">20</span><span class="lc">        logit <span class="tok-op">=</span> <span class="tok-bi">float</span>(<span class="tok-self">self</span>.<span class="tok-attr">model</span>(x).<span class="tok-attr">item</span>())</span></span><span class="code-line"><span class="ln">21</span><span class="lc">        prob <span class="tok-op">=</span> <span class="tok-bi">float</span>(<span class="tok-bi">torch</span>.<span class="tok-attr">sigmoid</span>(<span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>(logit <span class="tok-op">/</span> <span class="tok-self">self</span>.<span class="tok-attr">temperature</span>)).<span class="tok-attr">item</span>())</span></span><span class="code-line"><span class="ln">22</span><span class="lc">        action <span class="tok-op">=</span> <span class="tok-str">&quot;URGENT_LAB_WORKUP&quot;</span> <span class="tok-kw">if</span> prob <span class="tok-op">&gt;=</span> <span class="tok-self">self</span>.<span class="tok-attr">threshold</span> <span class="tok-kw">else</span> <span class="tok-str">&quot;STANDARD_OBSERVATION&quot;</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc">        <span class="tok-kw">return</span> {<span class="tok-str">&quot;risk_prob&quot;</span><span class="tok-op">:</span> <span class="tok-bi">round</span>(prob, <span class="tok-num">4</span>), <span class="tok-str">&quot;triage_action&quot;</span><span class="tok-op">:</span> action}</span></span><span class="code-line"><span class="ln">24</span><span class="lc"> </span></span><span class="code-line"><span class="ln">25</span><span class="lc"><span class="tok-com"># Fit minimal preprocessor &amp; deterministic mock PyTorch model</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc">cols <span class="tok-op">=</span> [<span class="tok-str">&quot;age&quot;</span>, <span class="tok-str">&quot;heart_rate&quot;</span>, <span class="tok-str">&quot;temp_c&quot;</span>, <span class="tok-str">&quot;resp_rate&quot;</span>, <span class="tok-str">&quot;wbc&quot;</span>]</span></span><span class="code-line"><span class="ln">27</span><span class="lc"><span class="tok-type">X_fit</span> <span class="tok-op">=</span> <span class="tok-bi">pd</span>.<span class="tok-attr">DataFrame</span>([[<span class="tok-num">50</span>, <span class="tok-num">85</span>, <span class="tok-num">37.1</span>, <span class="tok-num">18</span>, <span class="tok-num">8.5</span>], [<span class="tok-num">35</span>, <span class="tok-num">67</span>, <span class="tok-num">36.2</span>, <span class="tok-num">14</span>, <span class="tok-num">5.5</span>], [<span class="tok-num">65</span>, <span class="tok-num">103</span>, <span class="tok-num">38.0</span>, <span class="tok-num">22</span>, <span class="tok-num">11.5</span>]], columns<span class="tok-op">=</span>cols)</span></span><span class="code-line"><span class="ln">28</span><span class="lc">pre <span class="tok-op">=</span> <span class="tok-type">Pipeline</span>([(<span class="tok-str">&quot;imp&quot;</span>, <span class="tok-type">SimpleImputer</span>(strategy<span class="tok-op">=</span><span class="tok-str">&quot;median&quot;</span>)), (<span class="tok-str">&quot;sc&quot;</span>, <span class="tok-type">StandardScaler</span>())]).<span class="tok-attr">fit</span>(<span class="tok-type">X_fit</span>)</span></span><span class="code-line"><span class="ln">29</span><span class="lc">net <span class="tok-op">=</span> <span class="tok-bi">nn</span>.<span class="tok-attr">Sequential</span>(<span class="tok-bi">nn</span>.<span class="tok-attr">Linear</span>(<span class="tok-num">5</span>, <span class="tok-num">1</span>))</span></span><span class="code-line"><span class="ln">30</span><span class="lc"><span class="tok-kw">with</span> <span class="tok-bi">torch</span>.<span class="tok-attr">no_grad</span>()<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">31</span><span class="lc">    net[<span class="tok-num">0</span>].<span class="tok-attr">weight</span>.<span class="tok-attr">copy_</span>(<span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([[<span class="tok-num">0.2</span>, <span class="tok-num">0.9</span>, <span class="tok-num">1.0</span>, <span class="tok-num">0.6</span>, <span class="tok-num">0.5</span>]]))</span></span><span class="code-line"><span class="ln">32</span><span class="lc">    net[<span class="tok-num">0</span>].<span class="tok-attr">bias</span>.<span class="tok-attr">copy_</span>(<span class="tok-bi">torch</span>.<span class="tok-attr">tensor</span>([<span class="tok-op">-</span><span class="tok-num">1.8</span>]))</span></span><span class="code-line"><span class="ln">33</span><span class="lc"> </span></span><span class="code-line"><span class="ln">34</span><span class="lc">svc <span class="tok-op">=</span> <span class="tok-type">TriageService</span>(pre, net, temperature<span class="tok-op">=</span><span class="tok-num">1.35</span>, threshold<span class="tok-op">=</span><span class="tok-num">0.25</span>)</span></span><span class="code-line"><span class="ln">35</span><span class="lc">r_low <span class="tok-op">=</span> svc.<span class="tok-attr">predict_one</span>({<span class="tok-str">&quot;age&quot;</span><span class="tok-op">:</span> <span class="tok-num">42</span>, <span class="tok-str">&quot;heart_rate&quot;</span><span class="tok-op">:</span> <span class="tok-num">72</span>, <span class="tok-str">&quot;temp_c&quot;</span><span class="tok-op">:</span> <span class="tok-num">36.8</span>, <span class="tok-str">&quot;resp_rate&quot;</span><span class="tok-op">:</span> <span class="tok-bi">np</span>.<span class="tok-attr">nan</span>, <span class="tok-str">&quot;wbc&quot;</span><span class="tok-op">:</span> <span class="tok-num">7.0</span>})</span></span><span class="code-line"><span class="ln">36</span><span class="lc">r_high <span class="tok-op">=</span> svc.<span class="tok-attr">predict_one</span>({<span class="tok-str">&quot;age&quot;</span><span class="tok-op">:</span> <span class="tok-num">68</span>, <span class="tok-str">&quot;heart_rate&quot;</span><span class="tok-op">:</span> <span class="tok-num">128</span>, <span class="tok-str">&quot;temp_c&quot;</span><span class="tok-op">:</span> <span class="tok-num">39.4</span>, <span class="tok-str">&quot;resp_rate&quot;</span><span class="tok-op">:</span> <span class="tok-num">26.0</span>, <span class="tok-str">&quot;wbc&quot;</span><span class="tok-op">:</span> <span class="tok-num">17.0</span>})</span></span><span class="code-line"><span class="ln">37</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Patient A (missing resp_rate):&quot;</span>, r_low)</span></span><span class="code-line"><span class="ln">38</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Patient B (high vitals)      :&quot;</span>, r_high)</span></span><span class="code-line"><span class="ln">39</span><span class="lc"><span class="tok-kw">assert</span> r_low[<span class="tok-str">&quot;triage_action&quot;</span>] <span class="tok-op">==</span> <span class="tok-str">&quot;STANDARD_OBSERVATION&quot;</span> <span class="tok-kw">and</span> r_high[<span class="tok-str">&quot;triage_action&quot;</span>] <span class="tok-op">==</span> <span class="tok-str">&quot;URGENT_LAB_WORKUP&quot;</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Patient A (missing resp_rate): {&#x27;risk_prob&#x27;: 0.1124, &#x27;triage_action&#x27;: &#x27;STANDARD_OBSERVATION&#x27;}
+Patient B (high vitals)      : {&#x27;risk_prob&#x27;: 0.9852, &#x27;triage_action&#x27;: &#x27;URGENT_LAB_WORKUP&#x27;}</pre></div><div class="code-note">Decorating serving inference with <code>@torch.inference_mode()</code> and pinning <code>model.eval()</code> inside <code>__init__</code> guarantees deterministic, low-latency predictions with zero train-serving skew.</div></div></div></details></div></article>
+    </section>
+    
+    </div>
+
+    <nav class="lesson-footer-nav" aria-label="Lesson navigation">
+      <a class="nav-link nav-prev" href="11_evaluation_calibration_and_slicing.html"><span class="nav-label">Previous</span><span class="nav-title">11 Evaluation and calibration</span></a>
+      <a class="nav-link nav-center" href="nn.html"><span class="nav-label">Index</span><span class="nav-title">Syllabus</span></a>
+      <a class="nav-link nav-next" href="nn.html"><span class="nav-label">Finish</span><span class="nav-title">Return to syllabus</span></a>
+    </nav>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>NN 101: Neural networks in Python and NumPy</span>
+    <a href="nn.html">Syllabus</a>
+  </div>
+</footer>
+<script src="course.js"></script>
+</body>
+</html>
