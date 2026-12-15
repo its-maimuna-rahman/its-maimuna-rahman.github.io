@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>08 CNNs and embeddings | NN 101</title>
+<script>
+(function(){
+  var t = localStorage.getItem("nn101_theme");
+  if(!t){ t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-lesson-id="08">
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="nn.html">NN 101</a>
+    <div class="topbar-controls">
+      <select class="lesson-jump" aria-label="Jump to lesson" onchange="if(this.value) window.location.href=this.value;">
+        <option value="nn.html">Course syllabus</option>
+        <option value="01_neuron_and_vectors.html">01 The neuron and vectors</option>
+<option value="02_activations_and_nonlinearity.html">02 Activation functions</option>
+<option value="03_forward_pass_and_mlps.html">03 MLPs and the forward pass</option>
+<option value="04_loss_functions_and_likelihood.html">04 Loss functions</option>
+<option value="05_gradient_descent_and_optimizers.html">05 Optimizers and AdamW</option>
+<option value="06_backpropagation_and_autograd.html">06 Backprop and grad check</option>
+<option value="07_training_craft_and_regularization.html">07 Training craft</option>
+<option value="08_architectures_cnn_and_embeddings.html" selected>08 CNNs and embeddings</option>
+<option value="09_architectures_sequences_and_attention.html">09 RNNs and attention</option>
+<option value="10_generalization_cv_and_leakage.html">10 Generalization and CV</option>
+<option value="11_evaluation_calibration_and_slicing.html">11 Evaluation and calibration</option>
+<option value="12_real_world_project_and_production.html">12 Capstone and production</option>
+      </select>
+      <button class="action-btn complete-btn" id="completeBtn" type="button" onclick="toggleComplete('08')">
+        <span class="check-box" aria-hidden="true"></span><span class="label">Mark complete</span>
+      </button>
+      <button class="action-btn theme-btn" id="themeToggle" type="button" onclick="toggleTheme()" aria-label="Switch color theme">
+        <span id="themeLabel">Dark mode</span>
+      </button>
+    </div>
+  </div>
+  <div class="read-progress" id="readProgress"></div>
+</header>
+
+<div class="page-shell">
+  <aside class="sidebar" aria-label="Lesson outline">
+    <div class="sidebar-sticky">
+      <a class="back-link" href="nn.html">Course syllabus</a>
+      <div class="sidebar-phase">Part 3: Craft and architectures</div>
+      <div class="sidebar-heading">Contents</div>
+      <ul class="toc-list">
+        <li><a href="#inductive-bias">1. Architecture as a Prior</a></li>
+<li><a href="#embeddings">2. Categorical Embeddings</a></li>
+<li><a href="#cnns">3. Convolutional Networks</a></li>
+<li><a href="#code-lab">4. Code Lab</a></li>
+<li><a href="#exercises">5. Practice Exercises</a></li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="lesson-main">
+    <header class="lesson-header">
+      <div class="lesson-meta">
+        <span class="meta-seq">Lesson 8 of 12</span>
+        <span>Part 3: Craft and architectures</span>
+        <span>40 min</span>
+      </div>
+      <h1>Architectures I: inductive bias, embeddings, and CNNs</h1>
+      <p class="hero-sub">Understanding architectural inductive bias, building categorical Embeddings with bug-free gradient accumulation, and coding 2D Convolutions and Pooling from scratch.</p>
+      <div class="objectives-block">
+        <div class="obj-heading">Learning goals</div>
+        <ul><li>Choose the right neural family (MLP, CNN, RNN, Transformer) based on data structure rather than hype.</li>
+<li>Implement a categorical <code>Embedding</code> layer forward and backward using <code>np.add.at</code>.</li>
+<li>Code 2D Convolution (forward + kernel backprop) and <code>MaxPool2D</code> in pure NumPy.</li></ul>
+      </div>
+    </header>
+
+    <div class="lesson-content">
+      
+    <section id="inductive-bias">
+      <h2>1. Architecture Is a Prior (Inductive Bias)</h2>
+      <p>An MLP connects every input to every hidden neuron—it assumes nothing about which features belong together. That generality is expensive: on images, text, or audio, an MLP wastes millions of parameters re-learning the same pattern at every pixel or word position.</p>
+      <div class="callout callout-stat">
+        <div class="callout-title">Inductive Bias in Plain English</div>
+        <p><strong>Architecture encodes your belief about data structure.</strong> A CNN believes nearby pixels belong together and patterns repeat across space. A Transformer believes any two positions in a sequence may attend to each other. When your architectural belief matches reality, you need far less data; when it clashes with reality, your model fights the data.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Family</th><th>Built-In Assumption</th><th>Best Data Types</th></tr></thead>
+          <tbody>
+            <tr><td><strong>MLP + Embeddings</strong></td><td>Dense interactions + learned categorical similarity</td><td>Tabular data, structured records</td></tr>
+            <tr><td><strong>CNN</strong></td><td>Local neighborhoods + translation invariance (weight sharing)</td><td>Images, spectrograms, 1D/2D grids</td></tr>
+            <tr><td><strong>RNN / LSTM / GRU</strong></td><td>Step-by-step causal order + running state</td><td>Streaming telemetry, lightweight edge time-series</td></tr>
+            <tr><td><strong>Transformer</strong></td><td>All-pairs content-based attention + positional encoding</td><td>Text, code, long sequences, multimodal data</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="embeddings">
+      <h2>2. Embeddings: Turning Categories Into Learned Geometry</h2>
+      <p>How do you feed a category with 5,000 possible values (a district, product SKU, or word) into a neural network? One-hot encoding creates a 5,000-column vector of 4,999 zeros and 1 one—wasteful and blind to similarity. An <strong>Embedding layer</strong> is simply a lookup table of shape <code>(num_categories, embed_dim)</code>. Mathematically, looking up row <code>k</code> is identical to multiplying a one-hot vector by a Dense weight matrix—just 1,000x faster—and categories that predict similar targets naturally drift near each other in vector space.</p>
+    </section>
+
+    <section id="cnns">
+      <h2>3. Convolutional Neural Networks (CNNs)</h2>
+      <p>A 2D convolution slides a small filter (typically <code>3x3</code>) across an image, computing a dot product at every location. Three knobs control its geometry:</p>
+      <ul>
+        <li><strong>Kernel size (<code>K</code>):</strong> Width/height of the local receptive field (e.g., 3x3).</li>
+        <li><strong>Stride (<code>S</code>):</strong> How many pixels the filter jumps each step. <code>S=2</code> halves spatial dimensions.</li>
+        <li><strong>Padding (<code>P</code>):</strong> Adding a border of zeros around edges so output dimensions stay preserved (<code>P=1</code> for a <code>3x3</code> kernel keeps size unchanged).</li>
+      </ul>
+      
+    <div class="diagram-card">
+      <div class="diagram-title">How a 2D Convolution Slides a Shared Filter Across a Grid</div>
+      <div class="diagram-sub">Local connectivity + weight sharing: the exact same 3x3 edge detector scans every position.</div>
+      <svg class="diagram-svg" viewBox="0 0 760 215" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="2D Convolution sliding filter diagram">
+        <!-- Input 5x5 grid -->
+        <text x="115" y="20" text-anchor="middle" fill="var(--ink)" font-size="12" font-weight="700">Input Grid (5x5)</text>
+        <g transform="translate(40,32)">
+          <rect x="0" y="0" width="150" height="150" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.5"/>
+          <line x1="30" y1="0" x2="30" y2="150" stroke="var(--border)"/>
+          <line x1="60" y1="0" x2="60" y2="150" stroke="var(--border)"/>
+          <line x1="90" y1="0" x2="90" y2="150" stroke="var(--border)"/>
+          <line x1="120" y1="0" x2="120" y2="150" stroke="var(--border)"/>
+          <line x1="0" y1="30" x2="150" y2="30" stroke="var(--border)"/>
+          <line x1="0" y1="60" x2="150" y2="60" stroke="var(--border)"/>
+          <line x1="0" y1="90" x2="150" y2="90" stroke="var(--border)"/>
+          <line x1="0" y1="120" x2="150" y2="120" stroke="var(--border)"/>
+          <!-- Active 3x3 patch highlight -->
+          <rect x="0" y="0" width="90" height="90" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.4"/>
+          <text x="45" y="50" text-anchor="middle" fill="var(--accent)" font-family="var(--mono)" font-size="11" font-weight="800">3x3 patch</text>
+        </g>
+
+        <!-- Multiply sign -->
+        <text x="235" y="112" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="20" font-weight="700">*</text>
+
+        <!-- Kernel 3x3 -->
+        <text x="335" y="20" text-anchor="middle" fill="var(--indigo)" font-size="12" font-weight="700">Shared Kernel (3x3)</text>
+        <g transform="translate(275,55)">
+          <rect x="0" y="0" width="120" height="105" rx="6" fill="var(--indigo-soft)" stroke="var(--indigo)" stroke-width="2"/>
+          <text x="20" y="26" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13">-1</text>
+          <text x="60" y="26" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13">0</text>
+          <text x="100" y="26" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13">+1</text>
+          <text x="20" y="58" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13">-1</text>
+          <text x="60" y="58" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13">0</text>
+          <text x="100" y="58" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13">+1</text>
+          <text x="20" y="90" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13">-1</text>
+          <text x="60" y="90" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13">0</text>
+          <text x="100" y="90" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13">+1</text>
+        </g>
+
+        <!-- Equals sign -->
+        <text x="450" y="112" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="20" font-weight="700">=</text>
+
+        <!-- Feature Map 3x3 -->
+        <text x="595" y="20" text-anchor="middle" fill="var(--emerald)" font-size="12" font-weight="700">Output Feature Map (3x3)</text>
+        <g transform="translate(535,50)">
+          <rect x="0" y="0" width="120" height="120" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.5"/>
+          <line x1="40" y1="0" x2="40" y2="120" stroke="var(--border)"/>
+          <line x1="80" y1="0" x2="80" y2="120" stroke="var(--border)"/>
+          <line x1="0" y1="40" x2="120" y2="40" stroke="var(--border)"/>
+          <line x1="0" y1="80" x2="120" y2="80" stroke="var(--border)"/>
+          <rect x="0" y="0" width="40" height="40" fill="var(--emerald-soft)" stroke="var(--emerald)" stroke-width="2.2"/>
+          <text x="20" y="25" text-anchor="middle" fill="var(--emerald)" font-family="var(--mono)" font-size="11" font-weight="800">sum</text>
+        </g>
+        <text x="380" y="204" text-anchor="middle" fill="var(--muted)" font-size="11" font-family="var(--mono)">Output size = floor((H + 2*pad - K) / stride) + 1  ->  (5 + 0 - 3)/1 + 1 = 3</text>
+      </svg>
+      <div class="diagram-cap">A single 3x3 filter has only 9 weights + 1 bias, regardless of whether the image is 28x28 or 1024x1024. That is why CNNs learn visual patterns with orders of magnitude fewer parameters than dense MLPs.</div>
+    </div>
+    
+    </section>
+
+    <section id="code-lab">
+      <h2>4. Code Lab: Embeddings, Conv2D &amp; MaxPool2D</h2>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">01_embedding_layer.py</span><span class="code-desc">Learned Lookup Tables for Categorical IDs</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import numpy as np
+
+class Embedding:
+    def __init__(self, num_categories, embed_dim, seed=0):
+        rng = np.random.default_rng(seed)
+        self.table = rng.normal(0.0, 0.1, size=(num_categories, embed_dim))
+        self.dtable = None
+        self._ids = None
+
+    def forward(self, category_ids):
+        # Pure table lookup: far faster than multiplying a giant one-hot vector!
+        self._ids = category_ids
+        return self.table[category_ids]
+
+    def backward(self, d_out):
+        # Accumulate gradients into each used row (handles duplicate IDs cleanly!)
+        self.dtable = np.zeros_like(self.table)
+        np.add.at(self.dtable, self._ids, d_out)
+
+# Example: 64 administrative districts mapped to 4-dimensional learned vectors
+emb = Embedding(num_categories=64, embed_dim=4, seed=3)
+batch_districts = np.array([12, 5, 12, 41])   # Notice district 12 appears twice!
+
+vecs = emb.forward(batch_districts)
+print(&quot;Lookup vectors shape:&quot;, vecs.shape)
+
+# Dummy upstream gradient of ones -&gt; row 12 should accumulate 2.0, rows 5 &amp; 41 get 1.0
+emb.backward(np.ones_like(vecs))
+print(&quot;Grad row 12 (used twice):&quot;, emb.dtable[12])
+print(&quot;Grad row 5  (used once) :&quot;, emb.dtable[5])
+print(&quot;Grad row 0  (unused)    :&quot;, emb.dtable[0])
+assert np.allclose(emb.dtable[12], 2.0) and np.allclose(emb.dtable[0], 0.0)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">class</span> <span class="tok-def">Embedding</span>:</span></span><span class="code-line"><span class="ln">4</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">__init__</span>(<span class="tok-self">self</span>, num_categories, embed_dim, seed<span class="tok-op">=</span><span class="tok-num">0</span>):</span></span><span class="code-line"><span class="ln">5</span><span class="lc">        rng <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">random</span>.<span class="tok-attr">default_rng</span>(seed)</span></span><span class="code-line"><span class="ln">6</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">table</span> <span class="tok-op">=</span> rng.<span class="tok-attr">normal</span>(<span class="tok-num">0.0</span>, <span class="tok-num">0.1</span>, size<span class="tok-op">=</span>(num_categories, embed_dim))</span></span><span class="code-line"><span class="ln">7</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">dtable</span> <span class="tok-op">=</span> <span class="tok-kw">None</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">_ids</span> <span class="tok-op">=</span> <span class="tok-kw">None</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">forward</span>(<span class="tok-self">self</span>, category_ids):</span></span><span class="code-line"><span class="ln">11</span><span class="lc">        <span class="tok-com"># Pure table lookup: far faster than multiplying a giant one-hot vector!</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">_ids</span> <span class="tok-op">=</span> category_ids</span></span><span class="code-line"><span class="ln">13</span><span class="lc">        <span class="tok-kw">return</span> <span class="tok-self">self</span>.<span class="tok-attr">table</span>[category_ids]</span></span><span class="code-line"><span class="ln">14</span><span class="lc"> </span></span><span class="code-line"><span class="ln">15</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">backward</span>(<span class="tok-self">self</span>, d_out):</span></span><span class="code-line"><span class="ln">16</span><span class="lc">        <span class="tok-com"># Accumulate gradients into each used row (handles duplicate IDs cleanly!)</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">dtable</span> <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">zeros_like</span>(<span class="tok-self">self</span>.<span class="tok-attr">table</span>)</span></span><span class="code-line"><span class="ln">18</span><span class="lc">        <span class="tok-bi">np</span>.<span class="tok-attr">add</span>.<span class="tok-attr">at</span>(<span class="tok-self">self</span>.<span class="tok-attr">dtable</span>, <span class="tok-self">self</span>.<span class="tok-attr">_ids</span>, d_out)</span></span><span class="code-line"><span class="ln">19</span><span class="lc"> </span></span><span class="code-line"><span class="ln">20</span><span class="lc"><span class="tok-com"># Example: 64 administrative districts mapped to 4-dimensional learned vectors</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">emb <span class="tok-op">=</span> Embedding(num_categories<span class="tok-op">=</span><span class="tok-num">64</span>, embed_dim<span class="tok-op">=</span><span class="tok-num">4</span>, seed<span class="tok-op">=</span><span class="tok-num">3</span>)</span></span><span class="code-line"><span class="ln">22</span><span class="lc">batch_districts <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">array</span>([<span class="tok-num">12</span>, <span class="tok-num">5</span>, <span class="tok-num">12</span>, <span class="tok-num">41</span>])   <span class="tok-com"># Notice district 12 appears twice!</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc"> </span></span><span class="code-line"><span class="ln">24</span><span class="lc">vecs <span class="tok-op">=</span> emb.<span class="tok-attr">forward</span>(batch_districts)</span></span><span class="code-line"><span class="ln">25</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Lookup vectors shape:&quot;</span>, vecs.<span class="tok-attr">shape</span>)</span></span><span class="code-line"><span class="ln">26</span><span class="lc"> </span></span><span class="code-line"><span class="ln">27</span><span class="lc"><span class="tok-com"># Dummy upstream gradient of ones -&gt; row 12 should accumulate 2.0, rows 5 &amp; 41 get 1.0</span></span></span><span class="code-line"><span class="ln">28</span><span class="lc">emb.<span class="tok-attr">backward</span>(<span class="tok-bi">np</span>.<span class="tok-attr">ones_like</span>(vecs))</span></span><span class="code-line"><span class="ln">29</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Grad row 12 (used twice):&quot;</span>, emb.<span class="tok-attr">dtable</span>[<span class="tok-num">12</span>])</span></span><span class="code-line"><span class="ln">30</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Grad row 5  (used once) :&quot;</span>, emb.<span class="tok-attr">dtable</span>[<span class="tok-num">5</span>])</span></span><span class="code-line"><span class="ln">31</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Grad row 0  (unused)    :&quot;</span>, emb.<span class="tok-attr">dtable</span>[<span class="tok-num">0</span>])</span></span><span class="code-line"><span class="ln">32</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">np</span>.<span class="tok-attr">allclose</span>(emb.<span class="tok-attr">dtable</span>[<span class="tok-num">12</span>], <span class="tok-num">2.0</span>) <span class="tok-kw">and</span> <span class="tok-bi">np</span>.<span class="tok-attr">allclose</span>(emb.<span class="tok-attr">dtable</span>[<span class="tok-num">0</span>], <span class="tok-num">0.0</span>)</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Lookup vectors shape: (4, 4)
+Grad row 12 (used twice): [2. 2. 2. 2.]
+Grad row 5  (used once) : [1. 1. 1. 1.]
+Grad row 0  (unused)    : [0. 0. 0. 0.]</pre></div><div class="code-note">Subtle NumPy trap solved: <code>self.dtable[ids] += d_out</code> FAILS silently for duplicate indices in NumPy! Always use <code>np.add.at()</code> to accumulate embedding gradients accurately.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">02_conv2d_from_scratch.py</span><span class="code-desc">2D Convolution &amp; Edge Detection in Pure NumPy</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import numpy as np
+
+def conv2d_single_channel(image, kernel, stride=1, pad=0):
+    if pad &gt; 0:
+        image = np.pad(image, ((pad, pad), (pad, pad)), mode=&quot;constant&quot;)
+    H, W = image.shape
+    KH, KW = kernel.shape
+    out_h = (H - KH) // stride + 1
+    out_w = (W - KW) // stride + 1
+    out = np.zeros((out_h, out_w))
+    for r in range(out_h):
+        for c in range(out_w):
+            patch = image[r*stride : r*stride + KH, c*stride : c*stride + KW]
+            out[r, c] = np.sum(patch * kernel)
+    return out
+
+# Synthetic 6x6 grayscale grid: dark left half (0), bright right half (1)
+img = np.zeros((6, 6))
+img[:, 3:] = 1.0
+
+# Vertical edge detector kernel
+vertical_kernel = np.array([
+    [-1.0, 0.0, 1.0],
+    [-1.0, 0.0, 1.0],
+    [-1.0, 0.0, 1.0],
+])
+
+edges = conv2d_single_channel(img, vertical_kernel, stride=1, pad=0)
+print(&quot;Input 6x6 image (vertical step at col 3):&quot;)
+print(img.astype(int))
+print(&quot;Detected vertical edge feature map (4x4):&quot;)
+print(edges)
+assert edges.shape == (4, 4) and np.all(edges[:, 1] == 3.0)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">conv2d_single_channel</span>(image, kernel, stride<span class="tok-op">=</span><span class="tok-num">1</span>, pad<span class="tok-op">=</span><span class="tok-num">0</span>):</span></span><span class="code-line"><span class="ln">4</span><span class="lc">    <span class="tok-kw">if</span> pad <span class="tok-op">&gt;</span> <span class="tok-num">0</span>:</span></span><span class="code-line"><span class="ln">5</span><span class="lc">        image <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">pad</span>(image, ((pad, pad), (pad, pad)), mode<span class="tok-op">=</span><span class="tok-str">&quot;constant&quot;</span>)</span></span><span class="code-line"><span class="ln">6</span><span class="lc">    H, W <span class="tok-op">=</span> image.<span class="tok-attr">shape</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc">    KH, KW <span class="tok-op">=</span> kernel.<span class="tok-attr">shape</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc">    out_h <span class="tok-op">=</span> (H <span class="tok-op">-</span> KH) <span class="tok-op">//</span> stride <span class="tok-op">+</span> <span class="tok-num">1</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc">    out_w <span class="tok-op">=</span> (W <span class="tok-op">-</span> KW) <span class="tok-op">//</span> stride <span class="tok-op">+</span> <span class="tok-num">1</span></span></span><span class="code-line"><span class="ln">10</span><span class="lc">    out <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">zeros</span>((out_h, out_w))</span></span><span class="code-line"><span class="ln">11</span><span class="lc">    <span class="tok-kw">for</span> r <span class="tok-kw">in</span> <span class="tok-bi">range</span>(out_h):</span></span><span class="code-line"><span class="ln">12</span><span class="lc">        <span class="tok-kw">for</span> c <span class="tok-kw">in</span> <span class="tok-bi">range</span>(out_w):</span></span><span class="code-line"><span class="ln">13</span><span class="lc">            patch <span class="tok-op">=</span> image[r<span class="tok-op">*</span>stride : r<span class="tok-op">*</span>stride <span class="tok-op">+</span> KH, c<span class="tok-op">*</span>stride : c<span class="tok-op">*</span>stride <span class="tok-op">+</span> KW]</span></span><span class="code-line"><span class="ln">14</span><span class="lc">            out[r, c] <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-bi">sum</span>(patch <span class="tok-op">*</span> kernel)</span></span><span class="code-line"><span class="ln">15</span><span class="lc">    <span class="tok-kw">return</span> out</span></span><span class="code-line"><span class="ln">16</span><span class="lc"> </span></span><span class="code-line"><span class="ln">17</span><span class="lc"><span class="tok-com"># Synthetic 6x6 grayscale grid: dark left half (0), bright right half (1)</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc">img <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">zeros</span>((<span class="tok-num">6</span>, <span class="tok-num">6</span>))</span></span><span class="code-line"><span class="ln">19</span><span class="lc">img[:, <span class="tok-num">3</span>:] <span class="tok-op">=</span> <span class="tok-num">1.0</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc"> </span></span><span class="code-line"><span class="ln">21</span><span class="lc"><span class="tok-com"># Vertical edge detector kernel</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc">vertical_kernel <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">array</span>([</span></span><span class="code-line"><span class="ln">23</span><span class="lc">    [<span class="tok-op">-</span><span class="tok-num">1.0</span>, <span class="tok-num">0.0</span>, <span class="tok-num">1.0</span>],</span></span><span class="code-line"><span class="ln">24</span><span class="lc">    [<span class="tok-op">-</span><span class="tok-num">1.0</span>, <span class="tok-num">0.0</span>, <span class="tok-num">1.0</span>],</span></span><span class="code-line"><span class="ln">25</span><span class="lc">    [<span class="tok-op">-</span><span class="tok-num">1.0</span>, <span class="tok-num">0.0</span>, <span class="tok-num">1.0</span>],</span></span><span class="code-line"><span class="ln">26</span><span class="lc">])</span></span><span class="code-line"><span class="ln">27</span><span class="lc"> </span></span><span class="code-line"><span class="ln">28</span><span class="lc">edges <span class="tok-op">=</span> conv2d_single_channel(img, vertical_kernel, stride<span class="tok-op">=</span><span class="tok-num">1</span>, pad<span class="tok-op">=</span><span class="tok-num">0</span>)</span></span><span class="code-line"><span class="ln">29</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Input 6x6 image (vertical step at col 3):&quot;</span>)</span></span><span class="code-line"><span class="ln">30</span><span class="lc"><span class="tok-bi">print</span>(img.<span class="tok-attr">astype</span>(<span class="tok-bi">int</span>))</span></span><span class="code-line"><span class="ln">31</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Detected vertical edge feature map (4x4):&quot;</span>)</span></span><span class="code-line"><span class="ln">32</span><span class="lc"><span class="tok-bi">print</span>(edges)</span></span><span class="code-line"><span class="ln">33</span><span class="lc"><span class="tok-kw">assert</span> edges.<span class="tok-attr">shape</span> <span class="tok-op">==</span> (<span class="tok-num">4</span>, <span class="tok-num">4</span>) <span class="tok-kw">and</span> <span class="tok-bi">np</span>.<span class="tok-bi">all</span>(edges[:, <span class="tok-num">1</span>] <span class="tok-op">==</span> <span class="tok-num">3.0</span>)</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Input 6x6 image (vertical step at col 3):
+[[0 0 0 1 1 1]
+ [0 0 0 1 1 1]
+ [0 0 0 1 1 1]
+ [0 0 0 1 1 1]
+ [0 0 0 1 1 1]
+ [0 0 0 1 1 1]]
+Detected vertical edge feature map (4x4):
+[[0. 3. 3. 0.]
+ [0. 3. 3. 0.]
+ [0. 3. 3. 0.]
+ [0. 3. 3. 0.]]</pre></div><div class="code-note">In a trained CNN, you do NOT hand-design edge kernels—backpropagation learns dozens of 3x3 filters automatically, starting with edges in layer 1 and building up to complex textures and object parts in deeper layers.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">03_maxpool2d.py</span><span class="code-desc">Spatial Downsampling With MaxPool2D</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import numpy as np
+
+def maxpool2d(feature_map, pool_size=2, stride=2):
+    H, W = feature_map.shape
+    out_h = (H - pool_size) // stride + 1
+    out_w = (W - pool_size) // stride + 1
+    out = np.zeros((out_h, out_w))
+    for r in range(out_h):
+        for c in range(out_w):
+            patch = feature_map[r*stride : r*stride + pool_size,
+                                c*stride : c*stride + pool_size]
+            out[r, c] = np.max(patch)
+    return out
+
+fmap = np.array([
+    [0.0, 3.0, 1.0, 0.0],
+    [0.5, 2.8, 0.2, 0.1],
+    [0.0, 0.1, 4.2, 1.5],
+    [0.0, 0.0, 3.9, 2.0],
+])
+pooled = maxpool2d(fmap, pool_size=2, stride=2)
+print(&quot;Pooled 2x2 map:&quot;)
+print(pooled)
+assert np.allclose(pooled, [[3.0, 1.0], [0.1, 4.2]])"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">maxpool2d</span>(feature_map, pool_size<span class="tok-op">=</span><span class="tok-num">2</span>, stride<span class="tok-op">=</span><span class="tok-num">2</span>):</span></span><span class="code-line"><span class="ln">4</span><span class="lc">    H, W <span class="tok-op">=</span> feature_map.<span class="tok-attr">shape</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc">    out_h <span class="tok-op">=</span> (H <span class="tok-op">-</span> pool_size) <span class="tok-op">//</span> stride <span class="tok-op">+</span> <span class="tok-num">1</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc">    out_w <span class="tok-op">=</span> (W <span class="tok-op">-</span> pool_size) <span class="tok-op">//</span> stride <span class="tok-op">+</span> <span class="tok-num">1</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc">    out <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">zeros</span>((out_h, out_w))</span></span><span class="code-line"><span class="ln">8</span><span class="lc">    <span class="tok-kw">for</span> r <span class="tok-kw">in</span> <span class="tok-bi">range</span>(out_h):</span></span><span class="code-line"><span class="ln">9</span><span class="lc">        <span class="tok-kw">for</span> c <span class="tok-kw">in</span> <span class="tok-bi">range</span>(out_w):</span></span><span class="code-line"><span class="ln">10</span><span class="lc">            patch <span class="tok-op">=</span> feature_map[r<span class="tok-op">*</span>stride : r<span class="tok-op">*</span>stride <span class="tok-op">+</span> pool_size,</span></span><span class="code-line"><span class="ln">11</span><span class="lc">                                c<span class="tok-op">*</span>stride : c<span class="tok-op">*</span>stride <span class="tok-op">+</span> pool_size]</span></span><span class="code-line"><span class="ln">12</span><span class="lc">            out[r, c] <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-bi">max</span>(patch)</span></span><span class="code-line"><span class="ln">13</span><span class="lc">    <span class="tok-kw">return</span> out</span></span><span class="code-line"><span class="ln">14</span><span class="lc"> </span></span><span class="code-line"><span class="ln">15</span><span class="lc">fmap <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">array</span>([</span></span><span class="code-line"><span class="ln">16</span><span class="lc">    [<span class="tok-num">0.0</span>, <span class="tok-num">3.0</span>, <span class="tok-num">1.0</span>, <span class="tok-num">0.0</span>],</span></span><span class="code-line"><span class="ln">17</span><span class="lc">    [<span class="tok-num">0.5</span>, <span class="tok-num">2.8</span>, <span class="tok-num">0.2</span>, <span class="tok-num">0.1</span>],</span></span><span class="code-line"><span class="ln">18</span><span class="lc">    [<span class="tok-num">0.0</span>, <span class="tok-num">0.1</span>, <span class="tok-num">4.2</span>, <span class="tok-num">1.5</span>],</span></span><span class="code-line"><span class="ln">19</span><span class="lc">    [<span class="tok-num">0.0</span>, <span class="tok-num">0.0</span>, <span class="tok-num">3.9</span>, <span class="tok-num">2.0</span>],</span></span><span class="code-line"><span class="ln">20</span><span class="lc">])</span></span><span class="code-line"><span class="ln">21</span><span class="lc">pooled <span class="tok-op">=</span> maxpool2d(fmap, pool_size<span class="tok-op">=</span><span class="tok-num">2</span>, stride<span class="tok-op">=</span><span class="tok-num">2</span>)</span></span><span class="code-line"><span class="ln">22</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Pooled 2x2 map:&quot;</span>)</span></span><span class="code-line"><span class="ln">23</span><span class="lc"><span class="tok-bi">print</span>(pooled)</span></span><span class="code-line"><span class="ln">24</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">np</span>.<span class="tok-attr">allclose</span>(pooled, [[<span class="tok-num">3.0</span>, <span class="tok-num">1.0</span>], [<span class="tok-num">0.1</span>, <span class="tok-num">4.2</span>]])</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Pooled 2x2 map:
+[[3.  1. ]
+ [0.1 4.2]]</pre></div><div class="code-note">Pooling shrinks height and width by half (cutting downstream compute by 4x) and makes the network slightly tolerant to 1-2 pixel shifts in the input.</div></div>
+    </section>
+
+    <section id="exercises">
+      <h2>5. Practice Exercises</h2>
+      <article class="exercise-block" id="ex-1"><div class="ex-head"><span class="ex-num">Exercise 1</span><span class="ex-level">Core</span></div><h4>Build a Conv2D Output-Shape &amp; Parameter Calculator</h4><div class="ex-prompt"><p>Write <code>conv2d_info(H, W, C_in, C_out, K, stride=1, pad=0)</code> that returns a dictionary with <code>out_h</code>, <code>out_w</code>, and total trainable <code>params</code> (each of the <code>C_out</code> filters has shape <code>(C_in, K, K)</code> plus 1 bias). Compare a 3x3 Conv layer (<code>C_in=3, C_out=16</code>) on a <code>32x32</code> RGB image against a Dense layer mapping <code>3*32*32</code> inputs to <code>16*32*32</code> outputs!</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p><code>out_h = (H + 2 * pad - K) // stride + 1</code>. Total parameters = <code>C_out * (C_in * K * K + 1)</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_01_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="def conv2d_info(H, W, C_in, C_out, K, stride=1, pad=0):
+    out_h = (H + 2 * pad - K) // stride + 1
+    out_w = (W + 2 * pad - K) // stride + 1
+    params = C_out * (C_in * K * K + 1)
+    return {&quot;out_h&quot;: out_h, &quot;out_w&quot;: out_w, &quot;params&quot;: params}
+
+info = conv2d_info(32, 32, C_in=3, C_out=16, K=3, stride=1, pad=1)
+dense_equiv = (3 * 32 * 32) * (16 * 32 * 32) + (16 * 32 * 32)
+print(&quot;Conv2D 3x3 (pad=1):&quot;, info)
+print(f&quot;Dense equivalent params: {dense_equiv:,} ({dense_equiv // info[&#x27;params&#x27;]:,}x larger!)&quot;)
+assert info[&quot;out_h&quot;] == 32 and info[&quot;params&quot;] == 448"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">conv2d_info</span>(H, W, C_in, C_out, K, stride<span class="tok-op">=</span><span class="tok-num">1</span>, pad<span class="tok-op">=</span><span class="tok-num">0</span>):</span></span><span class="code-line"><span class="ln">2</span><span class="lc">    out_h <span class="tok-op">=</span> (H <span class="tok-op">+</span> <span class="tok-num">2</span> <span class="tok-op">*</span> pad <span class="tok-op">-</span> K) <span class="tok-op">//</span> stride <span class="tok-op">+</span> <span class="tok-num">1</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc">    out_w <span class="tok-op">=</span> (W <span class="tok-op">+</span> <span class="tok-num">2</span> <span class="tok-op">*</span> pad <span class="tok-op">-</span> K) <span class="tok-op">//</span> stride <span class="tok-op">+</span> <span class="tok-num">1</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc">    params <span class="tok-op">=</span> C_out <span class="tok-op">*</span> (C_in <span class="tok-op">*</span> K <span class="tok-op">*</span> K <span class="tok-op">+</span> <span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">5</span><span class="lc">    <span class="tok-kw">return</span> {<span class="tok-str">&quot;out_h&quot;</span>: out_h, <span class="tok-str">&quot;out_w&quot;</span>: out_w, <span class="tok-str">&quot;params&quot;</span>: params}</span></span><span class="code-line"><span class="ln">6</span><span class="lc"> </span></span><span class="code-line"><span class="ln">7</span><span class="lc">info <span class="tok-op">=</span> conv2d_info(<span class="tok-num">32</span>, <span class="tok-num">32</span>, C_in<span class="tok-op">=</span><span class="tok-num">3</span>, C_out<span class="tok-op">=</span><span class="tok-num">16</span>, K<span class="tok-op">=</span><span class="tok-num">3</span>, stride<span class="tok-op">=</span><span class="tok-num">1</span>, pad<span class="tok-op">=</span><span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">8</span><span class="lc">dense_equiv <span class="tok-op">=</span> (<span class="tok-num">3</span> <span class="tok-op">*</span> <span class="tok-num">32</span> <span class="tok-op">*</span> <span class="tok-num">32</span>) <span class="tok-op">*</span> (<span class="tok-num">16</span> <span class="tok-op">*</span> <span class="tok-num">32</span> <span class="tok-op">*</span> <span class="tok-num">32</span>) <span class="tok-op">+</span> (<span class="tok-num">16</span> <span class="tok-op">*</span> <span class="tok-num">32</span> <span class="tok-op">*</span> <span class="tok-num">32</span>)</span></span><span class="code-line"><span class="ln">9</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Conv2D 3x3 (pad=1):&quot;</span>, info)</span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">f&quot;Dense equivalent params: {dense_equiv:,} ({dense_equiv // info[&#x27;params&#x27;]:,}x larger!)&quot;</span>)</span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-kw">assert</span> info[<span class="tok-str">&quot;out_h&quot;</span>] <span class="tok-op">==</span> <span class="tok-num">32</span> <span class="tok-kw">and</span> info[<span class="tok-str">&quot;params&quot;</span>] <span class="tok-op">==</span> <span class="tok-num">448</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Conv2D 3x3 (pad=1): {&#x27;out_h&#x27;: 32, &#x27;out_w&#x27;: 32, &#x27;params&#x27;: 448}
+Dense equivalent params: 50,348,032 (112,384x larger!)</pre></div><div class="code-note">448 parameters vs. 50.3 MILLION parameters for the exact same output map size. That is the power of spatial weight sharing.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-2"><div class="ex-head"><span class="ex-num">Exercise 2</span><span class="ex-level">Applied</span></div><h4>Implement Conv2D Backward Pass for the Kernel &amp; Verify With Grad Check</h4><div class="ex-prompt"><p>Given a 2D input <code>img</code> and upstream gradient <code>d_out</code> (same shape as the convolution output), compute the gradient with respect to the kernel <code>d_kernel</code> (stride=1, pad=0). Verify your analytic <code>d_kernel</code> against finite differences to within <code>1e-7</code>.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Since each output pixel is <code>sum(patch * kernel)</code>, by the chain rule each output pixel contributes <code>d_out[r, c] * img[r:r+KH, c:c+KW]</code> to <code>d_kernel</code>! Just sum those weighted patches.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_02_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import numpy as np
+
+def conv2d_forward(img, kernel):
+    H, W = img.shape
+    KH, KW = kernel.shape
+    out = np.zeros((H - KH + 1, W - KW + 1))
+    for r in range(out.shape[0]):
+        for c in range(out.shape[1]):
+            out[r, c] = np.sum(img[r:r+KH, c:c+KW] * kernel)
+    return out
+
+def conv2d_kernel_grad(img, d_out, KH, KW):
+    dK = np.zeros((KH, KW))
+    for r in range(d_out.shape[0]):
+        for c in range(d_out.shape[1]):
+            dK += d_out[r, c] * img[r:r+KH, c:c+KW]
+    return dK
+
+rng = np.random.default_rng(5)
+img = rng.normal(size=(5, 5))
+kernel = rng.normal(size=(3, 3))
+out = conv2d_forward(img, kernel)
+# Loss = 0.5 * sum(out^2) -&gt; d_out = out
+dK_analytic = conv2d_kernel_grad(img, out, 3, 3)
+
+eps = 1e-6
+dK_num = np.zeros_like(kernel)
+for i in range(3):
+    for j in range(3):
+        orig = kernel[i, j]
+        kernel[i, j] = orig + eps; lp = 0.5 * np.sum(conv2d_forward(img, kernel) ** 2)
+        kernel[i, j] = orig - eps; lm = 0.5 * np.sum(conv2d_forward(img, kernel) ** 2)
+        kernel[i, j] = orig
+        dK_num[i, j] = (lp - lm) / (2.0 * eps)
+
+rel_err = np.linalg.norm(dK_analytic - dK_num) / (np.linalg.norm(dK_analytic) + np.linalg.norm(dK_num))
+print(f&quot;Conv2D kernel gradient relative error: {rel_err:.2e}&quot;)
+assert rel_err &lt; 1e-7"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">conv2d_forward</span>(img, kernel):</span></span><span class="code-line"><span class="ln">4</span><span class="lc">    H, W <span class="tok-op">=</span> img.<span class="tok-attr">shape</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc">    KH, KW <span class="tok-op">=</span> kernel.<span class="tok-attr">shape</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc">    out <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">zeros</span>((H <span class="tok-op">-</span> KH <span class="tok-op">+</span> <span class="tok-num">1</span>, W <span class="tok-op">-</span> KW <span class="tok-op">+</span> <span class="tok-num">1</span>))</span></span><span class="code-line"><span class="ln">7</span><span class="lc">    <span class="tok-kw">for</span> r <span class="tok-kw">in</span> <span class="tok-bi">range</span>(out.<span class="tok-attr">shape</span>[<span class="tok-num">0</span>]):</span></span><span class="code-line"><span class="ln">8</span><span class="lc">        <span class="tok-kw">for</span> c <span class="tok-kw">in</span> <span class="tok-bi">range</span>(out.<span class="tok-attr">shape</span>[<span class="tok-num">1</span>]):</span></span><span class="code-line"><span class="ln">9</span><span class="lc">            out[r, c] <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-bi">sum</span>(img[r:r<span class="tok-op">+</span>KH, c:c<span class="tok-op">+</span>KW] <span class="tok-op">*</span> kernel)</span></span><span class="code-line"><span class="ln">10</span><span class="lc">    <span class="tok-kw">return</span> out</span></span><span class="code-line"><span class="ln">11</span><span class="lc"> </span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">conv2d_kernel_grad</span>(img, d_out, KH, KW):</span></span><span class="code-line"><span class="ln">13</span><span class="lc">    dK <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">zeros</span>((KH, KW))</span></span><span class="code-line"><span class="ln">14</span><span class="lc">    <span class="tok-kw">for</span> r <span class="tok-kw">in</span> <span class="tok-bi">range</span>(d_out.<span class="tok-attr">shape</span>[<span class="tok-num">0</span>]):</span></span><span class="code-line"><span class="ln">15</span><span class="lc">        <span class="tok-kw">for</span> c <span class="tok-kw">in</span> <span class="tok-bi">range</span>(d_out.<span class="tok-attr">shape</span>[<span class="tok-num">1</span>]):</span></span><span class="code-line"><span class="ln">16</span><span class="lc">            dK <span class="tok-op">+=</span> d_out[r, c] <span class="tok-op">*</span> img[r:r<span class="tok-op">+</span>KH, c:c<span class="tok-op">+</span>KW]</span></span><span class="code-line"><span class="ln">17</span><span class="lc">    <span class="tok-kw">return</span> dK</span></span><span class="code-line"><span class="ln">18</span><span class="lc"> </span></span><span class="code-line"><span class="ln">19</span><span class="lc">rng <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">random</span>.<span class="tok-attr">default_rng</span>(<span class="tok-num">5</span>)</span></span><span class="code-line"><span class="ln">20</span><span class="lc">img <span class="tok-op">=</span> rng.<span class="tok-attr">normal</span>(size<span class="tok-op">=</span>(<span class="tok-num">5</span>, <span class="tok-num">5</span>))</span></span><span class="code-line"><span class="ln">21</span><span class="lc">kernel <span class="tok-op">=</span> rng.<span class="tok-attr">normal</span>(size<span class="tok-op">=</span>(<span class="tok-num">3</span>, <span class="tok-num">3</span>))</span></span><span class="code-line"><span class="ln">22</span><span class="lc">out <span class="tok-op">=</span> conv2d_forward(img, kernel)</span></span><span class="code-line"><span class="ln">23</span><span class="lc"><span class="tok-com"># Loss = 0.5 * sum(out^2) -&gt; d_out = out</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc">dK_analytic <span class="tok-op">=</span> conv2d_kernel_grad(img, out, <span class="tok-num">3</span>, <span class="tok-num">3</span>)</span></span><span class="code-line"><span class="ln">25</span><span class="lc"> </span></span><span class="code-line"><span class="ln">26</span><span class="lc">eps <span class="tok-op">=</span> <span class="tok-num">1e-6</span></span></span><span class="code-line"><span class="ln">27</span><span class="lc">dK_num <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">zeros_like</span>(kernel)</span></span><span class="code-line"><span class="ln">28</span><span class="lc"><span class="tok-kw">for</span> i <span class="tok-kw">in</span> <span class="tok-bi">range</span>(<span class="tok-num">3</span>):</span></span><span class="code-line"><span class="ln">29</span><span class="lc">    <span class="tok-kw">for</span> j <span class="tok-kw">in</span> <span class="tok-bi">range</span>(<span class="tok-num">3</span>):</span></span><span class="code-line"><span class="ln">30</span><span class="lc">        orig <span class="tok-op">=</span> kernel[i, j]</span></span><span class="code-line"><span class="ln">31</span><span class="lc">        kernel[i, j] <span class="tok-op">=</span> orig <span class="tok-op">+</span> eps; lp <span class="tok-op">=</span> <span class="tok-num">0.5</span> <span class="tok-op">*</span> <span class="tok-bi">np</span>.<span class="tok-bi">sum</span>(conv2d_forward(img, kernel) <span class="tok-op">**</span> <span class="tok-num">2</span>)</span></span><span class="code-line"><span class="ln">32</span><span class="lc">        kernel[i, j] <span class="tok-op">=</span> orig <span class="tok-op">-</span> eps; lm <span class="tok-op">=</span> <span class="tok-num">0.5</span> <span class="tok-op">*</span> <span class="tok-bi">np</span>.<span class="tok-bi">sum</span>(conv2d_forward(img, kernel) <span class="tok-op">**</span> <span class="tok-num">2</span>)</span></span><span class="code-line"><span class="ln">33</span><span class="lc">        kernel[i, j] <span class="tok-op">=</span> orig</span></span><span class="code-line"><span class="ln">34</span><span class="lc">        dK_num[i, j] <span class="tok-op">=</span> (lp <span class="tok-op">-</span> lm) <span class="tok-op">/</span> (<span class="tok-num">2.0</span> <span class="tok-op">*</span> eps)</span></span><span class="code-line"><span class="ln">35</span><span class="lc"> </span></span><span class="code-line"><span class="ln">36</span><span class="lc">rel_err <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">linalg</span>.<span class="tok-attr">norm</span>(dK_analytic <span class="tok-op">-</span> dK_num) <span class="tok-op">/</span> (<span class="tok-bi">np</span>.<span class="tok-attr">linalg</span>.<span class="tok-attr">norm</span>(dK_analytic) <span class="tok-op">+</span> <span class="tok-bi">np</span>.<span class="tok-attr">linalg</span>.<span class="tok-attr">norm</span>(dK_num))</span></span><span class="code-line"><span class="ln">37</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">f&quot;Conv2D kernel gradient relative error: {rel_err:.2e}&quot;</span>)</span></span><span class="code-line"><span class="ln">38</span><span class="lc"><span class="tok-kw">assert</span> rel_err <span class="tok-op">&lt;</span> <span class="tok-num">1e-7</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Conv2D kernel gradient relative error: 7.69e-11</pre></div><div class="code-note">Notice how clean convolution backprop really is: every output cell simply broadcasts its error back onto the exact input patch that created it.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-3"><div class="ex-head"><span class="ex-num">Exercise 3</span><span class="ex-level">Challenge</span></div><h4>Measure Cosine Similarity Between Learned Embeddings</h4><div class="ex-prompt"><p>In real-world tabular &amp; recommender models, categories that behave similarly end up with nearby embedding vectors. Given a 4-row embedding table for 4 store items (<code>[milk, yogurt, wrench, hammer]</code>), write <code>cosine_similarity(u, v)</code> and compute the similarity of <code>milk</code> with every other item to confirm dairy items cluster together.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Use <code>np.dot(u, v) / (np.linalg.norm(u) * np.linalg.norm(v))</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_03_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import numpy as np
+
+items = [&quot;milk&quot;, &quot;yogurt&quot;, &quot;wrench&quot;, &quot;hammer&quot;]
+E = np.array([
+    [0.88, 0.42, -0.10],
+    [0.82, 0.51, -0.05],
+    [-0.75, 0.12, 0.64],
+    [-0.80, 0.08, 0.58],
+])
+
+def cosine_similarity(u, v):
+    return float(np.dot(u, v) / (np.linalg.norm(u) * np.linalg.norm(v) + 1e-12))
+
+for i in range(1, len(items)):
+    sim = cosine_similarity(E[0], E[i])
+    print(f&quot;sim(milk, {items[i]:6s}) = {sim:+.4f}&quot;)
+assert cosine_similarity(E[0], E[1]) &gt; 0.98
+assert cosine_similarity(E[0], E[2]) &lt; -0.5"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc">items <span class="tok-op">=</span> [<span class="tok-str">&quot;milk&quot;</span>, <span class="tok-str">&quot;yogurt&quot;</span>, <span class="tok-str">&quot;wrench&quot;</span>, <span class="tok-str">&quot;hammer&quot;</span>]</span></span><span class="code-line"><span class="ln">4</span><span class="lc">E <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">array</span>([</span></span><span class="code-line"><span class="ln">5</span><span class="lc">    [<span class="tok-num">0.88</span>, <span class="tok-num">0.42</span>, <span class="tok-op">-</span><span class="tok-num">0.10</span>],</span></span><span class="code-line"><span class="ln">6</span><span class="lc">    [<span class="tok-num">0.82</span>, <span class="tok-num">0.51</span>, <span class="tok-op">-</span><span class="tok-num">0.05</span>],</span></span><span class="code-line"><span class="ln">7</span><span class="lc">    [<span class="tok-op">-</span><span class="tok-num">0.75</span>, <span class="tok-num">0.12</span>, <span class="tok-num">0.64</span>],</span></span><span class="code-line"><span class="ln">8</span><span class="lc">    [<span class="tok-op">-</span><span class="tok-num">0.80</span>, <span class="tok-num">0.08</span>, <span class="tok-num">0.58</span>],</span></span><span class="code-line"><span class="ln">9</span><span class="lc">])</span></span><span class="code-line"><span class="ln">10</span><span class="lc"> </span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">cosine_similarity</span>(u, v):</span></span><span class="code-line"><span class="ln">12</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">float</span>(<span class="tok-bi">np</span>.<span class="tok-attr">dot</span>(u, v) <span class="tok-op">/</span> (<span class="tok-bi">np</span>.<span class="tok-attr">linalg</span>.<span class="tok-attr">norm</span>(u) <span class="tok-op">*</span> <span class="tok-bi">np</span>.<span class="tok-attr">linalg</span>.<span class="tok-attr">norm</span>(v) <span class="tok-op">+</span> <span class="tok-num">1e-12</span>))</span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc"><span class="tok-kw">for</span> i <span class="tok-kw">in</span> <span class="tok-bi">range</span>(<span class="tok-num">1</span>, <span class="tok-bi">len</span>(items)):</span></span><span class="code-line"><span class="ln">15</span><span class="lc">    sim <span class="tok-op">=</span> cosine_similarity(E[<span class="tok-num">0</span>], E[i])</span></span><span class="code-line"><span class="ln">16</span><span class="lc">    <span class="tok-bi">print</span>(<span class="tok-str">f&quot;sim(milk, {items[i]:6s}) = {sim:+.4f}&quot;</span>)</span></span><span class="code-line"><span class="ln">17</span><span class="lc"><span class="tok-kw">assert</span> cosine_similarity(E[<span class="tok-num">0</span>], E[<span class="tok-num">1</span>]) <span class="tok-op">&gt;</span> <span class="tok-num">0.98</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc"><span class="tok-kw">assert</span> cosine_similarity(E[<span class="tok-num">0</span>], E[<span class="tok-num">2</span>]) <span class="tok-op">&lt;</span> <span class="tok-op">-</span><span class="tok-num">0.5</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>sim(milk, yogurt) = +0.9926
+sim(milk, wrench) = -0.6919
+sim(milk, hammer) = -0.7496</pre></div><div class="code-note">Inspecting nearest neighbors in your learned embedding table is one of the best ways to verify that your model captured real domain structure rather than noise.</div></div></div></details></div></article>
+    </section>
+    
+    </div>
+
+    <nav class="lesson-footer-nav" aria-label="Lesson navigation">
+      <a class="nav-link nav-prev" href="07_training_craft_and_regularization.html"><span class="nav-label">Previous</span><span class="nav-title">07 Training craft</span></a>
+      <a class="nav-link nav-center" href="nn.html"><span class="nav-label">Index</span><span class="nav-title">Syllabus</span></a>
+      <a class="nav-link nav-next" href="09_architectures_sequences_and_attention.html"><span class="nav-label">Next</span><span class="nav-title">09 RNNs and attention</span></a>
+    </nav>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>NN 101: Neural networks in Python and NumPy</span>
+    <a href="nn.html">Syllabus</a>
+  </div>
+</footer>
+<script src="course.js"></script>
+</body>
+</html>

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>04 Loss functions | NN 101</title>
+<script>
+(function(){
+  var t = localStorage.getItem("nn101_theme");
+  if(!t){ t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-lesson-id="04">
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="nn.html">NN 101</a>
+    <div class="topbar-controls">
+      <select class="lesson-jump" aria-label="Jump to lesson" onchange="if(this.value) window.location.href=this.value;">
+        <option value="nn.html">Course syllabus</option>
+        <option value="01_neuron_and_vectors.html">01 The neuron and vectors</option>
+<option value="02_activations_and_nonlinearity.html">02 Activation functions</option>
+<option value="03_forward_pass_and_mlps.html">03 MLPs and the forward pass</option>
+<option value="04_loss_functions_and_likelihood.html" selected>04 Loss functions</option>
+<option value="05_gradient_descent_and_optimizers.html">05 Optimizers and AdamW</option>
+<option value="06_backpropagation_and_autograd.html">06 Backprop and grad check</option>
+<option value="07_training_craft_and_regularization.html">07 Training craft</option>
+<option value="08_architectures_cnn_and_embeddings.html">08 CNNs and embeddings</option>
+<option value="09_architectures_sequences_and_attention.html">09 RNNs and attention</option>
+<option value="10_generalization_cv_and_leakage.html">10 Generalization and CV</option>
+<option value="11_evaluation_calibration_and_slicing.html">11 Evaluation and calibration</option>
+<option value="12_real_world_project_and_production.html">12 Capstone and production</option>
+      </select>
+      <button class="action-btn complete-btn" id="completeBtn" type="button" onclick="toggleComplete('04')">
+        <span class="check-box" aria-hidden="true"></span><span class="label">Mark complete</span>
+      </button>
+      <button class="action-btn theme-btn" id="themeToggle" type="button" onclick="toggleTheme()" aria-label="Switch color theme">
+        <span id="themeLabel">Dark mode</span>
+      </button>
+    </div>
+  </div>
+  <div class="read-progress" id="readProgress"></div>
+</header>
+
+<div class="page-shell">
+  <aside class="sidebar" aria-label="Lesson outline">
+    <div class="sidebar-sticky">
+      <a class="back-link" href="nn.html">Course syllabus</a>
+      <div class="sidebar-phase">Part 2: The learning engine</div>
+      <div class="sidebar-heading">Contents</div>
+      <ul class="toc-list">
+        <li><a href="#mle-bridge">1. Losses as Likelihoods</a></li>
+<li><a href="#why-ce">2. Why Cross-Entropy Beats Accuracy</a></li>
+<li><a href="#imbalance-noise">3. Imbalance &amp; Label Noise</a></li>
+<li><a href="#code-lab">4. Code Lab</a></li>
+<li><a href="#exercises">5. Practice Exercises</a></li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="lesson-main">
+    <header class="lesson-header">
+      <div class="lesson-meta">
+        <span class="meta-seq">Lesson 4 of 12</span>
+        <span>Part 2: The learning engine</span>
+        <span>30 min</span>
+      </div>
+      <h1>Loss functions as probability models</h1>
+      <p class="hero-sub">Connecting deep learning loss functions directly to probability distributions, eliminating log/exp crashes with logit-space formulas, and handling real-world imbalance.</p>
+      <div class="objectives-block">
+        <div class="obj-heading">Learning goals</div>
+        <ul><li>Map every common task (regression, binary, multiclass, counts) to its exact negative log-likelihood loss.</li>
+<li>Implement overflow-proof BCE and Cross-Entropy directly from raw logits.</li>
+<li>Handle outliers (Huber), class imbalance (Weighted BCE, Focal Loss), and noisy labels (Label Smoothing).</li></ul>
+      </div>
+    </header>
+
+    <div class="lesson-content">
+      
+    <section id="mle-bridge">
+      <h2>1. Loss Functions Are Negative Log-Likelihoods</h2>
+      <p>A <strong>loss</strong> scores one prediction; a <strong>cost</strong> is the average loss across a batch. Picking a loss function is the most consequential modeling decision you make, because it defines what "good" means to the optimizer.</p>
+      <div class="callout callout-stat">
+        <div class="callout-title">Write the Likelihood First</div>
+        <p>Almost every standard deep learning loss is just <strong>Maximum Likelihood Estimation (MLE)</strong> in disguise. Minimizing MSE maximizes a Gaussian likelihood; minimizing Binary Cross-Entropy maximizes a Bernoulli likelihood. If you cannot explain what distribution your loss implies, you do not yet know what your model is claiming about the world.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Task</th><th>Output Layer</th><th>Loss Function</th><th>Implied Probability Model</th></tr></thead>
+          <tbody>
+            <tr><td>Regression (clean errors)</td><td>Identity</td><td>Mean Squared Error (MSE)</td><td>Gaussian (constant variance)</td></tr>
+            <tr><td>Regression (outliers)</td><td>Identity</td><td>MAE or Huber Loss</td><td>Laplace (heavy-tailed)</td></tr>
+            <tr><td>Binary classification</td><td>Sigmoid (or raw logit)</td><td>Binary Cross-Entropy (BCE)</td><td>Bernoulli</td></tr>
+            <tr><td>Multiclass classification</td><td>Softmax (or raw logits)</td><td>Categorical Cross-Entropy</td><td>Categorical / Multinomial</td></tr>
+            <tr><td>Event counts</td><td>Exponential</td><td>Poisson Deviance</td><td>Poisson</td></tr>
+            <tr><td>Quantile / risk bounds</td><td>Identity</td><td>Pinball Loss</td><td>Asymmetric Laplace</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="why-ce">
+      <h2>2. Why Cross-Entropy—and Never Accuracy—for Training</h2>
+      <p>Why don't we train classifiers directly on accuracy? Because accuracy is a flat staircase: nudging a weight slightly changes a predicted probability from <code>0.41</code> to <code>0.43</code>, which still predicts class 0. Its derivative is <strong>zero almost everywhere</strong>, so gradient descent receives zero direction.</p>
+      <div class="math-box">
+        MSE = (1/n) * sum( (y_i - y_hat_i)^2 )<br>
+        BCE = -(1/n) * sum( y_i * log(p_i) + (1 - y_i) * log(1 - p_i) )<br>
+        CE  = -(1/n) * sum_i sum_k( y_ik * log(p_ik) )
+        <span class="math-note">In practice, always combine the final Sigmoid/Softmax with the logarithm into a single <code>with_logits</code> function to avoid <code>log(0) = -inf</code>.</span>
+      </div>
+    </section>
+
+    <section id="imbalance-noise">
+      <h2>3. Real-World Traps: Imbalance &amp; Noisy Labels</h2>
+      <ul>
+        <li><strong>Class Imbalance:</strong> If only 1% of transactions are fraudulent, a useless model predicting "not fraud" gets 99% accuracy. Use <strong>Weighted BCE</strong> (up-weight rare positives) or <strong>Focal Loss</strong> (down-weight easy examples via <code>(1 - p_t)^gamma</code>) so gradients focus on hard cases.</li>
+        <li><strong>Label Noise:</strong> Real datasets have mislabeled rows. Overparameterized networks happily memorize bad labels. <strong>Label Smoothing</strong> softens <code>0/1</code> targets slightly—helpful as a stabilizer, though auditing your labels is the real cure.</li>
+      </ul>
+    </section>
+
+    <section id="code-lab">
+      <h2>4. Code Lab: Stable Loss Implementations</h2>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">01_regression_losses.py</span><span class="code-desc">MSE vs. MAE vs. Huber on Outliers</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import numpy as np
+
+# True food delivery times (minutes) — notice one 95-minute traffic outlier
+y_true = np.array([25.0, 30.0, 28.0, 32.0, 95.0])
+y_pred = np.array([26.0, 29.0, 30.0, 31.0, 35.0])
+
+def mse_loss(y, y_hat):
+    return float(np.mean((y - y_hat) ** 2))
+
+def mae_loss(y, y_hat):
+    return float(np.mean(np.abs(y - y_hat)))
+
+def huber_loss(y, y_hat, delta=5.0):
+    err = np.abs(y - y_hat)
+    quad = 0.5 * err ** 2
+    lin  = delta * (err - 0.5 * delta)
+    return float(np.mean(np.where(err &lt;= delta, quad, lin)))
+
+print(f&quot;MSE   (squares the 60m outlier!) : {mse_loss(y_true, y_pred):.2f}&quot;)
+print(f&quot;MAE   (robust to outlier)        : {mae_loss(y_true, y_pred):.2f}&quot;)
+print(f&quot;Huber (smooth + outlier-safe)    : {huber_loss(y_true, y_pred):.2f}&quot;)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-com"># True food delivery times (minutes) — notice one 95-minute traffic outlier</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc">y_true <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">array</span>([<span class="tok-num">25.0</span>, <span class="tok-num">30.0</span>, <span class="tok-num">28.0</span>, <span class="tok-num">32.0</span>, <span class="tok-num">95.0</span>])</span></span><span class="code-line"><span class="ln">5</span><span class="lc">y_pred <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">array</span>([<span class="tok-num">26.0</span>, <span class="tok-num">29.0</span>, <span class="tok-num">30.0</span>, <span class="tok-num">31.0</span>, <span class="tok-num">35.0</span>])</span></span><span class="code-line"><span class="ln">6</span><span class="lc"> </span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">mse_loss</span>(y, y_hat):</span></span><span class="code-line"><span class="ln">8</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">float</span>(<span class="tok-bi">np</span>.<span class="tok-attr">mean</span>((y <span class="tok-op">-</span> y_hat) <span class="tok-op">**</span> <span class="tok-num">2</span>))</span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">mae_loss</span>(y, y_hat):</span></span><span class="code-line"><span class="ln">11</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">float</span>(<span class="tok-bi">np</span>.<span class="tok-attr">mean</span>(<span class="tok-bi">np</span>.<span class="tok-bi">abs</span>(y <span class="tok-op">-</span> y_hat)))</span></span><span class="code-line"><span class="ln">12</span><span class="lc"> </span></span><span class="code-line"><span class="ln">13</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">huber_loss</span>(y, y_hat, delta<span class="tok-op">=</span><span class="tok-num">5.0</span>):</span></span><span class="code-line"><span class="ln">14</span><span class="lc">    err <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-bi">abs</span>(y <span class="tok-op">-</span> y_hat)</span></span><span class="code-line"><span class="ln">15</span><span class="lc">    quad <span class="tok-op">=</span> <span class="tok-num">0.5</span> <span class="tok-op">*</span> err <span class="tok-op">**</span> <span class="tok-num">2</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc">    lin  <span class="tok-op">=</span> delta <span class="tok-op">*</span> (err <span class="tok-op">-</span> <span class="tok-num">0.5</span> <span class="tok-op">*</span> delta)</span></span><span class="code-line"><span class="ln">17</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">float</span>(<span class="tok-bi">np</span>.<span class="tok-attr">mean</span>(<span class="tok-bi">np</span>.<span class="tok-attr">where</span>(err <span class="tok-op">&lt;=</span> delta, quad, lin)))</span></span><span class="code-line"><span class="ln">18</span><span class="lc"> </span></span><span class="code-line"><span class="ln">19</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">f&quot;MSE   (squares the 60m outlier!) : {mse_loss(y_true, y_pred):.2f}&quot;</span>)</span></span><span class="code-line"><span class="ln">20</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">f&quot;MAE   (robust to outlier)        : {mae_loss(y_true, y_pred):.2f}&quot;</span>)</span></span><span class="code-line"><span class="ln">21</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">f&quot;Huber (smooth + outlier-safe)    : {huber_loss(y_true, y_pred):.2f}&quot;</span>)</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>MSE   (squares the 60m outlier!) : 721.40
+MAE   (robust to outlier)        : 13.00
+Huber (smooth + outlier-safe)    : 58.20</pre></div><div class="code-note">MSE assumes Gaussian noise: a single huge outlier dominates the gradient. Huber loss acts like MSE for small errors (smooth near 0) and like MAE for large outliers.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">02_stable_bce_with_logits.py</span><span class="code-desc">Why Production Code Uses Logits Directly</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import numpy as np
+
+def bce_with_logits(logits, y_true):
+    # Numerically stable formula:
+    # max(z, 0) - z * y + log(1 + exp(-|z|))
+    # Never calls log(0), never overflows exp(z) even for z = +/- 1000!
+    loss_per_sample = np.maximum(logits, 0.0) - logits * y_true + np.log1p(np.exp(-np.abs(logits)))
+    return float(np.mean(loss_per_sample))
+
+logits = np.array([-0.27, 2.5, -3.0, 100.0])
+y_true = np.array([1.0,   1.0,  0.0, 1.0])
+
+loss = bce_with_logits(logits, y_true)
+print(f&quot;Stable BCE with logits: {loss:.4f}&quot;)
+
+# Verify against our Lesson 03 single example: logit=-0.27, y=1 -&gt; 0.8372
+single = bce_with_logits(np.array([-0.27]), np.array([1.0]))
+print(f&quot;Single example check  : {single:.4f}&quot;)
+assert abs(single - 0.83723) &lt; 1e-4"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">bce_with_logits</span>(logits, y_true):</span></span><span class="code-line"><span class="ln">4</span><span class="lc">    <span class="tok-com"># Numerically stable formula:</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc">    <span class="tok-com"># max(z, 0) - z * y + log(1 + exp(-|z|))</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc">    <span class="tok-com"># Never calls log(0), never overflows exp(z) even for z = +/- 1000!</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc">    loss_per_sample <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">maximum</span>(logits, <span class="tok-num">0.0</span>) <span class="tok-op">-</span> logits <span class="tok-op">*</span> y_true <span class="tok-op">+</span> <span class="tok-bi">np</span>.<span class="tok-attr">log1p</span>(<span class="tok-bi">np</span>.<span class="tok-attr">exp</span>(<span class="tok-op">-</span><span class="tok-bi">np</span>.<span class="tok-bi">abs</span>(logits)))</span></span><span class="code-line"><span class="ln">8</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">float</span>(<span class="tok-bi">np</span>.<span class="tok-attr">mean</span>(loss_per_sample))</span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc">logits <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">array</span>([<span class="tok-op">-</span><span class="tok-num">0.27</span>, <span class="tok-num">2.5</span>, <span class="tok-op">-</span><span class="tok-num">3.0</span>, <span class="tok-num">100.0</span>])</span></span><span class="code-line"><span class="ln">11</span><span class="lc">y_true <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">array</span>([<span class="tok-num">1.0</span>,   <span class="tok-num">1.0</span>,  <span class="tok-num">0.0</span>, <span class="tok-num">1.0</span>])</span></span><span class="code-line"><span class="ln">12</span><span class="lc"> </span></span><span class="code-line"><span class="ln">13</span><span class="lc">loss <span class="tok-op">=</span> bce_with_logits(logits, y_true)</span></span><span class="code-line"><span class="ln">14</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">f&quot;Stable BCE with logits: {loss:.4f}&quot;</span>)</span></span><span class="code-line"><span class="ln">15</span><span class="lc"> </span></span><span class="code-line"><span class="ln">16</span><span class="lc"><span class="tok-com"># Verify against our Lesson 03 single example: logit=-0.27, y=1 -&gt; 0.8372</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">single <span class="tok-op">=</span> bce_with_logits(<span class="tok-bi">np</span>.<span class="tok-attr">array</span>([<span class="tok-op">-</span><span class="tok-num">0.27</span>]), <span class="tok-bi">np</span>.<span class="tok-attr">array</span>([<span class="tok-num">1.0</span>]))</span></span><span class="code-line"><span class="ln">18</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">f&quot;Single example check  : {single:.4f}&quot;</span>)</span></span><span class="code-line"><span class="ln">19</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">abs</span>(single <span class="tok-op">-</span> <span class="tok-num">0.83723</span>) <span class="tok-op">&lt;</span> <span class="tok-num">1e-4</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Stable BCE with logits: 0.2412
+Single example check  : 0.8372</pre></div><div class="code-note">This exact algebraic identity is what PyTorch's <code>BCEWithLogitsLoss</code> runs under the hood. Never compute <code>-np.log(sigmoid(z))</code> directly when <code>z</code> can be extreme.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">03_imbalance_weighted_focal.py</span><span class="code-desc">Handling Rare Positives Honestly</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import numpy as np
+
+# Imbalanced batch: 1 rare defect (y=1), 9 normal items (y=0)
+y_true = np.array([1, 0, 0, 0, 0, 0, 0, 0, 0, 0], dtype=float)
+# Lazy model predicts low probability (~0.05) for everything
+probs  = np.array([0.05, 0.04, 0.06, 0.03, 0.05, 0.04, 0.07, 0.05, 0.04, 0.06])
+
+eps = 1e-12
+p = np.clip(probs, eps, 1.0 - eps)
+
+# 1. Plain BCE
+bce = -np.mean(y_true * np.log(p) + (1 - y_true) * np.log(1 - p))
+
+# 2. Positive-Weighted BCE (pos_weight = 9 to balance 1:9 ratio)
+pos_weight = 9.0
+w_bce = -np.mean(pos_weight * y_true * np.log(p) + (1 - y_true) * np.log(1 - p))
+
+# 3. Focal Loss (gamma=2 down-weights easy negatives like p=0.04)
+gamma = 2.0
+p_t = np.where(y_true == 1, p, 1.0 - p)
+focal = -np.mean(((1.0 - p_t) ** gamma) * np.log(p_t))
+
+print(f&quot;Plain BCE         : {bce:.4f}&quot;)
+print(f&quot;Weighted BCE (9x) : {w_bce:.4f}  (strongly penalizes missing the rare positive)&quot;)
+print(f&quot;Focal Loss (g=2)  : {focal:.4f}  (focuses gradient on hard misclassified cases)&quot;)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-com"># Imbalanced batch: 1 rare defect (y=1), 9 normal items (y=0)</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc">y_true <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">array</span>([<span class="tok-num">1</span>, <span class="tok-num">0</span>, <span class="tok-num">0</span>, <span class="tok-num">0</span>, <span class="tok-num">0</span>, <span class="tok-num">0</span>, <span class="tok-num">0</span>, <span class="tok-num">0</span>, <span class="tok-num">0</span>, <span class="tok-num">0</span>], dtype<span class="tok-op">=</span><span class="tok-bi">float</span>)</span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-com"># Lazy model predicts low probability (~0.05) for everything</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc">probs  <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">array</span>([<span class="tok-num">0.05</span>, <span class="tok-num">0.04</span>, <span class="tok-num">0.06</span>, <span class="tok-num">0.03</span>, <span class="tok-num">0.05</span>, <span class="tok-num">0.04</span>, <span class="tok-num">0.07</span>, <span class="tok-num">0.05</span>, <span class="tok-num">0.04</span>, <span class="tok-num">0.06</span>])</span></span><span class="code-line"><span class="ln">7</span><span class="lc"> </span></span><span class="code-line"><span class="ln">8</span><span class="lc">eps <span class="tok-op">=</span> <span class="tok-num">1e-12</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc">p <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">clip</span>(probs, eps, <span class="tok-num">1.0</span> <span class="tok-op">-</span> eps)</span></span><span class="code-line"><span class="ln">10</span><span class="lc"> </span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-com"># 1. Plain BCE</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc">bce <span class="tok-op">=</span> <span class="tok-op">-</span><span class="tok-bi">np</span>.<span class="tok-attr">mean</span>(y_true <span class="tok-op">*</span> <span class="tok-bi">np</span>.<span class="tok-attr">log</span>(p) <span class="tok-op">+</span> (<span class="tok-num">1</span> <span class="tok-op">-</span> y_true) <span class="tok-op">*</span> <span class="tok-bi">np</span>.<span class="tok-attr">log</span>(<span class="tok-num">1</span> <span class="tok-op">-</span> p))</span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc"><span class="tok-com"># 2. Positive-Weighted BCE (pos_weight = 9 to balance 1:9 ratio)</span></span></span><span class="code-line"><span class="ln">15</span><span class="lc">pos_weight <span class="tok-op">=</span> <span class="tok-num">9.0</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc">w_bce <span class="tok-op">=</span> <span class="tok-op">-</span><span class="tok-bi">np</span>.<span class="tok-attr">mean</span>(pos_weight <span class="tok-op">*</span> y_true <span class="tok-op">*</span> <span class="tok-bi">np</span>.<span class="tok-attr">log</span>(p) <span class="tok-op">+</span> (<span class="tok-num">1</span> <span class="tok-op">-</span> y_true) <span class="tok-op">*</span> <span class="tok-bi">np</span>.<span class="tok-attr">log</span>(<span class="tok-num">1</span> <span class="tok-op">-</span> p))</span></span><span class="code-line"><span class="ln">17</span><span class="lc"> </span></span><span class="code-line"><span class="ln">18</span><span class="lc"><span class="tok-com"># 3. Focal Loss (gamma=2 down-weights easy negatives like p=0.04)</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">gamma <span class="tok-op">=</span> <span class="tok-num">2.0</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">p_t <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">where</span>(y_true <span class="tok-op">==</span> <span class="tok-num">1</span>, p, <span class="tok-num">1.0</span> <span class="tok-op">-</span> p)</span></span><span class="code-line"><span class="ln">21</span><span class="lc">focal <span class="tok-op">=</span> <span class="tok-op">-</span><span class="tok-bi">np</span>.<span class="tok-attr">mean</span>(((<span class="tok-num">1.0</span> <span class="tok-op">-</span> p_t) <span class="tok-op">**</span> gamma) <span class="tok-op">*</span> <span class="tok-bi">np</span>.<span class="tok-attr">log</span>(p_t))</span></span><span class="code-line"><span class="ln">22</span><span class="lc"> </span></span><span class="code-line"><span class="ln">23</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">f&quot;Plain BCE         : {bce:.4f}&quot;</span>)</span></span><span class="code-line"><span class="ln">24</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">f&quot;Weighted BCE (9x) : {w_bce:.4f}  (strongly penalizes missing the rare positive)&quot;</span>)</span></span><span class="code-line"><span class="ln">25</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">f&quot;Focal Loss (g=2)  : {focal:.4f}  (focuses gradient on hard misclassified cases)&quot;</span>)</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Plain BCE         : 0.3448
+Weighted BCE (9x) : 2.7413  (strongly penalizes missing the rare positive)
+Focal Loss (g=2)  : 0.2705  (focuses gradient on hard misclassified cases)</pre></div><div class="code-note">Warning: Weighted BCE shifts your predicted probabilities upward! Always remember to recalibrate (Lesson 11) if you need true population probabilities afterward.</div></div>
+    </section>
+
+    <section id="exercises">
+      <h2>5. Practice Exercises</h2>
+      <article class="exercise-block" id="ex-1"><div class="ex-head"><span class="ex-num">Exercise 1</span><span class="ex-level">Core</span></div><h4>Implement Stable Multiclass Cross-Entropy From Logits</h4><div class="ex-prompt"><p>Write <code>cross_entropy_with_logits(logits, y_indices)</code> using the <strong>Log-Sum-Exp</strong> trick. <code>logits</code> has shape <code>(n, K)</code> and <code>y_indices</code> is a 1D integer array of shape <code>(n,)</code> holding the true class ID (<code>0</code> to <code>K-1</code>). Test it on logits containing <code>1000.0</code> to prove it never overflows.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Compute <code>shifted = logits - np.max(logits, axis=1, keepdims=True)</code>, then <code>log_probs = shifted - np.log(np.sum(np.exp(shifted), axis=1, keepdims=True))</code>, then pick true classes with fancy indexing: <code>-np.mean(log_probs[np.arange(len(y_indices)), y_indices])</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_01_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import numpy as np
+
+def cross_entropy_with_logits(logits, y_indices):
+    shifted = logits - np.max(logits, axis=1, keepdims=True)
+    log_sum_exp = np.log(np.sum(np.exp(shifted), axis=1, keepdims=True))
+    log_probs = shifted - log_sum_exp
+    n = logits.shape[0]
+    return float(-np.mean(log_probs[np.arange(n), y_indices]))
+
+logits = np.array([[1002.0, 1001.0, 1000.0], [0.1, 2.0, 0.5]])
+y = np.array([0, 1])
+loss = cross_entropy_with_logits(logits, y)
+print(f&quot;Stable Cross-Entropy Loss: {loss:.4f}&quot;)
+assert np.isfinite(loss) and abs(loss - 0.3622) &lt; 1e-3"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">cross_entropy_with_logits</span>(logits, y_indices):</span></span><span class="code-line"><span class="ln">4</span><span class="lc">    shifted <span class="tok-op">=</span> logits <span class="tok-op">-</span> <span class="tok-bi">np</span>.<span class="tok-bi">max</span>(logits, axis<span class="tok-op">=</span><span class="tok-num">1</span>, keepdims<span class="tok-op">=</span><span class="tok-kw">True</span>)</span></span><span class="code-line"><span class="ln">5</span><span class="lc">    log_sum_exp <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">log</span>(<span class="tok-bi">np</span>.<span class="tok-bi">sum</span>(<span class="tok-bi">np</span>.<span class="tok-attr">exp</span>(shifted), axis<span class="tok-op">=</span><span class="tok-num">1</span>, keepdims<span class="tok-op">=</span><span class="tok-kw">True</span>))</span></span><span class="code-line"><span class="ln">6</span><span class="lc">    log_probs <span class="tok-op">=</span> shifted <span class="tok-op">-</span> log_sum_exp</span></span><span class="code-line"><span class="ln">7</span><span class="lc">    n <span class="tok-op">=</span> logits.<span class="tok-attr">shape</span>[<span class="tok-num">0</span>]</span></span><span class="code-line"><span class="ln">8</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">float</span>(<span class="tok-op">-</span><span class="tok-bi">np</span>.<span class="tok-attr">mean</span>(log_probs[<span class="tok-bi">np</span>.<span class="tok-attr">arange</span>(n), y_indices]))</span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc">logits <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">array</span>([[<span class="tok-num">1002.0</span>, <span class="tok-num">1001.0</span>, <span class="tok-num">1000.0</span>], [<span class="tok-num">0.1</span>, <span class="tok-num">2.0</span>, <span class="tok-num">0.5</span>]])</span></span><span class="code-line"><span class="ln">11</span><span class="lc">y <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">array</span>([<span class="tok-num">0</span>, <span class="tok-num">1</span>])</span></span><span class="code-line"><span class="ln">12</span><span class="lc">loss <span class="tok-op">=</span> cross_entropy_with_logits(logits, y)</span></span><span class="code-line"><span class="ln">13</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">f&quot;Stable Cross-Entropy Loss: {loss:.4f}&quot;</span>)</span></span><span class="code-line"><span class="ln">14</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">np</span>.<span class="tok-attr">isfinite</span>(loss) <span class="tok-kw">and</span> <span class="tok-bi">abs</span>(loss <span class="tok-op">-</span> <span class="tok-num">0.3622</span>) <span class="tok-op">&lt;</span> <span class="tok-num">1e-3</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Stable Cross-Entropy Loss: 0.3622</pre></div><div class="code-note">Fancy indexing <code>log_probs[np.arange(n), y_indices]</code> avoids constructing massive one-hot matrices when <code>K</code> is large (like a 50,000-word vocabulary).</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-2"><div class="ex-head"><span class="ex-num">Exercise 2</span><span class="ex-level">Applied</span></div><h4>Measure How Hard Cross-Entropy Punishes Overconfidence</h4><div class="ex-prompt"><p>For a true label <code>y = 1</code>, compute the BCE loss when the model predicts <code>p = 0.99</code>, <code>p = 0.60</code>, <code>p = 0.40</code>, <code>p = 0.10</code>, and <code>p = 0.01</code>. Compare how much worse being confidently wrong (<code>p = 0.01</code>) is than being uncertainly wrong (<code>p = 0.40</code>).</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>For <code>y = 1</code>, BCE simplifies to <code>-np.log(p)</code>. Notice how it shoots toward infinity as <code>p -&gt; 0</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_02_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import numpy as np
+
+probs = [0.99, 0.60, 0.40, 0.10, 0.01]
+losses = {p: float(-np.log(p)) for p in probs}
+for p, l in losses.items():
+    print(f&quot;p = {p:4.2f} -&gt; BCE loss = {l:.4f}&quot;)
+
+ratio = losses[0.01] / losses[0.40]
+print(f&quot;Confidently wrong (0.01) hurts {ratio:.1f}x more than uncertainly wrong (0.40)!&quot;)
+assert ratio &gt; 5.0"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc">probs <span class="tok-op">=</span> [<span class="tok-num">0.99</span>, <span class="tok-num">0.60</span>, <span class="tok-num">0.40</span>, <span class="tok-num">0.10</span>, <span class="tok-num">0.01</span>]</span></span><span class="code-line"><span class="ln">4</span><span class="lc">losses <span class="tok-op">=</span> {p: <span class="tok-bi">float</span>(<span class="tok-op">-</span><span class="tok-bi">np</span>.<span class="tok-attr">log</span>(p)) <span class="tok-kw">for</span> p <span class="tok-kw">in</span> probs}</span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-kw">for</span> p, l <span class="tok-kw">in</span> losses.<span class="tok-attr">items</span>():</span></span><span class="code-line"><span class="ln">6</span><span class="lc">    <span class="tok-bi">print</span>(<span class="tok-str">f&quot;p = {p:4.2f} -&gt; BCE loss = {l:.4f}&quot;</span>)</span></span><span class="code-line"><span class="ln">7</span><span class="lc"> </span></span><span class="code-line"><span class="ln">8</span><span class="lc">ratio <span class="tok-op">=</span> losses[<span class="tok-num">0.01</span>] <span class="tok-op">/</span> losses[<span class="tok-num">0.40</span>]</span></span><span class="code-line"><span class="ln">9</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">f&quot;Confidently wrong (0.01) hurts {ratio:.1f}x more than uncertainly wrong (0.40)!&quot;</span>)</span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-kw">assert</span> ratio <span class="tok-op">&gt;</span> <span class="tok-num">5.0</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>p = 0.99 -&gt; BCE loss = 0.0101
+p = 0.60 -&gt; BCE loss = 0.5108
+p = 0.40 -&gt; BCE loss = 0.9163
+p = 0.10 -&gt; BCE loss = 2.3026
+p = 0.01 -&gt; BCE loss = 4.6052
+Confidently wrong (0.01) hurts 5.0x more than uncertainly wrong (0.40)!</pre></div><div class="code-note">Because accuracy is flat (0 or 1), it treats p=0.49 and p=0.01 identically. Cross-entropy creates a steep gradient that immediately cures overconfident mistakes.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-3"><div class="ex-head"><span class="ex-num">Exercise 3</span><span class="ex-level">Challenge</span></div><h4>Implement Label Smoothing for Noisy Labels</h4><div class="ex-prompt"><p>When real-world labels contain 3-5% human annotation mistakes, hard one-hot targets <code>[1, 0, 0]</code> force the network to push logits toward <code>+/- infinity</code> to memorize errors. Write <code>smooth_one_hot(y_indices, num_classes, eps=0.1)</code> which assigns <code>1 - eps + eps/K</code> to the true class and <code>eps/K</code> to every other class, and verify every row still sums to <code>1.0</code>.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Start with <code>np.full((n, num_classes), eps / num_classes)</code>, then add <code>(1.0 - eps)</code> to the true class indices <code>[np.arange(n), y_indices]</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_03_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import numpy as np
+
+def smooth_one_hot(y_indices, num_classes, eps=0.1):
+    n = len(y_indices)
+    targets = np.full((n, num_classes), eps / num_classes, dtype=float)
+    targets[np.arange(n), y_indices] += (1.0 - eps)
+    return targets
+
+targets = smooth_one_hot(np.array([0, 2]), num_classes=4, eps=0.1)
+print(&quot;Smoothed targets:&quot;)
+print(targets)
+print(&quot;Row sums:&quot;, targets.sum(axis=1))
+assert np.allclose(targets.sum(axis=1), 1.0)
+assert np.allclose(targets[0], [0.925, 0.025, 0.025, 0.025])"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">smooth_one_hot</span>(y_indices, num_classes, eps<span class="tok-op">=</span><span class="tok-num">0.1</span>):</span></span><span class="code-line"><span class="ln">4</span><span class="lc">    n <span class="tok-op">=</span> <span class="tok-bi">len</span>(y_indices)</span></span><span class="code-line"><span class="ln">5</span><span class="lc">    targets <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">full</span>((n, num_classes), eps <span class="tok-op">/</span> num_classes, dtype<span class="tok-op">=</span><span class="tok-bi">float</span>)</span></span><span class="code-line"><span class="ln">6</span><span class="lc">    targets[<span class="tok-bi">np</span>.<span class="tok-attr">arange</span>(n), y_indices] <span class="tok-op">+=</span> (<span class="tok-num">1.0</span> <span class="tok-op">-</span> eps)</span></span><span class="code-line"><span class="ln">7</span><span class="lc">    <span class="tok-kw">return</span> targets</span></span><span class="code-line"><span class="ln">8</span><span class="lc"> </span></span><span class="code-line"><span class="ln">9</span><span class="lc">targets <span class="tok-op">=</span> smooth_one_hot(<span class="tok-bi">np</span>.<span class="tok-attr">array</span>([<span class="tok-num">0</span>, <span class="tok-num">2</span>]), num_classes<span class="tok-op">=</span><span class="tok-num">4</span>, eps<span class="tok-op">=</span><span class="tok-num">0.1</span>)</span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Smoothed targets:&quot;</span>)</span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-bi">print</span>(targets)</span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Row sums:&quot;</span>, targets.<span class="tok-bi">sum</span>(axis<span class="tok-op">=</span><span class="tok-num">1</span>))</span></span><span class="code-line"><span class="ln">13</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">np</span>.<span class="tok-attr">allclose</span>(targets.<span class="tok-bi">sum</span>(axis<span class="tok-op">=</span><span class="tok-num">1</span>), <span class="tok-num">1.0</span>)</span></span><span class="code-line"><span class="ln">14</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">np</span>.<span class="tok-attr">allclose</span>(targets[<span class="tok-num">0</span>], [<span class="tok-num">0.925</span>, <span class="tok-num">0.025</span>, <span class="tok-num">0.025</span>, <span class="tok-num">0.025</span>])</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Smoothed targets:
+[[0.925 0.025 0.025 0.025]
+ [0.025 0.025 0.925 0.025]]
+Row sums: [1. 1.]</pre></div><div class="code-note">Label smoothing acts as a lightweight regularizer against label noise, though remember it slightly softens output probabilities.</div></div></div></details></div></article>
+    </section>
+    
+    </div>
+
+    <nav class="lesson-footer-nav" aria-label="Lesson navigation">
+      <a class="nav-link nav-prev" href="03_forward_pass_and_mlps.html"><span class="nav-label">Previous</span><span class="nav-title">03 MLPs and the forward pass</span></a>
+      <a class="nav-link nav-center" href="nn.html"><span class="nav-label">Index</span><span class="nav-title">Syllabus</span></a>
+      <a class="nav-link nav-next" href="05_gradient_descent_and_optimizers.html"><span class="nav-label">Next</span><span class="nav-title">05 Optimizers and AdamW</span></a>
+    </nav>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>NN 101: Neural networks in Python and NumPy</span>
+    <a href="nn.html">Syllabus</a>
+  </div>
+</footer>
+<script src="course.js"></script>
+</body>
+</html>

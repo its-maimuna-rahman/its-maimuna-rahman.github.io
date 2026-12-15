@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>06 Backprop and grad check | NN 101</title>
+<script>
+(function(){
+  var t = localStorage.getItem("nn101_theme");
+  if(!t){ t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-lesson-id="06">
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="nn.html">NN 101</a>
+    <div class="topbar-controls">
+      <select class="lesson-jump" aria-label="Jump to lesson" onchange="if(this.value) window.location.href=this.value;">
+        <option value="nn.html">Course syllabus</option>
+        <option value="01_neuron_and_vectors.html">01 The neuron and vectors</option>
+<option value="02_activations_and_nonlinearity.html">02 Activation functions</option>
+<option value="03_forward_pass_and_mlps.html">03 MLPs and the forward pass</option>
+<option value="04_loss_functions_and_likelihood.html">04 Loss functions</option>
+<option value="05_gradient_descent_and_optimizers.html">05 Optimizers and AdamW</option>
+<option value="06_backpropagation_and_autograd.html" selected>06 Backprop and grad check</option>
+<option value="07_training_craft_and_regularization.html">07 Training craft</option>
+<option value="08_architectures_cnn_and_embeddings.html">08 CNNs and embeddings</option>
+<option value="09_architectures_sequences_and_attention.html">09 RNNs and attention</option>
+<option value="10_generalization_cv_and_leakage.html">10 Generalization and CV</option>
+<option value="11_evaluation_calibration_and_slicing.html">11 Evaluation and calibration</option>
+<option value="12_real_world_project_and_production.html">12 Capstone and production</option>
+      </select>
+      <button class="action-btn complete-btn" id="completeBtn" type="button" onclick="toggleComplete('06')">
+        <span class="check-box" aria-hidden="true"></span><span class="label">Mark complete</span>
+      </button>
+      <button class="action-btn theme-btn" id="themeToggle" type="button" onclick="toggleTheme()" aria-label="Switch color theme">
+        <span id="themeLabel">Dark mode</span>
+      </button>
+    </div>
+  </div>
+  <div class="read-progress" id="readProgress"></div>
+</header>
+
+<div class="page-shell">
+  <aside class="sidebar" aria-label="Lesson outline">
+    <div class="sidebar-sticky">
+      <a class="back-link" href="nn.html">Course syllabus</a>
+      <div class="sidebar-phase">Part 2: The learning engine</div>
+      <div class="sidebar-heading">Contents</div>
+      <ul class="toc-list">
+        <li><a href="#chain-rule">1. Backprop &amp; Matrix Calculus</a></li>
+<li><a href="#grad-flow">2. Vanishing &amp; Residual Flow</a></li>
+<li><a href="#code-lab">3. Code Lab</a></li>
+<li><a href="#exercises">4. Practice Exercises</a></li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="lesson-main">
+    <header class="lesson-header">
+      <div class="lesson-meta">
+        <span class="meta-seq">Lesson 6 of 12</span>
+        <span>Part 2: The learning engine</span>
+        <span>45 min</span>
+      </div>
+      <h1>Backpropagation, gradient checking, and gradient flow</h1>
+      <p class="hero-sub">Mastering matrix backpropagation from scratch, proving your derivatives bug-free with finite-difference gradient checking, and training your first nonlinear MLP.</p>
+      <div class="objectives-block">
+        <div class="obj-heading">Learning goals</div>
+        <ul><li>Derive and code the exact backward pass for <code>Dense</code>, <code>ReLU</code>, and <code>BCEWithLogits</code>.</li>
+<li>Run finite-difference gradient checks (relative error &lt; 1e-7) to guarantee bug-free custom layers.</li>
+<li>Train a full nonlinear neural network in ~30 lines of NumPy and explain how residual highways prevent vanishing gradients.</li></ul>
+      </div>
+    </header>
+
+    <div class="lesson-content">
+      
+    <section id="chain-rule">
+      <h2>1. Backpropagation Is Just the Chain Rule in Reverse</h2>
+      <p>To update millions of weights, you need <code>dL/dw</code> for every single weight. Computing them one-by-one with finite differences would require millions of forward passes per step. <strong>Backpropagation</strong> (reverse-mode automatic differentiation) computes ALL gradients in <strong>one single backward sweep</strong>—costing roughly 2x one forward pass.</p>
+      <p>Every layer does two simple jobs:</p>
+      <ol>
+        <li><strong>Forward:</strong> Compute its output and cache the inputs needed for its local derivative.</li>
+        <li><strong>Backward:</strong> Receive the upstream error signal <code>dL/dout</code> from the layer ahead, compute its own parameter gradients (<code>dW, db</code>), and pass <code>dL/din</code> backward to the previous layer.</li>
+      </ol>
+      <div class="math-box">
+        Forward : Z = X @ W + b          (shapes: (n,d) @ (d,h) + (h,) -&gt; (n,h))<br>
+        Backward: dW = X.T @ dZ          (shapes: (d,n) @ (n,h) -&gt; (d,h))<br>
+                  db = sum(dZ, axis=0)   (shape : (h,))<br>
+                  dX = dZ @ W.T          (shapes: (n,h) @ (h,d) -&gt; (n,d))
+        <span class="math-note">Sanity shortcut: the shape of <code>dW</code> MUST match <code>W</code>, <code>db</code> MUST match <code>b</code>, and <code>dX</code> MUST match <code>X</code>. There is only one valid transpose orientation that satisfies those shapes!</span>
+      </div>
+    </section>
+
+    <section id="grad-flow">
+      <h2>2. Vanishing Gradients, Residuals &amp; Clipping</h2>
+      <p>Because backpropagation multiplies local derivatives layer by layer, deep networks sit on a knife-edge:</p>
+      <ul>
+        <li><strong>Vanishing Gradients:</strong> If each layer shrinks gradients by <code>0.2</code> (typical for saturated Sigmoid), after 15 layers the gradient is <code>0.2^15 = 3.2e-11</code>. Early layers stop learning completely.</li>
+        <li><strong>Exploding Gradients:</strong> If factors exceed <code>1.5</code>, gradients overflow into <code>NaN</code>.</li>
+      </ul>
+      <p>Modern deep learning solves gradient flow with five concrete tools: <strong>ReLU/GELU activations</strong>, <strong>He/Xavier initialization</strong>, <strong>Normalization layers</strong>, <strong>Residual connections</strong> (<code>out = x + F(x)</code>), and <strong>Gradient Clipping</strong>.</p>
+      <div class="callout callout-tip">
+        <div class="callout-title">Backpropagation Is Not a Learning Theory</div>
+        <p>Backprop is strictly a fast derivative calculator. It tells you how to reduce training loss on the data you gave it—it does NOT guarantee generalization, calibrated probabilities, or unbiased data.</p>
+      </div>
+    </section>
+
+    <section id="code-lab">
+      <h2>3. Code Lab: Backprop, Grad-Check &amp; Training a Real MLP</h2>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">01_backprop_layers.py</span><span class="code-desc">Modular Forward + Backward Engine in NumPy</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import numpy as np
+
+class Dense:
+    def __init__(self, in_dim, out_dim, seed=0):
+        rng = np.random.default_rng(seed)
+        self.W = rng.normal(0.0, np.sqrt(2.0 / in_dim), size=(in_dim, out_dim))
+        self.b = np.zeros(out_dim)
+        self.dW = None
+        self.db = None
+        self._X = None
+
+    def forward(self, X):
+        self._X = X                  # Cache input for backward pass
+        return X @ self.W + self.b   # (n, d) @ (d, h) -&gt; (n, h)
+
+    def backward(self, dZ):
+        # Chain rule with exact shapes:
+        # dW: (d, n) @ (n, h) -&gt; (d, h)
+        # db: sum over batch axis 0 -&gt; (h,)
+        # dX: (n, h) @ (h, d) -&gt; (n, d)
+        self.dW = self._X.T @ dZ
+        self.db = np.sum(dZ, axis=0)
+        return dZ @ self.W.T
+
+class ReLU:
+    def __init__(self):
+        self._mask = None
+
+    def forward(self, Z):
+        self._mask = (Z &gt; 0.0)
+        return np.where(self._mask, Z, 0.0)
+
+    def backward(self, dA):
+        return dA * self._mask
+
+def bce_with_logits_loss_and_grad(logits, y):
+    # Stable loss + remarkably clean combined gradient: (sigmoid(z) - y) / n
+    n = logits.shape[0]
+    loss = np.mean(np.maximum(logits, 0.0) - logits * y + np.log1p(np.exp(-np.abs(logits))))
+    probs = 1.0 / (1.0 + np.exp(-np.clip(logits, -500.0, 500.0)))
+    dlogits = (probs - y) / n
+    return float(loss), dlogits
+
+print(&quot;Backprop building blocks defined cleanly.&quot;)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">class</span> <span class="tok-def">Dense</span>:</span></span><span class="code-line"><span class="ln">4</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">__init__</span>(<span class="tok-self">self</span>, in_dim, out_dim, seed<span class="tok-op">=</span><span class="tok-num">0</span>):</span></span><span class="code-line"><span class="ln">5</span><span class="lc">        rng <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">random</span>.<span class="tok-attr">default_rng</span>(seed)</span></span><span class="code-line"><span class="ln">6</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">W</span> <span class="tok-op">=</span> rng.<span class="tok-attr">normal</span>(<span class="tok-num">0.0</span>, <span class="tok-bi">np</span>.<span class="tok-attr">sqrt</span>(<span class="tok-num">2.0</span> <span class="tok-op">/</span> in_dim), size<span class="tok-op">=</span>(in_dim, out_dim))</span></span><span class="code-line"><span class="ln">7</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">b</span> <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">zeros</span>(out_dim)</span></span><span class="code-line"><span class="ln">8</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">dW</span> <span class="tok-op">=</span> <span class="tok-kw">None</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">db</span> <span class="tok-op">=</span> <span class="tok-kw">None</span></span></span><span class="code-line"><span class="ln">10</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">_X</span> <span class="tok-op">=</span> <span class="tok-kw">None</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc"> </span></span><span class="code-line"><span class="ln">12</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">forward</span>(<span class="tok-self">self</span>, X):</span></span><span class="code-line"><span class="ln">13</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">_X</span> <span class="tok-op">=</span> X                  <span class="tok-com"># Cache input for backward pass</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc">        <span class="tok-kw">return</span> X <span class="tok-op">@</span> <span class="tok-self">self</span>.<span class="tok-attr">W</span> <span class="tok-op">+</span> <span class="tok-self">self</span>.<span class="tok-attr">b</span>   <span class="tok-com"># (n, d) @ (d, h) -&gt; (n, h)</span></span></span><span class="code-line"><span class="ln">15</span><span class="lc"> </span></span><span class="code-line"><span class="ln">16</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">backward</span>(<span class="tok-self">self</span>, dZ):</span></span><span class="code-line"><span class="ln">17</span><span class="lc">        <span class="tok-com"># Chain rule with exact shapes:</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc">        <span class="tok-com"># dW: (d, n) @ (n, h) -&gt; (d, h)</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">        <span class="tok-com"># db: sum over batch axis 0 -&gt; (h,)</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">        <span class="tok-com"># dX: (n, h) @ (h, d) -&gt; (n, d)</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">dW</span> <span class="tok-op">=</span> <span class="tok-self">self</span>.<span class="tok-attr">_X</span>.<span class="tok-attr">T</span> <span class="tok-op">@</span> dZ</span></span><span class="code-line"><span class="ln">22</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">db</span> <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-bi">sum</span>(dZ, axis<span class="tok-op">=</span><span class="tok-num">0</span>)</span></span><span class="code-line"><span class="ln">23</span><span class="lc">        <span class="tok-kw">return</span> dZ <span class="tok-op">@</span> <span class="tok-self">self</span>.<span class="tok-attr">W</span>.<span class="tok-attr">T</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc"> </span></span><span class="code-line"><span class="ln">25</span><span class="lc"><span class="tok-kw">class</span> <span class="tok-def">ReLU</span>:</span></span><span class="code-line"><span class="ln">26</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">__init__</span>(<span class="tok-self">self</span>):</span></span><span class="code-line"><span class="ln">27</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">_mask</span> <span class="tok-op">=</span> <span class="tok-kw">None</span></span></span><span class="code-line"><span class="ln">28</span><span class="lc"> </span></span><span class="code-line"><span class="ln">29</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">forward</span>(<span class="tok-self">self</span>, Z):</span></span><span class="code-line"><span class="ln">30</span><span class="lc">        <span class="tok-self">self</span>.<span class="tok-attr">_mask</span> <span class="tok-op">=</span> (Z <span class="tok-op">&gt;</span> <span class="tok-num">0.0</span>)</span></span><span class="code-line"><span class="ln">31</span><span class="lc">        <span class="tok-kw">return</span> <span class="tok-bi">np</span>.<span class="tok-attr">where</span>(<span class="tok-self">self</span>.<span class="tok-attr">_mask</span>, Z, <span class="tok-num">0.0</span>)</span></span><span class="code-line"><span class="ln">32</span><span class="lc"> </span></span><span class="code-line"><span class="ln">33</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">backward</span>(<span class="tok-self">self</span>, dA):</span></span><span class="code-line"><span class="ln">34</span><span class="lc">        <span class="tok-kw">return</span> dA <span class="tok-op">*</span> <span class="tok-self">self</span>.<span class="tok-attr">_mask</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc"> </span></span><span class="code-line"><span class="ln">36</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">bce_with_logits_loss_and_grad</span>(logits, y):</span></span><span class="code-line"><span class="ln">37</span><span class="lc">    <span class="tok-com"># Stable loss + remarkably clean combined gradient: (sigmoid(z) - y) / n</span></span></span><span class="code-line"><span class="ln">38</span><span class="lc">    n <span class="tok-op">=</span> logits.<span class="tok-attr">shape</span>[<span class="tok-num">0</span>]</span></span><span class="code-line"><span class="ln">39</span><span class="lc">    loss <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">mean</span>(<span class="tok-bi">np</span>.<span class="tok-attr">maximum</span>(logits, <span class="tok-num">0.0</span>) <span class="tok-op">-</span> logits <span class="tok-op">*</span> y <span class="tok-op">+</span> <span class="tok-bi">np</span>.<span class="tok-attr">log1p</span>(<span class="tok-bi">np</span>.<span class="tok-attr">exp</span>(<span class="tok-op">-</span><span class="tok-bi">np</span>.<span class="tok-bi">abs</span>(logits))))</span></span><span class="code-line"><span class="ln">40</span><span class="lc">    probs <span class="tok-op">=</span> <span class="tok-num">1.0</span> <span class="tok-op">/</span> (<span class="tok-num">1.0</span> <span class="tok-op">+</span> <span class="tok-bi">np</span>.<span class="tok-attr">exp</span>(<span class="tok-op">-</span><span class="tok-bi">np</span>.<span class="tok-attr">clip</span>(logits, <span class="tok-op">-</span><span class="tok-num">500.0</span>, <span class="tok-num">500.0</span>)))</span></span><span class="code-line"><span class="ln">41</span><span class="lc">    dlogits <span class="tok-op">=</span> (probs <span class="tok-op">-</span> y) <span class="tok-op">/</span> n</span></span><span class="code-line"><span class="ln">42</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">float</span>(loss), dlogits</span></span><span class="code-line"><span class="ln">43</span><span class="lc"> </span></span><span class="code-line"><span class="ln">44</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Backprop building blocks defined cleanly.&quot;</span>)</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Backprop building blocks defined cleanly.</pre></div><div class="code-note">Look at the beauty of combining Sigmoid + BCE: the messy exponential terms cancel completely, leaving <code>dL/dz = (p - y) / n</code>! Zero division-by-zero risk.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">02_gradient_checking.py</span><span class="code-desc">Your Bug-Proof Finite-Difference Test (&lt; 1e-7)</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import numpy as np
+
+def bce_loss_and_grad(logits, y):
+    n = logits.shape[0]
+    loss = np.mean(np.maximum(logits, 0.0) - logits * y + np.log1p(np.exp(-np.abs(logits))))
+    probs = 1.0 / (1.0 + np.exp(-np.clip(logits, -500.0, 500.0)))
+    return float(loss), (probs - y) / n
+
+rng = np.random.default_rng(7)
+X = rng.normal(size=(5, 3))
+y = np.array([[1.0], [0.0], [1.0], [0.0], [1.0]])
+
+W1 = rng.normal(0.0, 0.5, size=(3, 4)); b1 = np.zeros(4)
+W2 = rng.normal(0.0, 0.5, size=(4, 1)); b2 = np.zeros(1)
+
+def forward_loss():
+    Z1 = X @ W1 + b1
+    A1 = np.maximum(0.0, Z1)
+    logits = A1 @ W2 + b2
+    loss, _ = bce_loss_and_grad(logits, y)
+    return loss
+
+# 1. Analytic backprop gradient for W1
+Z1 = X @ W1 + b1
+A1 = np.maximum(0.0, Z1)
+logits = A1 @ W2 + b2
+_, dlogits = bce_loss_and_grad(logits, y)
+dA1 = dlogits @ W2.T
+dZ1 = dA1 * (Z1 &gt; 0.0)
+dW1_analytic = X.T @ dZ1
+
+# 2. Numerical finite-difference gradient for W1: (L(w+eps) - L(w-eps)) / (2*eps)
+eps = 1e-6
+dW1_numeric = np.zeros_like(W1)
+for i in range(W1.shape[0]):
+    for j in range(W1.shape[1]):
+        orig = W1[i, j]
+        W1[i, j] = orig + eps
+        loss_plus = forward_loss()
+        W1[i, j] = orig - eps
+        loss_minus = forward_loss()
+        W1[i, j] = orig
+        dW1_numeric[i, j] = (loss_plus - loss_minus) / (2.0 * eps)
+
+rel_err = np.linalg.norm(dW1_analytic - dW1_numeric) / (
+    np.linalg.norm(dW1_analytic) + np.linalg.norm(dW1_numeric) + 1e-12
+)
+print(f&quot;Relative gradient error on W1: {rel_err:.2e}&quot;)
+assert rel_err &lt; 1e-7"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">bce_loss_and_grad</span>(logits, y):</span></span><span class="code-line"><span class="ln">4</span><span class="lc">    n <span class="tok-op">=</span> logits.<span class="tok-attr">shape</span>[<span class="tok-num">0</span>]</span></span><span class="code-line"><span class="ln">5</span><span class="lc">    loss <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">mean</span>(<span class="tok-bi">np</span>.<span class="tok-attr">maximum</span>(logits, <span class="tok-num">0.0</span>) <span class="tok-op">-</span> logits <span class="tok-op">*</span> y <span class="tok-op">+</span> <span class="tok-bi">np</span>.<span class="tok-attr">log1p</span>(<span class="tok-bi">np</span>.<span class="tok-attr">exp</span>(<span class="tok-op">-</span><span class="tok-bi">np</span>.<span class="tok-bi">abs</span>(logits))))</span></span><span class="code-line"><span class="ln">6</span><span class="lc">    probs <span class="tok-op">=</span> <span class="tok-num">1.0</span> <span class="tok-op">/</span> (<span class="tok-num">1.0</span> <span class="tok-op">+</span> <span class="tok-bi">np</span>.<span class="tok-attr">exp</span>(<span class="tok-op">-</span><span class="tok-bi">np</span>.<span class="tok-attr">clip</span>(logits, <span class="tok-op">-</span><span class="tok-num">500.0</span>, <span class="tok-num">500.0</span>)))</span></span><span class="code-line"><span class="ln">7</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">float</span>(loss), (probs <span class="tok-op">-</span> y) <span class="tok-op">/</span> n</span></span><span class="code-line"><span class="ln">8</span><span class="lc"> </span></span><span class="code-line"><span class="ln">9</span><span class="lc">rng <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">random</span>.<span class="tok-attr">default_rng</span>(<span class="tok-num">7</span>)</span></span><span class="code-line"><span class="ln">10</span><span class="lc">X <span class="tok-op">=</span> rng.<span class="tok-attr">normal</span>(size<span class="tok-op">=</span>(<span class="tok-num">5</span>, <span class="tok-num">3</span>))</span></span><span class="code-line"><span class="ln">11</span><span class="lc">y <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">array</span>([[<span class="tok-num">1.0</span>], [<span class="tok-num">0.0</span>], [<span class="tok-num">1.0</span>], [<span class="tok-num">0.0</span>], [<span class="tok-num">1.0</span>]])</span></span><span class="code-line"><span class="ln">12</span><span class="lc"> </span></span><span class="code-line"><span class="ln">13</span><span class="lc">W1 <span class="tok-op">=</span> rng.<span class="tok-attr">normal</span>(<span class="tok-num">0.0</span>, <span class="tok-num">0.5</span>, size<span class="tok-op">=</span>(<span class="tok-num">3</span>, <span class="tok-num">4</span>)); b1 <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">zeros</span>(<span class="tok-num">4</span>)</span></span><span class="code-line"><span class="ln">14</span><span class="lc">W2 <span class="tok-op">=</span> rng.<span class="tok-attr">normal</span>(<span class="tok-num">0.0</span>, <span class="tok-num">0.5</span>, size<span class="tok-op">=</span>(<span class="tok-num">4</span>, <span class="tok-num">1</span>)); b2 <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">zeros</span>(<span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">15</span><span class="lc"> </span></span><span class="code-line"><span class="ln">16</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">forward_loss</span>():</span></span><span class="code-line"><span class="ln">17</span><span class="lc">    Z1 <span class="tok-op">=</span> X <span class="tok-op">@</span> W1 <span class="tok-op">+</span> b1</span></span><span class="code-line"><span class="ln">18</span><span class="lc">    A1 <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">maximum</span>(<span class="tok-num">0.0</span>, Z1)</span></span><span class="code-line"><span class="ln">19</span><span class="lc">    logits <span class="tok-op">=</span> A1 <span class="tok-op">@</span> W2 <span class="tok-op">+</span> b2</span></span><span class="code-line"><span class="ln">20</span><span class="lc">    loss, _ <span class="tok-op">=</span> bce_loss_and_grad(logits, y)</span></span><span class="code-line"><span class="ln">21</span><span class="lc">    <span class="tok-kw">return</span> loss</span></span><span class="code-line"><span class="ln">22</span><span class="lc"> </span></span><span class="code-line"><span class="ln">23</span><span class="lc"><span class="tok-com"># 1. Analytic backprop gradient for W1</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc">Z1 <span class="tok-op">=</span> X <span class="tok-op">@</span> W1 <span class="tok-op">+</span> b1</span></span><span class="code-line"><span class="ln">25</span><span class="lc">A1 <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">maximum</span>(<span class="tok-num">0.0</span>, Z1)</span></span><span class="code-line"><span class="ln">26</span><span class="lc">logits <span class="tok-op">=</span> A1 <span class="tok-op">@</span> W2 <span class="tok-op">+</span> b2</span></span><span class="code-line"><span class="ln">27</span><span class="lc">_, dlogits <span class="tok-op">=</span> bce_loss_and_grad(logits, y)</span></span><span class="code-line"><span class="ln">28</span><span class="lc">dA1 <span class="tok-op">=</span> dlogits <span class="tok-op">@</span> W2.<span class="tok-attr">T</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc">dZ1 <span class="tok-op">=</span> dA1 <span class="tok-op">*</span> (Z1 <span class="tok-op">&gt;</span> <span class="tok-num">0.0</span>)</span></span><span class="code-line"><span class="ln">30</span><span class="lc">dW1_analytic <span class="tok-op">=</span> X.<span class="tok-attr">T</span> <span class="tok-op">@</span> dZ1</span></span><span class="code-line"><span class="ln">31</span><span class="lc"> </span></span><span class="code-line"><span class="ln">32</span><span class="lc"><span class="tok-com"># 2. Numerical finite-difference gradient for W1: (L(w+eps) - L(w-eps)) / (2*eps)</span></span></span><span class="code-line"><span class="ln">33</span><span class="lc">eps <span class="tok-op">=</span> <span class="tok-num">1e-6</span></span></span><span class="code-line"><span class="ln">34</span><span class="lc">dW1_numeric <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">zeros_like</span>(W1)</span></span><span class="code-line"><span class="ln">35</span><span class="lc"><span class="tok-kw">for</span> i <span class="tok-kw">in</span> <span class="tok-bi">range</span>(W1.<span class="tok-attr">shape</span>[<span class="tok-num">0</span>]):</span></span><span class="code-line"><span class="ln">36</span><span class="lc">    <span class="tok-kw">for</span> j <span class="tok-kw">in</span> <span class="tok-bi">range</span>(W1.<span class="tok-attr">shape</span>[<span class="tok-num">1</span>]):</span></span><span class="code-line"><span class="ln">37</span><span class="lc">        orig <span class="tok-op">=</span> W1[i, j]</span></span><span class="code-line"><span class="ln">38</span><span class="lc">        W1[i, j] <span class="tok-op">=</span> orig <span class="tok-op">+</span> eps</span></span><span class="code-line"><span class="ln">39</span><span class="lc">        loss_plus <span class="tok-op">=</span> forward_loss()</span></span><span class="code-line"><span class="ln">40</span><span class="lc">        W1[i, j] <span class="tok-op">=</span> orig <span class="tok-op">-</span> eps</span></span><span class="code-line"><span class="ln">41</span><span class="lc">        loss_minus <span class="tok-op">=</span> forward_loss()</span></span><span class="code-line"><span class="ln">42</span><span class="lc">        W1[i, j] <span class="tok-op">=</span> orig</span></span><span class="code-line"><span class="ln">43</span><span class="lc">        dW1_numeric[i, j] <span class="tok-op">=</span> (loss_plus <span class="tok-op">-</span> loss_minus) <span class="tok-op">/</span> (<span class="tok-num">2.0</span> <span class="tok-op">*</span> eps)</span></span><span class="code-line"><span class="ln">44</span><span class="lc"> </span></span><span class="code-line"><span class="ln">45</span><span class="lc">rel_err <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">linalg</span>.<span class="tok-attr">norm</span>(dW1_analytic <span class="tok-op">-</span> dW1_numeric) <span class="tok-op">/</span> (</span></span><span class="code-line"><span class="ln">46</span><span class="lc">    <span class="tok-bi">np</span>.<span class="tok-attr">linalg</span>.<span class="tok-attr">norm</span>(dW1_analytic) <span class="tok-op">+</span> <span class="tok-bi">np</span>.<span class="tok-attr">linalg</span>.<span class="tok-attr">norm</span>(dW1_numeric) <span class="tok-op">+</span> <span class="tok-num">1e-12</span></span></span><span class="code-line"><span class="ln">47</span><span class="lc">)</span></span><span class="code-line"><span class="ln">48</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">f&quot;Relative gradient error on W1: {rel_err:.2e}&quot;</span>)</span></span><span class="code-line"><span class="ln">49</span><span class="lc"><span class="tok-kw">assert</span> rel_err <span class="tok-op">&lt;</span> <span class="tok-num">1e-7</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Relative gradient error on W1: 8.69e-10</pre></div><div class="code-note">Whenever you write ANY custom layer or loss function in NumPy (or custom autograd in PyTorch), run finite-difference gradient checking in <code>float64</code>. Relative error under <code>1e-7</code> proves your calculus has zero bugs.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">03_train_nonlinear_mlp.py</span><span class="code-desc">Training Your First Full Neural Network From Scratch</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import numpy as np
+
+# Realistic nonlinear dataset: factory sensor ring (safe zone inside radius 1.2,
+# overheating fault zone outside radius 1.2 — impossible for a straight line!)
+rng = np.random.default_rng(42)
+n = 300
+X = rng.uniform(-2.0, 2.0, size=(n, 2))
+radius = np.sqrt(X[:, 0] ** 2 + X[:, 1] ** 2)
+y = (radius &gt; 1.25).astype(float).reshape(-1, 1)
+
+# Network: 2 -&gt; 16 (ReLU) -&gt; 1 (Logit)
+W1 = rng.normal(0.0, np.sqrt(2.0 / 2), size=(2, 16)); b1 = np.zeros(16)
+W2 = rng.normal(0.0, np.sqrt(2.0 / 16), size=(16, 1)); b2 = np.zeros(1)
+
+lr = 0.25
+for epoch in range(1, 301):
+    # Forward pass
+    Z1 = X @ W1 + b1
+    A1 = np.maximum(0.0, Z1)
+    logits = A1 @ W2 + b2
+
+    # Loss + output gradient
+    loss = float(np.mean(np.maximum(logits, 0.0) - logits * y + np.log1p(np.exp(-np.abs(logits)))))
+    probs = 1.0 / (1.0 + np.exp(-np.clip(logits, -500.0, 500.0)))
+    dlogits = (probs - y) / n
+
+    # Backward pass
+    dW2 = A1.T @ dlogits
+    db2 = np.sum(dlogits, axis=0)
+    dA1 = dlogits @ W2.T
+    dZ1 = dA1 * (Z1 &gt; 0.0)
+    dW1 = X.T @ dZ1
+    db1 = np.sum(dZ1, axis=0)
+
+    # Update weights
+    W1 -= lr * dW1; b1 -= lr * db1
+    W2 -= lr * dW2; b2 -= lr * db2
+
+    if epoch in (1, 50, 150, 300):
+        acc = np.mean((probs &gt;= 0.5) == y)
+        print(f&quot;Epoch {epoch:3d} | BCE Loss: {loss:.4f} | Accuracy: {acc:.2%}&quot;)
+
+assert acc &gt; 0.94"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-com"># Realistic nonlinear dataset: factory sensor ring (safe zone inside radius 1.2,</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-com"># overheating fault zone outside radius 1.2 — impossible for a straight line!)</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc">rng <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">random</span>.<span class="tok-attr">default_rng</span>(<span class="tok-num">42</span>)</span></span><span class="code-line"><span class="ln">6</span><span class="lc">n <span class="tok-op">=</span> <span class="tok-num">300</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc">X <span class="tok-op">=</span> rng.<span class="tok-attr">uniform</span>(<span class="tok-op">-</span><span class="tok-num">2.0</span>, <span class="tok-num">2.0</span>, size<span class="tok-op">=</span>(n, <span class="tok-num">2</span>))</span></span><span class="code-line"><span class="ln">8</span><span class="lc">radius <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">sqrt</span>(X[:, <span class="tok-num">0</span>] <span class="tok-op">**</span> <span class="tok-num">2</span> <span class="tok-op">+</span> X[:, <span class="tok-num">1</span>] <span class="tok-op">**</span> <span class="tok-num">2</span>)</span></span><span class="code-line"><span class="ln">9</span><span class="lc">y <span class="tok-op">=</span> (radius <span class="tok-op">&gt;</span> <span class="tok-num">1.25</span>).<span class="tok-attr">astype</span>(<span class="tok-bi">float</span>).<span class="tok-attr">reshape</span>(<span class="tok-op">-</span><span class="tok-num">1</span>, <span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">10</span><span class="lc"> </span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-com"># Network: 2 -&gt; 16 (ReLU) -&gt; 1 (Logit)</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc">W1 <span class="tok-op">=</span> rng.<span class="tok-attr">normal</span>(<span class="tok-num">0.0</span>, <span class="tok-bi">np</span>.<span class="tok-attr">sqrt</span>(<span class="tok-num">2.0</span> <span class="tok-op">/</span> <span class="tok-num">2</span>), size<span class="tok-op">=</span>(<span class="tok-num">2</span>, <span class="tok-num">16</span>)); b1 <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">zeros</span>(<span class="tok-num">16</span>)</span></span><span class="code-line"><span class="ln">13</span><span class="lc">W2 <span class="tok-op">=</span> rng.<span class="tok-attr">normal</span>(<span class="tok-num">0.0</span>, <span class="tok-bi">np</span>.<span class="tok-attr">sqrt</span>(<span class="tok-num">2.0</span> <span class="tok-op">/</span> <span class="tok-num">16</span>), size<span class="tok-op">=</span>(<span class="tok-num">16</span>, <span class="tok-num">1</span>)); b2 <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">zeros</span>(<span class="tok-num">1</span>)</span></span><span class="code-line"><span class="ln">14</span><span class="lc"> </span></span><span class="code-line"><span class="ln">15</span><span class="lc">lr <span class="tok-op">=</span> <span class="tok-num">0.25</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc"><span class="tok-kw">for</span> epoch <span class="tok-kw">in</span> <span class="tok-bi">range</span>(<span class="tok-num">1</span>, <span class="tok-num">301</span>):</span></span><span class="code-line"><span class="ln">17</span><span class="lc">    <span class="tok-com"># Forward pass</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc">    Z1 <span class="tok-op">=</span> X <span class="tok-op">@</span> W1 <span class="tok-op">+</span> b1</span></span><span class="code-line"><span class="ln">19</span><span class="lc">    A1 <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">maximum</span>(<span class="tok-num">0.0</span>, Z1)</span></span><span class="code-line"><span class="ln">20</span><span class="lc">    logits <span class="tok-op">=</span> A1 <span class="tok-op">@</span> W2 <span class="tok-op">+</span> b2</span></span><span class="code-line"><span class="ln">21</span><span class="lc"> </span></span><span class="code-line"><span class="ln">22</span><span class="lc">    <span class="tok-com"># Loss + output gradient</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc">    loss <span class="tok-op">=</span> <span class="tok-bi">float</span>(<span class="tok-bi">np</span>.<span class="tok-attr">mean</span>(<span class="tok-bi">np</span>.<span class="tok-attr">maximum</span>(logits, <span class="tok-num">0.0</span>) <span class="tok-op">-</span> logits <span class="tok-op">*</span> y <span class="tok-op">+</span> <span class="tok-bi">np</span>.<span class="tok-attr">log1p</span>(<span class="tok-bi">np</span>.<span class="tok-attr">exp</span>(<span class="tok-op">-</span><span class="tok-bi">np</span>.<span class="tok-bi">abs</span>(logits)))))</span></span><span class="code-line"><span class="ln">24</span><span class="lc">    probs <span class="tok-op">=</span> <span class="tok-num">1.0</span> <span class="tok-op">/</span> (<span class="tok-num">1.0</span> <span class="tok-op">+</span> <span class="tok-bi">np</span>.<span class="tok-attr">exp</span>(<span class="tok-op">-</span><span class="tok-bi">np</span>.<span class="tok-attr">clip</span>(logits, <span class="tok-op">-</span><span class="tok-num">500.0</span>, <span class="tok-num">500.0</span>)))</span></span><span class="code-line"><span class="ln">25</span><span class="lc">    dlogits <span class="tok-op">=</span> (probs <span class="tok-op">-</span> y) <span class="tok-op">/</span> n</span></span><span class="code-line"><span class="ln">26</span><span class="lc"> </span></span><span class="code-line"><span class="ln">27</span><span class="lc">    <span class="tok-com"># Backward pass</span></span></span><span class="code-line"><span class="ln">28</span><span class="lc">    dW2 <span class="tok-op">=</span> A1.<span class="tok-attr">T</span> <span class="tok-op">@</span> dlogits</span></span><span class="code-line"><span class="ln">29</span><span class="lc">    db2 <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-bi">sum</span>(dlogits, axis<span class="tok-op">=</span><span class="tok-num">0</span>)</span></span><span class="code-line"><span class="ln">30</span><span class="lc">    dA1 <span class="tok-op">=</span> dlogits <span class="tok-op">@</span> W2.<span class="tok-attr">T</span></span></span><span class="code-line"><span class="ln">31</span><span class="lc">    dZ1 <span class="tok-op">=</span> dA1 <span class="tok-op">*</span> (Z1 <span class="tok-op">&gt;</span> <span class="tok-num">0.0</span>)</span></span><span class="code-line"><span class="ln">32</span><span class="lc">    dW1 <span class="tok-op">=</span> X.<span class="tok-attr">T</span> <span class="tok-op">@</span> dZ1</span></span><span class="code-line"><span class="ln">33</span><span class="lc">    db1 <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-bi">sum</span>(dZ1, axis<span class="tok-op">=</span><span class="tok-num">0</span>)</span></span><span class="code-line"><span class="ln">34</span><span class="lc"> </span></span><span class="code-line"><span class="ln">35</span><span class="lc">    <span class="tok-com"># Update weights</span></span></span><span class="code-line"><span class="ln">36</span><span class="lc">    W1 <span class="tok-op">-=</span> lr <span class="tok-op">*</span> dW1; b1 <span class="tok-op">-=</span> lr <span class="tok-op">*</span> db1</span></span><span class="code-line"><span class="ln">37</span><span class="lc">    W2 <span class="tok-op">-=</span> lr <span class="tok-op">*</span> dW2; b2 <span class="tok-op">-=</span> lr <span class="tok-op">*</span> db2</span></span><span class="code-line"><span class="ln">38</span><span class="lc"> </span></span><span class="code-line"><span class="ln">39</span><span class="lc">    <span class="tok-kw">if</span> epoch <span class="tok-kw">in</span> (<span class="tok-num">1</span>, <span class="tok-num">50</span>, <span class="tok-num">150</span>, <span class="tok-num">300</span>):</span></span><span class="code-line"><span class="ln">40</span><span class="lc">        acc <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">mean</span>((probs <span class="tok-op">&gt;=</span> <span class="tok-num">0.5</span>) <span class="tok-op">==</span> y)</span></span><span class="code-line"><span class="ln">41</span><span class="lc">        <span class="tok-bi">print</span>(<span class="tok-str">f&quot;Epoch {epoch:3d} | BCE Loss: {loss:.4f} | Accuracy: {acc:.2%}&quot;</span>)</span></span><span class="code-line"><span class="ln">42</span><span class="lc"> </span></span><span class="code-line"><span class="ln">43</span><span class="lc"><span class="tok-kw">assert</span> acc <span class="tok-op">&gt;</span> <span class="tok-num">0.94</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Epoch   1 | BCE Loss: 1.2082 | Accuracy: 46.67%
+Epoch  50 | BCE Loss: 0.3789 | Accuracy: 78.00%
+Epoch 150 | BCE Loss: 0.2398 | Accuracy: 91.00%
+Epoch 300 | BCE Loss: 0.1411 | Accuracy: 96.33%</pre></div><div class="code-note">In 30 lines of pure NumPy—no frameworks, no black boxes—you just trained a nonlinear neural network that learns a circular safety boundary with >95% accuracy!</div></div>
+    </section>
+
+    <section id="exercises">
+      <h2>4. Practice Exercises</h2>
+      <article class="exercise-block" id="ex-1"><div class="ex-head"><span class="ex-num">Exercise 1</span><span class="ex-level">Core</span></div><h4>Write Tanh Backward Pass &amp; Verify With Gradient Check</h4><div class="ex-prompt"><p>Implement <code>tanh_forward(Z)</code> and <code>tanh_backward(dA, Z)</code> (remember <code>d/dz tanh(z) = 1 - tanh(z)^2</code>). Plug it into a 1-layer scalar loss <code>L = sum(tanh(Z)^2)</code> and verify with finite differences that the relative error is below <code>1e-7</code>.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>For <code>L = sum(A^2)</code> where <code>A = tanh(Z)</code>, the upstream gradient is <code>dA = 2 * A</code>. Multiply elementwise by <code>1.0 - A**2</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_01_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import numpy as np
+
+def tanh_forward(Z):
+    return np.tanh(Z)
+
+def tanh_backward(dA, Z):
+    t = np.tanh(Z)
+    return dA * (1.0 - t ** 2)
+
+Z = np.array([[0.4, -1.2, 0.8], [-0.3, 1.5, -0.7]])
+A = tanh_forward(Z)
+dA = 2.0 * A
+dZ_analytic = tanh_backward(dA, Z)
+
+eps = 1e-6
+dZ_num = np.zeros_like(Z)
+for i in range(Z.shape[0]):
+    for j in range(Z.shape[1]):
+        orig = Z[i, j]
+        Z[i, j] = orig + eps; lp = np.sum(tanh_forward(Z) ** 2)
+        Z[i, j] = orig - eps; lm = np.sum(tanh_forward(Z) ** 2)
+        Z[i, j] = orig
+        dZ_num[i, j] = (lp - lm) / (2.0 * eps)
+
+rel_err = np.linalg.norm(dZ_analytic - dZ_num) / (np.linalg.norm(dZ_analytic) + np.linalg.norm(dZ_num))
+print(f&quot;Tanh backward relative error: {rel_err:.2e}&quot;)
+assert rel_err &lt; 1e-7"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">tanh_forward</span>(Z):</span></span><span class="code-line"><span class="ln">4</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">np</span>.<span class="tok-attr">tanh</span>(Z)</span></span><span class="code-line"><span class="ln">5</span><span class="lc"> </span></span><span class="code-line"><span class="ln">6</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">tanh_backward</span>(dA, Z):</span></span><span class="code-line"><span class="ln">7</span><span class="lc">    t <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">tanh</span>(Z)</span></span><span class="code-line"><span class="ln">8</span><span class="lc">    <span class="tok-kw">return</span> dA <span class="tok-op">*</span> (<span class="tok-num">1.0</span> <span class="tok-op">-</span> t <span class="tok-op">**</span> <span class="tok-num">2</span>)</span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc">Z <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">array</span>([[<span class="tok-num">0.4</span>, <span class="tok-op">-</span><span class="tok-num">1.2</span>, <span class="tok-num">0.8</span>], [<span class="tok-op">-</span><span class="tok-num">0.3</span>, <span class="tok-num">1.5</span>, <span class="tok-op">-</span><span class="tok-num">0.7</span>]])</span></span><span class="code-line"><span class="ln">11</span><span class="lc">A <span class="tok-op">=</span> tanh_forward(Z)</span></span><span class="code-line"><span class="ln">12</span><span class="lc">dA <span class="tok-op">=</span> <span class="tok-num">2.0</span> <span class="tok-op">*</span> A</span></span><span class="code-line"><span class="ln">13</span><span class="lc">dZ_analytic <span class="tok-op">=</span> tanh_backward(dA, Z)</span></span><span class="code-line"><span class="ln">14</span><span class="lc"> </span></span><span class="code-line"><span class="ln">15</span><span class="lc">eps <span class="tok-op">=</span> <span class="tok-num">1e-6</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc">dZ_num <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">zeros_like</span>(Z)</span></span><span class="code-line"><span class="ln">17</span><span class="lc"><span class="tok-kw">for</span> i <span class="tok-kw">in</span> <span class="tok-bi">range</span>(Z.<span class="tok-attr">shape</span>[<span class="tok-num">0</span>]):</span></span><span class="code-line"><span class="ln">18</span><span class="lc">    <span class="tok-kw">for</span> j <span class="tok-kw">in</span> <span class="tok-bi">range</span>(Z.<span class="tok-attr">shape</span>[<span class="tok-num">1</span>]):</span></span><span class="code-line"><span class="ln">19</span><span class="lc">        orig <span class="tok-op">=</span> Z[i, j]</span></span><span class="code-line"><span class="ln">20</span><span class="lc">        Z[i, j] <span class="tok-op">=</span> orig <span class="tok-op">+</span> eps; lp <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-bi">sum</span>(tanh_forward(Z) <span class="tok-op">**</span> <span class="tok-num">2</span>)</span></span><span class="code-line"><span class="ln">21</span><span class="lc">        Z[i, j] <span class="tok-op">=</span> orig <span class="tok-op">-</span> eps; lm <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-bi">sum</span>(tanh_forward(Z) <span class="tok-op">**</span> <span class="tok-num">2</span>)</span></span><span class="code-line"><span class="ln">22</span><span class="lc">        Z[i, j] <span class="tok-op">=</span> orig</span></span><span class="code-line"><span class="ln">23</span><span class="lc">        dZ_num[i, j] <span class="tok-op">=</span> (lp <span class="tok-op">-</span> lm) <span class="tok-op">/</span> (<span class="tok-num">2.0</span> <span class="tok-op">*</span> eps)</span></span><span class="code-line"><span class="ln">24</span><span class="lc"> </span></span><span class="code-line"><span class="ln">25</span><span class="lc">rel_err <span class="tok-op">=</span> <span class="tok-bi">np</span>.<span class="tok-attr">linalg</span>.<span class="tok-attr">norm</span>(dZ_analytic <span class="tok-op">-</span> dZ_num) <span class="tok-op">/</span> (<span class="tok-bi">np</span>.<span class="tok-attr">linalg</span>.<span class="tok-attr">norm</span>(dZ_analytic) <span class="tok-op">+</span> <span class="tok-bi">np</span>.<span class="tok-attr">linalg</span>.<span class="tok-attr">norm</span>(dZ_num))</span></span><span class="code-line"><span class="ln">26</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">f&quot;Tanh backward relative error: {rel_err:.2e}&quot;</span>)</span></span><span class="code-line"><span class="ln">27</span><span class="lc"><span class="tok-kw">assert</span> rel_err <span class="tok-op">&lt;</span> <span class="tok-num">1e-7</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Tanh backward relative error: 7.23e-11</pre></div><div class="code-note">Every activation backward pass follows the exact same pattern: <code>upstream_grad * local_derivative</code>.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-2"><div class="ex-head"><span class="ex-num">Exercise 2</span><span class="ex-level">Applied</span></div><h4>Implement Global-Norm Gradient Clipping</h4><div class="ex-prompt"><p>In deep networks and RNNs, an occasional bad batch can produce a massive gradient spike that destroys weights in one step. Write <code>clip_grad_norm(grads, max_norm=1.0)</code> that takes a list of NumPy gradient arrays, computes the single global L2 norm <code>sqrt(sum of all squared entries)</code>, and scales every array down by <code>max_norm / total_norm</code> ONLY if <code>total_norm &gt; max_norm</code>.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Compute <code>total_norm = np.sqrt(sum(np.sum(g ** 2) for g in grads))</code>. If <code>total_norm &gt; max_norm</code>, multiply every gradient by <code>max_norm / (total_norm + 1e-12)</code> so direction is preserved while length is capped.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_02_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="import numpy as np
+
+def clip_grad_norm(grads, max_norm=1.0):
+    total_norm = float(np.sqrt(sum(np.sum(g ** 2) for g in grads)))
+    if total_norm &gt; max_norm:
+        scale = max_norm / (total_norm + 1e-12)
+        grads = [g * scale for g in grads]
+    return grads, total_norm
+
+grads = [np.array([3.0, 4.0]), np.array([12.0])]
+clipped, orig_norm = clip_grad_norm(grads, max_norm=2.6)
+new_norm = float(np.sqrt(sum(np.sum(g ** 2) for g in clipped)))
+print(f&quot;Original norm: {orig_norm:.2f} -&gt; Clipped norm: {new_norm:.2f}&quot;)
+print(&quot;Clipped arrays:&quot;, [np.round(g, 3).tolist() for g in clipped])
+assert abs(orig_norm - 13.0) &lt; 1e-9 and abs(new_norm - 2.6) &lt; 1e-6"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">numpy</span> <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">clip_grad_norm</span>(grads, max_norm<span class="tok-op">=</span><span class="tok-num">1.0</span>):</span></span><span class="code-line"><span class="ln">4</span><span class="lc">    total_norm <span class="tok-op">=</span> <span class="tok-bi">float</span>(<span class="tok-bi">np</span>.<span class="tok-attr">sqrt</span>(<span class="tok-bi">sum</span>(<span class="tok-bi">np</span>.<span class="tok-bi">sum</span>(g <span class="tok-op">**</span> <span class="tok-num">2</span>) <span class="tok-kw">for</span> g <span class="tok-kw">in</span> grads)))</span></span><span class="code-line"><span class="ln">5</span><span class="lc">    <span class="tok-kw">if</span> total_norm <span class="tok-op">&gt;</span> max_norm:</span></span><span class="code-line"><span class="ln">6</span><span class="lc">        scale <span class="tok-op">=</span> max_norm <span class="tok-op">/</span> (total_norm <span class="tok-op">+</span> <span class="tok-num">1e-12</span>)</span></span><span class="code-line"><span class="ln">7</span><span class="lc">        grads <span class="tok-op">=</span> [g <span class="tok-op">*</span> scale <span class="tok-kw">for</span> g <span class="tok-kw">in</span> grads]</span></span><span class="code-line"><span class="ln">8</span><span class="lc">    <span class="tok-kw">return</span> grads, total_norm</span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc">grads <span class="tok-op">=</span> [<span class="tok-bi">np</span>.<span class="tok-attr">array</span>([<span class="tok-num">3.0</span>, <span class="tok-num">4.0</span>]), <span class="tok-bi">np</span>.<span class="tok-attr">array</span>([<span class="tok-num">12.0</span>])]</span></span><span class="code-line"><span class="ln">11</span><span class="lc">clipped, orig_norm <span class="tok-op">=</span> clip_grad_norm(grads, max_norm<span class="tok-op">=</span><span class="tok-num">2.6</span>)</span></span><span class="code-line"><span class="ln">12</span><span class="lc">new_norm <span class="tok-op">=</span> <span class="tok-bi">float</span>(<span class="tok-bi">np</span>.<span class="tok-attr">sqrt</span>(<span class="tok-bi">sum</span>(<span class="tok-bi">np</span>.<span class="tok-bi">sum</span>(g <span class="tok-op">**</span> <span class="tok-num">2</span>) <span class="tok-kw">for</span> g <span class="tok-kw">in</span> clipped)))</span></span><span class="code-line"><span class="ln">13</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">f&quot;Original norm: {orig_norm:.2f} -&gt; Clipped norm: {new_norm:.2f}&quot;</span>)</span></span><span class="code-line"><span class="ln">14</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">&quot;Clipped arrays:&quot;</span>, [<span class="tok-bi">np</span>.<span class="tok-bi">round</span>(g, <span class="tok-num">3</span>).<span class="tok-attr">tolist</span>() <span class="tok-kw">for</span> g <span class="tok-kw">in</span> clipped])</span></span><span class="code-line"><span class="ln">15</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">abs</span>(orig_norm <span class="tok-op">-</span> <span class="tok-num">13.0</span>) <span class="tok-op">&lt;</span> <span class="tok-num">1e-9</span> <span class="tok-kw">and</span> <span class="tok-bi">abs</span>(new_norm <span class="tok-op">-</span> <span class="tok-num">2.6</span>) <span class="tok-op">&lt;</span> <span class="tok-num">1e-6</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Original norm: 13.00 -&gt; Clipped norm: 2.60
+Clipped arrays: [[0.6, 0.8], [2.4]]</pre></div><div class="code-note">Global-norm clipping shrinks magnitude without distorting the relative direction between layers—unlike naive elementwise clipping.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-3"><div class="ex-head"><span class="ex-num">Exercise 3</span><span class="ex-level">Challenge</span></div><h4>Prove How a Residual Connection Saves Vanishing Gradients</h4><div class="ex-prompt"><p>Stack 20 linear layers where each layer shrinks activations by <code>0.5</code>: <code>y = f_20(...f_1(x))</code>. Compare the gradient <code>dy/dx</code> for a plain stack (<code>f(h) = 0.5 * h</code>) versus a residual stack (<code>f_res(h) = h + 0.5 * h</code>, or even <code>h + (-0.5) * h</code> vs small <code>h + 0.05 * h</code>). Specifically, compare <code>h_next = 0.5 * h</code> vs <code>h_next = h + 0.05 * h</code> over 20 layers and print the exact gradient flowing back to layer 1!</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>In a residual block <code>out = x + F(x)</code>, the derivative is <code>dout/dx = 1 + dF/dx</code>. Even if <code>dF/dx</code> is tiny (like <code>0.05</code> or <code>0.0</code>), the <code>+ 1</code> highway lets gradients travel all the way back to layer 1 unharmed!</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_03_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="depth = 20
+
+# Plain stack: local slope 0.5 at every layer -&gt; gradient = 0.5^20
+grad_plain = 1.0
+for _ in range(depth):
+    grad_plain *= 0.5
+
+# Residual stack: out = x + F(x), even when F&#x27;(x) = 0.02 (tiny!)
+# Derivative per block is (1 + 0.02), preserving the identity gradient highway
+grad_residual = 1.0
+for _ in range(depth):
+    grad_residual *= (1.0 + 0.02)
+
+print(f&quot;Plain 20-layer gradient    : {grad_plain:.2e}  (vanished!)&quot;)
+print(f&quot;Residual 20-layer gradient : {grad_residual:.4f}     (healthy flow!)&quot;)
+assert grad_plain &lt; 1e-5 and grad_residual &gt; 1.0"><code><span class="code-line"><span class="ln">1</span><span class="lc">depth <span class="tok-op">=</span> <span class="tok-num">20</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-com"># Plain stack: local slope 0.5 at every layer -&gt; gradient = 0.5^20</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc">grad_plain <span class="tok-op">=</span> <span class="tok-num">1.0</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-kw">for</span> _ <span class="tok-kw">in</span> <span class="tok-bi">range</span>(depth):</span></span><span class="code-line"><span class="ln">6</span><span class="lc">    grad_plain <span class="tok-op">*=</span> <span class="tok-num">0.5</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc"> </span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-com"># Residual stack: out = x + F(x), even when F&#x27;(x) = 0.02 (tiny!)</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc"><span class="tok-com"># Derivative per block is (1 + 0.02), preserving the identity gradient highway</span></span></span><span class="code-line"><span class="ln">10</span><span class="lc">grad_residual <span class="tok-op">=</span> <span class="tok-num">1.0</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-kw">for</span> _ <span class="tok-kw">in</span> <span class="tok-bi">range</span>(depth):</span></span><span class="code-line"><span class="ln">12</span><span class="lc">    grad_residual <span class="tok-op">*=</span> (<span class="tok-num">1.0</span> <span class="tok-op">+</span> <span class="tok-num">0.02</span>)</span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">f&quot;Plain 20-layer gradient    : {grad_plain:.2e}  (vanished!)&quot;</span>)</span></span><span class="code-line"><span class="ln">15</span><span class="lc"><span class="tok-bi">print</span>(<span class="tok-str">f&quot;Residual 20-layer gradient : {grad_residual:.4f}     (healthy flow!)&quot;</span>)</span></span><span class="code-line"><span class="ln">16</span><span class="lc"><span class="tok-kw">assert</span> grad_plain <span class="tok-op">&lt;</span> <span class="tok-num">1e-5</span> <span class="tok-kw">and</span> grad_residual <span class="tok-op">&gt;</span> <span class="tok-num">1.0</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Plain 20-layer gradient    : 9.54e-07  (vanished!)
+Residual 20-layer gradient : 1.4859     (healthy flow!)</pre></div><div class="code-note">This single equation—<code>y = x + F(x)</code> (He et al., 2015)—unlocked 100+ layer vision networks and modern Transformers alike.</div></div></div></details></div></article>
+    </section>
+    
+    </div>
+
+    <nav class="lesson-footer-nav" aria-label="Lesson navigation">
+      <a class="nav-link nav-prev" href="05_gradient_descent_and_optimizers.html"><span class="nav-label">Previous</span><span class="nav-title">05 Optimizers and AdamW</span></a>
+      <a class="nav-link nav-center" href="nn.html"><span class="nav-label">Index</span><span class="nav-title">Syllabus</span></a>
+      <a class="nav-link nav-next" href="07_training_craft_and_regularization.html"><span class="nav-label">Next</span><span class="nav-title">07 Training craft</span></a>
+    </nav>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>NN 101: Neural networks in Python and NumPy</span>
+    <a href="nn.html">Syllabus</a>
+  </div>
+</footer>
+<script src="course.js"></script>
+</body>
+</html>
