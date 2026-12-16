@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>10 Generalization and CV | NN 101</title>
+<script>
+(function(){
+  var t = localStorage.getItem("nn101_theme");
+  if(!t){ t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-lesson-id="10">
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="nn.html">NN 101</a>
+    <div class="topbar-controls">
+      <select class="lesson-jump" aria-label="Jump to lesson" onchange="if(this.value) window.location.href=this.value;">
+        <option value="nn.html">Course syllabus</option>
+        <option value="01_neuron_and_vectors.html">01 The neuron and vectors</option>
+<option value="02_activations_and_nonlinearity.html">02 Activation functions</option>
+<option value="03_forward_pass_and_mlps.html">03 MLPs and the forward pass</option>
+<option value="04_loss_functions_and_likelihood.html">04 Loss functions</option>
+<option value="05_gradient_descent_and_optimizers.html">05 Optimizers and AdamW</option>
+<option value="06_backpropagation_and_autograd.html">06 Backprop and grad check</option>
+<option value="07_training_craft_and_regularization.html">07 Training craft</option>
+<option value="08_architectures_cnn_and_embeddings.html">08 CNNs and embeddings</option>
+<option value="09_architectures_sequences_and_attention.html">09 RNNs and attention</option>
+<option value="10_generalization_cv_and_leakage.html" selected>10 Generalization and CV</option>
+<option value="11_evaluation_calibration_and_slicing.html">11 Evaluation and calibration</option>
+<option value="12_real_world_project_and_production.html">12 Capstone and production</option>
+      </select>
+      <button class="action-btn complete-btn" id="completeBtn" type="button" onclick="toggleComplete('10')">
+        <span class="check-box" aria-hidden="true"></span><span class="label">Mark complete</span>
+      </button>
+      <button class="action-btn theme-btn" id="themeToggle" type="button" onclick="toggleTheme()" aria-label="Switch color theme">
+        <span id="themeLabel">Dark mode</span>
+      </button>
+    </div>
+  </div>
+  <div class="read-progress" id="readProgress"></div>
+</header>
+
+<div class="page-shell">
+  <aside class="sidebar" aria-label="Lesson outline">
+    <div class="sidebar-sticky">
+      <a class="back-link" href="nn.html">Course syllabus</a>
+      <div class="sidebar-phase">Part 4: Real-world mastery</div>
+      <div class="sidebar-heading">Contents</div>
+      <ul class="toc-list">
+        <li><a href="#generalization">1. Bias-Variance &amp; Double Descent</a></li>
+<li><a href="#validation-design">2. Honest Validation Splits</a></li>
+<li><a href="#leakage">3. Five Types of Leakage</a></li>
+<li><a href="#code-lab">4. Code Lab</a></li>
+<li><a href="#exercises">5. Practice Exercises</a></li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="lesson-main">
+    <header class="lesson-header">
+      <div class="lesson-meta">
+        <span class="meta-seq">Lesson 10 of 12</span>
+        <span>Part 4: Real-world mastery</span>
+        <span>35 min</span>
+      </div>
+      <h1>Generalization, honest validation, and preventing data leakage</h1>
+      <p class="hero-sub">Why training accuracy lies, how Bias-Variance and Double Descent behave, choosing Stratified/Grouped/Time-Series CV, and eliminating data leakage completely.</p>
+      <div class="objectives-block">
+        <div class="obj-heading">Learning goals</div>
+        <ul><li>Prove how pre-split preprocessing creates fake accuracy, and prevent it with <code>sklearn.pipeline.Pipeline</code> and fold-scoped scaling.</li>
+<li>Apply <code>StratifiedKFold</code>, <code>GroupKFold</code>, and <code>TimeSeriesSplit</code> around sklearn Pipeline training loops with explicit leakage assertions.</li>
+<li>Sweep sklearn MLP capacity and <code>alpha</code> (L2 penalty), logging train/validation MSE tables with <code>pandas</code>.</li></ul>
+      </div>
+    </header>
+
+    <div class="lesson-content">
+      
+    <section id="generalization">
+      <h2>1. Generalization: The Only Question That Matters</h2>
+      <p>Driving training loss to zero proves almost nothing. Zhang et al. (2017) famously showed that a standard deep network can memorize completely <em>random</em> labels to 100% training accuracy. The only thing that counts in the real world is performance on <strong>unseen data from your actual deployment process</strong>.</p>
+      <div class="math-box">
+        E[ (y - f_hat(x))^2 ] = sigma^2 + Bias(f_hat)^2 + Variance(f_hat)
+        <span class="math-note"><code>sigma^2</code> is irreducible measurement noise. <strong>Bias</strong> is systematic misspecification (underfitting). <strong>Variance</strong> is sensitivity to which training rows you happened to sample (overfitting).</span>
+      </div>
+      
+    <div class="diagram-card">
+      <div class="diagram-title">Classical Bias-Variance U-Curve &amp; Modern Double Descent</div>
+      <div class="diagram-sub">Validation error drops, spikes sharply near the interpolation threshold, and can descend again in overparameterized nets.</div>
+      <svg class="diagram-svg" viewBox="0 0 760 235" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Classical U-curve and Double Descent chart">
+        <rect x="55" y="25" width="660" height="158" fill="var(--surface-alt)" stroke="var(--border)" stroke-width="1"/>
+        <!-- Interpolation threshold vertical line -->
+        <line x1="455" y1="25" x2="455" y2="183" stroke="var(--amber)" stroke-width="1.8" stroke-dasharray="5 4"/>
+        <text x="455" y="18" text-anchor="middle" fill="var(--amber)" font-size="11" font-weight="700">Interpolation Threshold (Train Err = 0)</text>
+
+        <!-- Train error -->
+        <path d="M 65,65 Q 240,110 455,178 L 705,178" fill="none" stroke="var(--indigo)" stroke-width="2.4" stroke-dasharray="5 4"/>
+        <!-- Val / Test error (U-curve + spike + 2nd descent) -->
+        <path d="M 65,55 Q 175,135 280,128 Q 395,120 455,44 Q 515,128 705,112" fill="none" stroke="var(--rose)" stroke-width="2.8"/>
+
+        <text x="160" y="168" text-anchor="middle" fill="var(--muted)" font-size="11">Underfitting (High Bias)</text>
+        <text x="285" y="148" text-anchor="middle" fill="var(--accent)" font-size="11" font-weight="700">Classical Sweet Spot</text>
+        <text x="600" y="146" text-anchor="middle" fill="var(--muted)" font-size="11">Overparameterized Regime</text>
+        <text x="385" y="202" text-anchor="middle" fill="var(--muted)" font-size="11" font-family="var(--mono)">Model Capacity (Parameters / Width) &rarr;</text>
+
+        <line x1="215" y1="223" x2="240" y2="223" stroke="var(--indigo)" stroke-width="3" stroke-dasharray="5 3"/>
+        <text x="247" y="227" fill="var(--ink-secondary)" font-size="12">Training Error</text>
+        <line x1="385" y1="223" x2="410" y2="223" stroke="var(--rose)" stroke-width="3"/>
+        <text x="417" y="227" fill="var(--ink-secondary)" font-size="12">Validation / Test Error</text>
+      </svg>
+      <div class="diagram-cap">Double descent does NOT mean "bigger is always better" or "skip validation." It means gradient descent has implicit regularization past interpolation—and honest out-of-sample validation remains mandatory.</div>
+    </div>
+    
+      <p><strong>Double Descent</strong> (Belkin et al., 2019) adds an important nuance: past the exact interpolation threshold (where the model barely memorizes every noisy point), adding even more capacity can let gradient descent settle into smoother minimum-norm solutions (<strong>implicit regularization</strong>). Still, on finite real-world tabular datasets, classical overfitting remains your #1 daily enemy.</p>
+    
+    <div class="widget-card" id="bv10_card">
+      <div class="widget-header">
+        <h3 class="widget-title">Interactive Bias-Variance &amp; Regularization Explorer</h3>
+        <span class="widget-badge">Interactive Lab</span>
+      </div>
+      <p class="widget-sub">Adjust model capacity, L2 weight decay (&lambda;), and sample size <em>n</em> to see the fitted curve (left) and the live Train vs. Validation MSE U-curve (right).</p>
+
+      <div class="widget-controls">
+        <div class="widget-control">
+          <label for="bv10_deg">Model Capacity (Degree) <span class="val" id="bv10_deg_val">5</span></label>
+          <input type="range" id="bv10_deg" min="1" max="15" step="1" value="5">
+        </div>
+        <div class="widget-control">
+          <label for="bv10_reg">Weight Decay (&lambda;) <span class="val" id="bv10_reg_val">0.010</span></label>
+          <input type="range" id="bv10_reg" min="0" max="100" step="1" value="35">
+        </div>
+        <div class="widget-control">
+          <label for="bv10_n">Sample Size n <span class="val" id="bv10_n_val">45</span></label>
+          <input type="range" id="bv10_n" min="20" max="120" step="5" value="45">
+        </div>
+      </div>
+
+      <div class="widget-canvas-wrap">
+        <canvas class="widget-canvas" id="bv10_canvas" width="760" height="310"></canvas>
+      </div>
+
+      <div class="widget-readout">
+        <div class="widget-metric"><div class="widget-metric-label">Train MSE</div><div class="widget-metric-val" id="bv10_m_tr">—</div></div>
+        <div class="widget-metric"><div class="widget-metric-label">Validation MSE</div><div class="widget-metric-val" id="bv10_m_va">—</div></div>
+        <div class="widget-metric"><div class="widget-metric-label">Generalization Gap</div><div class="widget-metric-val" id="bv10_m_gap">—</div></div>
+        <div class="widget-metric"><div class="widget-metric-label">Regime</div><div class="widget-metric-val" id="bv10_m_reg">—</div></div>
+      </div>
+
+      <div class="widget-legend">
+        <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--muted)"></span>True f(x) = sin(2x)</span>
+        <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--accent)"></span>Fitted Model</span>
+        <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--indigo)"></span>Train MSE</span>
+        <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--rose)"></span>Validation MSE</span>
+      </div>
+      <div class="widget-cap">Notice how increasing capacity past degree 8 with &lambda; = 0 drives Train MSE down while Validation MSE explodes—then watch adding weight decay (&lambda;) or more training samples (<em>n</em>) tame the variance spike!</div>
+    </div>
+
+    <script>
+    (function() {
+      const degEl = document.getElementById("bv10_deg");
+      const regEl = document.getElementById("bv10_reg");
+      const nEl = document.getElementById("bv10_n");
+      const degVal = document.getElementById("bv10_deg_val");
+      const regVal = document.getElementById("bv10_reg_val");
+      const nVal = document.getElementById("bv10_n_val");
+      const canvas = document.getElementById("bv10_canvas");
+      const mTr = document.getElementById("bv10_m_tr");
+      const mVa = document.getElementById("bv10_m_va");
+      const mGap = document.getElementById("bv10_m_gap");
+      const mReg = document.getElementById("bv10_m_reg");
+      if (!canvas) return;
+
+      // Deterministic PRNG (Mulberry32) so curves are reproducible across slider moves
+      function mulberry32(a) {
+        return function() {
+          a |= 0; a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      function randn(rng) {
+        let u = 0, v = 0;
+        while (u === 0) u = rng();
+        while (v === 0) v = rng();
+        return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+      }
+
+      // Pre-generate 120 train points + 80 val points
+      const rng = mulberry32(1010);
+      const SIGMA = 0.28;
+      const X_ALL = [], Y_ALL = [];
+      for (let i = 0; i < 120; i++) {
+        const x = -1.0 + 2.0 * rng();
+        X_ALL.push(x);
+        Y_ALL.push(Math.sin(Math.PI * x) + SIGMA * randn(rng));
+      }
+      const X_VAL = [], Y_VAL = [];
+      for (let i = 0; i < 80; i++) {
+        const x = -1.0 + (2.0 * i) / 79;
+        X_VAL.push(x);
+        Y_VAL.push(Math.sin(Math.PI * x) + SIGMA * randn(rng));
+      }
+
+      function sliderToLambda(v) {
+        if (v <= 0) return 0.0;
+        return Math.pow(10, -5 + (v / 100) * 4.7); // 1e-5 to ~0.5
+      }
+
+      // Chebyshev basis T_k(x) on [-1, 1] for numerically stable high-degree fits
+      function chebBasis(x, deg) {
+        const phi = new Array(deg + 1);
+        phi[0] = 1.0;
+        if (deg >= 1) phi[1] = x;
+        for (let k = 2; k <= deg; k++) {
+          phi[k] = 2.0 * x * phi[k - 1] - phi[k - 2];
+        }
+        return phi;
+      }
+
+      function solveLinear(A, b) {
+        const m = b.length;
+        const M = A.map((row, i) => row.concat([b[i]]));
+        for (let i = 0; i < m; i++) {
+          let piv = i;
+          for (let r = i + 1; r < m; r++) {
+            if (Math.abs(M[r][i]) > Math.abs(M[piv][i])) piv = r;
+          }
+          const tmp = M[i]; M[i] = M[piv]; M[piv] = tmp;
+          const diag = M[i][i] || 1e-12;
+          for (let j = i; j <= m; j++) M[i][j] /= diag;
+          for (let r = 0; r < m; r++) {
+            if (r === i) continue;
+            const f = M[r][i];
+            for (let j = i; j <= m; j++) M[r][j] -= f * M[i][j];
+          }
+        }
+        return M.map(row => row[m]);
+      }
+
+      function fitRidge(xs, ys, deg, lam) {
+        const p = deg + 1;
+        const n = xs.length;
+        const A = Array.from({ length: p }, () => new Array(p).fill(0));
+        const b = new Array(p).fill(0);
+        for (let i = 0; i < n; i++) {
+          const phi = chebBasis(xs[i], deg);
+          for (let j = 0; j < p; j++) {
+            b[j] += phi[j] * ys[i];
+            for (let k = 0; k < p; k++) A[j][k] += phi[j] * phi[k];
+          }
+        }
+        for (let j = 1; j < p; j++) A[j][j] += lam * n + 1e-8;
+        A[0][0] += 1e-8;
+        return solveLinear(A, b);
+      }
+
+      function predict(x, w) {
+        const phi = chebBasis(x, w.length - 1);
+        let s = 0;
+        for (let j = 0; j < w.length; j++) s += phi[j] * w[j];
+        return s;
+      }
+
+      function mse(xs, ys, w) {
+        let s = 0;
+        for (let i = 0; i < xs.length; i++) {
+          const d = predict(xs[i], w) - ys[i];
+          s += d * d;
+        }
+        return s / xs.length;
+      }
+
+      function getColors() {
+        const s = getComputedStyle(document.documentElement);
+        return {
+          bg: s.getPropertyValue("--bg").trim() || "#FBFBFB",
+          surfaceAlt: s.getPropertyValue("--surface-alt").trim() || "#F1F3F5",
+          ink: s.getPropertyValue("--ink").trim() || "#111827",
+          inkSec: s.getPropertyValue("--ink-secondary").trim() || "#374151",
+          muted: s.getPropertyValue("--muted").trim() || "#6B7280",
+          border: s.getPropertyValue("--border").trim() || "#E5E7EB",
+          accent: s.getPropertyValue("--accent").trim() || "#2563EB",
+          indigo: s.getPropertyValue("--indigo").trim() || "#4F46E5",
+          emerald: s.getPropertyValue("--emerald").trim() || "#059669",
+          amber: s.getPropertyValue("--amber").trim() || "#D97706",
+          rose: s.getPropertyValue("--rose").trim() || "#E11D48"
+        };
+      }
+
+      function draw() {
+        const deg = parseInt(degEl.value, 10);
+        const lam = sliderToLambda(parseInt(regEl.value, 10));
+        const n = parseInt(nEl.value, 10);
+        degVal.textContent = String(deg);
+        regVal.textContent = lam === 0 ? "0.000" : (lam < 0.001 ? lam.toExponential(1) : lam.toFixed(3));
+        nVal.textContent = String(n);
+
+        const xs = X_ALL.slice(0, n);
+        const ys = Y_ALL.slice(0, n);
+        const wCur = fitRidge(xs, ys, deg, lam);
+        const trCur = mse(xs, ys, wCur);
+        const vaCur = mse(X_VAL, Y_VAL, wCur);
+
+        // Compute U-curve across degrees 1..15
+        const trCurve = [], vaCurve = [];
+        for (let d = 1; d <= 15; d++) {
+          const wd = fitRidge(xs, ys, d, lam);
+          trCurve.push(Math.min(1.5, mse(xs, ys, wd)));
+          vaCurve.push(Math.min(1.5, mse(X_VAL, Y_VAL, wd)));
+        }
+
+        const ctx = canvas.getContext("2d");
+        const c = getColors();
+        const W = canvas.width, H = canvas.height;
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = c.bg;
+        ctx.fillRect(0, 0, W, H);
+
+        // LEFT PLOT: Data + True Curve + Fitted Model
+        const lx = 44, ly = 34, lw = 325, lh = H - 68;
+        ctx.fillStyle = c.surfaceAlt;
+        ctx.fillRect(lx, ly, lw, lh);
+        ctx.strokeStyle = c.border;
+        ctx.strokeRect(lx, ly, lw, lh);
+
+        ctx.font = "600 12px 'IBM Plex Sans', sans-serif";
+        ctx.fillStyle = c.ink;
+        ctx.textAlign = "left";
+        ctx.fillText(`Model Fit (degree=${deg}, n=${n})`, lx, 20);
+
+        const mapLX = x => lx + ((x + 1.05) / 2.1) * lw;
+        const mapLY = y => ly + lh - ((Math.max(-2.0, Math.min(2.0, y)) + 2.0) / 4.0) * lh;
+
+        // Zero axis
+        ctx.strokeStyle = c.border;
+        ctx.beginPath();
+        ctx.moveTo(lx, mapLY(0)); ctx.lineTo(lx + lw, mapLY(0));
+        ctx.stroke();
+
+        // True sin(pi*x)
+        ctx.strokeStyle = c.muted;
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        for (let i = 0; i <= 100; i++) {
+          const x = -1 + (2 * i) / 100;
+          const px = mapLX(x), py = mapLY(Math.sin(Math.PI * x));
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Training scatter
+        ctx.fillStyle = c.indigo;
+        for (let i = 0; i < n; i++) {
+          ctx.beginPath();
+          ctx.arc(mapLX(xs[i]), mapLY(ys[i]), 3.0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Fitted curve
+        ctx.strokeStyle = c.accent;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (let i = 0; i <= 120; i++) {
+          const x = -1 + (2 * i) / 120;
+          const px = mapLX(x), py = mapLY(predict(x, wCur));
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        // RIGHT PLOT: Train vs Val MSE U-Curve
+        const rx = 420, ry = 34, rw = W - rx - 24, rh = H - 68;
+        ctx.fillStyle = c.surfaceAlt;
+        ctx.fillRect(rx, ry, rw, rh);
+        ctx.strokeStyle = c.border;
+        ctx.strokeRect(rx, ry, rw, rh);
+
+        ctx.font = "600 12px 'IBM Plex Sans', sans-serif";
+        ctx.fillStyle = c.ink;
+        ctx.textAlign = "left";
+        ctx.fillText("Train vs. Validation MSE (U-Curve)", rx, 20);
+
+        const maxY = 1.2;
+        const mapRX = d => rx + ((d - 1) / 14) * rw;
+        const mapRY = v => ry + rh - (Math.min(maxY, v) / maxY) * rh;
+
+        // Horizontal grid
+        ctx.font = "500 10px 'IBM Plex Mono', monospace";
+        ctx.fillStyle = c.muted;
+        ctx.textAlign = "right";
+        for (let v = 0; v <= 1.2; v += 0.3) {
+          const gy = mapRY(v);
+          ctx.strokeStyle = c.border;
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(rx, gy); ctx.lineTo(rx + rw, gy); ctx.stroke();
+          ctx.fillText(v.toFixed(1), rx - 6, gy + 3);
+        }
+
+        // X ticks
+        ctx.textAlign = "center";
+        for (let d = 1; d <= 15; d += 2) {
+          ctx.fillText(String(d), mapRX(d), ry + rh + 15);
+        }
+        ctx.fillText("Model Capacity (Degree)", rx + rw / 2, H - 6);
+
+        // Selected degree vertical line
+        ctx.strokeStyle = c.amber;
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(mapRX(deg), ry); ctx.lineTo(mapRX(deg), ry + rh);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Train MSE curve
+        ctx.strokeStyle = c.indigo;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        trCurve.forEach((v, i) => {
+          const px = mapRX(i + 1), py = mapRY(v);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+
+        // Val MSE curve
+        ctx.strokeStyle = c.rose;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        vaCurve.forEach((v, i) => {
+          const px = mapRX(i + 1), py = mapRY(v);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+
+        // Highlight active points
+        ctx.fillStyle = c.indigo;
+        ctx.beginPath(); ctx.arc(mapRX(deg), mapRY(trCurve[deg - 1]), 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = c.rose;
+        ctx.beginPath(); ctx.arc(mapRX(deg), mapRY(vaCurve[deg - 1]), 5, 0, Math.PI * 2); ctx.fill();
+
+        // Readout
+        mTr.textContent = trCur.toFixed(4);
+        mVa.textContent = vaCur > 9.99 ? ">9.99" : vaCur.toFixed(4);
+        const gap = vaCur - trCur;
+        mGap.textContent = (gap >= 0 ? "+" : "") + (gap > 9.99 ? ">9.99" : gap.toFixed(4));
+        let regime = "Sweet Spot";
+        if (trCur > 0.22 && vaCur > 0.22) regime = "Underfitting (High Bias)";
+        else if (gap > 0.14 || vaCur > 0.30) regime = "Overfitting (High Variance)";
+        mReg.textContent = regime;
+      }
+
+      [degEl, regEl, nEl].forEach(el => el.addEventListener("input", draw));
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", draw);
+      else draw();
+      window.addEventListener("nn101:themechange", draw);
+    })();
+    </script>
+
+    </section>
+
+    <section id="validation-design">
+      <h2>2. Choosing the Right Validation Split</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Split Method</th><th>When To Use</th><th>What Goes Wrong If You Skip It</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Stratified k-Fold</strong></td><td>Imbalanced classification (i.i.d. rows)</td><td>Some folds get too few positive examples; noisy metrics</td></tr>
+            <tr><td><strong>Grouped k-Fold</strong></td><td>Multiple rows per patient, school, user, or district</td><td>Model memorizes patient/district IDs instead of generalizing</td></tr>
+            <tr><td><strong>Time-Series Split</strong></td><td>Forecasting, demand, sensor streams, finance</td><td>Random splits peek into the future—total mirage</td></tr>
+            <tr><td><strong>Nested CV</strong></td><td>Serious model comparison with hyperparameter tuning</td><td>Repeatedly tuning on one validation set inflates reported accuracy</td></tr>
+          </tbody>
+        </table>
+      </div>
+    
+    <div class="widget-card" id="cv10_card">
+      <div class="widget-header">
+        <h3 class="widget-title">Interactive CV Split Strategy &amp; Leakage Visualizer</h3>
+        <span class="widget-badge">Interactive Lab</span>
+      </div>
+      <p class="widget-sub">Switch between four standard <code>sklearn.model_selection</code> splitters on a 25-row longitudinal clinical dataset (5 patients &times; 5 visits) to see which splits leak patient identity or future timestamps.</p>
+
+      <div class="widget-btn-row" id="cv10_btns">
+        <button type="button" class="widget-btn active" data-mode="random">Random K-Fold</button>
+        <button type="button" class="widget-btn" data-mode="stratified">Stratified K-Fold</button>
+        <button type="button" class="widget-btn" data-mode="group">GroupKFold (Patients)</button>
+        <button type="button" class="widget-btn" data-mode="time">TimeSeriesSplit</button>
+      </div>
+
+      <div class="widget-canvas-wrap">
+        <canvas class="widget-canvas" id="cv10_canvas" width="760" height="295"></canvas>
+      </div>
+
+      <div class="widget-readout">
+        <div class="widget-metric"><div class="widget-metric-label">Split Strategy</div><div class="widget-metric-val" id="cv10_m_strat">—</div></div>
+        <div class="widget-metric"><div class="widget-metric-label">Patient Overlap</div><div class="widget-metric-val" id="cv10_m_grp">—</div></div>
+        <div class="widget-metric"><div class="widget-metric-label">Future Peek</div><div class="widget-metric-val" id="cv10_m_time">—</div></div>
+        <div class="widget-metric"><div class="widget-metric-label">Audit Status</div><div class="widget-metric-val" id="cv10_m_status">—</div></div>
+      </div>
+
+      <div class="widget-legend">
+        <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--indigo)"></span>Train Fold</span>
+        <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--accent)"></span>Validation Fold</span>
+        <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--surface-alt); border:1px solid var(--border-strong)"></span>Unused Future (TimeSeriesSplit)</span>
+        <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--rose)"></span>Leakage Warning</span>
+      </div>
+      <div class="widget-cap">Each column represents one chronologically ordered patient visit (<code>P1..P5</code>). Random and Stratified K-Fold split the same patient across train and val AND train on future visits to predict the past.</div>
+    </div>
+
+    <script>
+    (function() {
+      const canvas = document.getElementById("cv10_canvas");
+      const btns = Array.from(document.querySelectorAll("#cv10_btns .widget-btn"));
+      const mStrat = document.getElementById("cv10_m_strat");
+      const mGrp = document.getElementById("cv10_m_grp");
+      const mTime = document.getElementById("cv10_m_time");
+      const mStatus = document.getElementById("cv10_m_status");
+      if (!canvas) return;
+
+      const N = 25;
+      const FOLDS = 5;
+      // 5 patients P1..P5, 5 consecutive blocks
+      const patients = Array.from({ length: N }, (_, i) => Math.floor(i / 5) + 1);
+      // Deterministic pseudo-random fold assignment for Random & Stratified
+      const randFolds = [2,0,4,1,3, 1,3,0,4,2, 4,1,2,0,3, 0,4,3,2,1, 3,2,1,4,0];
+      const stratFolds = [0,1,2,3,4, 1,2,3,4,0, 2,3,4,0,1, 3,4,0,1,2, 4,0,1,2,3];
+
+      let mode = "random";
+
+      function getColors() {
+        const s = getComputedStyle(document.documentElement);
+        return {
+          bg: s.getPropertyValue("--bg").trim() || "#FBFBFB",
+          surface: s.getPropertyValue("--surface").trim() || "#FFFFFF",
+          surfaceAlt: s.getPropertyValue("--surface-alt").trim() || "#F1F3F5",
+          ink: s.getPropertyValue("--ink").trim() || "#111827",
+          inkSec: s.getPropertyValue("--ink-secondary").trim() || "#374151",
+          muted: s.getPropertyValue("--muted").trim() || "#6B7280",
+          border: s.getPropertyValue("--border").trim() || "#E5E7EB",
+          accent: s.getPropertyValue("--accent").trim() || "#2563EB",
+          indigo: s.getPropertyValue("--indigo").trim() || "#4F46E5",
+          emerald: s.getPropertyValue("--emerald").trim() || "#059669",
+          amber: s.getPropertyValue("--amber").trim() || "#D97706",
+          rose: s.getPropertyValue("--rose").trim() || "#E11D48"
+        };
+      }
+
+      function getCellRole(fold, idx) {
+        if (mode === "random") return randFolds[idx] === fold ? "val" : "train";
+        if (mode === "stratified") return stratFolds[idx] === fold ? "val" : "train";
+        if (mode === "group") return (patients[idx] - 1) === fold ? "val" : "train";
+        // TimeSeriesSplit: expanding window
+        const trainEnd = 5 + fold * 4;
+        const valEnd = trainEnd + 4;
+        if (idx < trainEnd) return "train";
+        if (idx < valEnd) return "val";
+        return "unused";
+      }
+
+      function draw() {
+        const ctx = canvas.getContext("2d");
+        const c = getColors();
+        const W = canvas.width, H = canvas.height;
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = c.bg;
+        ctx.fillRect(0, 0, W, H);
+
+        const padL = 68, padR = 20, padT = 52;
+        const cellW = (W - padL - padR) / N;
+        const rowH = 34;
+        const gapY = 8;
+
+        // Patient group headers across top
+        ctx.font = "600 11px 'IBM Plex Mono', monospace";
+        ctx.textAlign = "center";
+        for (let p = 0; p < 5; p++) {
+          const gx = padL + p * 5 * cellW;
+          const gw = 5 * cellW - 2;
+          ctx.fillStyle = c.surfaceAlt;
+          ctx.fillRect(gx, 14, gw, 22);
+          ctx.strokeStyle = c.border;
+          ctx.strokeRect(gx, 14, gw, 22);
+          ctx.fillStyle = c.ink;
+          ctx.fillText(`Patient P${p + 1} (t=${p*5+1}..${p*5+5})`, gx + gw / 2, 29);
+        }
+
+        // Draw 5 fold rows
+        for (let f = 0; f < FOLDS; f++) {
+          const y = padT + f * (rowH + gapY);
+          ctx.font = "600 11.5px 'IBM Plex Mono', monospace";
+          ctx.fillStyle = c.inkSec;
+          ctx.textAlign = "right";
+          ctx.fillText(`Fold ${f + 1}`, padL - 10, y + rowH / 2 + 4);
+
+          for (let i = 0; i < N; i++) {
+            const x = padL + i * cellW;
+            const role = getCellRole(f, i);
+            if (role === "train") ctx.fillStyle = c.indigo;
+            else if (role === "val") ctx.fillStyle = c.accent;
+            else ctx.fillStyle = c.surfaceAlt;
+            ctx.fillRect(x + 1, y + 1, cellW - 3, rowH - 2);
+
+            if (role === "unused") {
+              ctx.strokeStyle = c.border;
+              ctx.strokeRect(x + 1, y + 1, cellW - 3, rowH - 2);
+            }
+          }
+        }
+
+        // Status banner at bottom of canvas
+        const bannerY = padT + FOLDS * (rowH + gapY) + 6;
+        const isLeaky = (mode === "random" || mode === "stratified");
+        ctx.fillStyle = isLeaky ? "rgba(225, 29, 72, 0.12)" : "rgba(5, 150, 105, 0.12)";
+        ctx.fillRect(padL, bannerY, W - padL - padR, 28);
+        ctx.strokeStyle = isLeaky ? c.rose : c.emerald;
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(padL, bannerY, W - padL - padR, 28);
+
+        ctx.font = "600 11.5px 'IBM Plex Sans', sans-serif";
+        ctx.fillStyle = isLeaky ? c.rose : c.emerald;
+        ctx.textAlign = "left";
+        let msg = "";
+        if (mode === "random") {
+          msg = "LEAKAGE ALERT: Same patient appears in both Train & Val, and future visits train past predictions!";
+          mStrat.textContent = "Random K-Fold";
+          mGrp.textContent = "5 / 5 patients leaked";
+          mTime.textContent = "Yes (future → past)";
+          mStatus.textContent = "LEAKY";
+        } else if (mode === "stratified") {
+          msg = "LEAKAGE ALERT: Great for i.i.d. imbalanced rows, but STILL leaks patient identity & future timestamps!";
+          mStrat.textContent = "StratifiedKFold";
+          mGrp.textContent = "5 / 5 patients leaked";
+          mTime.textContent = "Yes (future → past)";
+          mStatus.textContent = "LEAKY ON GROUPS";
+        } else if (mode === "group") {
+          msg = "GROUP-SAFE: Zero patient overlap between Train and Validation across all 5 folds.";
+          mStrat.textContent = "GroupKFold";
+          mGrp.textContent = "0 overlap (Clean)";
+          mTime.textContent = "N/A (cross-patient)";
+          mStatus.textContent = "HONEST (GROUPED)";
+        } else {
+          msg = "TIME-SAFE: Every fold trains strictly on past timestamps (t_train < t_val) with zero future peek.";
+          mStrat.textContent = "TimeSeriesSplit";
+          mGrp.textContent = "Chronological";
+          mTime.textContent = "0 future peek";
+          mStatus.textContent = "HONEST (TEMPORAL)";
+        }
+        ctx.fillText(msg, padL + 10, bannerY + 18);
+      }
+
+      btns.forEach(b => {
+        b.addEventListener("click", () => {
+          mode = b.getAttribute("data-mode");
+          btns.forEach(x => x.classList.toggle("active", x === b));
+          draw();
+        });
+      });
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", draw);
+      else draw();
+      window.addEventListener("nn101:themechange", draw);
+    })();
+    </script>
+
+    </section>
+
+    <section id="leakage">
+      <h2>3. The Five Faces of Data Leakage</h2>
+      <p>Data leakage occurs whenever information from outside the training fold—or from the future—contaminates training. Watch for these five traps:</p>
+      <ol>
+        <li><strong>Preprocessing before splitting:</strong> Fitting scalers, imputers, or PCA on the whole dataset before train/val split.</li>
+        <li><strong>Duplicate or near-duplicate rows</strong> appearing in both train and test.</li>
+        <li><strong>Future variables:</strong> Including a column recorded <em>after</em> the prediction moment.</li>
+        <li><strong>Target leakage:</strong> A feature caused by the label (e.g., "was antibiotics prescribed?" when predicting infection at intake).</li>
+        <li><strong>Test-set overfitting:</strong> Tweaking your model 30 times against the test set until you accidentally tune to its quirks.</li>
+      </ol>
+    </section>
+
+    <section id="code-lab">
+      <h2>4. Code Lab: Leakage-Proof Pipelines, Honest CV &amp; Weight Decay</h2>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">01_leakage_proof_sklearn_pipeline.py</span><span class="code-desc">Leaky pre-split scaling vs honest sklearn Pipeline (pure-noise leakage demo)</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;
+Leakage demo: pre-split scaling/selection vs an honest sklearn Pipeline.
+X shape: (120, 2000) pure noise; y shape: (120,). True accuracy must be ~50%.
+Beginner idea: fitting preprocessing on all rows leaks test-fold information.
+&quot;&quot;&quot;
+
+import numpy as np
+from sklearn.feature_selection import SelectKBest, f_classif
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import StratifiedKFold, cross_val_score
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+
+
+# 1. Pure random noise data: there is no real signal to learn
+rng = np.random.default_rng(7)
+X = rng.normal(size=(120, 2000))      # shape: (n_samples, n_features)
+y = rng.integers(0, 2, size=120)      # shape: (n_samples,)
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+
+# 2. WRONG WAY (leakage): scale and select features BEFORE cross-validation,
+#    so every fold&#x27;s &quot;test&quot; rows already influenced which features were kept
+X_leaked = SelectKBest(f_classif, k=10).fit_transform(
+    StandardScaler().fit_transform(X), y
+)  # shape: (120, 10), but selected using ALL rows including validation rows
+leaked_scores = cross_val_score(LogisticRegression(max_iter=1000), X_leaked, y, cv=cv)
+leaked_acc = float(leaked_scores.mean())
+
+# 3. HONEST WAY: Pipeline fits scaler and selector inside each training fold
+honest_pipe = Pipeline([
+    (&quot;scaler&quot;, StandardScaler()),
+    (&quot;select&quot;, SelectKBest(f_classif, k=10)),
+    (&quot;clf&quot;, LogisticRegression(max_iter=1000)),
+])
+honest_scores = cross_val_score(honest_pipe, X, y, cv=cv)
+honest_acc = float(honest_scores.mean())
+
+print(f&quot;Leaked pre-split CV accuracy : {leaked_acc:.1%}  &lt;- FAKE MIRAGE!&quot;)
+print(f&quot;Honest Pipeline CV accuracy  : {honest_acc:.1%}  &lt;- Truth (~50%)&quot;)
+
+# 4. Manual fold-scoped scaling check: fit the scaler on training rows only
+for fold, (tr_idx, va_idx) in enumerate(cv.split(X, y), start=1):
+    fold_scaler = StandardScaler().fit(X[tr_idx])  # NEVER fit on X[va_idx]!
+    X_tr_scaled = fold_scaler.transform(X[tr_idx])
+    X_va_scaled = fold_scaler.transform(X[va_idx])
+    assert abs(float(X_tr_scaled.mean())) &lt; 1e-10
+    assert X_va_scaled.shape == X[va_idx].shape
+print(&quot;Manual fold-scoped scaling verified across all 5 folds.&quot;)
+assert leaked_acc &gt; 0.75
+assert honest_acc &lt; 0.62"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-type">Leakage</span> demo<span class="tok-op">:</span> pre<span class="tok-op">-</span>split scaling<span class="tok-op">/</span>selection vs an honest sklearn <span class="tok-type">Pipeline</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-type">X</span> shape<span class="tok-op">:</span> <span class="tok-op">(</span><span class="tok-num">120</span><span class="tok-op">,</span> <span class="tok-num">2000</span><span class="tok-op">)</span> pure noise<span class="tok-op">;</span> y shape<span class="tok-op">:</span> <span class="tok-op">(</span><span class="tok-num">120</span><span class="tok-op">,</span><span class="tok-op">)</span><span class="tok-op">.</span> <span class="tok-kw">True</span> accuracy must be <span class="tok-op">~</span><span class="tok-num">50</span><span class="tok-op">%</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-type">Beginner</span> idea<span class="tok-op">:</span> fitting preprocessing on all rows leaks test<span class="tok-op">-</span>fold information<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"> </span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-kw">from</span> sklearn<span class="tok-op">.</span>feature_selection <span class="tok-kw">import</span> <span class="tok-type">SelectKBest</span><span class="tok-op">,</span> f_classif</span></span><span class="code-line"><span class="ln">9</span><span class="lc"><span class="tok-kw">from</span> sklearn<span class="tok-op">.</span>linear_model <span class="tok-kw">import</span> <span class="tok-type">LogisticRegression</span></span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-kw">from</span> sklearn<span class="tok-op">.</span>model_selection <span class="tok-kw">import</span> <span class="tok-type">StratifiedKFold</span><span class="tok-op">,</span> cross_val_score</span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-kw">from</span> sklearn<span class="tok-op">.</span>pipeline <span class="tok-kw">import</span> <span class="tok-type">Pipeline</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-kw">from</span> sklearn<span class="tok-op">.</span>preprocessing <span class="tok-kw">import</span> <span class="tok-type">StandardScaler</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc"> </span></span><span class="code-line"><span class="ln">15</span><span class="lc"><span class="tok-com"># 1. Pure random noise data: there is no real signal to learn</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc">rng <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>random<span class="tok-op">.</span>default_rng<span class="tok-op">(</span><span class="tok-num">7</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc"><span class="tok-type">X</span> <span class="tok-op">=</span> rng<span class="tok-op">.</span>normal<span class="tok-op">(</span>size<span class="tok-op">=</span><span class="tok-op">(</span><span class="tok-num">120</span><span class="tok-op">,</span> <span class="tok-num">2000</span><span class="tok-op">)</span><span class="tok-op">)</span>      <span class="tok-com"># shape: (n_samples, n_features)</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc">y <span class="tok-op">=</span> rng<span class="tok-op">.</span>integers<span class="tok-op">(</span><span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-num">2</span><span class="tok-op">,</span> size<span class="tok-op">=</span><span class="tok-num">120</span><span class="tok-op">)</span>      <span class="tok-com"># shape: (n_samples,)</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">cv <span class="tok-op">=</span> <span class="tok-type">StratifiedKFold</span><span class="tok-op">(</span>n_splits<span class="tok-op">=</span><span class="tok-num">5</span><span class="tok-op">,</span> shuffle<span class="tok-op">=</span><span class="tok-kw">True</span><span class="tok-op">,</span> random_state<span class="tok-op">=</span><span class="tok-num">42</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc"> </span></span><span class="code-line"><span class="ln">21</span><span class="lc"><span class="tok-com"># 2. WRONG WAY (leakage): scale and select features BEFORE cross-validation,</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc"><span class="tok-com">#    so every fold's "test" rows already influenced which features were kept</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc"><span class="tok-type">X_leaked</span> <span class="tok-op">=</span> <span class="tok-type">SelectKBest</span><span class="tok-op">(</span>f_classif<span class="tok-op">,</span> k<span class="tok-op">=</span><span class="tok-num">10</span><span class="tok-op">)</span><span class="tok-op">.</span>fit_transform<span class="tok-op">(</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc">    <span class="tok-type">StandardScaler</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span>fit_transform<span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">)</span><span class="tok-op">,</span> y</span></span><span class="code-line"><span class="ln">25</span><span class="lc"><span class="tok-op">)</span>  <span class="tok-com"># shape: (120, 10), but selected using ALL rows including validation rows</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc">leaked_scores <span class="tok-op">=</span> cross_val_score<span class="tok-op">(</span><span class="tok-type">LogisticRegression</span><span class="tok-op">(</span>max_iter<span class="tok-op">=</span><span class="tok-num">1000</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-type">X_leaked</span><span class="tok-op">,</span> y<span class="tok-op">,</span> cv<span class="tok-op">=</span>cv<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">27</span><span class="lc">leaked_acc <span class="tok-op">=</span> <span class="tok-bi">float</span><span class="tok-op">(</span>leaked_scores<span class="tok-op">.</span>mean<span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">28</span><span class="lc"> </span></span><span class="code-line"><span class="ln">29</span><span class="lc"><span class="tok-com"># 3. HONEST WAY: Pipeline fits scaler and selector inside each training fold</span></span></span><span class="code-line"><span class="ln">30</span><span class="lc">honest_pipe <span class="tok-op">=</span> <span class="tok-type">Pipeline</span><span class="tok-op">(</span><span class="tok-op">[</span></span></span><span class="code-line"><span class="ln">31</span><span class="lc">    <span class="tok-op">(</span><span class="tok-str">"scaler"</span><span class="tok-op">,</span> <span class="tok-type">StandardScaler</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">32</span><span class="lc">    <span class="tok-op">(</span><span class="tok-str">"select"</span><span class="tok-op">,</span> <span class="tok-type">SelectKBest</span><span class="tok-op">(</span>f_classif<span class="tok-op">,</span> k<span class="tok-op">=</span><span class="tok-num">10</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">33</span><span class="lc">    <span class="tok-op">(</span><span class="tok-str">"clf"</span><span class="tok-op">,</span> <span class="tok-type">LogisticRegression</span><span class="tok-op">(</span>max_iter<span class="tok-op">=</span><span class="tok-num">1000</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">34</span><span class="lc"><span class="tok-op">]</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc">honest_scores <span class="tok-op">=</span> cross_val_score<span class="tok-op">(</span>honest_pipe<span class="tok-op">,</span> <span class="tok-type">X</span><span class="tok-op">,</span> y<span class="tok-op">,</span> cv<span class="tok-op">=</span>cv<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">36</span><span class="lc">honest_acc <span class="tok-op">=</span> <span class="tok-bi">float</span><span class="tok-op">(</span>honest_scores<span class="tok-op">.</span>mean<span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">37</span><span class="lc"> </span></span><span class="code-line"><span class="ln">38</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Leaked pre-split CV accuracy : {leaked_acc:.1%}  &lt;- FAKE MIRAGE!"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">39</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Honest Pipeline CV accuracy  : {honest_acc:.1%}  &lt;- Truth (~50%)"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">40</span><span class="lc"> </span></span><span class="code-line"><span class="ln">41</span><span class="lc"><span class="tok-com"># 4. Manual fold-scoped scaling check: fit the scaler on training rows only</span></span></span><span class="code-line"><span class="ln">42</span><span class="lc"><span class="tok-kw">for</span> fold<span class="tok-op">,</span> <span class="tok-op">(</span>tr_idx<span class="tok-op">,</span> va_idx<span class="tok-op">)</span> <span class="tok-kw">in</span> <span class="tok-bi">enumerate</span><span class="tok-op">(</span>cv<span class="tok-op">.</span>split<span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">,</span> y<span class="tok-op">)</span><span class="tok-op">,</span> start<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">43</span><span class="lc">    fold_scaler <span class="tok-op">=</span> <span class="tok-type">StandardScaler</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span>fit<span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">[</span>tr_idx<span class="tok-op">]</span><span class="tok-op">)</span>  <span class="tok-com"># NEVER fit on X[va_idx]!</span></span></span><span class="code-line"><span class="ln">44</span><span class="lc">    <span class="tok-type">X_tr_scaled</span> <span class="tok-op">=</span> fold_scaler<span class="tok-op">.</span>transform<span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">[</span>tr_idx<span class="tok-op">]</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">45</span><span class="lc">    <span class="tok-type">X_va_scaled</span> <span class="tok-op">=</span> fold_scaler<span class="tok-op">.</span>transform<span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">[</span>va_idx<span class="tok-op">]</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">46</span><span class="lc">    <span class="tok-kw">assert</span> <span class="tok-bi">abs</span><span class="tok-op">(</span><span class="tok-bi">float</span><span class="tok-op">(</span><span class="tok-type">X_tr_scaled</span><span class="tok-op">.</span>mean<span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">)</span> <span class="tok-op">&lt;</span> <span class="tok-num">1e-10</span></span></span><span class="code-line"><span class="ln">47</span><span class="lc">    <span class="tok-kw">assert</span> <span class="tok-type">X_va_scaled</span><span class="tok-op">.</span>shape <span class="tok-op">=</span><span class="tok-op">=</span> <span class="tok-type">X</span><span class="tok-op">[</span>va_idx<span class="tok-op">]</span><span class="tok-op">.</span>shape</span></span><span class="code-line"><span class="ln">48</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"Manual fold-scoped scaling verified across all 5 folds."</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">49</span><span class="lc"><span class="tok-kw">assert</span> leaked_acc <span class="tok-op">&gt;</span> <span class="tok-num">0.75</span></span></span><span class="code-line"><span class="ln">50</span><span class="lc"><span class="tok-kw">assert</span> honest_acc <span class="tok-op">&lt;</span> <span class="tok-num">0.62</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Leaked pre-split CV accuracy : 83.3%  &lt;- FAKE MIRAGE!
+Honest Pipeline CV accuracy  : 58.3%  &lt;- Truth (~50%)
+Manual fold-scoped scaling verified across all 5 folds.</pre></div><div class="code-note"><code>sklearn.pipeline.Pipeline</code> guarantees that <code>StandardScaler</code> and <code>SelectKBest</code> are fit strictly inside each CV training fold. In a manual loop, instantiate and <code>.fit()</code> your scaler inside the fold loop on training rows only.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">02_honest_cv_splitters.py</span><span class="code-desc">StratifiedKFold, GroupKFold and TimeSeriesSplit with a sklearn Pipeline per fold</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;
+Honest CV splitters: StratifiedKFold, GroupKFold, and TimeSeriesSplit.
+X shape: (120, 2); y shape: (120,). A small sklearn model is trained per fold.
+Beginner idea: match the splitter to how future data will actually arrive.
+&quot;&quot;&quot;
+
+import numpy as np
+import pandas as pd
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import GroupKFold, StratifiedKFold, TimeSeriesSplit
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+
+
+# 1. Synthetic hospital data: 120 rows, 12 patients, chronological order
+rng = np.random.default_rng(0)
+df = pd.DataFrame({
+    &quot;patient_id&quot;: np.repeat(np.arange(1, 13), 10),
+    &quot;timestamp&quot;: pd.date_range(&quot;2026-01-01&quot;, periods=120, freq=&quot;D&quot;),
+    &quot;f1&quot;: rng.normal(size=120),
+    &quot;f2&quot;: rng.normal(size=120),
+    &quot;y&quot;: rng.binomial(1, 0.20, size=120),
+})
+X = df[[&quot;f1&quot;, &quot;f2&quot;]].to_numpy()  # shape: (120, 2)
+y = df[&quot;y&quot;].to_numpy()           # shape: (120,)
+groups = df[&quot;patient_id&quot;].to_numpy()
+
+# 2. StratifiedKFold: every validation fold keeps about the same positive rate
+skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+rates = [round(float(y[va].mean()), 2) for _, va in skf.split(X, y)]
+print(&quot;StratifiedKFold positive rates:&quot;, rates)
+
+# 3. GroupKFold: no patient appears in both train and validation.
+#    Train a small sklearn Pipeline per fold; report validation log loss.
+gkf = GroupKFold(n_splits=4)
+fold_losses = []
+for fold, (tr, va) in enumerate(gkf.split(X, y, groups=groups), start=1):
+    assert set(groups[tr].tolist()).isdisjoint(set(groups[va].tolist())), &quot;Group leak!&quot;
+    model = Pipeline([
+        (&quot;scaler&quot;, StandardScaler()),
+        (&quot;clf&quot;, LogisticRegression(max_iter=1000)),
+    ])
+    model.fit(X[tr], y[tr])  # scaler is fit inside this fold only
+    proba = model.predict_proba(X[va])[:, 1]  # shape: (n_val,)
+    proba = np.clip(proba, 1e-12, 1.0 - 1e-12)
+    val_bce = float(-np.mean(y[va] * np.log(proba) + (1 - y[va]) * np.log(1 - proba)))
+    fold_losses.append(val_bce)
+    print(f&quot;GroupKFold fold {fold}: {len(tr)} train / {len(va)} val rows, val BCE {val_bce:.4f}&quot;)
+print(f&quot;GroupKFold (0 patient overlap) mean val BCE: {np.mean(fold_losses):.4f}&quot;)
+
+# 4. TimeSeriesSplit: train strictly on the past, validate on the future
+tscv = TimeSeriesSplit(n_splits=3, test_size=20)
+for s, (tr, va) in enumerate(tscv.split(X), start=1):
+    assert df[&quot;timestamp&quot;].iloc[tr].max() &lt; df[&quot;timestamp&quot;].iloc[va].min(), &quot;Future leak!&quot;
+    print(f&quot;Time split {s}: train [0..{tr.max()}] -&gt; val [{va.min()}..{va.max()}]&quot;)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-type">Honest</span> <span class="tok-type">CV</span> splitters<span class="tok-op">:</span> <span class="tok-type">StratifiedKFold</span><span class="tok-op">,</span> <span class="tok-type">GroupKFold</span><span class="tok-op">,</span> <span class="tok-kw">and</span> <span class="tok-type">TimeSeriesSplit</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-type">X</span> shape<span class="tok-op">:</span> <span class="tok-op">(</span><span class="tok-num">120</span><span class="tok-op">,</span> <span class="tok-num">2</span><span class="tok-op">)</span><span class="tok-op">;</span> y shape<span class="tok-op">:</span> <span class="tok-op">(</span><span class="tok-num">120</span><span class="tok-op">,</span><span class="tok-op">)</span><span class="tok-op">.</span> <span class="tok-type">A</span> small sklearn model <span class="tok-kw">is</span> trained per fold<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-type">Beginner</span> idea<span class="tok-op">:</span> match the splitter to how future data will actually arrive<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"> </span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-kw">import</span> pandas <span class="tok-kw">as</span> <span class="tok-bi">pd</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc"><span class="tok-kw">from</span> sklearn<span class="tok-op">.</span>linear_model <span class="tok-kw">import</span> <span class="tok-type">LogisticRegression</span></span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-kw">from</span> sklearn<span class="tok-op">.</span>model_selection <span class="tok-kw">import</span> <span class="tok-type">GroupKFold</span><span class="tok-op">,</span> <span class="tok-type">StratifiedKFold</span><span class="tok-op">,</span> <span class="tok-type">TimeSeriesSplit</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-kw">from</span> sklearn<span class="tok-op">.</span>pipeline <span class="tok-kw">import</span> <span class="tok-type">Pipeline</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-kw">from</span> sklearn<span class="tok-op">.</span>preprocessing <span class="tok-kw">import</span> <span class="tok-type">StandardScaler</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc"> </span></span><span class="code-line"><span class="ln">15</span><span class="lc"><span class="tok-com"># 1. Synthetic hospital data: 120 rows, 12 patients, chronological order</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc">rng <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>random<span class="tok-op">.</span>default_rng<span class="tok-op">(</span><span class="tok-num">0</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">df <span class="tok-op">=</span> <span class="tok-bi">pd</span><span class="tok-op">.</span><span class="tok-type">DataFrame</span><span class="tok-op">(</span><span class="tok-op">{</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc">    <span class="tok-str">"patient_id"</span><span class="tok-op">:</span> <span class="tok-bi">np</span><span class="tok-op">.</span>repeat<span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>arange<span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">13</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-num">10</span><span class="tok-op">)</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">    <span class="tok-str">"timestamp"</span><span class="tok-op">:</span> <span class="tok-bi">pd</span><span class="tok-op">.</span>date_range<span class="tok-op">(</span><span class="tok-str">"2026-01-01"</span><span class="tok-op">,</span> periods<span class="tok-op">=</span><span class="tok-num">120</span><span class="tok-op">,</span> freq<span class="tok-op">=</span><span class="tok-str">"D"</span><span class="tok-op">)</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">    <span class="tok-str">"f1"</span><span class="tok-op">:</span> rng<span class="tok-op">.</span>normal<span class="tok-op">(</span>size<span class="tok-op">=</span><span class="tok-num">120</span><span class="tok-op">)</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">    <span class="tok-str">"f2"</span><span class="tok-op">:</span> rng<span class="tok-op">.</span>normal<span class="tok-op">(</span>size<span class="tok-op">=</span><span class="tok-num">120</span><span class="tok-op">)</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc">    <span class="tok-str">"y"</span><span class="tok-op">:</span> rng<span class="tok-op">.</span>binomial<span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">0.20</span><span class="tok-op">,</span> size<span class="tok-op">=</span><span class="tok-num">120</span><span class="tok-op">)</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc"><span class="tok-op">}</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc"><span class="tok-type">X</span> <span class="tok-op">=</span> df<span class="tok-op">[</span><span class="tok-op">[</span><span class="tok-str">"f1"</span><span class="tok-op">,</span> <span class="tok-str">"f2"</span><span class="tok-op">]</span><span class="tok-op">]</span><span class="tok-op">.</span>to_numpy<span class="tok-op">(</span><span class="tok-op">)</span>  <span class="tok-com"># shape: (120, 2)</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc">y <span class="tok-op">=</span> df<span class="tok-op">[</span><span class="tok-str">"y"</span><span class="tok-op">]</span><span class="tok-op">.</span>to_numpy<span class="tok-op">(</span><span class="tok-op">)</span>           <span class="tok-com"># shape: (120,)</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc">groups <span class="tok-op">=</span> df<span class="tok-op">[</span><span class="tok-str">"patient_id"</span><span class="tok-op">]</span><span class="tok-op">.</span>to_numpy<span class="tok-op">(</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">27</span><span class="lc"> </span></span><span class="code-line"><span class="ln">28</span><span class="lc"><span class="tok-com"># 2. StratifiedKFold: every validation fold keeps about the same positive rate</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc">skf <span class="tok-op">=</span> <span class="tok-type">StratifiedKFold</span><span class="tok-op">(</span>n_splits<span class="tok-op">=</span><span class="tok-num">5</span><span class="tok-op">,</span> shuffle<span class="tok-op">=</span><span class="tok-kw">True</span><span class="tok-op">,</span> random_state<span class="tok-op">=</span><span class="tok-num">42</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">30</span><span class="lc">rates <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-bi">round</span><span class="tok-op">(</span><span class="tok-bi">float</span><span class="tok-op">(</span>y<span class="tok-op">[</span>va<span class="tok-op">]</span><span class="tok-op">.</span>mean<span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-num">2</span><span class="tok-op">)</span> <span class="tok-kw">for</span> _<span class="tok-op">,</span> va <span class="tok-kw">in</span> skf<span class="tok-op">.</span>split<span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">,</span> y<span class="tok-op">)</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">31</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"StratifiedKFold positive rates:"</span><span class="tok-op">,</span> rates<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">32</span><span class="lc"> </span></span><span class="code-line"><span class="ln">33</span><span class="lc"><span class="tok-com"># 3. GroupKFold: no patient appears in both train and validation.</span></span></span><span class="code-line"><span class="ln">34</span><span class="lc"><span class="tok-com">#    Train a small sklearn Pipeline per fold; report validation log loss.</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc">gkf <span class="tok-op">=</span> <span class="tok-type">GroupKFold</span><span class="tok-op">(</span>n_splits<span class="tok-op">=</span><span class="tok-num">4</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">36</span><span class="lc">fold_losses <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">37</span><span class="lc"><span class="tok-kw">for</span> fold<span class="tok-op">,</span> <span class="tok-op">(</span>tr<span class="tok-op">,</span> va<span class="tok-op">)</span> <span class="tok-kw">in</span> <span class="tok-bi">enumerate</span><span class="tok-op">(</span>gkf<span class="tok-op">.</span>split<span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">,</span> y<span class="tok-op">,</span> groups<span class="tok-op">=</span>groups<span class="tok-op">)</span><span class="tok-op">,</span> start<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">38</span><span class="lc">    <span class="tok-kw">assert</span> <span class="tok-bi">set</span><span class="tok-op">(</span>groups<span class="tok-op">[</span>tr<span class="tok-op">]</span><span class="tok-op">.</span>tolist<span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">.</span>isdisjoint<span class="tok-op">(</span><span class="tok-bi">set</span><span class="tok-op">(</span>groups<span class="tok-op">[</span>va<span class="tok-op">]</span><span class="tok-op">.</span>tolist<span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-str">"Group leak!"</span></span></span><span class="code-line"><span class="ln">39</span><span class="lc">    model <span class="tok-op">=</span> <span class="tok-type">Pipeline</span><span class="tok-op">(</span><span class="tok-op">[</span></span></span><span class="code-line"><span class="ln">40</span><span class="lc">        <span class="tok-op">(</span><span class="tok-str">"scaler"</span><span class="tok-op">,</span> <span class="tok-type">StandardScaler</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">41</span><span class="lc">        <span class="tok-op">(</span><span class="tok-str">"clf"</span><span class="tok-op">,</span> <span class="tok-type">LogisticRegression</span><span class="tok-op">(</span>max_iter<span class="tok-op">=</span><span class="tok-num">1000</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">42</span><span class="lc">    <span class="tok-op">]</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">43</span><span class="lc">    model<span class="tok-op">.</span>fit<span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">[</span>tr<span class="tok-op">]</span><span class="tok-op">,</span> y<span class="tok-op">[</span>tr<span class="tok-op">]</span><span class="tok-op">)</span>  <span class="tok-com"># scaler is fit inside this fold only</span></span></span><span class="code-line"><span class="ln">44</span><span class="lc">    proba <span class="tok-op">=</span> model<span class="tok-op">.</span>predict_proba<span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">[</span>va<span class="tok-op">]</span><span class="tok-op">)</span><span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">]</span>  <span class="tok-com"># shape: (n_val,)</span></span></span><span class="code-line"><span class="ln">45</span><span class="lc">    proba <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>clip<span class="tok-op">(</span>proba<span class="tok-op">,</span> <span class="tok-num">1e-12</span><span class="tok-op">,</span> <span class="tok-num">1.0</span> <span class="tok-op">-</span> <span class="tok-num">1e-12</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">46</span><span class="lc">    val_bce <span class="tok-op">=</span> <span class="tok-bi">float</span><span class="tok-op">(</span><span class="tok-op">-</span><span class="tok-bi">np</span><span class="tok-op">.</span>mean<span class="tok-op">(</span>y<span class="tok-op">[</span>va<span class="tok-op">]</span> <span class="tok-op">*</span> <span class="tok-bi">np</span><span class="tok-op">.</span>log<span class="tok-op">(</span>proba<span class="tok-op">)</span> <span class="tok-op">+</span> <span class="tok-op">(</span><span class="tok-num">1</span> <span class="tok-op">-</span> y<span class="tok-op">[</span>va<span class="tok-op">]</span><span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-bi">np</span><span class="tok-op">.</span>log<span class="tok-op">(</span><span class="tok-num">1</span> <span class="tok-op">-</span> proba<span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">47</span><span class="lc">    fold_losses<span class="tok-op">.</span>append<span class="tok-op">(</span>val_bce<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">48</span><span class="lc">    <span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"GroupKFold fold {fold}: {len(tr)} train / {len(va)} val rows, val BCE {val_bce:.4f}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">49</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"GroupKFold (0 patient overlap) mean val BCE: {np.mean(fold_losses):.4f}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">50</span><span class="lc"> </span></span><span class="code-line"><span class="ln">51</span><span class="lc"><span class="tok-com"># 4. TimeSeriesSplit: train strictly on the past, validate on the future</span></span></span><span class="code-line"><span class="ln">52</span><span class="lc">tscv <span class="tok-op">=</span> <span class="tok-type">TimeSeriesSplit</span><span class="tok-op">(</span>n_splits<span class="tok-op">=</span><span class="tok-num">3</span><span class="tok-op">,</span> test_size<span class="tok-op">=</span><span class="tok-num">20</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">53</span><span class="lc"><span class="tok-kw">for</span> s<span class="tok-op">,</span> <span class="tok-op">(</span>tr<span class="tok-op">,</span> va<span class="tok-op">)</span> <span class="tok-kw">in</span> <span class="tok-bi">enumerate</span><span class="tok-op">(</span>tscv<span class="tok-op">.</span>split<span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">)</span><span class="tok-op">,</span> start<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">54</span><span class="lc">    <span class="tok-kw">assert</span> df<span class="tok-op">[</span><span class="tok-str">"timestamp"</span><span class="tok-op">]</span><span class="tok-op">.</span>iloc<span class="tok-op">[</span>tr<span class="tok-op">]</span><span class="tok-op">.</span><span class="tok-bi">max</span><span class="tok-op">(</span><span class="tok-op">)</span> <span class="tok-op">&lt;</span> df<span class="tok-op">[</span><span class="tok-str">"timestamp"</span><span class="tok-op">]</span><span class="tok-op">.</span>iloc<span class="tok-op">[</span>va<span class="tok-op">]</span><span class="tok-op">.</span><span class="tok-bi">min</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-str">"Future leak!"</span></span></span><span class="code-line"><span class="ln">55</span><span class="lc">    <span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Time split {s}: train [0..{tr.max()}] -&gt; val [{va.min()}..{va.max()}]"</span><span class="tok-op">)</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>StratifiedKFold positive rates: [0.21, 0.21, 0.21, 0.21, 0.25]
+GroupKFold fold 1: 90 train / 30 val rows, val BCE 0.7101
+GroupKFold fold 2: 90 train / 30 val rows, val BCE 0.5449
+GroupKFold fold 3: 90 train / 30 val rows, val BCE 0.4654
+GroupKFold fold 4: 90 train / 30 val rows, val BCE 0.4347
+GroupKFold (0 patient overlap) mean val BCE: 0.5388
+Time split 1: train [0..59] -&gt; val [60..79]
+Time split 2: train [0..79] -&gt; val [80..99]
+Time split 3: train [0..99] -&gt; val [100..119]</pre></div><div class="code-note">Match your <code>sklearn.model_selection</code> splitter to deployment reality and add explicit <code>assert</code> checks for zero group overlap and strict chronological ordering.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">03_bias_variance_capacity_sweep.py</span><span class="code-desc">sklearn MLPRegressor capacity and alpha sweep on a noisy sine (printed table)</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;
+Bias-variance capacity sweep with sklearn MLPRegressor on a noisy sine.
+X shape: (n_samples, 1). Each row of the table is one width x alpha setting.
+Beginner idea: too little capacity underfits; too much memorizes the noise.
+&quot;&quot;&quot;
+
+import numpy as np
+import pandas as pd
+from sklearn.neural_network import MLPRegressor
+
+
+def mse(y_true, y_pred):
+    &quot;&quot;&quot;Mean squared error.
+
+    Args: y_true and y_pred, both shape (n_samples,).
+    Returns: one float.
+    &quot;&quot;&quot;
+    return float(np.mean((y_true - y_pred) ** 2))
+
+
+# 1. Noisy sine data: 40 training rows, 100 validation rows on a grid
+rng = np.random.default_rng(10)
+X_tr = rng.uniform(-2.0, 2.0, size=(40, 1))          # shape: (40, 1)
+y_tr = np.sin(2.5 * X_tr[:, 0]) + rng.normal(0.0, 0.30, size=40)
+X_va = np.linspace(-2.0, 2.0, 100)[:, None]          # shape: (100, 1)
+y_va = np.sin(2.5 * X_va[:, 0]) + rng.normal(0.0, 0.30, size=100)
+
+# 2. Sweep hidden width x alpha (sklearn&#x27;s L2 penalty strength, like weight decay)
+rows = []
+for alpha in (0.0, 0.1):
+    for width in (4, 16, 64, 256):
+        model = MLPRegressor(
+            hidden_layer_sizes=(width,),
+            activation=&quot;relu&quot;,
+            alpha=alpha,
+            max_iter=800,
+            learning_rate_init=0.01,
+            random_state=42,
+        )
+        model.fit(X_tr, y_tr)
+        rows.append({
+            &quot;width&quot;: width,
+            &quot;alpha&quot;: alpha,
+            &quot;train_mse&quot;: mse(y_tr, model.predict(X_tr)),
+            &quot;val_mse&quot;: mse(y_va, model.predict(X_va)),
+        })
+
+# 3. Print the table (no plot needed: the U-curve is visible in val_mse)
+results = pd.DataFrame(rows)
+print(results.to_string(index=False, float_format=&quot;%.4f&quot;))
+assert len(results) == 8
+assert np.all(np.isfinite(results[[&quot;train_mse&quot;, &quot;val_mse&quot;]].to_numpy()))"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-type">Bias</span><span class="tok-op">-</span>variance capacity sweep <span class="tok-kw">with</span> sklearn <span class="tok-type">MLPRegressor</span> on a noisy sine<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-type">X</span> shape<span class="tok-op">:</span> <span class="tok-op">(</span>n_samples<span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">.</span> <span class="tok-type">Each</span> row of the table <span class="tok-kw">is</span> one width x alpha setting<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-type">Beginner</span> idea<span class="tok-op">:</span> too little capacity underfits<span class="tok-op">;</span> too much memorizes the noise<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"> </span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-kw">import</span> pandas <span class="tok-kw">as</span> <span class="tok-bi">pd</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc"><span class="tok-kw">from</span> sklearn<span class="tok-op">.</span>neural_network <span class="tok-kw">import</span> <span class="tok-type">MLPRegressor</span></span></span><span class="code-line"><span class="ln">10</span><span class="lc"> </span></span><span class="code-line"><span class="ln">11</span><span class="lc"> </span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">mse</span><span class="tok-op">(</span>y_true<span class="tok-op">,</span> y_pred<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Mean</span> squared error<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc"> </span></span><span class="code-line"><span class="ln">15</span><span class="lc">    <span class="tok-type">Args</span><span class="tok-op">:</span> y_true <span class="tok-kw">and</span> y_pred<span class="tok-op">,</span> both shape <span class="tok-op">(</span>n_samples<span class="tok-op">,</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc">    <span class="tok-type">Returns</span><span class="tok-op">:</span> one <span class="tok-bi">float</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">float</span><span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>mean<span class="tok-op">(</span><span class="tok-op">(</span>y_true <span class="tok-op">-</span> y_pred<span class="tok-op">)</span> <span class="tok-op">*</span><span class="tok-op">*</span> <span class="tok-num">2</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc"> </span></span><span class="code-line"><span class="ln">20</span><span class="lc"> </span></span><span class="code-line"><span class="ln">21</span><span class="lc"><span class="tok-com"># 1. Noisy sine data: 40 training rows, 100 validation rows on a grid</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc">rng <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>random<span class="tok-op">.</span>default_rng<span class="tok-op">(</span><span class="tok-num">10</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc"><span class="tok-type">X_tr</span> <span class="tok-op">=</span> rng<span class="tok-op">.</span>uniform<span class="tok-op">(</span><span class="tok-op">-</span><span class="tok-num">2.0</span><span class="tok-op">,</span> <span class="tok-num">2.0</span><span class="tok-op">,</span> size<span class="tok-op">=</span><span class="tok-op">(</span><span class="tok-num">40</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">)</span>          <span class="tok-com"># shape: (40, 1)</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc">y_tr <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>sin<span class="tok-op">(</span><span class="tok-num">2.5</span> <span class="tok-op">*</span> <span class="tok-type">X_tr</span><span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">,</span> <span class="tok-num">0</span><span class="tok-op">]</span><span class="tok-op">)</span> <span class="tok-op">+</span> rng<span class="tok-op">.</span>normal<span class="tok-op">(</span><span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">0.30</span><span class="tok-op">,</span> size<span class="tok-op">=</span><span class="tok-num">40</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc"><span class="tok-type">X_va</span> <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>linspace<span class="tok-op">(</span><span class="tok-op">-</span><span class="tok-num">2.0</span><span class="tok-op">,</span> <span class="tok-num">2.0</span><span class="tok-op">,</span> <span class="tok-num">100</span><span class="tok-op">)</span><span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">,</span> <span class="tok-kw">None</span><span class="tok-op">]</span>          <span class="tok-com"># shape: (100, 1)</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc">y_va <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>sin<span class="tok-op">(</span><span class="tok-num">2.5</span> <span class="tok-op">*</span> <span class="tok-type">X_va</span><span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">,</span> <span class="tok-num">0</span><span class="tok-op">]</span><span class="tok-op">)</span> <span class="tok-op">+</span> rng<span class="tok-op">.</span>normal<span class="tok-op">(</span><span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">0.30</span><span class="tok-op">,</span> size<span class="tok-op">=</span><span class="tok-num">100</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">27</span><span class="lc"> </span></span><span class="code-line"><span class="ln">28</span><span class="lc"><span class="tok-com"># 2. Sweep hidden width x alpha (sklearn's L2 penalty strength, like weight decay)</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc">rows <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">30</span><span class="lc"><span class="tok-kw">for</span> alpha <span class="tok-kw">in</span> <span class="tok-op">(</span><span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">0.1</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">31</span><span class="lc">    <span class="tok-kw">for</span> width <span class="tok-kw">in</span> <span class="tok-op">(</span><span class="tok-num">4</span><span class="tok-op">,</span> <span class="tok-num">16</span><span class="tok-op">,</span> <span class="tok-num">64</span><span class="tok-op">,</span> <span class="tok-num">256</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">32</span><span class="lc">        model <span class="tok-op">=</span> <span class="tok-type">MLPRegressor</span><span class="tok-op">(</span></span></span><span class="code-line"><span class="ln">33</span><span class="lc">            hidden_layer_sizes<span class="tok-op">=</span><span class="tok-op">(</span>width<span class="tok-op">,</span><span class="tok-op">)</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">34</span><span class="lc">            activation<span class="tok-op">=</span><span class="tok-str">"relu"</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc">            alpha<span class="tok-op">=</span>alpha<span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">36</span><span class="lc">            max_iter<span class="tok-op">=</span><span class="tok-num">800</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">37</span><span class="lc">            learning_rate_init<span class="tok-op">=</span><span class="tok-num">0.01</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">38</span><span class="lc">            random_state<span class="tok-op">=</span><span class="tok-num">42</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">39</span><span class="lc">        <span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">40</span><span class="lc">        model<span class="tok-op">.</span>fit<span class="tok-op">(</span><span class="tok-type">X_tr</span><span class="tok-op">,</span> y_tr<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">41</span><span class="lc">        rows<span class="tok-op">.</span>append<span class="tok-op">(</span><span class="tok-op">{</span></span></span><span class="code-line"><span class="ln">42</span><span class="lc">            <span class="tok-str">"width"</span><span class="tok-op">:</span> width<span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">43</span><span class="lc">            <span class="tok-str">"alpha"</span><span class="tok-op">:</span> alpha<span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">44</span><span class="lc">            <span class="tok-str">"train_mse"</span><span class="tok-op">:</span> mse<span class="tok-op">(</span>y_tr<span class="tok-op">,</span> model<span class="tok-op">.</span>predict<span class="tok-op">(</span><span class="tok-type">X_tr</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">45</span><span class="lc">            <span class="tok-str">"val_mse"</span><span class="tok-op">:</span> mse<span class="tok-op">(</span>y_va<span class="tok-op">,</span> model<span class="tok-op">.</span>predict<span class="tok-op">(</span><span class="tok-type">X_va</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">46</span><span class="lc">        <span class="tok-op">}</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">47</span><span class="lc"> </span></span><span class="code-line"><span class="ln">48</span><span class="lc"><span class="tok-com"># 3. Print the table (no plot needed: the U-curve is visible in val_mse)</span></span></span><span class="code-line"><span class="ln">49</span><span class="lc">results <span class="tok-op">=</span> <span class="tok-bi">pd</span><span class="tok-op">.</span><span class="tok-type">DataFrame</span><span class="tok-op">(</span>rows<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">50</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span>results<span class="tok-op">.</span>to_string<span class="tok-op">(</span>index<span class="tok-op">=</span><span class="tok-kw">False</span><span class="tok-op">,</span> float_format<span class="tok-op">=</span><span class="tok-str">"%.4f"</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">51</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">len</span><span class="tok-op">(</span>results<span class="tok-op">)</span> <span class="tok-op">=</span><span class="tok-op">=</span> <span class="tok-num">8</span></span></span><span class="code-line"><span class="ln">52</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">np</span><span class="tok-op">.</span>all<span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>isfinite<span class="tok-op">(</span>results<span class="tok-op">[</span><span class="tok-op">[</span><span class="tok-str">"train_mse"</span><span class="tok-op">,</span> <span class="tok-str">"val_mse"</span><span class="tok-op">]</span><span class="tok-op">]</span><span class="tok-op">.</span>to_numpy<span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre> width  alpha  train_mse  val_mse
+     4 0.0000     0.4549   0.6329
+    16 0.0000     0.0501   0.1348
+    64 0.0000     0.0476   0.1213
+   256 0.0000     0.0451   0.1318
+     4 0.1000     0.4549   0.6343
+    16 0.1000     0.0514   0.1377
+    64 0.1000     0.0477   0.1203
+   256 0.1000     0.0470   0.1250</pre></div><div class="code-note">Width <code>4</code> underfits (high train and val MSE); larger widths fit the sine far better, with the best val MSE near width <code>64</code>. Adding <code>alpha=0.1</code> slightly improves val MSE at width <code>256</code> (0.1318 to 0.1250) — read the U-shape from the printed table instead of a plot.</div></div>
+    </section>
+
+    <section id="exercises">
+      <h2>5. Practice Exercises</h2>
+      <article class="exercise-block" id="ex-1"><div class="ex-head"><span class="ex-num">Exercise 1</span><span class="ex-level">Core</span></div><h4>Build a Leak-Free Median Imputer &amp; Scaler Pipeline</h4><div class="ex-prompt"><p>Construct a standard <code>sklearn.pipeline.Pipeline</code> chaining <code>SimpleImputer(strategy="median")</code> and <code>StandardScaler()</code>. Call <code>fit_transform</code> strictly on <code>X_train</code> and <code>transform</code> on <code>X_val</code>, verifying that validation <code>NaN</code> values are filled using training medians.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Inspect <code>pipe.named_steps["imputer"].statistics_</code> to confirm the pipeline stored only training medians.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_01_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;
+Leak-free imputer + scaler Pipeline on a tiny array.
+X_train and X_val each have shape (n_samples, 2).
+Beginner idea: learn medians and means from training rows only, then transform.
+&quot;&quot;&quot;
+
+import numpy as np
+from sklearn.impute import SimpleImputer
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+
+
+# 1. Tiny training and validation arrays with missing values
+X_train = np.array([[10.0, 100.0], [20.0, np.nan], [30.0, 300.0]])  # shape: (3, 2)
+X_val = np.array([[np.nan, 400.0], [15.0, 200.0]])                  # shape: (2, 2)
+
+# 2. Chain median imputation followed by scaling in one Pipeline
+pipe = Pipeline([
+    (&quot;imputer&quot;, SimpleImputer(strategy=&quot;median&quot;)),
+    (&quot;scaler&quot;, StandardScaler()),
+])
+
+# 3. Fit strictly on the training rows; transform validation with stored stats
+X_tr_s = pipe.fit_transform(X_train)  # shape: (3, 2)
+X_va_s = pipe.transform(X_val)        # shape: (2, 2)
+
+print(&quot;Learned train medians:&quot;, pipe.named_steps[&quot;imputer&quot;].statistics_)
+print(&quot;Scaled validation:\n&quot;, np.round(X_va_s, 3))
+assert np.allclose(X_tr_s.mean(axis=0), 0.0)
+assert abs(X_va_s[0, 0] - 0.0) &lt; 1e-12  # NaN filled with train median 20.0 -&gt; scaled 0"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-type">Leak</span><span class="tok-op">-</span>free imputer <span class="tok-op">+</span> scaler <span class="tok-type">Pipeline</span> on a tiny array<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-type">X_train</span> <span class="tok-kw">and</span> <span class="tok-type">X_val</span> each have shape <span class="tok-op">(</span>n_samples<span class="tok-op">,</span> <span class="tok-num">2</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-type">Beginner</span> idea<span class="tok-op">:</span> learn medians <span class="tok-kw">and</span> means <span class="tok-kw">from</span> training rows only<span class="tok-op">,</span> then transform<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"> </span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-kw">from</span> sklearn<span class="tok-op">.</span>impute <span class="tok-kw">import</span> <span class="tok-type">SimpleImputer</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc"><span class="tok-kw">from</span> sklearn<span class="tok-op">.</span>pipeline <span class="tok-kw">import</span> <span class="tok-type">Pipeline</span></span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-kw">from</span> sklearn<span class="tok-op">.</span>preprocessing <span class="tok-kw">import</span> <span class="tok-type">StandardScaler</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc"> </span></span><span class="code-line"><span class="ln">12</span><span class="lc"> </span></span><span class="code-line"><span class="ln">13</span><span class="lc"><span class="tok-com"># 1. Tiny training and validation arrays with missing values</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc"><span class="tok-type">X_train</span> <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>array<span class="tok-op">(</span><span class="tok-op">[</span><span class="tok-op">[</span><span class="tok-num">10.0</span><span class="tok-op">,</span> <span class="tok-num">100.0</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-op">[</span><span class="tok-num">20.0</span><span class="tok-op">,</span> <span class="tok-bi">np</span><span class="tok-op">.</span>nan<span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-op">[</span><span class="tok-num">30.0</span><span class="tok-op">,</span> <span class="tok-num">300.0</span><span class="tok-op">]</span><span class="tok-op">]</span><span class="tok-op">)</span>  <span class="tok-com"># shape: (3, 2)</span></span></span><span class="code-line"><span class="ln">15</span><span class="lc"><span class="tok-type">X_val</span> <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>array<span class="tok-op">(</span><span class="tok-op">[</span><span class="tok-op">[</span><span class="tok-bi">np</span><span class="tok-op">.</span>nan<span class="tok-op">,</span> <span class="tok-num">400.0</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-op">[</span><span class="tok-num">15.0</span><span class="tok-op">,</span> <span class="tok-num">200.0</span><span class="tok-op">]</span><span class="tok-op">]</span><span class="tok-op">)</span>                  <span class="tok-com"># shape: (2, 2)</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc"> </span></span><span class="code-line"><span class="ln">17</span><span class="lc"><span class="tok-com"># 2. Chain median imputation followed by scaling in one Pipeline</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc">pipe <span class="tok-op">=</span> <span class="tok-type">Pipeline</span><span class="tok-op">(</span><span class="tok-op">[</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">    <span class="tok-op">(</span><span class="tok-str">"imputer"</span><span class="tok-op">,</span> <span class="tok-type">SimpleImputer</span><span class="tok-op">(</span>strategy<span class="tok-op">=</span><span class="tok-str">"median"</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">    <span class="tok-op">(</span><span class="tok-str">"scaler"</span><span class="tok-op">,</span> <span class="tok-type">StandardScaler</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc"><span class="tok-op">]</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc"> </span></span><span class="code-line"><span class="ln">23</span><span class="lc"><span class="tok-com"># 3. Fit strictly on the training rows; transform validation with stored stats</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc"><span class="tok-type">X_tr_s</span> <span class="tok-op">=</span> pipe<span class="tok-op">.</span>fit_transform<span class="tok-op">(</span><span class="tok-type">X_train</span><span class="tok-op">)</span>  <span class="tok-com"># shape: (3, 2)</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc"><span class="tok-type">X_va_s</span> <span class="tok-op">=</span> pipe<span class="tok-op">.</span>transform<span class="tok-op">(</span><span class="tok-type">X_val</span><span class="tok-op">)</span>        <span class="tok-com"># shape: (2, 2)</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc"> </span></span><span class="code-line"><span class="ln">27</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"Learned train medians:"</span><span class="tok-op">,</span> pipe<span class="tok-op">.</span>named_steps<span class="tok-op">[</span><span class="tok-str">"imputer"</span><span class="tok-op">]</span><span class="tok-op">.</span>statistics_<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">28</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"Scaled validation:\n"</span><span class="tok-op">,</span> <span class="tok-bi">np</span><span class="tok-op">.</span><span class="tok-bi">round</span><span class="tok-op">(</span><span class="tok-type">X_va_s</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">np</span><span class="tok-op">.</span>allclose<span class="tok-op">(</span><span class="tok-type">X_tr_s</span><span class="tok-op">.</span>mean<span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-num">0</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">30</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">abs</span><span class="tok-op">(</span><span class="tok-type">X_va_s</span><span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-num">0</span><span class="tok-op">]</span> <span class="tok-op">-</span> <span class="tok-num">0.0</span><span class="tok-op">)</span> <span class="tok-op">&lt;</span> <span class="tok-num">1e-12</span>  <span class="tok-com"># NaN filled with train median 20.0 -&gt; scaled 0</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Learned train medians: [ 20. 200.]
+Scaled validation:
+ [[ 0.     2.449]
+ [-0.612  0.   ]]</pre></div><div class="code-note"><code>SimpleImputer</code> + <code>StandardScaler</code> inside a <code>Pipeline</code> automatically guards zero-variance columns and prevents validation leakage.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-2"><div class="ex-head"><span class="ex-num">Exercise 2</span><span class="ex-level">Applied</span></div><h4>Audit Hospital &amp; Time-Series Splits with GroupKFold and TimeSeriesSplit</h4><div class="ex-prompt"><p>Write <code>assert_no_group_leakage(train_idx, val_idx, group_ids)</code> and verify that <code>sklearn.model_selection.GroupKFold</code> produces zero patient overlap across 4 folds while <code>TimeSeriesSplit</code> guarantees <code>train_idx.max() &lt; val_idx.min()</code>.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Pass <code>groups=patient_ids</code> to <code>GroupKFold(n_splits=4).split(X, y, groups=patient_ids)</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_02_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;
+Leakage audit functions for grouped and time-ordered splits.
+group_ids shape: (n_samples,). Indices are rows of a dummy dataset.
+Beginner idea: audit every split before training: no shared groups, no future.
+&quot;&quot;&quot;
+
+import numpy as np
+from sklearn.model_selection import GroupKFold, TimeSeriesSplit
+
+
+def assert_no_group_leakage(train_idx, val_idx, group_ids):
+    &quot;&quot;&quot;Fail if any group appears in both train and validation.
+
+    Args: train_idx and val_idx integer index arrays;
+          group_ids shape (n_samples,) with one group label per row.
+    Returns: None; raises ValueError if a group leaks across the split.
+    &quot;&quot;&quot;
+    leaked = set(group_ids[train_idx].tolist()).intersection(
+        set(group_ids[val_idx].tolist())
+    )
+    if leaked:
+        raise ValueError(
+            f&quot;Group leakage! {len(leaked)} IDs overlap: {sorted(leaked)[:5]}&quot;
+        )
+
+
+def assert_no_time_leakage(train_idx, val_idx):
+    &quot;&quot;&quot;Fail if any training row is not strictly before all validation rows.
+
+    Args: train_idx and val_idx integer index arrays (rows in time order).
+    Returns: None; raises ValueError if the future leaks into training.
+    &quot;&quot;&quot;
+    if train_idx.max() &gt;= val_idx.min():
+        raise ValueError(&quot;Time leakage! Train rows must all come before val rows.&quot;)
+
+
+# 1. Dummy dataset: 8 patients, 4 visits each, rows already in time order
+patient_ids = np.repeat(np.arange(101, 109), 4)  # shape: (32,)
+X_dummy = np.zeros((len(patient_ids), 2))
+y_dummy = np.zeros(len(patient_ids))
+
+# 2. Audit GroupKFold: zero patient overlap in every fold
+for tr, va in GroupKFold(n_splits=4).split(X_dummy, y_dummy, groups=patient_ids):
+    assert_no_group_leakage(tr, va, patient_ids)
+print(&quot;GroupKFold passed zero-leakage audit across all 4 folds.&quot;)
+
+# 3. Audit TimeSeriesSplit: train rows always strictly before validation rows
+for tr, va in TimeSeriesSplit(n_splits=3).split(X_dummy):
+    assert_no_time_leakage(tr, va)
+print(&quot;TimeSeriesSplit passed strict past-&gt;future audit across all 3 folds.&quot;)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-type">Leakage</span> audit functions <span class="tok-kw">for</span> grouped <span class="tok-kw">and</span> time<span class="tok-op">-</span>ordered splits<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc">group_ids shape<span class="tok-op">:</span> <span class="tok-op">(</span>n_samples<span class="tok-op">,</span><span class="tok-op">)</span><span class="tok-op">.</span> <span class="tok-type">Indices</span> are rows of a dummy dataset<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-type">Beginner</span> idea<span class="tok-op">:</span> audit every split before training<span class="tok-op">:</span> no shared groups<span class="tok-op">,</span> no future<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"> </span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-kw">from</span> sklearn<span class="tok-op">.</span>model_selection <span class="tok-kw">import</span> <span class="tok-type">GroupKFold</span><span class="tok-op">,</span> <span class="tok-type">TimeSeriesSplit</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"> </span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">assert_no_group_leakage</span><span class="tok-op">(</span>train_idx<span class="tok-op">,</span> val_idx<span class="tok-op">,</span> group_ids<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Fail</span> <span class="tok-kw">if</span> any group appears <span class="tok-kw">in</span> both train <span class="tok-kw">and</span> validation<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc">    <span class="tok-type">Args</span><span class="tok-op">:</span> train_idx <span class="tok-kw">and</span> val_idx integer index arrays<span class="tok-op">;</span></span></span><span class="code-line"><span class="ln">15</span><span class="lc">          group_ids shape <span class="tok-op">(</span>n_samples<span class="tok-op">,</span><span class="tok-op">)</span> <span class="tok-kw">with</span> one group label per row<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc">    <span class="tok-type">Returns</span><span class="tok-op">:</span> <span class="tok-kw">None</span><span class="tok-op">;</span> raises <span class="tok-type">ValueError</span> <span class="tok-kw">if</span> a group leaks across the split<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc">    leaked <span class="tok-op">=</span> <span class="tok-bi">set</span><span class="tok-op">(</span>group_ids<span class="tok-op">[</span>train_idx<span class="tok-op">]</span><span class="tok-op">.</span>tolist<span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">.</span>intersection<span class="tok-op">(</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">        <span class="tok-bi">set</span><span class="tok-op">(</span>group_ids<span class="tok-op">[</span>val_idx<span class="tok-op">]</span><span class="tok-op">.</span>tolist<span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">    <span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">    <span class="tok-kw">if</span> leaked<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc">        <span class="tok-kw">raise</span> <span class="tok-type">ValueError</span><span class="tok-op">(</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc">            <span class="tok-str">f"Group leakage! {len(leaked)} IDs overlap: {sorted(leaked)[:5]}"</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc">        <span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc"> </span></span><span class="code-line"><span class="ln">26</span><span class="lc"> </span></span><span class="code-line"><span class="ln">27</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">assert_no_time_leakage</span><span class="tok-op">(</span>train_idx<span class="tok-op">,</span> val_idx<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">28</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Fail</span> <span class="tok-kw">if</span> any training row <span class="tok-kw">is</span> <span class="tok-kw">not</span> strictly before all validation rows<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc"> </span></span><span class="code-line"><span class="ln">30</span><span class="lc">    <span class="tok-type">Args</span><span class="tok-op">:</span> train_idx <span class="tok-kw">and</span> val_idx integer index arrays <span class="tok-op">(</span>rows <span class="tok-kw">in</span> time order<span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">31</span><span class="lc">    <span class="tok-type">Returns</span><span class="tok-op">:</span> <span class="tok-kw">None</span><span class="tok-op">;</span> raises <span class="tok-type">ValueError</span> <span class="tok-kw">if</span> the future leaks into training<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">32</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">33</span><span class="lc">    <span class="tok-kw">if</span> train_idx<span class="tok-op">.</span><span class="tok-bi">max</span><span class="tok-op">(</span><span class="tok-op">)</span> <span class="tok-op">&gt;</span><span class="tok-op">=</span> val_idx<span class="tok-op">.</span><span class="tok-bi">min</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">34</span><span class="lc">        <span class="tok-kw">raise</span> <span class="tok-type">ValueError</span><span class="tok-op">(</span><span class="tok-str">"Time leakage! Train rows must all come before val rows."</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc"> </span></span><span class="code-line"><span class="ln">36</span><span class="lc"> </span></span><span class="code-line"><span class="ln">37</span><span class="lc"><span class="tok-com"># 1. Dummy dataset: 8 patients, 4 visits each, rows already in time order</span></span></span><span class="code-line"><span class="ln">38</span><span class="lc">patient_ids <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>repeat<span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>arange<span class="tok-op">(</span><span class="tok-num">101</span><span class="tok-op">,</span> <span class="tok-num">109</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-num">4</span><span class="tok-op">)</span>  <span class="tok-com"># shape: (32,)</span></span></span><span class="code-line"><span class="ln">39</span><span class="lc"><span class="tok-type">X_dummy</span> <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-bi">len</span><span class="tok-op">(</span>patient_ids<span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-num">2</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">40</span><span class="lc">y_dummy <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span><span class="tok-bi">len</span><span class="tok-op">(</span>patient_ids<span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">41</span><span class="lc"> </span></span><span class="code-line"><span class="ln">42</span><span class="lc"><span class="tok-com"># 2. Audit GroupKFold: zero patient overlap in every fold</span></span></span><span class="code-line"><span class="ln">43</span><span class="lc"><span class="tok-kw">for</span> tr<span class="tok-op">,</span> va <span class="tok-kw">in</span> <span class="tok-type">GroupKFold</span><span class="tok-op">(</span>n_splits<span class="tok-op">=</span><span class="tok-num">4</span><span class="tok-op">)</span><span class="tok-op">.</span>split<span class="tok-op">(</span><span class="tok-type">X_dummy</span><span class="tok-op">,</span> y_dummy<span class="tok-op">,</span> groups<span class="tok-op">=</span>patient_ids<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">44</span><span class="lc">    assert_no_group_leakage<span class="tok-op">(</span>tr<span class="tok-op">,</span> va<span class="tok-op">,</span> patient_ids<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">45</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"GroupKFold passed zero-leakage audit across all 4 folds."</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">46</span><span class="lc"> </span></span><span class="code-line"><span class="ln">47</span><span class="lc"><span class="tok-com"># 3. Audit TimeSeriesSplit: train rows always strictly before validation rows</span></span></span><span class="code-line"><span class="ln">48</span><span class="lc"><span class="tok-kw">for</span> tr<span class="tok-op">,</span> va <span class="tok-kw">in</span> <span class="tok-type">TimeSeriesSplit</span><span class="tok-op">(</span>n_splits<span class="tok-op">=</span><span class="tok-num">3</span><span class="tok-op">)</span><span class="tok-op">.</span>split<span class="tok-op">(</span><span class="tok-type">X_dummy</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">49</span><span class="lc">    assert_no_time_leakage<span class="tok-op">(</span>tr<span class="tok-op">,</span> va<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">50</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"TimeSeriesSplit passed strict past-&gt;future audit across all 3 folds."</span><span class="tok-op">)</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>GroupKFold passed zero-leakage audit across all 4 folds.
+TimeSeriesSplit passed strict past-&gt;future audit across all 3 folds.</pre></div><div class="code-note">Pair <code>GroupKFold</code> and <code>TimeSeriesSplit</code> with 2-line leakage assertions in every real training script.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-3"><div class="ex-head"><span class="ex-num">Exercise 3</span><span class="ex-level">Challenge</span></div><h4>Tame Overfitting with NumPy Weight Decay</h4><div class="ex-prompt"><p>On a noisy 1D regression dataset (<code>n_train = 35</code>), train manual NumPy ReLU MLPs of widths <code>h = 2, 16, 128</code> with weight decay <code>wd=0.0</code> added to the weight gradients, then re-run <code>h = 128</code> with <code>wd=0.01</code> and compare the train-validation gap.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Evaluate validation MSE with the same <code>predict</code> function after training — there is no train/eval mode switch in plain NumPy.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_03_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;
+Tiny manual NumPy MLP: capacity and weight-decay sweep on noisy sine data.
+X shape: (n_samples, 1); y shape: (n_samples, 1). Hidden width h is swept.
+Beginner idea: weight decay shrinks weights and can close the train-val gap.
+&quot;&quot;&quot;
+
+import numpy as np
+
+
+def relu(z):
+    &quot;&quot;&quot;Rectified linear unit. Args: z array. Returns: max(z, 0), same shape.&quot;&quot;&quot;
+    return np.maximum(z, 0.0)
+
+
+def train_mlp(X_tr, y_tr, X_va, y_va, h, wd=0.0, steps=1500, lr=0.05):
+    &quot;&quot;&quot;Train a 1 -&gt; h -&gt; 1 ReLU MLP by full-batch gradient descent.
+
+    Args: X_tr/y_tr training arrays; X_va/y_va validation arrays;
+          h hidden width; wd weight-decay strength (weights only);
+          steps gradient steps; lr step size.
+    Returns: (train_mse, val_mse) as floats.
+    &quot;&quot;&quot;
+    rng = np.random.default_rng(42)
+    W1 = rng.normal(0.0, 1.0, size=(1, h))                     # shape: (1, h)
+    b1 = np.zeros(h)                                           # shape: (h,)
+    W2 = rng.normal(0.0, np.sqrt(1.0 / h), size=(h, 1))       # shape: (h, 1)
+    b2 = np.zeros(1)                                           # shape: (1,)
+    n = X_tr.shape[0]
+    for step in range(steps):
+        # forward pass
+        Z1 = X_tr @ W1 + b1        # shape: (n, h)
+        A1 = relu(Z1)              # shape: (n, h)
+        pred = A1 @ W2 + b2        # shape: (n, 1)
+        # backward pass (MSE loss), with weight decay added to weight grads
+        delta = (2.0 / n) * (pred - y_tr)          # shape: (n, 1)
+        grad_W2 = A1.T @ delta + wd * W2           # shape: (h, 1)
+        grad_b2 = delta.sum(axis=0)                # shape: (1,)
+        delta1 = (delta @ W2.T) * (Z1 &gt; 0)         # shape: (n, h)
+        grad_W1 = X_tr.T @ delta1 + wd * W1        # shape: (1, h)
+        grad_b1 = delta1.sum(axis=0)               # shape: (h,)
+        W2 = W2 - lr * grad_W2
+        b2 = b2 - lr * grad_b2
+        W1 = W1 - lr * grad_W1
+        b1 = b1 - lr * grad_b1
+
+    def predict(X):
+        &quot;&quot;&quot;Args: X shape (n_samples, 1). Returns: predictions shape (n_samples, 1).&quot;&quot;&quot;
+        return relu(X @ W1 + b1) @ W2 + b2
+
+    train_mse = float(np.mean((predict(X_tr) - y_tr) ** 2))
+    val_mse = float(np.mean((predict(X_va) - y_va) ** 2))
+    return train_mse, val_mse
+
+
+# 1. Noisy 1D sine data (small training set, so overfitting is easy to see)
+rng = np.random.default_rng(1)
+X_tr = rng.uniform(-2.0, 2.0, size=(35, 1))            # shape: (35, 1)
+y_tr = np.sin(2.5 * X_tr) + rng.normal(0.0, 0.30, size=(35, 1))
+X_va = np.linspace(-2.0, 2.0, 80)[:, None]             # shape: (80, 1)
+y_va = np.sin(2.5 * X_va) + rng.normal(0.0, 0.30, size=(80, 1))
+
+# 2. Sweep capacity, then repeat the largest width with weight decay
+for h, wd in [(2, 0.0), (16, 0.0), (128, 0.0), (128, 0.01)]:
+    tr_mse, va_mse = train_mlp(X_tr, y_tr, X_va, y_va, h=h, wd=wd)
+    print(
+        f&quot;Width h={h:3d}, wd={wd:.2f} | Train MSE={tr_mse:.4f} &quot;
+        f&quot;| Val MSE={va_mse:.4f} | Gap={va_mse - tr_mse:+.4f}&quot;
+    )
+    assert np.isfinite(tr_mse) and np.isfinite(va_mse)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-type">Tiny</span> manual <span class="tok-type">NumPy</span> <span class="tok-type">MLP</span><span class="tok-op">:</span> capacity <span class="tok-kw">and</span> weight<span class="tok-op">-</span>decay sweep on noisy sine data<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-type">X</span> shape<span class="tok-op">:</span> <span class="tok-op">(</span>n_samples<span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">;</span> y shape<span class="tok-op">:</span> <span class="tok-op">(</span>n_samples<span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">.</span> <span class="tok-type">Hidden</span> width h <span class="tok-kw">is</span> swept<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-type">Beginner</span> idea<span class="tok-op">:</span> weight decay shrinks weights <span class="tok-kw">and</span> can close the train<span class="tok-op">-</span>val gap<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"> </span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"> </span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">relu</span><span class="tok-op">(</span>z<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc">    <span class="tok-str">"""Rectified linear unit. Args: z array. Returns: max(z, 0), same shape."""</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">np</span><span class="tok-op">.</span>maximum<span class="tok-op">(</span>z<span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc"> </span></span><span class="code-line"><span class="ln">15</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">train_mlp</span><span class="tok-op">(</span><span class="tok-type">X_tr</span><span class="tok-op">,</span> y_tr<span class="tok-op">,</span> <span class="tok-type">X_va</span><span class="tok-op">,</span> y_va<span class="tok-op">,</span> h<span class="tok-op">,</span> wd<span class="tok-op">=</span><span class="tok-num">0.0</span><span class="tok-op">,</span> steps<span class="tok-op">=</span><span class="tok-num">1500</span><span class="tok-op">,</span> lr<span class="tok-op">=</span><span class="tok-num">0.05</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Train</span> a <span class="tok-num">1</span> <span class="tok-op">-</span><span class="tok-op">&gt;</span> h <span class="tok-op">-</span><span class="tok-op">&gt;</span> <span class="tok-num">1</span> <span class="tok-type">ReLU</span> <span class="tok-type">MLP</span> by full<span class="tok-op">-</span>batch gradient descent<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc"> </span></span><span class="code-line"><span class="ln">18</span><span class="lc">    <span class="tok-type">Args</span><span class="tok-op">:</span> <span class="tok-type">X_tr</span><span class="tok-op">/</span>y_tr training arrays<span class="tok-op">;</span> <span class="tok-type">X_va</span><span class="tok-op">/</span>y_va validation arrays<span class="tok-op">;</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">          h hidden width<span class="tok-op">;</span> wd weight<span class="tok-op">-</span>decay strength <span class="tok-op">(</span>weights only<span class="tok-op">)</span><span class="tok-op">;</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">          steps gradient steps<span class="tok-op">;</span> lr step size<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">    <span class="tok-type">Returns</span><span class="tok-op">:</span> <span class="tok-op">(</span>train_mse<span class="tok-op">,</span> val_mse<span class="tok-op">)</span> <span class="tok-kw">as</span> floats<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc">    rng <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>random<span class="tok-op">.</span>default_rng<span class="tok-op">(</span><span class="tok-num">42</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc">    <span class="tok-type">W1</span> <span class="tok-op">=</span> rng<span class="tok-op">.</span>normal<span class="tok-op">(</span><span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">1.0</span><span class="tok-op">,</span> size<span class="tok-op">=</span><span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">,</span> h<span class="tok-op">)</span><span class="tok-op">)</span>                     <span class="tok-com"># shape: (1, h)</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc">    b1 <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span>h<span class="tok-op">)</span>                                           <span class="tok-com"># shape: (h,)</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc">    <span class="tok-type">W2</span> <span class="tok-op">=</span> rng<span class="tok-op">.</span>normal<span class="tok-op">(</span><span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-bi">np</span><span class="tok-op">.</span>sqrt<span class="tok-op">(</span><span class="tok-num">1.0</span> <span class="tok-op">/</span> h<span class="tok-op">)</span><span class="tok-op">,</span> size<span class="tok-op">=</span><span class="tok-op">(</span>h<span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">)</span>       <span class="tok-com"># shape: (h, 1)</span></span></span><span class="code-line"><span class="ln">27</span><span class="lc">    b2 <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">)</span>                                           <span class="tok-com"># shape: (1,)</span></span></span><span class="code-line"><span class="ln">28</span><span class="lc">    n <span class="tok-op">=</span> <span class="tok-type">X_tr</span><span class="tok-op">.</span>shape<span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc">    <span class="tok-kw">for</span> step <span class="tok-kw">in</span> <span class="tok-bi">range</span><span class="tok-op">(</span>steps<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">30</span><span class="lc">        <span class="tok-com"># forward pass</span></span></span><span class="code-line"><span class="ln">31</span><span class="lc">        <span class="tok-type">Z1</span> <span class="tok-op">=</span> <span class="tok-type">X_tr</span> <span class="tok-op">@</span> <span class="tok-type">W1</span> <span class="tok-op">+</span> b1        <span class="tok-com"># shape: (n, h)</span></span></span><span class="code-line"><span class="ln">32</span><span class="lc">        <span class="tok-type">A1</span> <span class="tok-op">=</span> relu<span class="tok-op">(</span><span class="tok-type">Z1</span><span class="tok-op">)</span>              <span class="tok-com"># shape: (n, h)</span></span></span><span class="code-line"><span class="ln">33</span><span class="lc">        pred <span class="tok-op">=</span> <span class="tok-type">A1</span> <span class="tok-op">@</span> <span class="tok-type">W2</span> <span class="tok-op">+</span> b2        <span class="tok-com"># shape: (n, 1)</span></span></span><span class="code-line"><span class="ln">34</span><span class="lc">        <span class="tok-com"># backward pass (MSE loss), with weight decay added to weight grads</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc">        delta <span class="tok-op">=</span> <span class="tok-op">(</span><span class="tok-num">2.0</span> <span class="tok-op">/</span> n<span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-op">(</span>pred <span class="tok-op">-</span> y_tr<span class="tok-op">)</span>          <span class="tok-com"># shape: (n, 1)</span></span></span><span class="code-line"><span class="ln">36</span><span class="lc">        grad_W2 <span class="tok-op">=</span> <span class="tok-type">A1</span><span class="tok-op">.</span><span class="tok-type">T</span> <span class="tok-op">@</span> delta <span class="tok-op">+</span> wd <span class="tok-op">*</span> <span class="tok-type">W2</span>           <span class="tok-com"># shape: (h, 1)</span></span></span><span class="code-line"><span class="ln">37</span><span class="lc">        grad_b2 <span class="tok-op">=</span> delta<span class="tok-op">.</span><span class="tok-bi">sum</span><span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-num">0</span><span class="tok-op">)</span>                <span class="tok-com"># shape: (1,)</span></span></span><span class="code-line"><span class="ln">38</span><span class="lc">        delta1 <span class="tok-op">=</span> <span class="tok-op">(</span>delta <span class="tok-op">@</span> <span class="tok-type">W2</span><span class="tok-op">.</span><span class="tok-type">T</span><span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-op">(</span><span class="tok-type">Z1</span> <span class="tok-op">&gt;</span> <span class="tok-num">0</span><span class="tok-op">)</span>         <span class="tok-com"># shape: (n, h)</span></span></span><span class="code-line"><span class="ln">39</span><span class="lc">        grad_W1 <span class="tok-op">=</span> <span class="tok-type">X_tr</span><span class="tok-op">.</span><span class="tok-type">T</span> <span class="tok-op">@</span> delta1 <span class="tok-op">+</span> wd <span class="tok-op">*</span> <span class="tok-type">W1</span>        <span class="tok-com"># shape: (1, h)</span></span></span><span class="code-line"><span class="ln">40</span><span class="lc">        grad_b1 <span class="tok-op">=</span> delta1<span class="tok-op">.</span><span class="tok-bi">sum</span><span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-num">0</span><span class="tok-op">)</span>               <span class="tok-com"># shape: (h,)</span></span></span><span class="code-line"><span class="ln">41</span><span class="lc">        <span class="tok-type">W2</span> <span class="tok-op">=</span> <span class="tok-type">W2</span> <span class="tok-op">-</span> lr <span class="tok-op">*</span> grad_W2</span></span><span class="code-line"><span class="ln">42</span><span class="lc">        b2 <span class="tok-op">=</span> b2 <span class="tok-op">-</span> lr <span class="tok-op">*</span> grad_b2</span></span><span class="code-line"><span class="ln">43</span><span class="lc">        <span class="tok-type">W1</span> <span class="tok-op">=</span> <span class="tok-type">W1</span> <span class="tok-op">-</span> lr <span class="tok-op">*</span> grad_W1</span></span><span class="code-line"><span class="ln">44</span><span class="lc">        b1 <span class="tok-op">=</span> b1 <span class="tok-op">-</span> lr <span class="tok-op">*</span> grad_b1</span></span><span class="code-line"><span class="ln">45</span><span class="lc"> </span></span><span class="code-line"><span class="ln">46</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">predict</span><span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">47</span><span class="lc">        <span class="tok-str">"""Args: X shape (n_samples, 1). Returns: predictions shape (n_samples, 1)."""</span></span></span><span class="code-line"><span class="ln">48</span><span class="lc">        <span class="tok-kw">return</span> relu<span class="tok-op">(</span><span class="tok-type">X</span> <span class="tok-op">@</span> <span class="tok-type">W1</span> <span class="tok-op">+</span> b1<span class="tok-op">)</span> <span class="tok-op">@</span> <span class="tok-type">W2</span> <span class="tok-op">+</span> b2</span></span><span class="code-line"><span class="ln">49</span><span class="lc"> </span></span><span class="code-line"><span class="ln">50</span><span class="lc">    train_mse <span class="tok-op">=</span> <span class="tok-bi">float</span><span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>mean<span class="tok-op">(</span><span class="tok-op">(</span>predict<span class="tok-op">(</span><span class="tok-type">X_tr</span><span class="tok-op">)</span> <span class="tok-op">-</span> y_tr<span class="tok-op">)</span> <span class="tok-op">*</span><span class="tok-op">*</span> <span class="tok-num">2</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">51</span><span class="lc">    val_mse <span class="tok-op">=</span> <span class="tok-bi">float</span><span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>mean<span class="tok-op">(</span><span class="tok-op">(</span>predict<span class="tok-op">(</span><span class="tok-type">X_va</span><span class="tok-op">)</span> <span class="tok-op">-</span> y_va<span class="tok-op">)</span> <span class="tok-op">*</span><span class="tok-op">*</span> <span class="tok-num">2</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">52</span><span class="lc">    <span class="tok-kw">return</span> train_mse<span class="tok-op">,</span> val_mse</span></span><span class="code-line"><span class="ln">53</span><span class="lc"> </span></span><span class="code-line"><span class="ln">54</span><span class="lc"> </span></span><span class="code-line"><span class="ln">55</span><span class="lc"><span class="tok-com"># 1. Noisy 1D sine data (small training set, so overfitting is easy to see)</span></span></span><span class="code-line"><span class="ln">56</span><span class="lc">rng <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>random<span class="tok-op">.</span>default_rng<span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">57</span><span class="lc"><span class="tok-type">X_tr</span> <span class="tok-op">=</span> rng<span class="tok-op">.</span>uniform<span class="tok-op">(</span><span class="tok-op">-</span><span class="tok-num">2.0</span><span class="tok-op">,</span> <span class="tok-num">2.0</span><span class="tok-op">,</span> size<span class="tok-op">=</span><span class="tok-op">(</span><span class="tok-num">35</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">)</span>            <span class="tok-com"># shape: (35, 1)</span></span></span><span class="code-line"><span class="ln">58</span><span class="lc">y_tr <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>sin<span class="tok-op">(</span><span class="tok-num">2.5</span> <span class="tok-op">*</span> <span class="tok-type">X_tr</span><span class="tok-op">)</span> <span class="tok-op">+</span> rng<span class="tok-op">.</span>normal<span class="tok-op">(</span><span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">0.30</span><span class="tok-op">,</span> size<span class="tok-op">=</span><span class="tok-op">(</span><span class="tok-num">35</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">59</span><span class="lc"><span class="tok-type">X_va</span> <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>linspace<span class="tok-op">(</span><span class="tok-op">-</span><span class="tok-num">2.0</span><span class="tok-op">,</span> <span class="tok-num">2.0</span><span class="tok-op">,</span> <span class="tok-num">80</span><span class="tok-op">)</span><span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">,</span> <span class="tok-kw">None</span><span class="tok-op">]</span>             <span class="tok-com"># shape: (80, 1)</span></span></span><span class="code-line"><span class="ln">60</span><span class="lc">y_va <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>sin<span class="tok-op">(</span><span class="tok-num">2.5</span> <span class="tok-op">*</span> <span class="tok-type">X_va</span><span class="tok-op">)</span> <span class="tok-op">+</span> rng<span class="tok-op">.</span>normal<span class="tok-op">(</span><span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">0.30</span><span class="tok-op">,</span> size<span class="tok-op">=</span><span class="tok-op">(</span><span class="tok-num">80</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">61</span><span class="lc"> </span></span><span class="code-line"><span class="ln">62</span><span class="lc"><span class="tok-com"># 2. Sweep capacity, then repeat the largest width with weight decay</span></span></span><span class="code-line"><span class="ln">63</span><span class="lc"><span class="tok-kw">for</span> h<span class="tok-op">,</span> wd <span class="tok-kw">in</span> <span class="tok-op">[</span><span class="tok-op">(</span><span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-op">(</span><span class="tok-num">16</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-op">(</span><span class="tok-num">128</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-op">(</span><span class="tok-num">128</span><span class="tok-op">,</span> <span class="tok-num">0.01</span><span class="tok-op">)</span><span class="tok-op">]</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">64</span><span class="lc">    tr_mse<span class="tok-op">,</span> va_mse <span class="tok-op">=</span> train_mlp<span class="tok-op">(</span><span class="tok-type">X_tr</span><span class="tok-op">,</span> y_tr<span class="tok-op">,</span> <span class="tok-type">X_va</span><span class="tok-op">,</span> y_va<span class="tok-op">,</span> h<span class="tok-op">=</span>h<span class="tok-op">,</span> wd<span class="tok-op">=</span>wd<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">65</span><span class="lc">    <span class="tok-bi">print</span><span class="tok-op">(</span></span></span><span class="code-line"><span class="ln">66</span><span class="lc">        <span class="tok-str">f"Width h={h:3d}, wd={wd:.2f} | Train MSE={tr_mse:.4f} "</span></span></span><span class="code-line"><span class="ln">67</span><span class="lc">        <span class="tok-str">f"| Val MSE={va_mse:.4f} | Gap={va_mse - tr_mse:+.4f}"</span></span></span><span class="code-line"><span class="ln">68</span><span class="lc">    <span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">69</span><span class="lc">    <span class="tok-kw">assert</span> <span class="tok-bi">np</span><span class="tok-op">.</span>isfinite<span class="tok-op">(</span>tr_mse<span class="tok-op">)</span> <span class="tok-kw">and</span> <span class="tok-bi">np</span><span class="tok-op">.</span>isfinite<span class="tok-op">(</span>va_mse<span class="tok-op">)</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Width h=  2, wd=0.00 | Train MSE=0.4712 | Val MSE=0.4745 | Gap=+0.0034
+Width h= 16, wd=0.00 | Train MSE=0.0435 | Val MSE=0.0902 | Gap=+0.0467
+Width h=128, wd=0.00 | Train MSE=0.0431 | Val MSE=0.0945 | Gap=+0.0514
+Width h=128, wd=0.01 | Train MSE=0.0496 | Val MSE=0.0932 | Gap=+0.0436</pre></div><div class="code-note">Comparing <code>wd=0.00</code> vs <code>wd=0.01</code> at width <code>128</code>: small weight decay added to the weight gradients slightly shrinks the train-validation gap (0.0514 to 0.0436) and improves val MSE.</div></div></div></details></div></article>
+    </section>
+    
+    </div>
+
+    <nav class="lesson-footer-nav" aria-label="Lesson navigation">
+      <a class="nav-link nav-prev" href="09_architectures_sequences_and_attention.html"><span class="nav-label">Previous</span><span class="nav-title">09 RNNs and attention</span></a>
+      <a class="nav-link nav-center" href="nn.html"><span class="nav-label">Index</span><span class="nav-title">Syllabus</span></a>
+      <a class="nav-link nav-next" href="11_evaluation_calibration_and_slicing.html"><span class="nav-label">Next</span><span class="nav-title">11 Evaluation and calibration</span></a>
+    </nav>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>NN 101: Neural networks in Python and NumPy</span>
+    <a href="nn.html">Syllabus</a>
+  </div>
+</footer>
+<script src="course.js"></script>
+</body>
+</html>

@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>04 Loss functions | NN 101</title>
+<script>
+(function(){
+  var t = localStorage.getItem("nn101_theme");
+  if(!t){ t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-lesson-id="04">
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="nn.html">NN 101</a>
+    <div class="topbar-controls">
+      <select class="lesson-jump" aria-label="Jump to lesson" onchange="if(this.value) window.location.href=this.value;">
+        <option value="nn.html">Course syllabus</option>
+        <option value="01_neuron_and_vectors.html">01 The neuron and vectors</option>
+<option value="02_activations_and_nonlinearity.html">02 Activation functions</option>
+<option value="03_forward_pass_and_mlps.html">03 MLPs and the forward pass</option>
+<option value="04_loss_functions_and_likelihood.html" selected>04 Loss functions</option>
+<option value="05_gradient_descent_and_optimizers.html">05 Optimizers and AdamW</option>
+<option value="06_backpropagation_and_autograd.html">06 Backprop and grad check</option>
+<option value="07_training_craft_and_regularization.html">07 Training craft</option>
+<option value="08_architectures_cnn_and_embeddings.html">08 CNNs and embeddings</option>
+<option value="09_architectures_sequences_and_attention.html">09 RNNs and attention</option>
+<option value="10_generalization_cv_and_leakage.html">10 Generalization and CV</option>
+<option value="11_evaluation_calibration_and_slicing.html">11 Evaluation and calibration</option>
+<option value="12_real_world_project_and_production.html">12 Capstone and production</option>
+      </select>
+      <button class="action-btn complete-btn" id="completeBtn" type="button" onclick="toggleComplete('04')">
+        <span class="check-box" aria-hidden="true"></span><span class="label">Mark complete</span>
+      </button>
+      <button class="action-btn theme-btn" id="themeToggle" type="button" onclick="toggleTheme()" aria-label="Switch color theme">
+        <span id="themeLabel">Dark mode</span>
+      </button>
+    </div>
+  </div>
+  <div class="read-progress" id="readProgress"></div>
+</header>
+
+<div class="page-shell">
+  <aside class="sidebar" aria-label="Lesson outline">
+    <div class="sidebar-sticky">
+      <a class="back-link" href="nn.html">Course syllabus</a>
+      <div class="sidebar-phase">Part 2: The learning engine</div>
+      <div class="sidebar-heading">Contents</div>
+      <ul class="toc-list">
+        <li><a href="#mle-bridge">1. Losses as Likelihoods</a></li>
+<li><a href="#why-ce">2. Why Cross-Entropy Beats Accuracy</a></li>
+<li><a href="#imbalance-noise">3. Imbalance &amp; Label Noise</a></li>
+<li><a href="#code-lab">4. Code Lab</a></li>
+<li><a href="#exercises">5. Practice Exercises</a></li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="lesson-main">
+    <header class="lesson-header">
+      <div class="lesson-meta">
+        <span class="meta-seq">Lesson 4 of 12</span>
+        <span>Part 2: The learning engine</span>
+        <span>30 min</span>
+      </div>
+      <h1>Loss functions as probability models</h1>
+      <p class="hero-sub">Connecting deep learning loss functions directly to probability distributions, using stable NumPy logit-space losses written from scratch, and handling outliers and class imbalance.</p>
+      <div class="objectives-block">
+        <div class="obj-heading">Learning goals</div>
+        <ul><li>Map every common task (regression, binary, multiclass) from its probability likelihood to its NumPy loss function.</li>
+<li>Use our own BCE-from-logits and cross-entropy-from-logits functions directly on raw logits for numerical stability.</li>
+<li>Handle outliers (Huber / Smooth L1), imbalance (<code>pos_weight</code>, a custom NumPy <code>focal_loss</code>), and label noise (manual label smoothing).</li></ul>
+      </div>
+    </header>
+
+    <div class="lesson-content">
+<section id="mle-bridge">
+      <h2>1. Loss Functions Are Negative Log-Likelihoods</h2>
+      <p>A <strong>loss</strong> scores one prediction; a <strong>cost</strong> is the average loss across a batch. Picking a loss function is the most consequential modeling decision you make, because it defines what "good" means to the optimizer.</p>
+      <div class="callout callout-stat">
+        <div class="callout-title">Write the Likelihood First</div>
+        <p>Almost every standard deep learning loss is just <strong>Maximum Likelihood Estimation (MLE)</strong> in disguise. Minimizing mean squared error maximizes a Gaussian likelihood; minimizing binary cross-entropy from logits maximizes a Bernoulli likelihood. If you cannot explain what distribution your loss implies, you do not yet know what your model is claiming about the world.</p>
+      </div>
+
+      
+      <div class="diagram-card">
+        <div class="diagram-title">The MLE-to-Loss Bridge: From Probability Models to Loss Functions</div>
+        <div class="diagram-sub">Every standard loss is the negative log-likelihood (-log L) of an explicit statistical distribution.</div>
+        <svg class="diagram-svg" viewBox="0 0 760 295" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="MLE to loss bridge diagram">
+          <defs>
+            <marker id="arr4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted)"/>
+            </marker>
+          </defs>
+          <!-- Column Headers -->
+          <text x="155" y="22" text-anchor="middle" fill="var(--muted)" font-size="11" font-weight="700" font-family="var(--mono)">PROBABILITY MODEL</text>
+          <text x="380" y="22" text-anchor="middle" fill="var(--accent)" font-size="11" font-weight="700" font-family="var(--mono)">NEGATIVE LOG-LIKELIHOOD</text>
+          <text x="605" y="22" text-anchor="middle" fill="var(--muted)" font-size="11" font-weight="700" font-family="var(--mono)">NUMPY LOSS FUNCTION</text>
+
+          <!-- Row 1: Gaussian -> MSELoss -->
+          <rect x="28" y="38" width="254" height="40" rx="7" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.4"/>
+          <text x="155" y="63" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12.5" font-weight="600">Gaussian  N(y_hat, sigma^2)</text>
+          <line x1="286" y1="58" x2="466" y2="58" stroke="var(--muted)" stroke-width="1.7" marker-end="url(#arr4)"/>
+          <text x="378" y="51" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="11">-log p(y|x) ~ (y - y_hat)^2</text>
+          <rect x="476" y="38" width="256" height="40" rx="7" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.6"/>
+          <text x="604" y="63" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12.5" font-weight="700">MSE loss</text>
+
+          <!-- Row 2: Laplace -> L1Loss -->
+          <rect x="28" y="88" width="254" height="40" rx="7" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.4"/>
+          <text x="155" y="113" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12.5" font-weight="600">Laplace  (heavy tails)</text>
+          <line x1="286" y1="108" x2="466" y2="108" stroke="var(--muted)" stroke-width="1.7" marker-end="url(#arr4)"/>
+          <text x="378" y="101" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="11">-log p(y|x) ~ |y - y_hat|</text>
+          <rect x="476" y="88" width="256" height="40" rx="7" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.6"/>
+          <text x="604" y="113" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12.5" font-weight="700">MAE loss</text>
+
+          <!-- Row 3: Huber -> SmoothL1Loss / HuberLoss -->
+          <rect x="28" y="138" width="254" height="40" rx="7" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.4"/>
+          <text x="155" y="163" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12.5" font-weight="600">Huber  (Gaussian + Laplace)</text>
+          <line x1="286" y1="158" x2="466" y2="158" stroke="var(--muted)" stroke-width="1.7" marker-end="url(#arr4)"/>
+          <text x="378" y="151" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="11">quadratic |r|&lt;=d, linear |r|&gt;d</text>
+          <rect x="476" y="138" width="256" height="40" rx="7" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.6"/>
+          <text x="604" y="163" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12" font-weight="700">Huber / Smooth L1 loss</text>
+
+          <!-- Row 4: Bernoulli -> BCEWithLogitsLoss -->
+          <rect x="28" y="188" width="254" height="40" rx="7" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.4"/>
+          <text x="155" y="213" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12.5" font-weight="600">Bernoulli  p = sigmoid(z)</text>
+          <line x1="286" y1="208" x2="466" y2="208" stroke="var(--muted)" stroke-width="1.7" marker-end="url(#arr4)"/>
+          <text x="378" y="201" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="11">-[y log p + (1-y) log(1-p)]</text>
+          <rect x="476" y="188" width="256" height="40" rx="7" fill="var(--indigo-soft)" stroke="var(--indigo)" stroke-width="1.6"/>
+          <text x="604" y="213" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12.5" font-weight="700">BCE from logits</text>
+
+          <!-- Row 5: Categorical -> CrossEntropyLoss -->
+          <rect x="28" y="238" width="254" height="40" rx="7" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.4"/>
+          <text x="155" y="263" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12.5" font-weight="600">Categorical  p = softmax(z)</text>
+          <line x1="286" y1="258" x2="466" y2="258" stroke="var(--muted)" stroke-width="1.7" marker-end="url(#arr4)"/>
+          <text x="378" y="251" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="11">-sum_k y_k log(softmax(z)_k)</text>
+          <rect x="476" y="238" width="256" height="40" rx="7" fill="var(--emerald-soft)" stroke="var(--emerald)" stroke-width="1.6"/>
+          <text x="604" y="263" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12.5" font-weight="700">Cross-entropy from logits</text>
+        </svg>
+        <div class="diagram-cap">Pick the likelihood first, and the loss function follows automatically. Notice both classification losses here accept <strong>raw logits</strong>, fusing log + sigmoid/softmax for numerical stability.</div>
+      </div>
+    
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Task</th><th>Model Head</th><th>NumPy Loss</th><th>Implied Probability Model</th></tr></thead>
+          <tbody>
+            <tr><td>Regression (clean errors)</td><td>Identity</td><td>MSE (mean squared error)</td><td>Gaussian (constant variance)</td></tr>
+            <tr><td>Regression (outliers)</td><td>Identity</td><td>MAE / Huber / Smooth L1</td><td>Laplace / Huber heavy-tailed</td></tr>
+            <tr><td>Binary classification</td><td>Raw logit (1 unit)</td><td>BCE from logits</td><td>Bernoulli</td></tr>
+            <tr><td>Multiclass classification</td><td>Raw logits (<code>K</code> units)</td><td>Cross-entropy from logits</td><td>Categorical / Multinomial</td></tr>
+            <tr><td>Event counts</td><td>Log-rate</td><td>Poisson negative log-likelihood (by hand)</td><td>Poisson</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="why-ce">
+      <h2>2. Why Cross-Entropy—and Never Accuracy—for Training</h2>
+      <p>Why don't we train classifiers directly on accuracy? Because accuracy is a flat staircase: nudging a weight slightly changes a predicted probability from <code>0.41</code> to <code>0.43</code>, which still predicts class 0. Its derivative is <strong>zero almost everywhere</strong>, so gradient descent receives zero direction.</p>
+      <div class="math-box">
+        MSE = (1/n) * sum( (y_i - y_hat_i)^2 )<br>
+        BCE = -(1/n) * sum( y_i * log(p_i) + (1 - y_i) * log(1 - p_i) )<br>
+        CE  = -(1/n) * sum_i sum_k( y_ik * log(p_ik) )
+        <span class="math-note">Here, always pass raw logits to our BCE-from-logits and cross-entropy functions so sigmoid/softmax and <code>log</code> are fused (log-sigmoid / log-sum-exp) without <code>log(0) = -inf</code>.</span>
+      </div>
+    </section>
+
+    <section id="imbalance-noise">
+      <h2>3. Real-World Traps: Imbalance &amp; Noisy Labels</h2>
+      <ul>
+        <li><strong>Class Imbalance:</strong> If only 1% of transactions are fraudulent, a useless model predicting "not fraud" gets 99% accuracy. Use BCE from logits with a <code>pos_weight</code>, or <strong>Focal Loss</strong> (down-weighting easy examples via <code>(1 - p_t)^gamma</code>) so gradients focus on hard cases.</li>
+        <li><strong>Label Noise:</strong> Real datasets have mislabeled rows. Overparameterized networks happily memorize bad labels. Label smoothing (<code>label_smoothing=0.1</code>) softens <code>0/1</code> targets slightly—helpful as a stabilizer, though auditing your labels is the real cure.</li>
+      </ul>
+
+      
+      <div class="widget-card" id="widget-04-losses">
+        <div class="widget-header">
+          <div class="widget-title">Interactive Loss Function &amp; Gradient Explorer</div>
+          <span class="widget-badge">Interactive Lab</span>
+        </div>
+        <div class="widget-sub">Switch between Classification and Regression modes to compare loss curves (left) and exact gradient magnitudes (right) in real time.</div>
+        <div class="widget-btn-row" id="w04_mode_btns" role="group" aria-label="Select loss mode">
+          <button type="button" class="widget-btn active" data-mode="cls">Classification (BCE vs Focal vs Label Smoothing)</button>
+          <button type="button" class="widget-btn" data-mode="reg">Regression (MSE vs MAE vs Huber)</button>
+        </div>
+        <div class="widget-controls" id="w04_ctrl_cls">
+          <div class="widget-control">
+            <label for="w04_p">Predicted prob p (true y=1) <span class="val" id="w04_p_v">0.25</span></label>
+            <input type="range" id="w04_p" min="0.02" max="0.98" step="0.01" value="0.25">
+          </div>
+          <div class="widget-control">
+            <label for="w04_gamma">Focal gamma <span class="val" id="w04_gamma_v">2.00</span></label>
+            <input type="range" id="w04_gamma" min="0" max="5" step="0.25" value="2.0">
+          </div>
+          <div class="widget-control">
+            <label for="w04_eps">Label Smoothing eps <span class="val" id="w04_eps_v">0.10</span></label>
+            <input type="range" id="w04_eps" min="0" max="0.2" step="0.01" value="0.10">
+          </div>
+        </div>
+        <div class="widget-controls" id="w04_ctrl_reg" style="display:none;">
+          <div class="widget-control">
+            <label for="w04_r">Residual r = y - y_hat <span class="val" id="w04_r_v">2.0</span></label>
+            <input type="range" id="w04_r" min="-4" max="4" step="0.1" value="2.0">
+          </div>
+          <div class="widget-control">
+            <label for="w04_delta">Huber delta <span class="val" id="w04_delta_v">1.0</span></label>
+            <input type="range" id="w04_delta" min="0.2" max="3.0" step="0.1" value="1.0">
+          </div>
+        </div>
+        <div class="widget-canvas-wrap">
+          <canvas class="widget-canvas" id="w04_canvas" width="720" height="300" aria-label="Loss curves and gradient magnitudes"></canvas>
+        </div>
+        <div class="widget-legend" id="w04_legend">
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--accent)"></span><span id="w04_leg1">BCE</span></span>
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--rose)"></span><span id="w04_leg2">Focal Loss</span></span>
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--emerald)"></span><span id="w04_leg3">Label-Smoothed BCE</span></span>
+        </div>
+        <div class="widget-readout">
+          <div class="widget-metric"><div class="widget-metric-label" id="w04_l1">BCE Loss</div><div class="widget-metric-val" id="w04_m1">1.386</div></div>
+          <div class="widget-metric"><div class="widget-metric-label" id="w04_l2">Focal Loss</div><div class="widget-metric-val" id="w04_m2">0.780</div></div>
+          <div class="widget-metric"><div class="widget-metric-label" id="w04_l3">Smoothed BCE</div><div class="widget-metric-val" id="w04_m3">1.331</div></div>
+          <div class="widget-metric"><div class="widget-metric-label" id="w04_l4">Grad |dL/dz| (BCE vs Focal)</div><div class="widget-metric-val" id="w04_m4">0.75 vs 0.94</div></div>
+        </div>
+        <div class="widget-cap" id="w04_cap">In Classification mode, notice how Focal Loss crushes the gradient of easy examples (<code>p &gt; 0.7</code>) near zero while preserving strong gradients on hard mistakes (<code>p &lt; 0.3</code>).</div>
+      </div>
+      <script>
+      (function(){
+        var cv = document.getElementById("w04_canvas");
+        if (!cv) return;
+        var ctx = cv.getContext("2d");
+        var mode = "cls";
+
+        var pEl = document.getElementById("w04_p");
+        var gEl = document.getElementById("w04_gamma");
+        var eEl = document.getElementById("w04_eps");
+        var rEl = document.getElementById("w04_r");
+        var dEl = document.getElementById("w04_delta");
+        var ctrlCls = document.getElementById("w04_ctrl_cls");
+        var ctrlReg = document.getElementById("w04_ctrl_reg");
+        var modeBtns = document.getElementById("w04_mode_btns");
+
+        function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+
+        function clsVals(p, gamma, eps) {
+          var bce = -Math.log(p);
+          var gBce = 1.0 - p; // |dL/dz| for y=1
+          var focal = Math.pow(1.0 - p, gamma) * bce;
+          // d/dz [ -(1-p)^g log(p) ] = -(1-p)^g (1-p) + g (1-p)^(g-1) p(1-p) log(p)
+          var gFocal = Math.abs(-Math.pow(1.0 - p, gamma + 1) + (gamma > 0 ? gamma * Math.pow(1.0 - p, gamma) * p * Math.log(p) : 0));
+          var ySm = 1.0 - 0.5 * eps;
+          var smooth = -(ySm * Math.log(p) + (1.0 - ySm) * Math.log(1.0 - p));
+          var gSmooth = Math.abs(p - ySm);
+          return { l1: bce, l2: focal, l3: smooth, g1: gBce, g2: gFocal, g3: gSmooth };
+        }
+
+        function regVals(r, delta) {
+          var ar = Math.abs(r);
+          var mse = 0.5 * r * r;
+          var mae = ar;
+          var huber = ar <= delta ? 0.5 * r * r : delta * (ar - 0.5 * delta);
+          return { l1: mse, l2: mae, l3: huber, g1: ar, g2: ar > 1e-6 ? 1.0 : 0.0, g3: Math.min(ar, delta) };
+        }
+
+        function draw() {
+          var dpr = window.devicePixelRatio || 1;
+          var W = 720, H = 300;
+          cv.width = W * dpr; cv.height = H * dpr;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          var cBg = cssVar("--bg"), cSurf = cssVar("--surface"), cInk = cssVar("--ink");
+          var cMuted = cssVar("--muted"), cBorder = cssVar("--border");
+          var cAccent = cssVar("--accent"), cRose = cssVar("--rose"), cEmerald = cssVar("--emerald"), cAmber = cssVar("--amber");
+
+          ctx.fillStyle = cBg;
+          ctx.fillRect(0, 0, W, H);
+
+          var xMin, xMax, curX, yMaxL, yMaxG, evalFn, xLabel, lTitle, gTitle;
+          if (mode === "cls") {
+            var p = parseFloat(pEl.value), gamma = parseFloat(gEl.value), eps = parseFloat(eEl.value);
+            document.getElementById("w04_p_v").textContent = p.toFixed(2);
+            document.getElementById("w04_gamma_v").textContent = gamma.toFixed(2);
+            document.getElementById("w04_eps_v").textContent = eps.toFixed(2);
+            var cur = clsVals(p, gamma, eps);
+            document.getElementById("w04_leg1").textContent = "BCE";
+            document.getElementById("w04_leg2").textContent = "Focal (g=" + gamma.toFixed(1) + ")";
+            document.getElementById("w04_leg3").textContent = "Smoothed BCE (eps=" + eps.toFixed(2) + ")";
+            document.getElementById("w04_l1").textContent = "BCE Loss";
+            document.getElementById("w04_l2").textContent = "Focal Loss";
+            document.getElementById("w04_l3").textContent = "Smoothed BCE";
+            document.getElementById("w04_l4").textContent = "Grad |dL/dz| (BCE vs Focal)";
+            document.getElementById("w04_m1").textContent = cur.l1.toFixed(3);
+            document.getElementById("w04_m2").textContent = cur.l2.toFixed(3);
+            document.getElementById("w04_m3").textContent = cur.l3.toFixed(3);
+            document.getElementById("w04_m4").textContent = cur.g1.toFixed(2) + " vs " + cur.g2.toFixed(2);
+            document.getElementById("w04_cap").innerHTML = "In Classification mode, Focal Loss suppresses easy-example gradients (<code>p &gt; 0.7</code>) near zero while keeping strong signal on hard mistakes (<code>p &lt; 0.3</code>).";
+
+            xMin = 0.02; xMax = 0.98; curX = p; yMaxL = 4.2; yMaxG = 2.2;
+            evalFn = function(x){ return clsVals(x, gamma, eps); };
+            xLabel = "Predicted probability p (for true y = 1)";
+            lTitle = "Loss Value L(p)";
+            gTitle = "Gradient Magnitude |dL/dz|";
+          } else {
+            var r = parseFloat(rEl.value), delta = parseFloat(dEl.value);
+            document.getElementById("w04_r_v").textContent = r.toFixed(1);
+            document.getElementById("w04_delta_v").textContent = delta.toFixed(1);
+            var curR = regVals(r, delta);
+            document.getElementById("w04_leg1").textContent = "0.5 * MSE (L2)";
+            document.getElementById("w04_leg2").textContent = "MAE (L1)";
+            document.getElementById("w04_leg3").textContent = "Huber (delta=" + delta.toFixed(1) + ")";
+            document.getElementById("w04_l1").textContent = "0.5 * MSE";
+            document.getElementById("w04_l2").textContent = "MAE Loss";
+            document.getElementById("w04_l3").textContent = "Huber Loss";
+            document.getElementById("w04_l4").textContent = "Grad |dL/dr| (MSE vs Huber)";
+            document.getElementById("w04_m1").textContent = curR.l1.toFixed(3);
+            document.getElementById("w04_m2").textContent = curR.l2.toFixed(3);
+            document.getElementById("w04_m3").textContent = curR.l3.toFixed(3);
+            document.getElementById("w04_m4").textContent = curR.g1.toFixed(2) + " vs " + curR.g3.toFixed(2);
+            document.getElementById("w04_cap").innerHTML = "In Regression mode, MSE's gradient grows linearly with outlier size <code>|r|</code>, whereas Huber caps the gradient at <code>delta</code> while staying smooth at <code>r = 0</code>.";
+
+            xMin = -4.0; xMax = 4.0; curX = r; yMaxL = 8.0; yMaxG = 4.2;
+            evalFn = function(x){ return regVals(x, delta); };
+            xLabel = "Residual r = y - y_hat";
+            lTitle = "Loss Value L(r)";
+            gTitle = "Gradient Magnitude |dL/dr|";
+          }
+
+          function drawPanel(px, py, pw, ph, title, keys, yMax) {
+            ctx.fillStyle = cSurf;
+            ctx.fillRect(px, py, pw, ph);
+            ctx.strokeStyle = cBorder;
+            ctx.strokeRect(px, py, pw, ph);
+
+            function toX(v) { return px + (v - xMin) / (xMax - xMin) * pw; }
+            function toY(v) { return py + (yMax - Math.min(yMax, Math.max(0, v))) / yMax * ph; }
+
+            var cols = [cAccent, cRose, cEmerald];
+            keys.forEach(function(k, idx){
+              ctx.beginPath();
+              for (var i = 0; i <= 180; i++) {
+                var xv = xMin + i / 180 * (xMax - xMin);
+                var yv = evalFn(xv)[k];
+                if (i === 0) ctx.moveTo(toX(xv), toY(yv));
+                else ctx.lineTo(toX(xv), toY(yv));
+              }
+              ctx.strokeStyle = cols[idx];
+              ctx.lineWidth = 2.4;
+              ctx.stroke();
+            });
+
+            var cx = toX(curX);
+            ctx.beginPath();
+            ctx.moveTo(cx, py); ctx.lineTo(cx, py + ph);
+            ctx.strokeStyle = cAmber;
+            ctx.lineWidth = 1.4;
+            ctx.setLineDash([3, 3]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            var curObj = evalFn(curX);
+            keys.forEach(function(k, idx){
+              ctx.beginPath();
+              ctx.arc(cx, toY(curObj[k]), 4.8, 0, Math.PI * 2);
+              ctx.fillStyle = cols[idx];
+              ctx.fill();
+              ctx.strokeStyle = cBg;
+              ctx.lineWidth = 1.5;
+              ctx.stroke();
+            });
+
+            ctx.fillStyle = cInk;
+            ctx.font = "600 12px 'IBM Plex Sans', sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(title, px + pw / 2, py - 10);
+            ctx.fillStyle = cMuted;
+            ctx.font = "11px 'IBM Plex Mono', monospace";
+            ctx.fillText(xLabel, px + pw / 2, py + ph + 18);
+          }
+
+          drawPanel(38, 30, 310, 236, lTitle, ["l1", "l2", "l3"], yMaxL);
+          drawPanel(384, 30, 310, 236, gTitle, ["g1", "g2", "g3"], yMaxG);
+        }
+
+        modeBtns.addEventListener("click", function(e){
+          var btn = e.target.closest("button[data-mode]");
+          if (!btn) return;
+          mode = btn.getAttribute("data-mode");
+          modeBtns.querySelectorAll(".widget-btn").forEach(function(b){ b.classList.remove("active"); });
+          btn.classList.add("active");
+          ctrlCls.style.display = mode === "cls" ? "" : "none";
+          ctrlReg.style.display = mode === "reg" ? "" : "none";
+          draw();
+        });
+        [pEl, gEl, eEl, rEl, dEl].forEach(function(el){ el.addEventListener("input", draw); });
+        window.addEventListener("nn101:themechange", draw);
+        if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", draw);
+        else draw();
+      })();
+      </script>
+    
+    </section>
+
+    <section id="code-lab">
+      <h2>4. Code Lab: Standard Losses in NumPy</h2>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">01_regression_losses_numpy.py</span><span class="code-desc">NumPy regression losses and likelihood formulas</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;Regression losses in plain NumPy, plus their likelihood formulas.
+
+Inputs: y_true and y_pred, each shape (5,) (one value has a huge outlier).
+Outputs: MSE, MAE, Huber and Smooth L1 losses, and the Gaussian / Laplace
+negative log-likelihoods (scale = 1) computed by hand. Each loss is the
+negative log-likelihood of some distribution; the formulas show which one.
+&quot;&quot;&quot;
+import math
+
+import numpy as np
+
+
+# 1. The four regression losses, one small function each
+def mse_loss(y_true, y_pred):
+    &quot;&quot;&quot;Args: y_true, y_pred arrays. Returns: mean of squared residuals.&quot;&quot;&quot;
+    return float(np.mean((y_true - y_pred) ** 2))
+
+
+def mae_loss(y_true, y_pred):
+    &quot;&quot;&quot;Args: y_true, y_pred arrays. Returns: mean of absolute residuals.&quot;&quot;&quot;
+    return float(np.mean(np.abs(y_true - y_pred)))
+
+
+def huber_loss(y_true, y_pred, delta=5.0):
+    &quot;&quot;&quot;Args: y_true, y_pred, delta. Returns: mean Huber loss.
+
+    Quadratic for small residuals (|r| &lt;= delta), linear beyond it, so one
+    huge outlier cannot dominate the loss the way it does with MSE.
+    &quot;&quot;&quot;
+    r = y_true - y_pred
+    abs_r = np.abs(r)
+    quadratic = 0.5 * r ** 2
+    linear = delta * (abs_r - 0.5 * delta)
+    return float(np.mean(np.where(abs_r &lt;= delta, quadratic, linear)))
+
+
+def smooth_l1_loss(y_true, y_pred, beta=5.0):
+    &quot;&quot;&quot;Args: y_true, y_pred, beta. Returns: mean Smooth L1 loss.
+
+    This is exactly huber_loss(..., delta=beta) / beta: quadratic scaled by
+    1/beta near zero, and |r| - 0.5*beta in the linear region.
+    &quot;&quot;&quot;
+    r = np.abs(y_true - y_pred)
+    quadratic = 0.5 * r ** 2 / beta
+    linear = r - 0.5 * beta
+    return float(np.mean(np.where(r &lt; beta, quadratic, linear)))
+
+
+# 2. Negative log-likelihoods written out by hand (scale = 1)
+def gaussian_nll(y_true, y_pred):
+    &quot;&quot;&quot;Args: y_true, y_pred. Returns: mean -log N(y; y_pred, 1).
+
+    -logpdf = 0.5*log(2*pi) + 0.5*(y - y_pred)^2, so it tracks MSE exactly.
+    &quot;&quot;&quot;
+    r = y_true - y_pred
+    return float(np.mean(0.5 * math.log(2.0 * math.pi) + 0.5 * r ** 2))
+
+
+def laplace_nll(y_true, y_pred):
+    &quot;&quot;&quot;Args: y_true, y_pred. Returns: mean -log Laplace(y; y_pred, 1).
+
+    -logpdf = log(2) + |y - y_pred|, so it tracks MAE exactly.
+    &quot;&quot;&quot;
+    return float(np.mean(math.log(2.0) + np.abs(y_true - y_pred)))
+
+
+# 3. Delivery times (minutes) with one severe 95-minute traffic outlier
+y_true = np.array([25.0, 30.0, 28.0, 32.0, 95.0])
+y_pred = np.array([26.0, 29.0, 30.0, 31.0, 35.0])
+
+mse = mse_loss(y_true, y_pred)
+mae = mae_loss(y_true, y_pred)
+huber = huber_loss(y_true, y_pred, delta=5.0)
+smooth_l1 = smooth_l1_loss(y_true, y_pred, beta=5.0)
+gauss_nll = gaussian_nll(y_true, y_pred)
+laplace_nll = laplace_nll(y_true, y_pred)
+
+print(f&quot;MSE loss (numpy)          : {mse:6.2f}  (Gaussian NLL = {gauss_nll:.2f})&quot;)
+print(f&quot;MAE loss (numpy)          : {mae:6.2f}  (Laplace  NLL = {laplace_nll:.2f})&quot;)
+print(f&quot;Huber loss (delta=5.0)    : {huber:6.2f}  (smooth + outlier-safe)&quot;)
+print(f&quot;Smooth L1 loss (beta=5.0) : {smooth_l1:6.2f}  (= Huber loss / beta)&quot;)
+assert smooth_l1 == huber / 5.0 or abs(smooth_l1 - huber / 5.0) &lt; 1e-9"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Regression</span> losses <span class="tok-kw">in</span> plain <span class="tok-type">NumPy</span><span class="tok-op">,</span> plus their likelihood formulas<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-type">Inputs</span><span class="tok-op">:</span> y_true <span class="tok-kw">and</span> y_pred<span class="tok-op">,</span> each shape <span class="tok-op">(</span><span class="tok-num">5</span><span class="tok-op">,</span><span class="tok-op">)</span> <span class="tok-op">(</span>one value has a huge outlier<span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-type">Outputs</span><span class="tok-op">:</span> <span class="tok-type">MSE</span><span class="tok-op">,</span> <span class="tok-type">MAE</span><span class="tok-op">,</span> <span class="tok-type">Huber</span> <span class="tok-kw">and</span> <span class="tok-type">Smooth</span> <span class="tok-type">L1</span> losses<span class="tok-op">,</span> <span class="tok-kw">and</span> the <span class="tok-type">Gaussian</span> <span class="tok-op">/</span> <span class="tok-type">Laplace</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc">negative log<span class="tok-op">-</span>likelihoods <span class="tok-op">(</span>scale <span class="tok-op">=</span> <span class="tok-num">1</span><span class="tok-op">)</span> computed by hand<span class="tok-op">.</span> <span class="tok-type">Each</span> loss <span class="tok-kw">is</span> the</span></span><span class="code-line"><span class="ln">6</span><span class="lc">negative log<span class="tok-op">-</span>likelihood of some distribution<span class="tok-op">;</span> the formulas show which one<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-kw">import</span> math</span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc"> </span></span><span class="code-line"><span class="ln">12</span><span class="lc"> </span></span><span class="code-line"><span class="ln">13</span><span class="lc"><span class="tok-com"># 1. The four regression losses, one small function each</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">mse_loss</span><span class="tok-op">(</span>y_true<span class="tok-op">,</span> y_pred<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">15</span><span class="lc">    <span class="tok-str">"""Args: y_true, y_pred arrays. Returns: mean of squared residuals."""</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">float</span><span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>mean<span class="tok-op">(</span><span class="tok-op">(</span>y_true <span class="tok-op">-</span> y_pred<span class="tok-op">)</span> <span class="tok-op">*</span><span class="tok-op">*</span> <span class="tok-num">2</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc"> </span></span><span class="code-line"><span class="ln">18</span><span class="lc"> </span></span><span class="code-line"><span class="ln">19</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">mae_loss</span><span class="tok-op">(</span>y_true<span class="tok-op">,</span> y_pred<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">    <span class="tok-str">"""Args: y_true, y_pred arrays. Returns: mean of absolute residuals."""</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">float</span><span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>mean<span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span><span class="tok-bi">abs</span><span class="tok-op">(</span>y_true <span class="tok-op">-</span> y_pred<span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc"> </span></span><span class="code-line"><span class="ln">23</span><span class="lc"> </span></span><span class="code-line"><span class="ln">24</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">huber_loss</span><span class="tok-op">(</span>y_true<span class="tok-op">,</span> y_pred<span class="tok-op">,</span> delta<span class="tok-op">=</span><span class="tok-num">5.0</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Args</span><span class="tok-op">:</span> y_true<span class="tok-op">,</span> y_pred<span class="tok-op">,</span> delta<span class="tok-op">.</span> <span class="tok-type">Returns</span><span class="tok-op">:</span> mean <span class="tok-type">Huber</span> loss<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc"> </span></span><span class="code-line"><span class="ln">27</span><span class="lc">    <span class="tok-type">Quadratic</span> <span class="tok-kw">for</span> small residuals <span class="tok-op">(</span><span class="tok-op">|</span>r<span class="tok-op">|</span> <span class="tok-op">&lt;</span><span class="tok-op">=</span> delta<span class="tok-op">)</span><span class="tok-op">,</span> linear beyond it<span class="tok-op">,</span> so one</span></span><span class="code-line"><span class="ln">28</span><span class="lc">    huge outlier cannot dominate the loss the way it does <span class="tok-kw">with</span> <span class="tok-type">MSE</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">30</span><span class="lc">    r <span class="tok-op">=</span> y_true <span class="tok-op">-</span> y_pred</span></span><span class="code-line"><span class="ln">31</span><span class="lc">    abs_r <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span><span class="tok-bi">abs</span><span class="tok-op">(</span>r<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">32</span><span class="lc">    quadratic <span class="tok-op">=</span> <span class="tok-num">0.5</span> <span class="tok-op">*</span> r <span class="tok-op">*</span><span class="tok-op">*</span> <span class="tok-num">2</span></span></span><span class="code-line"><span class="ln">33</span><span class="lc">    linear <span class="tok-op">=</span> delta <span class="tok-op">*</span> <span class="tok-op">(</span>abs_r <span class="tok-op">-</span> <span class="tok-num">0.5</span> <span class="tok-op">*</span> delta<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">34</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">float</span><span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>mean<span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>where<span class="tok-op">(</span>abs_r <span class="tok-op">&lt;</span><span class="tok-op">=</span> delta<span class="tok-op">,</span> quadratic<span class="tok-op">,</span> linear<span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc"> </span></span><span class="code-line"><span class="ln">36</span><span class="lc"> </span></span><span class="code-line"><span class="ln">37</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">smooth_l1_loss</span><span class="tok-op">(</span>y_true<span class="tok-op">,</span> y_pred<span class="tok-op">,</span> beta<span class="tok-op">=</span><span class="tok-num">5.0</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">38</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Args</span><span class="tok-op">:</span> y_true<span class="tok-op">,</span> y_pred<span class="tok-op">,</span> beta<span class="tok-op">.</span> <span class="tok-type">Returns</span><span class="tok-op">:</span> mean <span class="tok-type">Smooth</span> <span class="tok-type">L1</span> loss<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">39</span><span class="lc"> </span></span><span class="code-line"><span class="ln">40</span><span class="lc">    <span class="tok-type">This</span> <span class="tok-kw">is</span> exactly huber_loss<span class="tok-op">(</span><span class="tok-op">.</span><span class="tok-op">.</span><span class="tok-op">.</span><span class="tok-op">,</span> delta<span class="tok-op">=</span>beta<span class="tok-op">)</span> <span class="tok-op">/</span> beta<span class="tok-op">:</span> quadratic scaled by</span></span><span class="code-line"><span class="ln">41</span><span class="lc">    <span class="tok-num">1</span><span class="tok-op">/</span>beta near zero<span class="tok-op">,</span> <span class="tok-kw">and</span> <span class="tok-op">|</span>r<span class="tok-op">|</span> <span class="tok-op">-</span> <span class="tok-num">0.5</span><span class="tok-op">*</span>beta <span class="tok-kw">in</span> the linear region<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">42</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">43</span><span class="lc">    r <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span><span class="tok-bi">abs</span><span class="tok-op">(</span>y_true <span class="tok-op">-</span> y_pred<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">44</span><span class="lc">    quadratic <span class="tok-op">=</span> <span class="tok-num">0.5</span> <span class="tok-op">*</span> r <span class="tok-op">*</span><span class="tok-op">*</span> <span class="tok-num">2</span> <span class="tok-op">/</span> beta</span></span><span class="code-line"><span class="ln">45</span><span class="lc">    linear <span class="tok-op">=</span> r <span class="tok-op">-</span> <span class="tok-num">0.5</span> <span class="tok-op">*</span> beta</span></span><span class="code-line"><span class="ln">46</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">float</span><span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>mean<span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>where<span class="tok-op">(</span>r <span class="tok-op">&lt;</span> beta<span class="tok-op">,</span> quadratic<span class="tok-op">,</span> linear<span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">47</span><span class="lc"> </span></span><span class="code-line"><span class="ln">48</span><span class="lc"> </span></span><span class="code-line"><span class="ln">49</span><span class="lc"><span class="tok-com"># 2. Negative log-likelihoods written out by hand (scale = 1)</span></span></span><span class="code-line"><span class="ln">50</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">gaussian_nll</span><span class="tok-op">(</span>y_true<span class="tok-op">,</span> y_pred<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">51</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Args</span><span class="tok-op">:</span> y_true<span class="tok-op">,</span> y_pred<span class="tok-op">.</span> <span class="tok-type">Returns</span><span class="tok-op">:</span> mean <span class="tok-op">-</span>log <span class="tok-type">N</span><span class="tok-op">(</span>y<span class="tok-op">;</span> y_pred<span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">52</span><span class="lc"> </span></span><span class="code-line"><span class="ln">53</span><span class="lc">    <span class="tok-op">-</span>logpdf <span class="tok-op">=</span> <span class="tok-num">0.5</span><span class="tok-op">*</span>log<span class="tok-op">(</span><span class="tok-num">2</span><span class="tok-op">*</span>pi<span class="tok-op">)</span> <span class="tok-op">+</span> <span class="tok-num">0.5</span><span class="tok-op">*</span><span class="tok-op">(</span>y <span class="tok-op">-</span> y_pred<span class="tok-op">)</span><span class="tok-op">^</span><span class="tok-num">2</span><span class="tok-op">,</span> so it tracks <span class="tok-type">MSE</span> exactly<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">54</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">55</span><span class="lc">    r <span class="tok-op">=</span> y_true <span class="tok-op">-</span> y_pred</span></span><span class="code-line"><span class="ln">56</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">float</span><span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>mean<span class="tok-op">(</span><span class="tok-num">0.5</span> <span class="tok-op">*</span> math<span class="tok-op">.</span>log<span class="tok-op">(</span><span class="tok-num">2.0</span> <span class="tok-op">*</span> math<span class="tok-op">.</span>pi<span class="tok-op">)</span> <span class="tok-op">+</span> <span class="tok-num">0.5</span> <span class="tok-op">*</span> r <span class="tok-op">*</span><span class="tok-op">*</span> <span class="tok-num">2</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">57</span><span class="lc"> </span></span><span class="code-line"><span class="ln">58</span><span class="lc"> </span></span><span class="code-line"><span class="ln">59</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">laplace_nll</span><span class="tok-op">(</span>y_true<span class="tok-op">,</span> y_pred<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">60</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Args</span><span class="tok-op">:</span> y_true<span class="tok-op">,</span> y_pred<span class="tok-op">.</span> <span class="tok-type">Returns</span><span class="tok-op">:</span> mean <span class="tok-op">-</span>log <span class="tok-type">Laplace</span><span class="tok-op">(</span>y<span class="tok-op">;</span> y_pred<span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">61</span><span class="lc"> </span></span><span class="code-line"><span class="ln">62</span><span class="lc">    <span class="tok-op">-</span>logpdf <span class="tok-op">=</span> log<span class="tok-op">(</span><span class="tok-num">2</span><span class="tok-op">)</span> <span class="tok-op">+</span> <span class="tok-op">|</span>y <span class="tok-op">-</span> y_pred<span class="tok-op">|</span><span class="tok-op">,</span> so it tracks <span class="tok-type">MAE</span> exactly<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">63</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">64</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">float</span><span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>mean<span class="tok-op">(</span>math<span class="tok-op">.</span>log<span class="tok-op">(</span><span class="tok-num">2.0</span><span class="tok-op">)</span> <span class="tok-op">+</span> <span class="tok-bi">np</span><span class="tok-op">.</span><span class="tok-bi">abs</span><span class="tok-op">(</span>y_true <span class="tok-op">-</span> y_pred<span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">65</span><span class="lc"> </span></span><span class="code-line"><span class="ln">66</span><span class="lc"> </span></span><span class="code-line"><span class="ln">67</span><span class="lc"><span class="tok-com"># 3. Delivery times (minutes) with one severe 95-minute traffic outlier</span></span></span><span class="code-line"><span class="ln">68</span><span class="lc">y_true <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>array<span class="tok-op">(</span><span class="tok-op">[</span><span class="tok-num">25.0</span><span class="tok-op">,</span> <span class="tok-num">30.0</span><span class="tok-op">,</span> <span class="tok-num">28.0</span><span class="tok-op">,</span> <span class="tok-num">32.0</span><span class="tok-op">,</span> <span class="tok-num">95.0</span><span class="tok-op">]</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">69</span><span class="lc">y_pred <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>array<span class="tok-op">(</span><span class="tok-op">[</span><span class="tok-num">26.0</span><span class="tok-op">,</span> <span class="tok-num">29.0</span><span class="tok-op">,</span> <span class="tok-num">30.0</span><span class="tok-op">,</span> <span class="tok-num">31.0</span><span class="tok-op">,</span> <span class="tok-num">35.0</span><span class="tok-op">]</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">70</span><span class="lc"> </span></span><span class="code-line"><span class="ln">71</span><span class="lc">mse <span class="tok-op">=</span> mse_loss<span class="tok-op">(</span>y_true<span class="tok-op">,</span> y_pred<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">72</span><span class="lc">mae <span class="tok-op">=</span> mae_loss<span class="tok-op">(</span>y_true<span class="tok-op">,</span> y_pred<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">73</span><span class="lc">huber <span class="tok-op">=</span> huber_loss<span class="tok-op">(</span>y_true<span class="tok-op">,</span> y_pred<span class="tok-op">,</span> delta<span class="tok-op">=</span><span class="tok-num">5.0</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">74</span><span class="lc">smooth_l1 <span class="tok-op">=</span> smooth_l1_loss<span class="tok-op">(</span>y_true<span class="tok-op">,</span> y_pred<span class="tok-op">,</span> beta<span class="tok-op">=</span><span class="tok-num">5.0</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">75</span><span class="lc">gauss_nll <span class="tok-op">=</span> gaussian_nll<span class="tok-op">(</span>y_true<span class="tok-op">,</span> y_pred<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">76</span><span class="lc">laplace_nll <span class="tok-op">=</span> laplace_nll<span class="tok-op">(</span>y_true<span class="tok-op">,</span> y_pred<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">77</span><span class="lc"> </span></span><span class="code-line"><span class="ln">78</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"MSE loss (numpy)          : {mse:6.2f}  (Gaussian NLL = {gauss_nll:.2f})"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">79</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"MAE loss (numpy)          : {mae:6.2f}  (Laplace  NLL = {laplace_nll:.2f})"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">80</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Huber loss (delta=5.0)    : {huber:6.2f}  (smooth + outlier-safe)"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">81</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Smooth L1 loss (beta=5.0) : {smooth_l1:6.2f}  (= Huber loss / beta)"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">82</span><span class="lc"><span class="tok-kw">assert</span> smooth_l1 <span class="tok-op">=</span><span class="tok-op">=</span> huber <span class="tok-op">/</span> <span class="tok-num">5.0</span> <span class="tok-kw">or</span> <span class="tok-bi">abs</span><span class="tok-op">(</span>smooth_l1 <span class="tok-op">-</span> huber <span class="tok-op">/</span> <span class="tok-num">5.0</span><span class="tok-op">)</span> <span class="tok-op">&lt;</span> <span class="tok-num">1e-9</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>MSE loss (numpy)          : 721.40  (Gaussian NLL = 361.62)
+MAE loss (numpy)          :  13.00  (Laplace  NLL = 13.69)
+Huber loss (delta=5.0)    :  58.20  (smooth + outlier-safe)
+Smooth L1 loss (beta=5.0) :  11.64  (= Huber loss / beta)</pre></div><div class="code-note">Notice that Smooth L1 with parameter <code>beta</code> is exactly Huber loss with <code>delta=beta</code>, divided by <code>beta</code>. Both cap outlier gradients so one corrupted row cannot hijack your weights.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">02_classification_losses_logits.py</span><span class="code-desc">NumPy BCE and cross-entropy from logits</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;Binary and multiclass losses from raw logits, written from scratch.
+
+Inputs: binary logits shape (4,), multiclass logits shape (2, 3).
+Outputs: BCE-from-logits, BCE with pos_weight=3, plain cross-entropy, and
+cross-entropy with label smoothing 0.1. Working on logits with the
+log-sigmoid / log-sum-exp tricks avoids overflow even for logit = 100.
+&quot;&quot;&quot;
+import numpy as np
+
+
+# 1. Stable helpers: log(sigmoid(z)) and log-softmax, no overflow possible
+def log_sigmoid(z):
+    &quot;&quot;&quot;Args: logits z. Returns: log(sigmoid(z)), computed stably for any z.
+
+    np.logaddexp(0, -z) is log(1 + exp(-z)) evaluated without overflow, so
+    negating it gives log(sigmoid(z)) even for z = -100 or z = 100.
+    &quot;&quot;&quot;
+    return -np.logaddexp(0.0, -z)
+
+
+def log_softmax(logits):
+    &quot;&quot;&quot;Args: logits shape (n_samples, n_classes). Returns: log-probs, same shape.
+
+    Per row: z - max(z) - log(sum(exp(z - max(z)))). Subtracting the max is
+    the log-sum-exp trick that keeps exp() finite for huge logits.
+    &quot;&quot;&quot;
+    shifted = logits - logits.max(axis=1, keepdims=True)
+    log_sum_exp = np.log(np.exp(shifted).sum(axis=1, keepdims=True))
+    return shifted - log_sum_exp
+
+
+# 2. Binary cross-entropy directly from logits (optional positive weighting)
+def bce_with_logits(logits, y, pos_weight=1.0):
+    &quot;&quot;&quot;Args: logits (n,), targets y (n,) in {0,1}, pos_weight scalar.
+
+    Returns: mean loss. Per sample: -(pos_weight*y*log_sigmoid(z)
+    + (1-y)*log_sigmoid(-z)). Large positive pos_weight punishes missed
+    positives harder, which helps when positives are rare.
+    &quot;&quot;&quot;
+    losses = -(pos_weight * y * log_sigmoid(logits)
+               + (1.0 - y) * log_sigmoid(-logits))
+    return float(np.mean(losses))
+
+
+# 3. Multiclass cross-entropy from logits, with optional label smoothing
+def cross_entropy(logits, y_idx, label_smoothing=0.0):
+    &quot;&quot;&quot;Args: logits (n, K), integer class targets y_idx (n,), smoothing eps.
+
+    Returns: mean loss. With eps=0 this is plain cross-entropy; eps&gt;0 blends
+    in the uniform distribution: (1-eps)*NLL + eps * (-mean log-prob over K).
+    &quot;&quot;&quot;
+    log_probs = log_softmax(logits)                    # shape: (n, K)
+    n = logits.shape[0]
+    nll = -log_probs[np.arange(n), y_idx].mean()
+    if label_smoothing == 0.0:
+        return float(nll)
+    uniform_term = -log_probs.mean(axis=1).mean()
+    return float((1.0 - label_smoothing) * nll + label_smoothing * uniform_term)
+
+
+# 4. Binary example, including the extreme logit 100.0
+logits_bin = np.array([-0.27, 2.5, -3.0, 100.0])
+y_bin = np.array([1.0, 1.0, 0.0, 1.0])
+
+bce = bce_with_logits(logits_bin, y_bin)
+bce_weighted = bce_with_logits(logits_bin, y_bin, pos_weight=3.0)
+
+print(f&quot;BCE from logits                : {bce:.4f}&quot;)
+print(f&quot;BCE from logits (pos_weight=3) : {bce_weighted:.4f}&quot;)
+
+# 5. Multiclass example, plain and with label smoothing
+logits_mc = np.array([[2.0, 0.5, -1.0], [-0.5, 1.8, 0.2]])
+y_mc = np.array([0, 1])
+
+ce_plain = cross_entropy(logits_mc, y_mc)
+ce_smooth = cross_entropy(logits_mc, y_mc, label_smoothing=0.1)
+
+print(f&quot;Cross-entropy (plain)          : {ce_plain:.4f}&quot;)
+print(f&quot;Cross-entropy (smooth=0.1)     : {ce_smooth:.4f}&quot;)
+assert np.isfinite(bce) and np.isfinite(ce_plain)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Binary</span> <span class="tok-kw">and</span> multiclass losses <span class="tok-kw">from</span> raw logits<span class="tok-op">,</span> written <span class="tok-kw">from</span> scratch<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-type">Inputs</span><span class="tok-op">:</span> binary logits shape <span class="tok-op">(</span><span class="tok-num">4</span><span class="tok-op">,</span><span class="tok-op">)</span><span class="tok-op">,</span> multiclass logits shape <span class="tok-op">(</span><span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-type">Outputs</span><span class="tok-op">:</span> <span class="tok-type">BCE</span><span class="tok-op">-</span><span class="tok-kw">from</span><span class="tok-op">-</span>logits<span class="tok-op">,</span> <span class="tok-type">BCE</span> <span class="tok-kw">with</span> pos_weight<span class="tok-op">=</span><span class="tok-num">3</span><span class="tok-op">,</span> plain cross<span class="tok-op">-</span>entropy<span class="tok-op">,</span> <span class="tok-kw">and</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc">cross<span class="tok-op">-</span>entropy <span class="tok-kw">with</span> label smoothing <span class="tok-num">0.1</span><span class="tok-op">.</span> <span class="tok-type">Working</span> on logits <span class="tok-kw">with</span> the</span></span><span class="code-line"><span class="ln">6</span><span class="lc">log<span class="tok-op">-</span>sigmoid <span class="tok-op">/</span> log<span class="tok-op">-</span><span class="tok-bi">sum</span><span class="tok-op">-</span>exp tricks avoids overflow even <span class="tok-kw">for</span> logit <span class="tok-op">=</span> <span class="tok-num">100</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"> </span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-com"># 1. Stable helpers: log(sigmoid(z)) and log-softmax, no overflow possible</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">log_sigmoid</span><span class="tok-op">(</span>z<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Args</span><span class="tok-op">:</span> logits z<span class="tok-op">.</span> <span class="tok-type">Returns</span><span class="tok-op">:</span> log<span class="tok-op">(</span>sigmoid<span class="tok-op">(</span>z<span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">,</span> computed stably <span class="tok-kw">for</span> any z<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc"> </span></span><span class="code-line"><span class="ln">15</span><span class="lc">    <span class="tok-bi">np</span><span class="tok-op">.</span>logaddexp<span class="tok-op">(</span><span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-op">-</span>z<span class="tok-op">)</span> <span class="tok-kw">is</span> log<span class="tok-op">(</span><span class="tok-num">1</span> <span class="tok-op">+</span> exp<span class="tok-op">(</span><span class="tok-op">-</span>z<span class="tok-op">)</span><span class="tok-op">)</span> evaluated without overflow<span class="tok-op">,</span> so</span></span><span class="code-line"><span class="ln">16</span><span class="lc">    negating it gives log<span class="tok-op">(</span>sigmoid<span class="tok-op">(</span>z<span class="tok-op">)</span><span class="tok-op">)</span> even <span class="tok-kw">for</span> z <span class="tok-op">=</span> <span class="tok-op">-</span><span class="tok-num">100</span> <span class="tok-kw">or</span> z <span class="tok-op">=</span> <span class="tok-num">100</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-op">-</span><span class="tok-bi">np</span><span class="tok-op">.</span>logaddexp<span class="tok-op">(</span><span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-op">-</span>z<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc"> </span></span><span class="code-line"><span class="ln">20</span><span class="lc"> </span></span><span class="code-line"><span class="ln">21</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">log_softmax</span><span class="tok-op">(</span>logits<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Args</span><span class="tok-op">:</span> logits shape <span class="tok-op">(</span>n_samples<span class="tok-op">,</span> n_classes<span class="tok-op">)</span><span class="tok-op">.</span> <span class="tok-type">Returns</span><span class="tok-op">:</span> log<span class="tok-op">-</span>probs<span class="tok-op">,</span> same shape<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc"> </span></span><span class="code-line"><span class="ln">24</span><span class="lc">    <span class="tok-type">Per</span> row<span class="tok-op">:</span> z <span class="tok-op">-</span> <span class="tok-bi">max</span><span class="tok-op">(</span>z<span class="tok-op">)</span> <span class="tok-op">-</span> log<span class="tok-op">(</span><span class="tok-bi">sum</span><span class="tok-op">(</span>exp<span class="tok-op">(</span>z <span class="tok-op">-</span> <span class="tok-bi">max</span><span class="tok-op">(</span>z<span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">.</span> <span class="tok-type">Subtracting</span> the <span class="tok-bi">max</span> <span class="tok-kw">is</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc">    the log<span class="tok-op">-</span><span class="tok-bi">sum</span><span class="tok-op">-</span>exp trick that keeps exp<span class="tok-op">(</span><span class="tok-op">)</span> finite <span class="tok-kw">for</span> huge logits<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">27</span><span class="lc">    shifted <span class="tok-op">=</span> logits <span class="tok-op">-</span> logits<span class="tok-op">.</span><span class="tok-bi">max</span><span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">,</span> keepdims<span class="tok-op">=</span><span class="tok-kw">True</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">28</span><span class="lc">    log_sum_exp <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>log<span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>exp<span class="tok-op">(</span>shifted<span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-bi">sum</span><span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">,</span> keepdims<span class="tok-op">=</span><span class="tok-kw">True</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc">    <span class="tok-kw">return</span> shifted <span class="tok-op">-</span> log_sum_exp</span></span><span class="code-line"><span class="ln">30</span><span class="lc"> </span></span><span class="code-line"><span class="ln">31</span><span class="lc"> </span></span><span class="code-line"><span class="ln">32</span><span class="lc"><span class="tok-com"># 2. Binary cross-entropy directly from logits (optional positive weighting)</span></span></span><span class="code-line"><span class="ln">33</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">bce_with_logits</span><span class="tok-op">(</span>logits<span class="tok-op">,</span> y<span class="tok-op">,</span> pos_weight<span class="tok-op">=</span><span class="tok-num">1.0</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">34</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Args</span><span class="tok-op">:</span> logits <span class="tok-op">(</span>n<span class="tok-op">,</span><span class="tok-op">)</span><span class="tok-op">,</span> targets y <span class="tok-op">(</span>n<span class="tok-op">,</span><span class="tok-op">)</span> <span class="tok-kw">in</span> <span class="tok-op">{</span><span class="tok-num">0</span><span class="tok-op">,</span><span class="tok-num">1</span><span class="tok-op">}</span><span class="tok-op">,</span> pos_weight scalar<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc"> </span></span><span class="code-line"><span class="ln">36</span><span class="lc">    <span class="tok-type">Returns</span><span class="tok-op">:</span> mean loss<span class="tok-op">.</span> <span class="tok-type">Per</span> sample<span class="tok-op">:</span> <span class="tok-op">-</span><span class="tok-op">(</span>pos_weight<span class="tok-op">*</span>y<span class="tok-op">*</span>log_sigmoid<span class="tok-op">(</span>z<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">37</span><span class="lc">    <span class="tok-op">+</span> <span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">-</span>y<span class="tok-op">)</span><span class="tok-op">*</span>log_sigmoid<span class="tok-op">(</span><span class="tok-op">-</span>z<span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">.</span> <span class="tok-type">Large</span> positive pos_weight punishes missed</span></span><span class="code-line"><span class="ln">38</span><span class="lc">    positives harder<span class="tok-op">,</span> which helps when positives are rare<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">39</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">40</span><span class="lc">    losses <span class="tok-op">=</span> <span class="tok-op">-</span><span class="tok-op">(</span>pos_weight <span class="tok-op">*</span> y <span class="tok-op">*</span> log_sigmoid<span class="tok-op">(</span>logits<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">41</span><span class="lc">               <span class="tok-op">+</span> <span class="tok-op">(</span><span class="tok-num">1.0</span> <span class="tok-op">-</span> y<span class="tok-op">)</span> <span class="tok-op">*</span> log_sigmoid<span class="tok-op">(</span><span class="tok-op">-</span>logits<span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">42</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">float</span><span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>mean<span class="tok-op">(</span>losses<span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">43</span><span class="lc"> </span></span><span class="code-line"><span class="ln">44</span><span class="lc"> </span></span><span class="code-line"><span class="ln">45</span><span class="lc"><span class="tok-com"># 3. Multiclass cross-entropy from logits, with optional label smoothing</span></span></span><span class="code-line"><span class="ln">46</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">cross_entropy</span><span class="tok-op">(</span>logits<span class="tok-op">,</span> y_idx<span class="tok-op">,</span> label_smoothing<span class="tok-op">=</span><span class="tok-num">0.0</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">47</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Args</span><span class="tok-op">:</span> logits <span class="tok-op">(</span>n<span class="tok-op">,</span> <span class="tok-type">K</span><span class="tok-op">)</span><span class="tok-op">,</span> integer <span class="tok-kw">class</span> targets y_idx <span class="tok-op">(</span>n<span class="tok-op">,</span><span class="tok-op">)</span><span class="tok-op">,</span> smoothing eps<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">48</span><span class="lc"> </span></span><span class="code-line"><span class="ln">49</span><span class="lc">    <span class="tok-type">Returns</span><span class="tok-op">:</span> mean loss<span class="tok-op">.</span> <span class="tok-type">With</span> eps<span class="tok-op">=</span><span class="tok-num">0</span> this <span class="tok-kw">is</span> plain cross<span class="tok-op">-</span>entropy<span class="tok-op">;</span> eps<span class="tok-op">&gt;</span><span class="tok-num">0</span> blends</span></span><span class="code-line"><span class="ln">50</span><span class="lc">    <span class="tok-kw">in</span> the uniform distribution<span class="tok-op">:</span> <span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">-</span>eps<span class="tok-op">)</span><span class="tok-op">*</span><span class="tok-type">NLL</span> <span class="tok-op">+</span> eps <span class="tok-op">*</span> <span class="tok-op">(</span><span class="tok-op">-</span>mean log<span class="tok-op">-</span>prob over <span class="tok-type">K</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">51</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">52</span><span class="lc">    log_probs <span class="tok-op">=</span> log_softmax<span class="tok-op">(</span>logits<span class="tok-op">)</span>                    <span class="tok-com"># shape: (n, K)</span></span></span><span class="code-line"><span class="ln">53</span><span class="lc">    n <span class="tok-op">=</span> logits<span class="tok-op">.</span>shape<span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">54</span><span class="lc">    nll <span class="tok-op">=</span> <span class="tok-op">-</span>log_probs<span class="tok-op">[</span><span class="tok-bi">np</span><span class="tok-op">.</span>arange<span class="tok-op">(</span>n<span class="tok-op">)</span><span class="tok-op">,</span> y_idx<span class="tok-op">]</span><span class="tok-op">.</span>mean<span class="tok-op">(</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">55</span><span class="lc">    <span class="tok-kw">if</span> label_smoothing <span class="tok-op">=</span><span class="tok-op">=</span> <span class="tok-num">0.0</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">56</span><span class="lc">        <span class="tok-kw">return</span> <span class="tok-bi">float</span><span class="tok-op">(</span>nll<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">57</span><span class="lc">    uniform_term <span class="tok-op">=</span> <span class="tok-op">-</span>log_probs<span class="tok-op">.</span>mean<span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">.</span>mean<span class="tok-op">(</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">58</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">float</span><span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-num">1.0</span> <span class="tok-op">-</span> label_smoothing<span class="tok-op">)</span> <span class="tok-op">*</span> nll <span class="tok-op">+</span> label_smoothing <span class="tok-op">*</span> uniform_term<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">59</span><span class="lc"> </span></span><span class="code-line"><span class="ln">60</span><span class="lc"> </span></span><span class="code-line"><span class="ln">61</span><span class="lc"><span class="tok-com"># 4. Binary example, including the extreme logit 100.0</span></span></span><span class="code-line"><span class="ln">62</span><span class="lc">logits_bin <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>array<span class="tok-op">(</span><span class="tok-op">[</span><span class="tok-op">-</span><span class="tok-num">0.27</span><span class="tok-op">,</span> <span class="tok-num">2.5</span><span class="tok-op">,</span> <span class="tok-op">-</span><span class="tok-num">3.0</span><span class="tok-op">,</span> <span class="tok-num">100.0</span><span class="tok-op">]</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">63</span><span class="lc">y_bin <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>array<span class="tok-op">(</span><span class="tok-op">[</span><span class="tok-num">1.0</span><span class="tok-op">,</span> <span class="tok-num">1.0</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">1.0</span><span class="tok-op">]</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">64</span><span class="lc"> </span></span><span class="code-line"><span class="ln">65</span><span class="lc">bce <span class="tok-op">=</span> bce_with_logits<span class="tok-op">(</span>logits_bin<span class="tok-op">,</span> y_bin<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">66</span><span class="lc">bce_weighted <span class="tok-op">=</span> bce_with_logits<span class="tok-op">(</span>logits_bin<span class="tok-op">,</span> y_bin<span class="tok-op">,</span> pos_weight<span class="tok-op">=</span><span class="tok-num">3.0</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">67</span><span class="lc"> </span></span><span class="code-line"><span class="ln">68</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"BCE from logits                : {bce:.4f}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">69</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"BCE from logits (pos_weight=3) : {bce_weighted:.4f}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">70</span><span class="lc"> </span></span><span class="code-line"><span class="ln">71</span><span class="lc"><span class="tok-com"># 5. Multiclass example, plain and with label smoothing</span></span></span><span class="code-line"><span class="ln">72</span><span class="lc">logits_mc <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>array<span class="tok-op">(</span><span class="tok-op">[</span><span class="tok-op">[</span><span class="tok-num">2.0</span><span class="tok-op">,</span> <span class="tok-num">0.5</span><span class="tok-op">,</span> <span class="tok-op">-</span><span class="tok-num">1.0</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-op">[</span><span class="tok-op">-</span><span class="tok-num">0.5</span><span class="tok-op">,</span> <span class="tok-num">1.8</span><span class="tok-op">,</span> <span class="tok-num">0.2</span><span class="tok-op">]</span><span class="tok-op">]</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">73</span><span class="lc">y_mc <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>array<span class="tok-op">(</span><span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">]</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">74</span><span class="lc"> </span></span><span class="code-line"><span class="ln">75</span><span class="lc">ce_plain <span class="tok-op">=</span> cross_entropy<span class="tok-op">(</span>logits_mc<span class="tok-op">,</span> y_mc<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">76</span><span class="lc">ce_smooth <span class="tok-op">=</span> cross_entropy<span class="tok-op">(</span>logits_mc<span class="tok-op">,</span> y_mc<span class="tok-op">,</span> label_smoothing<span class="tok-op">=</span><span class="tok-num">0.1</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">77</span><span class="lc"> </span></span><span class="code-line"><span class="ln">78</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Cross-entropy (plain)          : {ce_plain:.4f}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">79</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Cross-entropy (smooth=0.1)     : {ce_smooth:.4f}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">80</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">np</span><span class="tok-op">.</span>isfinite<span class="tok-op">(</span>bce<span class="tok-op">)</span> <span class="tok-kw">and</span> <span class="tok-bi">np</span><span class="tok-op">.</span>isfinite<span class="tok-op">(</span>ce_plain<span class="tok-op">)</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>BCE from logits                : 0.2412
+BCE from logits (pos_weight=3) : 0.6992
+Cross-entropy (plain)          : 0.2527
+Cross-entropy (smooth=0.1)     : 0.3927</pre></div><div class="code-note">Never apply <code>sigmoid</code> before BCE-from-logits or <code>softmax</code> before cross-entropy from logits—our functions expect raw logits and use the log-sigmoid / log-sum-exp tricks to prevent <code>log(0)</code> NaNs.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">03_focal_loss_numpy.py</span><span class="code-desc">NumPy focal loss on raw logits</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;Focal loss as a plain NumPy function on raw logits.
+
+Inputs: a 95% / 5% imbalanced dataset and a lazy model that predicts logit
+-3.0 for every sample. Outputs: plain BCE and focal loss (gamma=2) on the
+same predictions. Focal loss multiplies each term by (1 - p_t)^gamma, so
+easy, already-correct samples barely count and hard ones dominate.
+&quot;&quot;&quot;
+import numpy as np
+from sklearn.datasets import make_classification
+
+
+# 1. Per-sample BCE from logits, computed stably (no sigmoid-then-log)
+def bce_per_sample(logits, targets):
+    &quot;&quot;&quot;Args: logits (n,), targets (n,) in {0,1}. Returns: per-sample BCE array.
+
+    Uses log(sigmoid(z)) = -logaddexp(0, -z), which never overflows.
+    &quot;&quot;&quot;
+    log_p = -np.logaddexp(0.0, -logits)          # log sigmoid(z)
+    log_not_p = -np.logaddexp(0.0, logits)       # log sigmoid(-z) = log(1-p)
+    return -(targets * log_p + (1.0 - targets) * log_not_p)
+
+
+# 2. Focal loss: BCE weighted by alpha_t * (1 - p_t)^gamma
+def focal_loss(logits, targets, alpha=0.75, gamma=2.0):
+    &quot;&quot;&quot;Args: logits (n,), targets (n,), alpha, gamma. Returns: mean focal loss.
+
+    p_t is the probability of the true class; exp(-bce) recovers it stably.
+    alpha_t is alpha for positives and (1 - alpha) for negatives.
+    &quot;&quot;&quot;
+    bce = bce_per_sample(logits, targets)
+    pt = np.exp(-bce)                            # prob. of the true class
+    alpha_t = alpha * targets + (1.0 - alpha) * (1.0 - targets)
+    focal = alpha_t * ((1.0 - pt) ** gamma) * bce
+    return float(np.mean(focal))
+
+
+# 3. Test on a severely imbalanced 95% / 5% dataset
+X, y = make_classification(
+    n_samples=200, n_features=8, weights=[0.95, 0.05], random_state=42
+)
+targets = y.astype(float)
+# Lazy model predicting logit = -3.0 (~4.7% prob) for every sample
+lazy_logits = np.full_like(targets, -3.0)
+
+plain_bce = float(np.mean(bce_per_sample(lazy_logits, targets)))
+focal = focal_loss(lazy_logits, targets, alpha=0.75, gamma=2.0)
+
+print(f&quot;Positive rate in batch : {targets.mean():.1%}&quot;)
+print(f&quot;Plain BCE loss         : {plain_bce:.4f}&quot;)
+print(f&quot;Focal loss (g=2)       : {focal:.4f}  (concentrates gradient on hard positives)&quot;)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Focal</span> loss <span class="tok-kw">as</span> a plain <span class="tok-type">NumPy</span> function on raw logits<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-type">Inputs</span><span class="tok-op">:</span> a <span class="tok-num">95</span><span class="tok-op">%</span> <span class="tok-op">/</span> <span class="tok-num">5</span><span class="tok-op">%</span> imbalanced dataset <span class="tok-kw">and</span> a lazy model that predicts logit</span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-op">-</span><span class="tok-num">3.0</span> <span class="tok-kw">for</span> every sample<span class="tok-op">.</span> <span class="tok-type">Outputs</span><span class="tok-op">:</span> plain <span class="tok-type">BCE</span> <span class="tok-kw">and</span> focal loss <span class="tok-op">(</span>gamma<span class="tok-op">=</span><span class="tok-num">2</span><span class="tok-op">)</span> on the</span></span><span class="code-line"><span class="ln">5</span><span class="lc">same predictions<span class="tok-op">.</span> <span class="tok-type">Focal</span> loss multiplies each term by <span class="tok-op">(</span><span class="tok-num">1</span> <span class="tok-op">-</span> p_t<span class="tok-op">)</span><span class="tok-op">^</span>gamma<span class="tok-op">,</span> so</span></span><span class="code-line"><span class="ln">6</span><span class="lc">easy<span class="tok-op">,</span> already<span class="tok-op">-</span>correct samples barely count <span class="tok-kw">and</span> hard ones dominate<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc"><span class="tok-kw">from</span> sklearn<span class="tok-op">.</span>datasets <span class="tok-kw">import</span> make_classification</span></span><span class="code-line"><span class="ln">10</span><span class="lc"> </span></span><span class="code-line"><span class="ln">11</span><span class="lc"> </span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-com"># 1. Per-sample BCE from logits, computed stably (no sigmoid-then-log)</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">bce_per_sample</span><span class="tok-op">(</span>logits<span class="tok-op">,</span> targets<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Args</span><span class="tok-op">:</span> logits <span class="tok-op">(</span>n<span class="tok-op">,</span><span class="tok-op">)</span><span class="tok-op">,</span> targets <span class="tok-op">(</span>n<span class="tok-op">,</span><span class="tok-op">)</span> <span class="tok-kw">in</span> <span class="tok-op">{</span><span class="tok-num">0</span><span class="tok-op">,</span><span class="tok-num">1</span><span class="tok-op">}</span><span class="tok-op">.</span> <span class="tok-type">Returns</span><span class="tok-op">:</span> per<span class="tok-op">-</span>sample <span class="tok-type">BCE</span> array<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">15</span><span class="lc"> </span></span><span class="code-line"><span class="ln">16</span><span class="lc">    <span class="tok-type">Uses</span> log<span class="tok-op">(</span>sigmoid<span class="tok-op">(</span>z<span class="tok-op">)</span><span class="tok-op">)</span> <span class="tok-op">=</span> <span class="tok-op">-</span>logaddexp<span class="tok-op">(</span><span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-op">-</span>z<span class="tok-op">)</span><span class="tok-op">,</span> which never overflows<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc">    log_p <span class="tok-op">=</span> <span class="tok-op">-</span><span class="tok-bi">np</span><span class="tok-op">.</span>logaddexp<span class="tok-op">(</span><span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-op">-</span>logits<span class="tok-op">)</span>          <span class="tok-com"># log sigmoid(z)</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">    log_not_p <span class="tok-op">=</span> <span class="tok-op">-</span><span class="tok-bi">np</span><span class="tok-op">.</span>logaddexp<span class="tok-op">(</span><span class="tok-num">0.0</span><span class="tok-op">,</span> logits<span class="tok-op">)</span>       <span class="tok-com"># log sigmoid(-z) = log(1-p)</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-op">-</span><span class="tok-op">(</span>targets <span class="tok-op">*</span> log_p <span class="tok-op">+</span> <span class="tok-op">(</span><span class="tok-num">1.0</span> <span class="tok-op">-</span> targets<span class="tok-op">)</span> <span class="tok-op">*</span> log_not_p<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc"> </span></span><span class="code-line"><span class="ln">22</span><span class="lc"> </span></span><span class="code-line"><span class="ln">23</span><span class="lc"><span class="tok-com"># 2. Focal loss: BCE weighted by alpha_t * (1 - p_t)^gamma</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">focal_loss</span><span class="tok-op">(</span>logits<span class="tok-op">,</span> targets<span class="tok-op">,</span> alpha<span class="tok-op">=</span><span class="tok-num">0.75</span><span class="tok-op">,</span> gamma<span class="tok-op">=</span><span class="tok-num">2.0</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Args</span><span class="tok-op">:</span> logits <span class="tok-op">(</span>n<span class="tok-op">,</span><span class="tok-op">)</span><span class="tok-op">,</span> targets <span class="tok-op">(</span>n<span class="tok-op">,</span><span class="tok-op">)</span><span class="tok-op">,</span> alpha<span class="tok-op">,</span> gamma<span class="tok-op">.</span> <span class="tok-type">Returns</span><span class="tok-op">:</span> mean focal loss<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc"> </span></span><span class="code-line"><span class="ln">27</span><span class="lc">    p_t <span class="tok-kw">is</span> the probability of the true <span class="tok-kw">class</span><span class="tok-op">;</span> exp<span class="tok-op">(</span><span class="tok-op">-</span>bce<span class="tok-op">)</span> recovers it stably<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">28</span><span class="lc">    alpha_t <span class="tok-kw">is</span> alpha <span class="tok-kw">for</span> positives <span class="tok-kw">and</span> <span class="tok-op">(</span><span class="tok-num">1</span> <span class="tok-op">-</span> alpha<span class="tok-op">)</span> <span class="tok-kw">for</span> negatives<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">30</span><span class="lc">    bce <span class="tok-op">=</span> bce_per_sample<span class="tok-op">(</span>logits<span class="tok-op">,</span> targets<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">31</span><span class="lc">    pt <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>exp<span class="tok-op">(</span><span class="tok-op">-</span>bce<span class="tok-op">)</span>                            <span class="tok-com"># prob. of the true class</span></span></span><span class="code-line"><span class="ln">32</span><span class="lc">    alpha_t <span class="tok-op">=</span> alpha <span class="tok-op">*</span> targets <span class="tok-op">+</span> <span class="tok-op">(</span><span class="tok-num">1.0</span> <span class="tok-op">-</span> alpha<span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-op">(</span><span class="tok-num">1.0</span> <span class="tok-op">-</span> targets<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">33</span><span class="lc">    focal <span class="tok-op">=</span> alpha_t <span class="tok-op">*</span> <span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-num">1.0</span> <span class="tok-op">-</span> pt<span class="tok-op">)</span> <span class="tok-op">*</span><span class="tok-op">*</span> gamma<span class="tok-op">)</span> <span class="tok-op">*</span> bce</span></span><span class="code-line"><span class="ln">34</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">float</span><span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>mean<span class="tok-op">(</span>focal<span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc"> </span></span><span class="code-line"><span class="ln">36</span><span class="lc"> </span></span><span class="code-line"><span class="ln">37</span><span class="lc"><span class="tok-com"># 3. Test on a severely imbalanced 95% / 5% dataset</span></span></span><span class="code-line"><span class="ln">38</span><span class="lc"><span class="tok-type">X</span><span class="tok-op">,</span> y <span class="tok-op">=</span> make_classification<span class="tok-op">(</span></span></span><span class="code-line"><span class="ln">39</span><span class="lc">    n_samples<span class="tok-op">=</span><span class="tok-num">200</span><span class="tok-op">,</span> n_features<span class="tok-op">=</span><span class="tok-num">8</span><span class="tok-op">,</span> weights<span class="tok-op">=</span><span class="tok-op">[</span><span class="tok-num">0.95</span><span class="tok-op">,</span> <span class="tok-num">0.05</span><span class="tok-op">]</span><span class="tok-op">,</span> random_state<span class="tok-op">=</span><span class="tok-num">42</span></span></span><span class="code-line"><span class="ln">40</span><span class="lc"><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">41</span><span class="lc">targets <span class="tok-op">=</span> y<span class="tok-op">.</span>astype<span class="tok-op">(</span><span class="tok-bi">float</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">42</span><span class="lc"><span class="tok-com"># Lazy model predicting logit = -3.0 (~4.7% prob) for every sample</span></span></span><span class="code-line"><span class="ln">43</span><span class="lc">lazy_logits <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>full_like<span class="tok-op">(</span>targets<span class="tok-op">,</span> <span class="tok-op">-</span><span class="tok-num">3.0</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">44</span><span class="lc"> </span></span><span class="code-line"><span class="ln">45</span><span class="lc">plain_bce <span class="tok-op">=</span> <span class="tok-bi">float</span><span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>mean<span class="tok-op">(</span>bce_per_sample<span class="tok-op">(</span>lazy_logits<span class="tok-op">,</span> targets<span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">46</span><span class="lc">focal <span class="tok-op">=</span> focal_loss<span class="tok-op">(</span>lazy_logits<span class="tok-op">,</span> targets<span class="tok-op">,</span> alpha<span class="tok-op">=</span><span class="tok-num">0.75</span><span class="tok-op">,</span> gamma<span class="tok-op">=</span><span class="tok-num">2.0</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">47</span><span class="lc"> </span></span><span class="code-line"><span class="ln">48</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Positive rate in batch : {targets.mean():.1%}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">49</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Plain BCE loss         : {plain_bce:.4f}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">50</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Focal loss (g=2)       : {focal:.4f}  (concentrates gradient on hard positives)"</span><span class="tok-op">)</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Positive rate in batch : 5.0%
+Plain BCE loss         : 0.1986
+Focal loss (g=2)       : 0.1038  (concentrates gradient on hard positives)</pre></div><div class="code-note">Computing <code>pt = np.exp(-bce)</code> from per-sample BCE-from-logits keeps focal loss 100% overflow-safe for arbitrary logits.</div></div>
+    </section>
+
+    <section id="exercises">
+      <h2>5. Practice Exercises</h2>
+      <article class="exercise-block" id="ex-1"><div class="ex-head"><span class="ex-num">Exercise 1</span><span class="ex-level">Core</span></div><h4>Verify Multiclass Cross-Entropy From Extreme Logits</h4><div class="ex-prompt"><p>Compute multiclass cross-entropy on extreme logits <code>[[1002.0, 1001.0, 1000.0], [0.1, 2.0, 0.5]]</code> with targets <code>[0, 1]</code> using a cross-entropy-from-logits function built on the log-sum-exp trick, and prove it matches manually composed <code>log_softmax</code> + negative log-likelihood without overflowing.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Targets are a 1D NumPy array of integer class indices, and logits stay raw floats.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_01_solution.py</span><span class="code-desc">Cross-entropy from extreme logits, two stable routes</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;Cross-entropy from extreme logits: two stable routes, same answer.
+
+Inputs: logits shape (2, 3) with one row shifted up by ~1000, targets [0, 1].
+Outputs: cross-entropy computed directly with log-sum-exp, and computed as
+log-softmax followed by picking the true-class log-probability. The row-max
+subtraction inside log-softmax is what stops exp(1002) from overflowing.
+&quot;&quot;&quot;
+import numpy as np
+
+
+# 1. Stable log-softmax (subtract the row max before exp)
+def log_softmax(logits):
+    &quot;&quot;&quot;Args: logits (n, K). Returns: log-probs (n, K), rows are log-probabilities.&quot;&quot;&quot;
+    shifted = logits - logits.max(axis=1, keepdims=True)
+    log_sum_exp = np.log(np.exp(shifted).sum(axis=1, keepdims=True))
+    return shifted - log_sum_exp
+
+
+# 2. Route A: -log p(true class) straight from the log-probabilities
+def cross_entropy_from_log_softmax(logits, targets):
+    &quot;&quot;&quot;Args: logits (n, K), targets (n,). Returns: mean NLL loss.
+
+    This is log_softmax + negative log-likelihood, spelled out by hand.
+    &quot;&quot;&quot;
+    log_probs = log_softmax(logits)
+    n = logits.shape[0]
+    return float(-log_probs[np.arange(n), targets].mean())
+
+
+# 3. Route B: log-sum-exp formula, loss = logsumexp(z) - z[true class]
+def cross_entropy_from_logits(logits, targets):
+    &quot;&quot;&quot;Args: logits (n, K), targets (n,). Returns: mean cross-entropy.
+
+    logsumexp(z) = max(z) + log(sum(exp(z - max(z)))) keeps every exp() small.
+    &quot;&quot;&quot;
+    row_max = logits.max(axis=1)
+    log_sum_exp = row_max + np.log(np.exp(logits - row_max[:, None]).sum(axis=1))
+    n = logits.shape[0]
+    return float(np.mean(log_sum_exp - logits[np.arange(n), targets]))
+
+
+# 4. Compare both routes on the extreme-logit batch
+logits = np.array([[1002.0, 1001.0, 1000.0], [0.1, 2.0, 0.5]])
+targets = np.array([0, 1])
+
+loss_direct = cross_entropy_from_logits(logits, targets)
+loss_manual = cross_entropy_from_log_softmax(logits, targets)
+
+print(f&quot;Cross-entropy (log-sum-exp) : {loss_direct:.4f}&quot;)
+print(f&quot;log_softmax + nll           : {loss_manual:.4f}&quot;)
+assert np.isfinite(loss_direct) and np.isfinite(loss_manual)
+assert abs(loss_direct - loss_manual) &lt; 1e-9"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Cross</span><span class="tok-op">-</span>entropy <span class="tok-kw">from</span> extreme logits<span class="tok-op">:</span> two stable routes<span class="tok-op">,</span> same answer<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-type">Inputs</span><span class="tok-op">:</span> logits shape <span class="tok-op">(</span><span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">)</span> <span class="tok-kw">with</span> one row shifted up by <span class="tok-op">~</span><span class="tok-num">1000</span><span class="tok-op">,</span> targets <span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">]</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-type">Outputs</span><span class="tok-op">:</span> cross<span class="tok-op">-</span>entropy computed directly <span class="tok-kw">with</span> log<span class="tok-op">-</span><span class="tok-bi">sum</span><span class="tok-op">-</span>exp<span class="tok-op">,</span> <span class="tok-kw">and</span> computed <span class="tok-kw">as</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc">log<span class="tok-op">-</span>softmax followed by picking the true<span class="tok-op">-</span><span class="tok-kw">class</span> log<span class="tok-op">-</span>probability<span class="tok-op">.</span> <span class="tok-type">The</span> row<span class="tok-op">-</span><span class="tok-bi">max</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc">subtraction inside log<span class="tok-op">-</span>softmax <span class="tok-kw">is</span> what stops exp<span class="tok-op">(</span><span class="tok-num">1002</span><span class="tok-op">)</span> <span class="tok-kw">from</span> overflowing<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"> </span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-com"># 1. Stable log-softmax (subtract the row max before exp)</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">log_softmax</span><span class="tok-op">(</span>logits<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc">    <span class="tok-str">"""Args: logits (n, K). Returns: log-probs (n, K), rows are log-probabilities."""</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc">    shifted <span class="tok-op">=</span> logits <span class="tok-op">-</span> logits<span class="tok-op">.</span><span class="tok-bi">max</span><span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">,</span> keepdims<span class="tok-op">=</span><span class="tok-kw">True</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">15</span><span class="lc">    log_sum_exp <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>log<span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>exp<span class="tok-op">(</span>shifted<span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-bi">sum</span><span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">,</span> keepdims<span class="tok-op">=</span><span class="tok-kw">True</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc">    <span class="tok-kw">return</span> shifted <span class="tok-op">-</span> log_sum_exp</span></span><span class="code-line"><span class="ln">17</span><span class="lc"> </span></span><span class="code-line"><span class="ln">18</span><span class="lc"> </span></span><span class="code-line"><span class="ln">19</span><span class="lc"><span class="tok-com"># 2. Route A: -log p(true class) straight from the log-probabilities</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">cross_entropy_from_log_softmax</span><span class="tok-op">(</span>logits<span class="tok-op">,</span> targets<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Args</span><span class="tok-op">:</span> logits <span class="tok-op">(</span>n<span class="tok-op">,</span> <span class="tok-type">K</span><span class="tok-op">)</span><span class="tok-op">,</span> targets <span class="tok-op">(</span>n<span class="tok-op">,</span><span class="tok-op">)</span><span class="tok-op">.</span> <span class="tok-type">Returns</span><span class="tok-op">:</span> mean <span class="tok-type">NLL</span> loss<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc"> </span></span><span class="code-line"><span class="ln">23</span><span class="lc">    <span class="tok-type">This</span> <span class="tok-kw">is</span> log_softmax <span class="tok-op">+</span> negative log<span class="tok-op">-</span>likelihood<span class="tok-op">,</span> spelled out by hand<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc">    log_probs <span class="tok-op">=</span> log_softmax<span class="tok-op">(</span>logits<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc">    n <span class="tok-op">=</span> logits<span class="tok-op">.</span>shape<span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">27</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">float</span><span class="tok-op">(</span><span class="tok-op">-</span>log_probs<span class="tok-op">[</span><span class="tok-bi">np</span><span class="tok-op">.</span>arange<span class="tok-op">(</span>n<span class="tok-op">)</span><span class="tok-op">,</span> targets<span class="tok-op">]</span><span class="tok-op">.</span>mean<span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">28</span><span class="lc"> </span></span><span class="code-line"><span class="ln">29</span><span class="lc"> </span></span><span class="code-line"><span class="ln">30</span><span class="lc"><span class="tok-com"># 3. Route B: log-sum-exp formula, loss = logsumexp(z) - z[true class]</span></span></span><span class="code-line"><span class="ln">31</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">cross_entropy_from_logits</span><span class="tok-op">(</span>logits<span class="tok-op">,</span> targets<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">32</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Args</span><span class="tok-op">:</span> logits <span class="tok-op">(</span>n<span class="tok-op">,</span> <span class="tok-type">K</span><span class="tok-op">)</span><span class="tok-op">,</span> targets <span class="tok-op">(</span>n<span class="tok-op">,</span><span class="tok-op">)</span><span class="tok-op">.</span> <span class="tok-type">Returns</span><span class="tok-op">:</span> mean cross<span class="tok-op">-</span>entropy<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">33</span><span class="lc"> </span></span><span class="code-line"><span class="ln">34</span><span class="lc">    logsumexp<span class="tok-op">(</span>z<span class="tok-op">)</span> <span class="tok-op">=</span> <span class="tok-bi">max</span><span class="tok-op">(</span>z<span class="tok-op">)</span> <span class="tok-op">+</span> log<span class="tok-op">(</span><span class="tok-bi">sum</span><span class="tok-op">(</span>exp<span class="tok-op">(</span>z <span class="tok-op">-</span> <span class="tok-bi">max</span><span class="tok-op">(</span>z<span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">)</span> keeps every exp<span class="tok-op">(</span><span class="tok-op">)</span> small<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">36</span><span class="lc">    row_max <span class="tok-op">=</span> logits<span class="tok-op">.</span><span class="tok-bi">max</span><span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">37</span><span class="lc">    log_sum_exp <span class="tok-op">=</span> row_max <span class="tok-op">+</span> <span class="tok-bi">np</span><span class="tok-op">.</span>log<span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>exp<span class="tok-op">(</span>logits <span class="tok-op">-</span> row_max<span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">,</span> <span class="tok-kw">None</span><span class="tok-op">]</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-bi">sum</span><span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">38</span><span class="lc">    n <span class="tok-op">=</span> logits<span class="tok-op">.</span>shape<span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">39</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">float</span><span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>mean<span class="tok-op">(</span>log_sum_exp <span class="tok-op">-</span> logits<span class="tok-op">[</span><span class="tok-bi">np</span><span class="tok-op">.</span>arange<span class="tok-op">(</span>n<span class="tok-op">)</span><span class="tok-op">,</span> targets<span class="tok-op">]</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">40</span><span class="lc"> </span></span><span class="code-line"><span class="ln">41</span><span class="lc"> </span></span><span class="code-line"><span class="ln">42</span><span class="lc"><span class="tok-com"># 4. Compare both routes on the extreme-logit batch</span></span></span><span class="code-line"><span class="ln">43</span><span class="lc">logits <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>array<span class="tok-op">(</span><span class="tok-op">[</span><span class="tok-op">[</span><span class="tok-num">1002.0</span><span class="tok-op">,</span> <span class="tok-num">1001.0</span><span class="tok-op">,</span> <span class="tok-num">1000.0</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-op">[</span><span class="tok-num">0.1</span><span class="tok-op">,</span> <span class="tok-num">2.0</span><span class="tok-op">,</span> <span class="tok-num">0.5</span><span class="tok-op">]</span><span class="tok-op">]</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">44</span><span class="lc">targets <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>array<span class="tok-op">(</span><span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">]</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">45</span><span class="lc"> </span></span><span class="code-line"><span class="ln">46</span><span class="lc">loss_direct <span class="tok-op">=</span> cross_entropy_from_logits<span class="tok-op">(</span>logits<span class="tok-op">,</span> targets<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">47</span><span class="lc">loss_manual <span class="tok-op">=</span> cross_entropy_from_log_softmax<span class="tok-op">(</span>logits<span class="tok-op">,</span> targets<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">48</span><span class="lc"> </span></span><span class="code-line"><span class="ln">49</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Cross-entropy (log-sum-exp) : {loss_direct:.4f}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">50</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"log_softmax + nll           : {loss_manual:.4f}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">51</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">np</span><span class="tok-op">.</span>isfinite<span class="tok-op">(</span>loss_direct<span class="tok-op">)</span> <span class="tok-kw">and</span> <span class="tok-bi">np</span><span class="tok-op">.</span>isfinite<span class="tok-op">(</span>loss_manual<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">52</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">abs</span><span class="tok-op">(</span>loss_direct <span class="tok-op">-</span> loss_manual<span class="tok-op">)</span> <span class="tok-op">&lt;</span> <span class="tok-num">1e-9</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Cross-entropy (log-sum-exp) : 0.3622
+log_softmax + nll           : 0.3622</pre></div><div class="code-note">Cross-entropy from logits is literally <code>log_softmax</code> + negative log-likelihood, with the row-max subtraction making it stable.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-2"><div class="ex-head"><span class="ex-num">Exercise 2</span><span class="ex-level">Applied</span></div><h4>Measure How Hard Cross-Entropy Punishes Overconfidence</h4><div class="ex-prompt"><p>For a true label <code>y = 1</code>, convert probabilities <code>[0.99, 0.60, 0.40, 0.10, 0.01]</code> to logits with <code>np.log(p / (1 - p))</code> (the inverse sigmoid) and compute per-sample BCE-from-logits losses, with no averaging. Verify that being confidently wrong (<code>p = 0.01</code>) hurts 5.0x more than being uncertainly wrong (<code>p = 0.40</code>).</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Keep the loss per sample (no <code>.mean()</code>) so you get a 5-element loss vector instead of a scalar.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_02_solution.py</span><span class="code-desc">How cross-entropy punishes overconfidence</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;How hard cross-entropy punishes overconfidence (true label y = 1).
+
+Inputs: probabilities [0.99, 0.60, 0.40, 0.10, 0.01]. Outputs: the BCE loss
+for each, computed per sample from its logit log(p/(1-p)). Being confidently
+wrong costs far more than being uncertainly wrong: that asymmetry is the point.
+&quot;&quot;&quot;
+import numpy as np
+
+
+# 1. Per-sample BCE from logits, stable via log(sigmoid(z)) = -logaddexp(0, -z)
+def bce_per_sample(logits, y):
+    &quot;&quot;&quot;Args: logits (n,), targets y (n,). Returns: per-sample BCE array (n,).&quot;&quot;&quot;
+    log_p = -np.logaddexp(0.0, -logits)          # log sigmoid(z)
+    log_not_p = -np.logaddexp(0.0, logits)       # log(1 - sigmoid(z))
+    return -(y * log_p + (1.0 - y) * log_not_p)
+
+
+# 2. Probabilities -&gt; logits (inverse sigmoid), then per-sample losses
+probs = np.array([0.99, 0.60, 0.40, 0.10, 0.01])
+logits = np.log(probs / (1.0 - probs))           # inverse sigmoid -&gt; raw logits
+y_true = np.ones_like(probs)
+
+losses = bce_per_sample(logits, y_true)          # shape: (5,), one loss per sample
+for p, l in zip(probs, losses):
+    print(f&quot;p = {p:4.2f} -&gt; BCE loss = {l:.4f}&quot;)
+
+# 3. Confidently wrong (0.01) vs. uncertainly wrong (0.40)
+ratio = losses[-1] / losses[2]
+print(f&quot;Confidently wrong (0.01) hurts {ratio:.1f}x more than uncertainly wrong (0.40)!&quot;)
+assert ratio &gt; 5.0"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">How</span> hard cross<span class="tok-op">-</span>entropy punishes overconfidence <span class="tok-op">(</span>true label y <span class="tok-op">=</span> <span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-type">Inputs</span><span class="tok-op">:</span> probabilities <span class="tok-op">[</span><span class="tok-num">0.99</span><span class="tok-op">,</span> <span class="tok-num">0.60</span><span class="tok-op">,</span> <span class="tok-num">0.40</span><span class="tok-op">,</span> <span class="tok-num">0.10</span><span class="tok-op">,</span> <span class="tok-num">0.01</span><span class="tok-op">]</span><span class="tok-op">.</span> <span class="tok-type">Outputs</span><span class="tok-op">:</span> the <span class="tok-type">BCE</span> loss</span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-kw">for</span> each<span class="tok-op">,</span> computed per sample <span class="tok-kw">from</span> its logit log<span class="tok-op">(</span>p<span class="tok-op">/</span><span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">-</span>p<span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">.</span> <span class="tok-type">Being</span> confidently</span></span><span class="code-line"><span class="ln">5</span><span class="lc">wrong costs far more than being uncertainly wrong<span class="tok-op">:</span> that asymmetry <span class="tok-kw">is</span> the point<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"> </span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-com"># 1. Per-sample BCE from logits, stable via log(sigmoid(z)) = -logaddexp(0, -z)</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">bce_per_sample</span><span class="tok-op">(</span>logits<span class="tok-op">,</span> y<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc">    <span class="tok-str">"""Args: logits (n,), targets y (n,). Returns: per-sample BCE array (n,)."""</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc">    log_p <span class="tok-op">=</span> <span class="tok-op">-</span><span class="tok-bi">np</span><span class="tok-op">.</span>logaddexp<span class="tok-op">(</span><span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-op">-</span>logits<span class="tok-op">)</span>          <span class="tok-com"># log sigmoid(z)</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc">    log_not_p <span class="tok-op">=</span> <span class="tok-op">-</span><span class="tok-bi">np</span><span class="tok-op">.</span>logaddexp<span class="tok-op">(</span><span class="tok-num">0.0</span><span class="tok-op">,</span> logits<span class="tok-op">)</span>       <span class="tok-com"># log(1 - sigmoid(z))</span></span></span><span class="code-line"><span class="ln">15</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-op">-</span><span class="tok-op">(</span>y <span class="tok-op">*</span> log_p <span class="tok-op">+</span> <span class="tok-op">(</span><span class="tok-num">1.0</span> <span class="tok-op">-</span> y<span class="tok-op">)</span> <span class="tok-op">*</span> log_not_p<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc"> </span></span><span class="code-line"><span class="ln">17</span><span class="lc"> </span></span><span class="code-line"><span class="ln">18</span><span class="lc"><span class="tok-com"># 2. Probabilities -&gt; logits (inverse sigmoid), then per-sample losses</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">probs <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>array<span class="tok-op">(</span><span class="tok-op">[</span><span class="tok-num">0.99</span><span class="tok-op">,</span> <span class="tok-num">0.60</span><span class="tok-op">,</span> <span class="tok-num">0.40</span><span class="tok-op">,</span> <span class="tok-num">0.10</span><span class="tok-op">,</span> <span class="tok-num">0.01</span><span class="tok-op">]</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">logits <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>log<span class="tok-op">(</span>probs <span class="tok-op">/</span> <span class="tok-op">(</span><span class="tok-num">1.0</span> <span class="tok-op">-</span> probs<span class="tok-op">)</span><span class="tok-op">)</span>           <span class="tok-com"># inverse sigmoid -&gt; raw logits</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">y_true <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>ones_like<span class="tok-op">(</span>probs<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc"> </span></span><span class="code-line"><span class="ln">23</span><span class="lc">losses <span class="tok-op">=</span> bce_per_sample<span class="tok-op">(</span>logits<span class="tok-op">,</span> y_true<span class="tok-op">)</span>          <span class="tok-com"># shape: (5,), one loss per sample</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc"><span class="tok-kw">for</span> p<span class="tok-op">,</span> l <span class="tok-kw">in</span> <span class="tok-bi">zip</span><span class="tok-op">(</span>probs<span class="tok-op">,</span> losses<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc">    <span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"p = {p:4.2f} -&gt; BCE loss = {l:.4f}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc"> </span></span><span class="code-line"><span class="ln">27</span><span class="lc"><span class="tok-com"># 3. Confidently wrong (0.01) vs. uncertainly wrong (0.40)</span></span></span><span class="code-line"><span class="ln">28</span><span class="lc">ratio <span class="tok-op">=</span> losses<span class="tok-op">[</span><span class="tok-op">-</span><span class="tok-num">1</span><span class="tok-op">]</span> <span class="tok-op">/</span> losses<span class="tok-op">[</span><span class="tok-num">2</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Confidently wrong (0.01) hurts {ratio:.1f}x more than uncertainly wrong (0.40)!"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">30</span><span class="lc"><span class="tok-kw">assert</span> ratio <span class="tok-op">&gt;</span> <span class="tok-num">5.0</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>p = 0.99 -&gt; BCE loss = 0.0101
+p = 0.60 -&gt; BCE loss = 0.5108
+p = 0.40 -&gt; BCE loss = 0.9163
+p = 0.10 -&gt; BCE loss = 2.3026
+p = 0.01 -&gt; BCE loss = 4.6052
+Confidently wrong (0.01) hurts 5.0x more than uncertainly wrong (0.40)!</pre></div><div class="code-note">Returning per-sample losses (instead of only their mean) is essential for hard-example mining, focal weighting, and error slicing.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-3"><div class="ex-head"><span class="ex-num">Exercise 3</span><span class="ex-level">Challenge</span></div><h4>Verify Label Smoothing Against Explicit Smoothed Targets</h4><div class="ex-prompt"><p>Compare a compact smoothed cross-entropy (<code>label_smoothing=0.1</code>) on a 4-class batch against manually constructing smoothed targets (assigning <code>1 - eps + eps/K</code> to the true class and <code>eps/K</code> to all others) and computing <code>-(smooth_targets * log_softmax(logits)).sum(axis=1).mean()</code>.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Build the one-hot matrix with NumPy fancy indexing, use <code>smooth_targets = (1.0 - eps) * one_hot + eps / 4</code>, and verify with <code>np.isclose</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_03_solution.py</span><span class="code-desc">Label smoothing built by hand</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;Label smoothing built by hand and checked against the compact formula.
+
+Inputs: logits shape (2, 4), targets [0, 2], eps = 0.1. Outputs: the smoothed
+target matrix and the loss computed two ways. Route A builds the smoothed
+targets explicitly; route B uses (1-eps)*NLL + eps*(-average log-prob). Equal.
+&quot;&quot;&quot;
+import numpy as np
+
+
+# 1. Stable log-softmax
+def log_softmax(logits):
+    &quot;&quot;&quot;Args: logits (n, K). Returns: log-probs (n, K) via the row-max trick.&quot;&quot;&quot;
+    shifted = logits - logits.max(axis=1, keepdims=True)
+    log_sum_exp = np.log(np.exp(shifted).sum(axis=1, keepdims=True))
+    return shifted - log_sum_exp
+
+
+# 2. Route A: build smoothed targets by hand (one-hot via fancy indexing)
+def smoothed_targets(y_idx, num_classes, eps):
+    &quot;&quot;&quot;Args: class indices (n,), num_classes K, eps. Returns: targets (n, K).
+
+    True class gets (1 - eps) + eps/K; every other class gets eps/K.
+    &quot;&quot;&quot;
+    n = len(y_idx)
+    one_hot = np.zeros((n, num_classes))
+    one_hot[np.arange(n), y_idx] = 1.0
+    return (1.0 - eps) * one_hot + eps / num_classes
+
+
+def cross_entropy_from_targets(logits, targets):
+    &quot;&quot;&quot;Args: logits (n, K), soft targets (n, K). Returns: mean -sum(t * logp).&quot;&quot;&quot;
+    log_probs = log_softmax(logits)
+    return float(-np.sum(targets * log_probs, axis=1).mean())
+
+
+# 3. Route B: compact smoothed CE = (1-eps)*hard NLL + eps*(-mean log-prob)
+def cross_entropy_smoothed(logits, y_idx, eps):
+    &quot;&quot;&quot;Args: logits (n, K), targets (n,), eps. Returns: mean smoothed loss.&quot;&quot;&quot;
+    log_probs = log_softmax(logits)
+    n = logits.shape[0]
+    nll = -log_probs[np.arange(n), y_idx].mean()
+    uniform_term = -log_probs.mean(axis=1).mean()
+    return float((1.0 - eps) * nll + eps * uniform_term)
+
+
+# 4. Compare the two routes on the same batch
+logits = np.array([[2.0, 0.5, -1.0, 0.2], [-0.4, 0.1, 1.9, -0.3]])
+y_idx = np.array([0, 2])
+eps, num_classes = 0.1, 4
+
+targets_smooth = smoothed_targets(y_idx, num_classes, eps)
+loss_manual = cross_entropy_from_targets(logits, targets_smooth)
+loss_compact = cross_entropy_smoothed(logits, y_idx, eps)
+
+print(&quot;Smoothed targets:\n&quot;, np.round(targets_smooth, 3))
+print(f&quot;Manual smoothed CE (compact) : {loss_compact:.4f}&quot;)
+print(f&quot;Manual smoothed CE (targets) : {loss_manual:.4f}&quot;)
+assert np.isclose(loss_compact, loss_manual)
+assert np.allclose(targets_smooth.sum(axis=1), np.ones(2))"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Label</span> smoothing built by hand <span class="tok-kw">and</span> checked against the compact formula<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-type">Inputs</span><span class="tok-op">:</span> logits shape <span class="tok-op">(</span><span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">4</span><span class="tok-op">)</span><span class="tok-op">,</span> targets <span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-num">2</span><span class="tok-op">]</span><span class="tok-op">,</span> eps <span class="tok-op">=</span> <span class="tok-num">0.1</span><span class="tok-op">.</span> <span class="tok-type">Outputs</span><span class="tok-op">:</span> the smoothed</span></span><span class="code-line"><span class="ln">4</span><span class="lc">target matrix <span class="tok-kw">and</span> the loss computed two ways<span class="tok-op">.</span> <span class="tok-type">Route</span> <span class="tok-type">A</span> builds the smoothed</span></span><span class="code-line"><span class="ln">5</span><span class="lc">targets explicitly<span class="tok-op">;</span> route <span class="tok-type">B</span> uses <span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">-</span>eps<span class="tok-op">)</span><span class="tok-op">*</span><span class="tok-type">NLL</span> <span class="tok-op">+</span> eps<span class="tok-op">*</span><span class="tok-op">(</span><span class="tok-op">-</span>average log<span class="tok-op">-</span>prob<span class="tok-op">)</span><span class="tok-op">.</span> <span class="tok-type">Equal</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"> </span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-com"># 1. Stable log-softmax</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">log_softmax</span><span class="tok-op">(</span>logits<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc">    <span class="tok-str">"""Args: logits (n, K). Returns: log-probs (n, K) via the row-max trick."""</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc">    shifted <span class="tok-op">=</span> logits <span class="tok-op">-</span> logits<span class="tok-op">.</span><span class="tok-bi">max</span><span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">,</span> keepdims<span class="tok-op">=</span><span class="tok-kw">True</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc">    log_sum_exp <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>log<span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>exp<span class="tok-op">(</span>shifted<span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-bi">sum</span><span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">,</span> keepdims<span class="tok-op">=</span><span class="tok-kw">True</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">15</span><span class="lc">    <span class="tok-kw">return</span> shifted <span class="tok-op">-</span> log_sum_exp</span></span><span class="code-line"><span class="ln">16</span><span class="lc"> </span></span><span class="code-line"><span class="ln">17</span><span class="lc"> </span></span><span class="code-line"><span class="ln">18</span><span class="lc"><span class="tok-com"># 2. Route A: build smoothed targets by hand (one-hot via fancy indexing)</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">smoothed_targets</span><span class="tok-op">(</span>y_idx<span class="tok-op">,</span> num_classes<span class="tok-op">,</span> eps<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Args</span><span class="tok-op">:</span> <span class="tok-kw">class</span> indices <span class="tok-op">(</span>n<span class="tok-op">,</span><span class="tok-op">)</span><span class="tok-op">,</span> num_classes <span class="tok-type">K</span><span class="tok-op">,</span> eps<span class="tok-op">.</span> <span class="tok-type">Returns</span><span class="tok-op">:</span> targets <span class="tok-op">(</span>n<span class="tok-op">,</span> <span class="tok-type">K</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc"> </span></span><span class="code-line"><span class="ln">22</span><span class="lc">    <span class="tok-kw">True</span> <span class="tok-kw">class</span> gets <span class="tok-op">(</span><span class="tok-num">1</span> <span class="tok-op">-</span> eps<span class="tok-op">)</span> <span class="tok-op">+</span> eps<span class="tok-op">/</span><span class="tok-type">K</span><span class="tok-op">;</span> every other <span class="tok-kw">class</span> gets eps<span class="tok-op">/</span><span class="tok-type">K</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc">    n <span class="tok-op">=</span> <span class="tok-bi">len</span><span class="tok-op">(</span>y_idx<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc">    one_hot <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span><span class="tok-op">(</span>n<span class="tok-op">,</span> num_classes<span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc">    one_hot<span class="tok-op">[</span><span class="tok-bi">np</span><span class="tok-op">.</span>arange<span class="tok-op">(</span>n<span class="tok-op">)</span><span class="tok-op">,</span> y_idx<span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-num">1.0</span></span></span><span class="code-line"><span class="ln">27</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-op">(</span><span class="tok-num">1.0</span> <span class="tok-op">-</span> eps<span class="tok-op">)</span> <span class="tok-op">*</span> one_hot <span class="tok-op">+</span> eps <span class="tok-op">/</span> num_classes</span></span><span class="code-line"><span class="ln">28</span><span class="lc"> </span></span><span class="code-line"><span class="ln">29</span><span class="lc"> </span></span><span class="code-line"><span class="ln">30</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">cross_entropy_from_targets</span><span class="tok-op">(</span>logits<span class="tok-op">,</span> targets<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">31</span><span class="lc">    <span class="tok-str">"""Args: logits (n, K), soft targets (n, K). Returns: mean -sum(t * logp)."""</span></span></span><span class="code-line"><span class="ln">32</span><span class="lc">    log_probs <span class="tok-op">=</span> log_softmax<span class="tok-op">(</span>logits<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">33</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">float</span><span class="tok-op">(</span><span class="tok-op">-</span><span class="tok-bi">np</span><span class="tok-op">.</span><span class="tok-bi">sum</span><span class="tok-op">(</span>targets <span class="tok-op">*</span> log_probs<span class="tok-op">,</span> axis<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">.</span>mean<span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">34</span><span class="lc"> </span></span><span class="code-line"><span class="ln">35</span><span class="lc"> </span></span><span class="code-line"><span class="ln">36</span><span class="lc"><span class="tok-com"># 3. Route B: compact smoothed CE = (1-eps)*hard NLL + eps*(-mean log-prob)</span></span></span><span class="code-line"><span class="ln">37</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">cross_entropy_smoothed</span><span class="tok-op">(</span>logits<span class="tok-op">,</span> y_idx<span class="tok-op">,</span> eps<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">38</span><span class="lc">    <span class="tok-str">"""Args: logits (n, K), targets (n,), eps. Returns: mean smoothed loss."""</span></span></span><span class="code-line"><span class="ln">39</span><span class="lc">    log_probs <span class="tok-op">=</span> log_softmax<span class="tok-op">(</span>logits<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">40</span><span class="lc">    n <span class="tok-op">=</span> logits<span class="tok-op">.</span>shape<span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">41</span><span class="lc">    nll <span class="tok-op">=</span> <span class="tok-op">-</span>log_probs<span class="tok-op">[</span><span class="tok-bi">np</span><span class="tok-op">.</span>arange<span class="tok-op">(</span>n<span class="tok-op">)</span><span class="tok-op">,</span> y_idx<span class="tok-op">]</span><span class="tok-op">.</span>mean<span class="tok-op">(</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">42</span><span class="lc">    uniform_term <span class="tok-op">=</span> <span class="tok-op">-</span>log_probs<span class="tok-op">.</span>mean<span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">.</span>mean<span class="tok-op">(</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">43</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">float</span><span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-num">1.0</span> <span class="tok-op">-</span> eps<span class="tok-op">)</span> <span class="tok-op">*</span> nll <span class="tok-op">+</span> eps <span class="tok-op">*</span> uniform_term<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">44</span><span class="lc"> </span></span><span class="code-line"><span class="ln">45</span><span class="lc"> </span></span><span class="code-line"><span class="ln">46</span><span class="lc"><span class="tok-com"># 4. Compare the two routes on the same batch</span></span></span><span class="code-line"><span class="ln">47</span><span class="lc">logits <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>array<span class="tok-op">(</span><span class="tok-op">[</span><span class="tok-op">[</span><span class="tok-num">2.0</span><span class="tok-op">,</span> <span class="tok-num">0.5</span><span class="tok-op">,</span> <span class="tok-op">-</span><span class="tok-num">1.0</span><span class="tok-op">,</span> <span class="tok-num">0.2</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-op">[</span><span class="tok-op">-</span><span class="tok-num">0.4</span><span class="tok-op">,</span> <span class="tok-num">0.1</span><span class="tok-op">,</span> <span class="tok-num">1.9</span><span class="tok-op">,</span> <span class="tok-op">-</span><span class="tok-num">0.3</span><span class="tok-op">]</span><span class="tok-op">]</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">48</span><span class="lc">y_idx <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>array<span class="tok-op">(</span><span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-num">2</span><span class="tok-op">]</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">49</span><span class="lc">eps<span class="tok-op">,</span> num_classes <span class="tok-op">=</span> <span class="tok-num">0.1</span><span class="tok-op">,</span> <span class="tok-num">4</span></span></span><span class="code-line"><span class="ln">50</span><span class="lc"> </span></span><span class="code-line"><span class="ln">51</span><span class="lc">targets_smooth <span class="tok-op">=</span> smoothed_targets<span class="tok-op">(</span>y_idx<span class="tok-op">,</span> num_classes<span class="tok-op">,</span> eps<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">52</span><span class="lc">loss_manual <span class="tok-op">=</span> cross_entropy_from_targets<span class="tok-op">(</span>logits<span class="tok-op">,</span> targets_smooth<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">53</span><span class="lc">loss_compact <span class="tok-op">=</span> cross_entropy_smoothed<span class="tok-op">(</span>logits<span class="tok-op">,</span> y_idx<span class="tok-op">,</span> eps<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">54</span><span class="lc"> </span></span><span class="code-line"><span class="ln">55</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"Smoothed targets:\n"</span><span class="tok-op">,</span> <span class="tok-bi">np</span><span class="tok-op">.</span><span class="tok-bi">round</span><span class="tok-op">(</span>targets_smooth<span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">56</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Manual smoothed CE (compact) : {loss_compact:.4f}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">57</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Manual smoothed CE (targets) : {loss_manual:.4f}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">58</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">np</span><span class="tok-op">.</span>isclose<span class="tok-op">(</span>loss_compact<span class="tok-op">,</span> loss_manual<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">59</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">np</span><span class="tok-op">.</span>allclose<span class="tok-op">(</span>targets_smooth<span class="tok-op">.</span><span class="tok-bi">sum</span><span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-bi">np</span><span class="tok-op">.</span>ones<span class="tok-op">(</span><span class="tok-num">2</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Smoothed targets:
+ [[0.925 0.025 0.025 0.025]
+ [0.025 0.025 0.925 0.025]]
+Manual smoothed CE (compact) : 0.4989
+Manual smoothed CE (targets) : 0.4989</pre></div><div class="code-note">Our compact smoothed cross-entropy implements this exact smoothed target distribution in one line: <code>(1 - eps) * NLL + eps * (-mean log-prob)</code>.</div></div></div></details></div></article>
+    </section>
+    </div>
+
+    <nav class="lesson-footer-nav" aria-label="Lesson navigation">
+      <a class="nav-link nav-prev" href="03_forward_pass_and_mlps.html"><span class="nav-label">Previous</span><span class="nav-title">03 MLPs and the forward pass</span></a>
+      <a class="nav-link nav-center" href="nn.html"><span class="nav-label">Index</span><span class="nav-title">Syllabus</span></a>
+      <a class="nav-link nav-next" href="05_gradient_descent_and_optimizers.html"><span class="nav-label">Next</span><span class="nav-title">05 Optimizers and AdamW</span></a>
+    </nav>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>NN 101: Neural networks in Python and NumPy</span>
+    <a href="nn.html">Syllabus</a>
+  </div>
+</footer>
+<script src="course.js"></script>
+</body>
+</html>

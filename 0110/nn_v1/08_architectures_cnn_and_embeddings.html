@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>08 CNNs and embeddings | NN 101</title>
+<script>
+(function(){
+  var t = localStorage.getItem("nn101_theme");
+  if(!t){ t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-lesson-id="08">
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="nn.html">NN 101</a>
+    <div class="topbar-controls">
+      <select class="lesson-jump" aria-label="Jump to lesson" onchange="if(this.value) window.location.href=this.value;">
+        <option value="nn.html">Course syllabus</option>
+        <option value="01_neuron_and_vectors.html">01 The neuron and vectors</option>
+<option value="02_activations_and_nonlinearity.html">02 Activation functions</option>
+<option value="03_forward_pass_and_mlps.html">03 MLPs and the forward pass</option>
+<option value="04_loss_functions_and_likelihood.html">04 Loss functions</option>
+<option value="05_gradient_descent_and_optimizers.html">05 Optimizers and AdamW</option>
+<option value="06_backpropagation_and_autograd.html">06 Backprop and grad check</option>
+<option value="07_training_craft_and_regularization.html">07 Training craft</option>
+<option value="08_architectures_cnn_and_embeddings.html" selected>08 CNNs and embeddings</option>
+<option value="09_architectures_sequences_and_attention.html">09 RNNs and attention</option>
+<option value="10_generalization_cv_and_leakage.html">10 Generalization and CV</option>
+<option value="11_evaluation_calibration_and_slicing.html">11 Evaluation and calibration</option>
+<option value="12_real_world_project_and_production.html">12 Capstone and production</option>
+      </select>
+      <button class="action-btn complete-btn" id="completeBtn" type="button" onclick="toggleComplete('08')">
+        <span class="check-box" aria-hidden="true"></span><span class="label">Mark complete</span>
+      </button>
+      <button class="action-btn theme-btn" id="themeToggle" type="button" onclick="toggleTheme()" aria-label="Switch color theme">
+        <span id="themeLabel">Dark mode</span>
+      </button>
+    </div>
+  </div>
+  <div class="read-progress" id="readProgress"></div>
+</header>
+
+<div class="page-shell">
+  <aside class="sidebar" aria-label="Lesson outline">
+    <div class="sidebar-sticky">
+      <a class="back-link" href="nn.html">Course syllabus</a>
+      <div class="sidebar-phase">Part 3: Craft and architectures</div>
+      <div class="sidebar-heading">Contents</div>
+      <ul class="toc-list">
+        <li><a href="#inductive-bias">1. Architecture as a Prior</a></li>
+<li><a href="#embeddings">2. Categorical Embeddings</a></li>
+<li><a href="#cnns">3. Convolutional Networks</a></li>
+<li><a href="#code-lab">4. Code Lab</a></li>
+<li><a href="#exercises">5. Practice Exercises</a></li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="lesson-main">
+    <header class="lesson-header">
+      <div class="lesson-meta">
+        <span class="meta-seq">Lesson 8 of 12</span>
+        <span>Part 3: Craft and architectures</span>
+        <span>40 min</span>
+      </div>
+      <h1>Architectures I: inductive bias, embeddings, and CNNs</h1>
+      <p class="hero-sub">Understanding architectural inductive bias, building hybrid tabular models with a NumPy embedding table + <code>pandas</code>, modern convolution blocks written in NumPy, and transfer learning with frozen hand-made filters.</p>
+      <div class="objectives-block">
+        <div class="obj-heading">Learning goals</div>
+        <ul><li>Choose the right neural family (MLP, CNN, RNN, Transformer) based on data structure rather than hype.</li>
+<li>Combine a NumPy embedding table (fancy indexing) with continuous features in a hybrid tabular network.</li>
+<li>Build modern convolution -> ReLU -> max-pool blocks in NumPy and train a dense head on frozen hand-made edge-detector filters.</li></ul>
+      </div>
+    </header>
+
+    <div class="lesson-content">
+      
+    <section id="inductive-bias">
+      <h2>1. Architecture Is a Prior (Inductive Bias)</h2>
+      <p>An MLP connects every input to every hidden neuron—it assumes nothing about which features belong together. That generality is expensive: on images, text, or audio, an MLP wastes millions of parameters re-learning the same pattern at every pixel or word position.</p>
+      <div class="callout callout-stat">
+        <div class="callout-title">Inductive Bias in Plain English</div>
+        <p><strong>Architecture encodes your belief about data structure.</strong> A CNN believes nearby pixels belong together and patterns repeat across space. A Transformer believes any two positions in a sequence may attend to each other. When your architectural belief matches reality, you need far less data; when it clashes with reality, your model fights the data.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Family</th><th>Built-In Assumption</th><th>Best Data Types</th></tr></thead>
+          <tbody>
+            <tr><td><strong>MLP + Embeddings</strong></td><td>Dense interactions + learned categorical similarity</td><td>Tabular data, structured records</td></tr>
+            <tr><td><strong>CNN</strong></td><td>Local neighborhoods + translation invariance (weight sharing)</td><td>Images, spectrograms, 1D/2D grids</td></tr>
+            <tr><td><strong>RNN / LSTM / GRU</strong></td><td>Step-by-step causal order + running state</td><td>Streaming telemetry, lightweight edge time-series</td></tr>
+            <tr><td><strong>Transformer</strong></td><td>All-pairs content-based attention + positional encoding</td><td>Text, code, long sequences, multimodal data</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="embeddings">
+      <h2>2. Embeddings: Turning Categories Into Learned Geometry</h2>
+      <p>How do you feed a category with 5,000 possible values (a district, product SKU, or word) into a neural network? One-hot encoding creates a 5,000-column vector of 4,999 zeros and 1 one—wasteful and blind to similarity. An <strong>Embedding layer</strong> is simply a lookup table of shape <code>(num_categories, embed_dim)</code>. Mathematically, looking up row <code>k</code> is identical to multiplying a one-hot vector by a Dense weight matrix—just 1,000x faster—and categories that predict similar targets naturally drift near each other in vector space.</p>
+    </section>
+
+    <section id="cnns">
+      <h2>3. Convolutional Neural Networks (CNNs)</h2>
+      <p>A 2D convolution slides a small filter (typically <code>3x3</code>) across an image, computing a dot product at every location. Three knobs control its geometry:</p>
+      <ul>
+        <li><strong>Kernel size (<code>K</code>):</strong> Width/height of the local receptive field (e.g., 3x3).</li>
+        <li><strong>Stride (<code>S</code>):</strong> How many pixels the filter jumps each step. <code>S=2</code> halves spatial dimensions.</li>
+        <li><strong>Padding (<code>P</code>):</strong> Adding a border of zeros around edges so output dimensions stay preserved (<code>P=1</code> for a <code>3x3</code> kernel keeps size unchanged).</li>
+      </ul>
+      
+    <div class="diagram-card">
+      <div class="diagram-title">How a 2D Convolution Slides a Shared Filter Across a Grid</div>
+      <div class="diagram-sub">Local connectivity + weight sharing: the exact same 3x3 edge detector scans every position.</div>
+      <svg class="diagram-svg" viewBox="0 0 760 215" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="2D Convolution sliding filter diagram">
+        <!-- Input 5x5 grid -->
+        <text x="115" y="20" text-anchor="middle" fill="var(--ink)" font-size="12" font-weight="700">Input Grid (5x5)</text>
+        <g transform="translate(40,32)">
+          <rect x="0" y="0" width="150" height="150" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.5"/>
+          <line x1="30" y1="0" x2="30" y2="150" stroke="var(--border)"/>
+          <line x1="60" y1="0" x2="60" y2="150" stroke="var(--border)"/>
+          <line x1="90" y1="0" x2="90" y2="150" stroke="var(--border)"/>
+          <line x1="120" y1="0" x2="120" y2="150" stroke="var(--border)"/>
+          <line x1="0" y1="30" x2="150" y2="30" stroke="var(--border)"/>
+          <line x1="0" y1="60" x2="150" y2="60" stroke="var(--border)"/>
+          <line x1="0" y1="90" x2="150" y2="90" stroke="var(--border)"/>
+          <line x1="0" y1="120" x2="150" y2="120" stroke="var(--border)"/>
+          <!-- Active 3x3 patch highlight -->
+          <rect x="0" y="0" width="90" height="90" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.4"/>
+          <text x="45" y="50" text-anchor="middle" fill="var(--accent)" font-family="var(--mono)" font-size="11" font-weight="800">3x3 patch</text>
+        </g>
+
+        <!-- Multiply sign -->
+        <text x="235" y="112" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="20" font-weight="700">*</text>
+
+        <!-- Kernel 3x3 -->
+        <text x="335" y="20" text-anchor="middle" fill="var(--indigo)" font-size="12" font-weight="700">Shared Kernel (3x3)</text>
+        <g transform="translate(275,55)">
+          <rect x="0" y="0" width="120" height="105" rx="6" fill="var(--indigo-soft)" stroke="var(--indigo)" stroke-width="2"/>
+          <text x="20" y="26" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13">-1</text>
+          <text x="60" y="26" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13">0</text>
+          <text x="100" y="26" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13">+1</text>
+          <text x="20" y="58" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13">-1</text>
+          <text x="60" y="58" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13">0</text>
+          <text x="100" y="58" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13">+1</text>
+          <text x="20" y="90" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13">-1</text>
+          <text x="60" y="90" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13">0</text>
+          <text x="100" y="90" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13">+1</text>
+        </g>
+
+        <!-- Equals sign -->
+        <text x="450" y="112" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="20" font-weight="700">=</text>
+
+        <!-- Feature Map 3x3 -->
+        <text x="595" y="20" text-anchor="middle" fill="var(--emerald)" font-size="12" font-weight="700">Output Feature Map (3x3)</text>
+        <g transform="translate(535,50)">
+          <rect x="0" y="0" width="120" height="120" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.5"/>
+          <line x1="40" y1="0" x2="40" y2="120" stroke="var(--border)"/>
+          <line x1="80" y1="0" x2="80" y2="120" stroke="var(--border)"/>
+          <line x1="0" y1="40" x2="120" y2="40" stroke="var(--border)"/>
+          <line x1="0" y1="80" x2="120" y2="80" stroke="var(--border)"/>
+          <rect x="0" y="0" width="40" height="40" fill="var(--emerald-soft)" stroke="var(--emerald)" stroke-width="2.2"/>
+          <text x="20" y="25" text-anchor="middle" fill="var(--emerald)" font-family="var(--mono)" font-size="11" font-weight="800">sum</text>
+        </g>
+        <text x="380" y="204" text-anchor="middle" fill="var(--muted)" font-size="11" font-family="var(--mono)">Output size = floor((H + 2*pad - K) / stride) + 1  ->  (5 + 0 - 3)/1 + 1 = 3</text>
+      </svg>
+      <div class="diagram-cap">A single 3x3 filter has only 9 weights + 1 bias, regardless of whether the image is 28x28 or 1024x1024. That is why CNNs learn visual patterns with orders of magnitude fewer parameters than dense MLPs.</div>
+    </div>
+    
+
+      <div class="widget-card" id="w08-card">
+        <div class="widget-header">
+          <h3 class="widget-title">Interactive: 2D Convolution &amp; Receptive Field Explorer</h3>
+          <span class="widget-badge">Interactive Lab</span>
+        </div>
+        <p class="widget-sub">Hover or click any cell in the Output Feature Map to highlight its exact 3&times;3 receptive field on the 8&times;8 input image and inspect the live dot product.</p>
+        <div class="widget-btn-row" id="w08-kernels">
+          <button type="button" class="widget-btn active" data-k="edgeH">Edge Horizontal</button>
+          <button type="button" class="widget-btn" data-k="edgeV">Edge Vertical</button>
+          <button type="button" class="widget-btn" data-k="sharpen">Sharpen</button>
+          <button type="button" class="widget-btn" data-k="blur">Box Blur</button>
+          <button type="button" class="widget-btn" data-k="sobelX">Sobel X</button>
+        </div>
+        <div class="widget-controls">
+          <div class="widget-control">
+            <label for="w08-stride">Stride (S)</label>
+            <select id="w08-stride">
+              <option value="1" selected>Stride = 1</option>
+              <option value="2">Stride = 2 (Downsample)</option>
+            </select>
+          </div>
+          <div class="widget-control">
+            <label for="w08-pad">Padding (P)</label>
+            <select id="w08-pad">
+              <option value="0" selected>Padding = 0 (Valid)</option>
+              <option value="1">Padding = 1 (Same for 3x3)</option>
+            </select>
+          </div>
+        </div>
+        <div class="widget-canvas-wrap">
+          <canvas id="w08-canvas" class="widget-canvas" width="760" height="320" style="cursor:pointer;" aria-label="Interactive 2D convolution receptive field explorer"></canvas>
+        </div>
+        <div class="widget-readout">
+          <div class="widget-metric"><div class="widget-metric-label">Output Shape</div><div class="widget-metric-val" id="w08-m-shape">6 x 6</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">Selected Output Cell</div><div class="widget-metric-val" id="w08-m-cell">(1, 1)</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">Dot Product Value</div><div class="widget-metric-val" id="w08-m-val">0.00</div></div>
+        </div>
+        <div class="widget-cap" id="w08-formula">Hover or click any output cell on the right to see its exact 3x3 receptive field and weighted sum.</div>
+      </div>
+      <script>
+      (function(){
+        var canvas = document.getElementById("w08-canvas");
+        if (!canvas) return;
+        var ctx = canvas.getContext("2d");
+        var kBtns = document.querySelectorAll("#w08-kernels .widget-btn");
+        var strideEl = document.getElementById("w08-stride");
+        var padEl = document.getElementById("w08-pad");
+        var mShape = document.getElementById("w08-m-shape");
+        var mCell = document.getElementById("w08-m-cell");
+        var mVal = document.getElementById("w08-m-val");
+        var formulaEl = document.getElementById("w08-formula");
+
+        // 8x8 geometric cross + box input image
+        var img = [
+          [0, 0, 0, 1, 1, 0, 0, 0],
+          [0, 0, 0, 1, 1, 0, 0, 0],
+          [0, 0, 1, 1, 1, 1, 0, 0],
+          [1, 1, 1, 1, 1, 1, 1, 1],
+          [1, 1, 1, 1, 1, 1, 1, 1],
+          [0, 0, 1, 1, 1, 1, 0, 0],
+          [0, 0, 0, 1, 1, 0, 0, 0],
+          [0, 0, 0, 1, 1, 0, 0, 0]
+        ];
+
+        var kernels = {
+          edgeH:   [[-1, -1, -1], [0, 0, 0], [1, 1, 1]],
+          edgeV:   [[-1, 0, 1], [-1, 0, 1], [-1, 0, 1]],
+          sharpen: [[0, -1, 0], [-1, 5, -1], [0, -1, 0]],
+          blur:    [[0.11, 0.11, 0.11], [0.11, 0.11, 0.11], [0.11, 0.11, 0.11]],
+          sobelX:  [[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]]
+        };
+
+        var curK = "edgeH";
+        var selR = 1, selC = 1;
+        var outBox = { x: 470, y: 42, cell: 32, rows: 6, cols: 6 };
+
+        function getColors(){
+          var cs = getComputedStyle(document.documentElement);
+          return {
+            bg: cs.getPropertyValue("--bg").trim() || "#ffffff",
+            surface: cs.getPropertyValue("--surface").trim() || "#f5f5f5",
+            ink: cs.getPropertyValue("--ink").trim() || "#111111",
+            muted: cs.getPropertyValue("--muted").trim() || "#777777",
+            border: cs.getPropertyValue("--border").trim() || "#cccccc",
+            accent: cs.getPropertyValue("--accent").trim() || "#2563eb",
+            indigo: cs.getPropertyValue("--indigo").trim() || "#4f46e5",
+            emerald: cs.getPropertyValue("--emerald").trim() || "#10b981",
+            rose: cs.getPropertyValue("--rose").trim() || "#e11d48"
+          };
+        }
+
+        function getPadded(pad){
+          var H = 8 + 2 * pad;
+          var g = [];
+          for (var r = 0; r < H; r++) {
+            var row = [];
+            for (var c = 0; c < H; c++) {
+              var ir = r - pad, ic = c - pad;
+              row.push((ir >= 0 && ir < 8 && ic >= 0 && ic < 8) ? img[ir][ic] : 0);
+            }
+            g.push(row);
+          }
+          return g;
+        }
+
+        function computeConv(){
+          var S = parseInt(strideEl.value, 10);
+          var P = parseInt(padEl.value, 10);
+          var K = kernels[curK];
+          var padded = getPadded(P);
+          var H = padded.length;
+          var oh = Math.floor((H - 3) / S) + 1;
+          var ow = Math.floor((H - 3) / S) + 1;
+          var out = [];
+          for (var r = 0; r < oh; r++) {
+            var row = [];
+            for (var c = 0; c < ow; c++) {
+              var sum = 0;
+              for (var kr = 0; kr < 3; kr++) {
+                for (var kc = 0; kc < 3; kc++) {
+                  sum += padded[r * S + kr][c * S + kc] * K[kr][kc];
+                }
+              }
+              row.push(sum);
+            }
+            out.push(row);
+          }
+          return { padded: padded, out: out, S: S, P: P, K: K, oh: oh, ow: ow };
+        }
+
+        function draw(){
+          var col = getColors();
+          var W = canvas.width, H = canvas.height;
+          ctx.fillStyle = col.bg;
+          ctx.fillRect(0, 0, W, H);
+
+          var res = computeConv();
+          if (selR >= res.oh) selR = res.oh - 1;
+          if (selC >= res.ow) selC = res.ow - 1;
+
+          var padN = res.padded.length;
+          var inCell = Math.floor(240 / padN);
+          var inX = 24, inY = 44;
+
+          // Title: Input
+          ctx.fillStyle = col.ink;
+          ctx.font = "600 12px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("Input Grid (" + padN + "x" + padN + (res.P ? ", padded)" : ")"), inX + (padN * inCell) / 2, 26);
+
+          // Draw Input Grid
+          for (var r = 0; r < padN; r++) {
+            for (var c = 0; c < padN; c++) {
+              var isPad = res.P > 0 && (r === 0 || c === 0 || r === padN - 1 || c === padN - 1);
+              var val = res.padded[r][c];
+              var x = inX + c * inCell, y = inY + r * inCell;
+              if (isPad) {
+                ctx.fillStyle = col.surface;
+              } else {
+                ctx.fillStyle = val > 0 ? col.accent : col.bg;
+                ctx.globalAlpha = val > 0 ? 0.28 : 1.0;
+              }
+              ctx.fillRect(x, y, inCell, inCell);
+              ctx.globalAlpha = 1.0;
+              ctx.strokeStyle = col.border;
+              ctx.lineWidth = 1;
+              ctx.strokeRect(x, y, inCell, inCell);
+              ctx.fillStyle = isPad ? col.muted : col.ink;
+              ctx.font = "11px monospace";
+              ctx.fillText(String(val), x + inCell / 2, y + inCell / 2 + 4);
+            }
+          }
+
+          // Highlight active 3x3 receptive field on input
+          var rfX = inX + (selC * res.S) * inCell;
+          var rfY = inY + (selR * res.S) * inCell;
+          ctx.strokeStyle = col.accent;
+          ctx.lineWidth = 2.8;
+          ctx.strokeRect(rfX + 1, rfY + 1, 3 * inCell - 2, 3 * inCell - 2);
+
+          // Draw 3x3 Kernel in middle
+          var kCell = 42, kX = 312, kY = 98;
+          ctx.fillStyle = col.indigo;
+          ctx.font = "600 12px sans-serif";
+          ctx.fillText("3x3 Kernel", kX + (3 * kCell) / 2, 82);
+          for (var kr = 0; kr < 3; kr++) {
+            for (var kc = 0; kc < 3; kc++) {
+              var kv = res.K[kr][kc];
+              var kx = kX + kc * kCell, ky = kY + kr * kCell;
+              ctx.fillStyle = kv > 0 ? col.emerald : (kv < 0 ? col.rose : col.surface);
+              ctx.globalAlpha = kv === 0 ? 1.0 : 0.18;
+              ctx.fillRect(kx, ky, kCell, kCell);
+              ctx.globalAlpha = 1.0;
+              ctx.strokeStyle = col.indigo;
+              ctx.lineWidth = 1.2;
+              ctx.strokeRect(kx, ky, kCell, kCell);
+              ctx.fillStyle = col.ink;
+              ctx.font = "11px monospace";
+              ctx.fillText(Number.isInteger(kv) ? String(kv) : kv.toFixed(2), kx + kCell / 2, ky + kCell / 2 + 4);
+            }
+          }
+
+          // Draw Output Feature Map on right
+          var oCell = Math.floor(240 / Math.max(res.oh, res.ow));
+          var oX = 486, oY = 44;
+          outBox = { x: oX, y: oY, cell: oCell, rows: res.oh, cols: res.ow };
+          ctx.fillStyle = col.emerald;
+          ctx.font = "600 12px sans-serif";
+          ctx.fillText("Output Feature Map (" + res.oh + "x" + res.ow + ")", oX + (res.ow * oCell) / 2, 26);
+
+          var maxAbs = 0.001;
+          for (var r = 0; r < res.oh; r++)
+            for (var c = 0; c < res.ow; c++)
+              maxAbs = Math.max(maxAbs, Math.abs(res.out[r][c]));
+
+          for (var r = 0; r < res.oh; r++) {
+            for (var c = 0; c < res.ow; c++) {
+              var ov = res.out[r][c];
+              var ox = oX + c * oCell, oy = oY + r * oCell;
+              var norm = Math.abs(ov) / maxAbs;
+              ctx.fillStyle = ov >= 0 ? col.emerald : col.rose;
+              ctx.globalAlpha = 0.08 + 0.35 * norm;
+              ctx.fillRect(ox, oy, oCell, oCell);
+              ctx.globalAlpha = 1.0;
+              ctx.strokeStyle = col.border;
+              ctx.lineWidth = 1;
+              ctx.strokeRect(ox, oy, oCell, oCell);
+              ctx.fillStyle = col.ink;
+              ctx.font = "11px monospace";
+              ctx.fillText(Math.abs(ov - Math.round(ov)) < 1e-4 ? String(Math.round(ov)) : ov.toFixed(1), ox + oCell / 2, oy + oCell / 2 + 4);
+            }
+          }
+
+          // Highlight selected output cell
+          ctx.strokeStyle = col.emerald;
+          ctx.lineWidth = 3;
+          ctx.strokeRect(oX + selC * oCell + 1, oY + selR * oCell + 1, oCell - 2, oCell - 2);
+
+          // Update readout + formula
+          var val = res.out[selR][selC];
+          mShape.textContent = res.oh + " x " + res.ow;
+          mCell.textContent = "(" + selR + ", " + selC + ")";
+          mVal.textContent = val.toFixed(2);
+          formulaEl.textContent = "Receptive field rows [" + (selR * res.S) + ".." + (selR * res.S + 2) + "], cols [" + (selC * res.S) + ".." + (selC * res.S + 2) + "]  =>  sum(patch * kernel) = " + val.toFixed(2) + "  |  H_out = floor((8 + 2*" + res.P + " - 3)/" + res.S + ") + 1 = " + res.oh;
+        }
+
+        function handlePointer(e){
+          var rect = canvas.getBoundingClientRect();
+          var scaleX = canvas.width / rect.width;
+          var scaleY = canvas.height / rect.height;
+          var x = (e.clientX - rect.left) * scaleX;
+          var y = (e.clientY - rect.top) * scaleY;
+          var c = Math.floor((x - outBox.x) / outBox.cell);
+          var r = Math.floor((y - outBox.y) / outBox.cell);
+          if (r >= 0 && r < outBox.rows && c >= 0 && c < outBox.cols) {
+            if (r !== selR || c !== selC) {
+              selR = r; selC = c; draw();
+            }
+          }
+        }
+
+        canvas.addEventListener("mousemove", handlePointer);
+        canvas.addEventListener("click", handlePointer);
+        kBtns.forEach(function(b){
+          b.addEventListener("click", function(){
+            kBtns.forEach(function(x){ x.classList.remove("active"); });
+            b.classList.add("active");
+            curK = b.getAttribute("data-k");
+            draw();
+          });
+        });
+        strideEl.addEventListener("change", draw);
+        padEl.addEventListener("change", draw);
+        window.addEventListener("DOMContentLoaded", draw);
+        window.addEventListener("nn101:themechange", draw);
+        draw();
+      })();
+      </script>
+    
+    </section>
+
+    <section id="code-lab">
+      <h2>4. Code Lab: Embeddings, Modern CNNs &amp; Transfer Learning</h2>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">01_tabular_embeddings_numpy.py</span><span class="code-desc">Hybrid Tabular Network With a NumPy Embedding Table + Pandas</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;
+Hybrid tabular model with a NumPy embedding table and pandas.
+A category string becomes an integer id via a dict built from the
+pandas unique values. The embedding table is a plain NumPy array
+of shape (n_categories, emb_dim); looking up ids with fancy
+indexing table[ids] gives one vector per row. Those vectors are
+concatenated with continuous features and passed through a small
+dense head. The table here is fixed (not trained), and we print
+cosine similarities between district vectors to inspect geometry.
+&quot;&quot;&quot;
+
+import numpy as np
+import pandas as pd
+
+
+def cosine_similarity(a, b):
+    &quot;&quot;&quot;Return the cosine similarity between two vectors.
+
+    Args:
+        a: Vector of shape (d,).
+        b: Vector of shape (d,).
+    Returns:
+        Float in [-1, 1]: 1 means same direction, -1 opposite.
+    &quot;&quot;&quot;
+    return float(a @ b / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-12))
+
+
+def relu(Z):
+    &quot;&quot;&quot;Apply ReLU element by element.
+
+    Args:
+        Z: Array of any shape.
+    Returns:
+        Array with negative values replaced by 0.
+    &quot;&quot;&quot;
+    return np.maximum(0.0, Z)
+
+
+# 1. Encode the categorical column as integer ids with a dict.
+df = pd.DataFrame({
+    &quot;district&quot;: [&quot;north&quot;, &quot;south&quot;, &quot;north&quot;, &quot;west&quot;, &quot;east&quot;],
+    &quot;income_z&quot;: [0.4, -0.8, 1.1, -0.2, 0.6],
+    &quot;age_z&quot;: [-0.5, 0.9, 0.2, -1.1, 0.3],
+})
+categories = sorted(df[&quot;district&quot;].unique())
+district_to_id = {name: i for i, name in enumerate(categories)}
+print(&quot;District encoding:&quot;, district_to_id)
+df[&quot;district_id&quot;] = df[&quot;district&quot;].map(district_to_id)
+
+cat_ids = df[&quot;district_id&quot;].to_numpy()                    # shape (5,)
+cont_feats = df[[&quot;income_z&quot;, &quot;age_z&quot;]].to_numpy()         # shape (5, 2)
+
+# 2. Fixed embedding table: row k is the vector for category k.
+rng = np.random.default_rng(0)
+n_categories = len(categories)
+emb_dim = 4
+embedding_table = rng.normal(0.0, 0.5, size=(n_categories, emb_dim))  # (4, 4)
+
+# 3. Fancy indexing looks up one vector per row: (5,) -&gt; (5, 4).
+emb_vecs = embedding_table[cat_ids]                       # shape (5, 4)
+combined = np.concatenate([emb_vecs, cont_feats], axis=1)  # shape (5, 6)
+
+# 4. Small dense head: (5, 6) -&gt; hidden (5, 32) -&gt; logits (5, 1).
+W_head1 = rng.normal(0.0, np.sqrt(2.0 / 6), size=(6, 32))
+b_head1 = np.zeros(32)
+W_head2 = rng.normal(0.0, np.sqrt(2.0 / 32), size=(32, 1))
+b_head2 = np.zeros(1)
+hidden = relu(combined @ W_head1 + b_head1)               # shape (5, 32)
+logits = hidden @ W_head2 + b_head2                       # shape (5, 1)
+
+print(&quot;Embedding table shape:&quot;, embedding_table.shape)
+print(&quot;Output logits shape  :&quot;, logits.shape)
+
+# 5. Inspect geometry: cosine similarity between district vectors.
+north_id = district_to_id[&quot;north&quot;]
+for name in categories:
+    if name == &quot;north&quot;:
+        continue
+    sim = cosine_similarity(embedding_table[north_id], embedding_table[district_to_id[name]])
+    print(f&quot;sim(north, {name:5s}) = {sim:+.4f}&quot;)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-type">Hybrid</span> tabular model <span class="tok-kw">with</span> a <span class="tok-type">NumPy</span> embedding table <span class="tok-kw">and</span> pandas<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-type">A</span> category string becomes an integer id via a <span class="tok-bi">dict</span> built <span class="tok-kw">from</span> the</span></span><span class="code-line"><span class="ln">4</span><span class="lc">pandas unique values<span class="tok-op">.</span> <span class="tok-type">The</span> embedding table <span class="tok-kw">is</span> a plain <span class="tok-type">NumPy</span> array</span></span><span class="code-line"><span class="ln">5</span><span class="lc">of shape <span class="tok-op">(</span>n_categories<span class="tok-op">,</span> emb_dim<span class="tok-op">)</span><span class="tok-op">;</span> looking up ids <span class="tok-kw">with</span> fancy</span></span><span class="code-line"><span class="ln">6</span><span class="lc">indexing table<span class="tok-op">[</span>ids<span class="tok-op">]</span> gives one vector per row<span class="tok-op">.</span> <span class="tok-type">Those</span> vectors are</span></span><span class="code-line"><span class="ln">7</span><span class="lc">concatenated <span class="tok-kw">with</span> continuous features <span class="tok-kw">and</span> passed through a small</span></span><span class="code-line"><span class="ln">8</span><span class="lc">dense head<span class="tok-op">.</span> <span class="tok-type">The</span> table here <span class="tok-kw">is</span> fixed <span class="tok-op">(</span><span class="tok-kw">not</span> trained<span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-kw">and</span> we <span class="tok-bi">print</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc">cosine similarities between district vectors to inspect geometry<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc"> </span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc"><span class="tok-kw">import</span> pandas <span class="tok-kw">as</span> <span class="tok-bi">pd</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc"> </span></span><span class="code-line"><span class="ln">15</span><span class="lc"> </span></span><span class="code-line"><span class="ln">16</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">cosine_similarity</span><span class="tok-op">(</span>a<span class="tok-op">,</span> b<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Return</span> the cosine similarity between two vectors<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc"> </span></span><span class="code-line"><span class="ln">19</span><span class="lc">    <span class="tok-type">Args</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">        a<span class="tok-op">:</span> <span class="tok-type">Vector</span> of shape <span class="tok-op">(</span>d<span class="tok-op">,</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">        b<span class="tok-op">:</span> <span class="tok-type">Vector</span> of shape <span class="tok-op">(</span>d<span class="tok-op">,</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc">    <span class="tok-type">Returns</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc">        <span class="tok-type">Float</span> <span class="tok-kw">in</span> <span class="tok-op">[</span><span class="tok-op">-</span><span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">]</span><span class="tok-op">:</span> <span class="tok-num">1</span> means same direction<span class="tok-op">,</span> <span class="tok-op">-</span><span class="tok-num">1</span> opposite<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">float</span><span class="tok-op">(</span>a <span class="tok-op">@</span> b <span class="tok-op">/</span> <span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>linalg<span class="tok-op">.</span>norm<span class="tok-op">(</span>a<span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-bi">np</span><span class="tok-op">.</span>linalg<span class="tok-op">.</span>norm<span class="tok-op">(</span>b<span class="tok-op">)</span> <span class="tok-op">+</span> <span class="tok-num">1e-12</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc"> </span></span><span class="code-line"><span class="ln">27</span><span class="lc"> </span></span><span class="code-line"><span class="ln">28</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">relu</span><span class="tok-op">(</span><span class="tok-type">Z</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Apply</span> <span class="tok-type">ReLU</span> element by element<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">30</span><span class="lc"> </span></span><span class="code-line"><span class="ln">31</span><span class="lc">    <span class="tok-type">Args</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">32</span><span class="lc">        <span class="tok-type">Z</span><span class="tok-op">:</span> <span class="tok-type">Array</span> of any shape<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">33</span><span class="lc">    <span class="tok-type">Returns</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">34</span><span class="lc">        <span class="tok-type">Array</span> <span class="tok-kw">with</span> negative values replaced by <span class="tok-num">0</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">36</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">np</span><span class="tok-op">.</span>maximum<span class="tok-op">(</span><span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-type">Z</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">37</span><span class="lc"> </span></span><span class="code-line"><span class="ln">38</span><span class="lc"> </span></span><span class="code-line"><span class="ln">39</span><span class="lc"><span class="tok-com"># 1. Encode the categorical column as integer ids with a dict.</span></span></span><span class="code-line"><span class="ln">40</span><span class="lc">df <span class="tok-op">=</span> <span class="tok-bi">pd</span><span class="tok-op">.</span><span class="tok-type">DataFrame</span><span class="tok-op">(</span><span class="tok-op">{</span></span></span><span class="code-line"><span class="ln">41</span><span class="lc">    <span class="tok-str">"district"</span><span class="tok-op">:</span> <span class="tok-op">[</span><span class="tok-str">"north"</span><span class="tok-op">,</span> <span class="tok-str">"south"</span><span class="tok-op">,</span> <span class="tok-str">"north"</span><span class="tok-op">,</span> <span class="tok-str">"west"</span><span class="tok-op">,</span> <span class="tok-str">"east"</span><span class="tok-op">]</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">42</span><span class="lc">    <span class="tok-str">"income_z"</span><span class="tok-op">:</span> <span class="tok-op">[</span><span class="tok-num">0.4</span><span class="tok-op">,</span> <span class="tok-op">-</span><span class="tok-num">0.8</span><span class="tok-op">,</span> <span class="tok-num">1.1</span><span class="tok-op">,</span> <span class="tok-op">-</span><span class="tok-num">0.2</span><span class="tok-op">,</span> <span class="tok-num">0.6</span><span class="tok-op">]</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">43</span><span class="lc">    <span class="tok-str">"age_z"</span><span class="tok-op">:</span> <span class="tok-op">[</span><span class="tok-op">-</span><span class="tok-num">0.5</span><span class="tok-op">,</span> <span class="tok-num">0.9</span><span class="tok-op">,</span> <span class="tok-num">0.2</span><span class="tok-op">,</span> <span class="tok-op">-</span><span class="tok-num">1.1</span><span class="tok-op">,</span> <span class="tok-num">0.3</span><span class="tok-op">]</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">44</span><span class="lc"><span class="tok-op">}</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">45</span><span class="lc">categories <span class="tok-op">=</span> <span class="tok-bi">sorted</span><span class="tok-op">(</span>df<span class="tok-op">[</span><span class="tok-str">"district"</span><span class="tok-op">]</span><span class="tok-op">.</span>unique<span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">46</span><span class="lc">district_to_id <span class="tok-op">=</span> <span class="tok-op">{</span>name<span class="tok-op">:</span> i <span class="tok-kw">for</span> i<span class="tok-op">,</span> name <span class="tok-kw">in</span> <span class="tok-bi">enumerate</span><span class="tok-op">(</span>categories<span class="tok-op">)</span><span class="tok-op">}</span></span></span><span class="code-line"><span class="ln">47</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"District encoding:"</span><span class="tok-op">,</span> district_to_id<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">48</span><span class="lc">df<span class="tok-op">[</span><span class="tok-str">"district_id"</span><span class="tok-op">]</span> <span class="tok-op">=</span> df<span class="tok-op">[</span><span class="tok-str">"district"</span><span class="tok-op">]</span><span class="tok-op">.</span>map<span class="tok-op">(</span>district_to_id<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">49</span><span class="lc"> </span></span><span class="code-line"><span class="ln">50</span><span class="lc">cat_ids <span class="tok-op">=</span> df<span class="tok-op">[</span><span class="tok-str">"district_id"</span><span class="tok-op">]</span><span class="tok-op">.</span>to_numpy<span class="tok-op">(</span><span class="tok-op">)</span>                    <span class="tok-com"># shape (5,)</span></span></span><span class="code-line"><span class="ln">51</span><span class="lc">cont_feats <span class="tok-op">=</span> df<span class="tok-op">[</span><span class="tok-op">[</span><span class="tok-str">"income_z"</span><span class="tok-op">,</span> <span class="tok-str">"age_z"</span><span class="tok-op">]</span><span class="tok-op">]</span><span class="tok-op">.</span>to_numpy<span class="tok-op">(</span><span class="tok-op">)</span>         <span class="tok-com"># shape (5, 2)</span></span></span><span class="code-line"><span class="ln">52</span><span class="lc"> </span></span><span class="code-line"><span class="ln">53</span><span class="lc"><span class="tok-com"># 2. Fixed embedding table: row k is the vector for category k.</span></span></span><span class="code-line"><span class="ln">54</span><span class="lc">rng <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>random<span class="tok-op">.</span>default_rng<span class="tok-op">(</span><span class="tok-num">0</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">55</span><span class="lc">n_categories <span class="tok-op">=</span> <span class="tok-bi">len</span><span class="tok-op">(</span>categories<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">56</span><span class="lc">emb_dim <span class="tok-op">=</span> <span class="tok-num">4</span></span></span><span class="code-line"><span class="ln">57</span><span class="lc">embedding_table <span class="tok-op">=</span> rng<span class="tok-op">.</span>normal<span class="tok-op">(</span><span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">0.5</span><span class="tok-op">,</span> size<span class="tok-op">=</span><span class="tok-op">(</span>n_categories<span class="tok-op">,</span> emb_dim<span class="tok-op">)</span><span class="tok-op">)</span>  <span class="tok-com"># (4, 4)</span></span></span><span class="code-line"><span class="ln">58</span><span class="lc"> </span></span><span class="code-line"><span class="ln">59</span><span class="lc"><span class="tok-com"># 3. Fancy indexing looks up one vector per row: (5,) -&gt; (5, 4).</span></span></span><span class="code-line"><span class="ln">60</span><span class="lc">emb_vecs <span class="tok-op">=</span> embedding_table<span class="tok-op">[</span>cat_ids<span class="tok-op">]</span>                       <span class="tok-com"># shape (5, 4)</span></span></span><span class="code-line"><span class="ln">61</span><span class="lc">combined <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>concatenate<span class="tok-op">(</span><span class="tok-op">[</span>emb_vecs<span class="tok-op">,</span> cont_feats<span class="tok-op">]</span><span class="tok-op">,</span> axis<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">)</span>  <span class="tok-com"># shape (5, 6)</span></span></span><span class="code-line"><span class="ln">62</span><span class="lc"> </span></span><span class="code-line"><span class="ln">63</span><span class="lc"><span class="tok-com"># 4. Small dense head: (5, 6) -&gt; hidden (5, 32) -&gt; logits (5, 1).</span></span></span><span class="code-line"><span class="ln">64</span><span class="lc"><span class="tok-type">W_head1</span> <span class="tok-op">=</span> rng<span class="tok-op">.</span>normal<span class="tok-op">(</span><span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-bi">np</span><span class="tok-op">.</span>sqrt<span class="tok-op">(</span><span class="tok-num">2.0</span> <span class="tok-op">/</span> <span class="tok-num">6</span><span class="tok-op">)</span><span class="tok-op">,</span> size<span class="tok-op">=</span><span class="tok-op">(</span><span class="tok-num">6</span><span class="tok-op">,</span> <span class="tok-num">32</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">65</span><span class="lc">b_head1 <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span><span class="tok-num">32</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">66</span><span class="lc"><span class="tok-type">W_head2</span> <span class="tok-op">=</span> rng<span class="tok-op">.</span>normal<span class="tok-op">(</span><span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-bi">np</span><span class="tok-op">.</span>sqrt<span class="tok-op">(</span><span class="tok-num">2.0</span> <span class="tok-op">/</span> <span class="tok-num">32</span><span class="tok-op">)</span><span class="tok-op">,</span> size<span class="tok-op">=</span><span class="tok-op">(</span><span class="tok-num">32</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">67</span><span class="lc">b_head2 <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">68</span><span class="lc">hidden <span class="tok-op">=</span> relu<span class="tok-op">(</span>combined <span class="tok-op">@</span> <span class="tok-type">W_head1</span> <span class="tok-op">+</span> b_head1<span class="tok-op">)</span>               <span class="tok-com"># shape (5, 32)</span></span></span><span class="code-line"><span class="ln">69</span><span class="lc">logits <span class="tok-op">=</span> hidden <span class="tok-op">@</span> <span class="tok-type">W_head2</span> <span class="tok-op">+</span> b_head2                       <span class="tok-com"># shape (5, 1)</span></span></span><span class="code-line"><span class="ln">70</span><span class="lc"> </span></span><span class="code-line"><span class="ln">71</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"Embedding table shape:"</span><span class="tok-op">,</span> embedding_table<span class="tok-op">.</span>shape<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">72</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"Output logits shape  :"</span><span class="tok-op">,</span> logits<span class="tok-op">.</span>shape<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">73</span><span class="lc"> </span></span><span class="code-line"><span class="ln">74</span><span class="lc"><span class="tok-com"># 5. Inspect geometry: cosine similarity between district vectors.</span></span></span><span class="code-line"><span class="ln">75</span><span class="lc">north_id <span class="tok-op">=</span> district_to_id<span class="tok-op">[</span><span class="tok-str">"north"</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">76</span><span class="lc"><span class="tok-kw">for</span> name <span class="tok-kw">in</span> categories<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">77</span><span class="lc">    <span class="tok-kw">if</span> name <span class="tok-op">=</span><span class="tok-op">=</span> <span class="tok-str">"north"</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">78</span><span class="lc">        <span class="tok-kw">continue</span></span></span><span class="code-line"><span class="ln">79</span><span class="lc">    sim <span class="tok-op">=</span> cosine_similarity<span class="tok-op">(</span>embedding_table<span class="tok-op">[</span>north_id<span class="tok-op">]</span><span class="tok-op">,</span> embedding_table<span class="tok-op">[</span>district_to_id<span class="tok-op">[</span>name<span class="tok-op">]</span><span class="tok-op">]</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">80</span><span class="lc">    <span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"sim(north, {name:5s}) = {sim:+.4f}"</span><span class="tok-op">)</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>District encoding: {'east': 0, 'north': 1, 'south': 2, 'west': 3}
+Embedding table shape: (4, 4)
+Output logits shape  : (5, 1)
+sim(north, east ) = +0.7000
+sim(north, south) = -0.3120
+sim(north, west ) = -0.2415</pre></div><div class="code-note">Fancy indexing a NumPy embedding table with <code>table[ids]</code> automatically handles duplicate category IDs and pairs seamlessly with <code>pandas</code> integer codes built from a dict mapping.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">02_modern_cnn_block_numpy.py</span><span class="code-desc">Modern ConvBlock &amp; SmallCNN With Shape Verification</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;
+A tiny CNN in NumPy: explicit-loop convolution, ReLU, max-pool.
+Input batches have shape (N, C, H, W). The convolution loops over
+every output position (real frameworks vectorize this; loops are
+for learning). The conv filters are FIXED random filters here --
+only the final dense head after flattening is trained by gradient
+descent, and we say so in the output. Shapes are printed at each stage.
+&quot;&quot;&quot;
+
+import numpy as np
+
+
+def relu(Z):
+    &quot;&quot;&quot;Apply ReLU element by element.
+
+    Args:
+        Z: Array of any shape.
+    Returns:
+        Array with negative values replaced by 0.
+    &quot;&quot;&quot;
+    return np.maximum(0.0, Z)
+
+
+def conv2d_forward(X, kernels, bias, padding=1):
+    &quot;&quot;&quot;Slide each filter over the input with explicit loops.
+
+    Args:
+        X: Input batch, shape (N, C_in, H, W).
+        kernels: Filters, shape (C_out, C_in, K, K).
+        bias: One bias per output channel, shape (C_out,).
+        padding: Zero border added around each image.
+    Returns:
+        Output batch, shape (N, C_out, H_out, W_out) where
+        H_out = H + 2 * padding - K + 1 (same for W_out).
+    &quot;&quot;&quot;
+    n, c_in, h, w = X.shape
+    c_out, _, k, _ = kernels.shape
+    # 1. Add a zero border so edge pixels get a full 3x3 neighborhood.
+    X_pad = np.pad(X, ((0, 0), (0, 0), (padding, padding), (padding, padding)))
+    h_out = h + 2 * padding - k + 1
+    w_out = w + 2 * padding - k + 1
+    out = np.zeros((n, c_out, h_out, w_out))
+    # 2. Loop over output positions; the dot product sums one patch.
+    for img in range(n):
+        for f in range(c_out):
+            for i in range(h_out):
+                for j in range(w_out):
+                    patch = X_pad[img, :, i:i + k, j:j + k]  # shape (C_in, K, K)
+                    out[img, f, i, j] = np.sum(patch * kernels[f]) + bias[f]
+    return out
+
+
+def maxpool2d_forward(X):
+    &quot;&quot;&quot;Max-pool each non-overlapping 2x2 window.
+
+    Args:
+        X: Input batch, shape (N, C, H, W) with even H and W.
+    Returns:
+        Batch of shape (N, C, H // 2, W // 2).
+    &quot;&quot;&quot;
+    n, c, h, w = X.shape
+    out = np.zeros((n, c, h // 2, w // 2))
+    for img in range(n):
+        for ch in range(c):
+            for i in range(h // 2):
+                for j in range(w // 2):
+                    window = X[img, ch, 2 * i:2 * i + 2, 2 * j:2 * j + 2]
+                    out[img, ch, i, j] = window.max()
+    return out
+
+
+def softmax(Z):
+    &quot;&quot;&quot;Row-wise softmax, computed stably by subtracting the row max.
+
+    Args:
+        Z: Logits, shape (n_samples, n_classes).
+    Returns:
+        Probabilities with the same shape; each row sums to 1.
+    &quot;&quot;&quot;
+    Z = Z - Z.max(axis=1, keepdims=True)
+    exp_Z = np.exp(Z)
+    return exp_Z / exp_Z.sum(axis=1, keepdims=True)
+
+
+# 1. Tiny fake dataset: 4 images of shape (1, 8, 8), 3 classes.
+rng = np.random.default_rng(42)
+X = rng.normal(0.0, 1.0, size=(4, 1, 8, 8))       # X shape: (4, 1, 8, 8)
+y = np.array([0, 1, 2, 1])                        # one label per image
+n_classes = 3
+
+# 2. Fixed random conv filters: these are NOT trained in this lesson.
+kernels = rng.normal(0.0, 0.5, size=(4, 1, 3, 3))  # shape (4, 1, 3, 3)
+conv_bias = np.zeros(4)
+
+# 3. Forward pass with a shape trace at every stage.
+feat = conv2d_forward(X, kernels, conv_bias, padding=1)  # (4, 4, 8, 8)
+print(&quot;After conv + bias:&quot;, feat.shape)
+feat = relu(feat)
+print(&quot;After ReLU       :&quot;, feat.shape)
+feat = maxpool2d_forward(feat)                            # (4, 4, 4, 4)
+print(&quot;After maxpool    :&quot;, feat.shape)
+flat = feat.reshape(4, -1)                                # shape (4, 64)
+print(&quot;After flatten    :&quot;, flat.shape)
+
+# 4. Train ONLY the dense head by full-batch gradient descent.
+W_head = rng.normal(0.0, 0.1, size=(flat.shape[1], n_classes))  # (64, 3)
+b_head = np.zeros(n_classes)
+one_hot = np.zeros((4, n_classes))
+one_hot[np.arange(4), y] = 1.0
+
+for epoch in range(201):
+    logits = flat @ W_head + b_head                    # shape (4, 3)
+    probs = softmax(logits)
+    loss = -np.mean(np.log(probs[np.arange(4), y] + 1e-12))
+    if epoch in (0, 200):
+        pred = np.argmax(probs, axis=1)
+        print(f&quot;Epoch {epoch:3d} | head loss={loss:.4f} | train acc={np.mean(pred == y):.2f}&quot;)
+    # Gradient of softmax cross-entropy w.r.t. logits is (probs - one_hot) / n.
+    delta = (probs - one_hot) / 4.0                    # shape (4, 3)
+    W_head -= 0.5 * (flat.T @ delta)                   # shape (64, 3)
+    b_head -= 0.5 * delta.sum(axis=0)
+
+print(&quot;Final logits shape:&quot;, logits.shape)
+print(&quot;Note: conv filters were fixed; only the dense head was trained.&quot;)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-type">A</span> tiny <span class="tok-type">CNN</span> <span class="tok-kw">in</span> <span class="tok-type">NumPy</span><span class="tok-op">:</span> explicit<span class="tok-op">-</span>loop convolution<span class="tok-op">,</span> <span class="tok-type">ReLU</span><span class="tok-op">,</span> <span class="tok-bi">max</span><span class="tok-op">-</span>pool<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-type">Input</span> batches have shape <span class="tok-op">(</span><span class="tok-type">N</span><span class="tok-op">,</span> <span class="tok-type">C</span><span class="tok-op">,</span> <span class="tok-type">H</span><span class="tok-op">,</span> <span class="tok-type">W</span><span class="tok-op">)</span><span class="tok-op">.</span> <span class="tok-type">The</span> convolution loops over</span></span><span class="code-line"><span class="ln">4</span><span class="lc">every output position <span class="tok-op">(</span>real frameworks vectorize this<span class="tok-op">;</span> loops are</span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-kw">for</span> learning<span class="tok-op">)</span><span class="tok-op">.</span> <span class="tok-type">The</span> conv filters are <span class="tok-type">FIXED</span> random filters here <span class="tok-op">-</span><span class="tok-op">-</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc">only the final dense head after flattening <span class="tok-kw">is</span> trained by gradient</span></span><span class="code-line"><span class="ln">7</span><span class="lc">descent<span class="tok-op">,</span> <span class="tok-kw">and</span> we say so <span class="tok-kw">in</span> the output<span class="tok-op">.</span> <span class="tok-type">Shapes</span> are printed at each stage<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc"> </span></span><span class="code-line"><span class="ln">12</span><span class="lc"> </span></span><span class="code-line"><span class="ln">13</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">relu</span><span class="tok-op">(</span><span class="tok-type">Z</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Apply</span> <span class="tok-type">ReLU</span> element by element<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">15</span><span class="lc"> </span></span><span class="code-line"><span class="ln">16</span><span class="lc">    <span class="tok-type">Args</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">        <span class="tok-type">Z</span><span class="tok-op">:</span> <span class="tok-type">Array</span> of any shape<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc">    <span class="tok-type">Returns</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">        <span class="tok-type">Array</span> <span class="tok-kw">with</span> negative values replaced by <span class="tok-num">0</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">np</span><span class="tok-op">.</span>maximum<span class="tok-op">(</span><span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-type">Z</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc"> </span></span><span class="code-line"><span class="ln">23</span><span class="lc"> </span></span><span class="code-line"><span class="ln">24</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">conv2d_forward</span><span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">,</span> kernels<span class="tok-op">,</span> bias<span class="tok-op">,</span> padding<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Slide</span> each filter over the input <span class="tok-kw">with</span> explicit loops<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc"> </span></span><span class="code-line"><span class="ln">27</span><span class="lc">    <span class="tok-type">Args</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">28</span><span class="lc">        <span class="tok-type">X</span><span class="tok-op">:</span> <span class="tok-type">Input</span> batch<span class="tok-op">,</span> shape <span class="tok-op">(</span><span class="tok-type">N</span><span class="tok-op">,</span> <span class="tok-type">C_in</span><span class="tok-op">,</span> <span class="tok-type">H</span><span class="tok-op">,</span> <span class="tok-type">W</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc">        kernels<span class="tok-op">:</span> <span class="tok-type">Filters</span><span class="tok-op">,</span> shape <span class="tok-op">(</span><span class="tok-type">C_out</span><span class="tok-op">,</span> <span class="tok-type">C_in</span><span class="tok-op">,</span> <span class="tok-type">K</span><span class="tok-op">,</span> <span class="tok-type">K</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">30</span><span class="lc">        bias<span class="tok-op">:</span> <span class="tok-type">One</span> bias per output channel<span class="tok-op">,</span> shape <span class="tok-op">(</span><span class="tok-type">C_out</span><span class="tok-op">,</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">31</span><span class="lc">        padding<span class="tok-op">:</span> <span class="tok-type">Zero</span> border added around each image<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">32</span><span class="lc">    <span class="tok-type">Returns</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">33</span><span class="lc">        <span class="tok-type">Output</span> batch<span class="tok-op">,</span> shape <span class="tok-op">(</span><span class="tok-type">N</span><span class="tok-op">,</span> <span class="tok-type">C_out</span><span class="tok-op">,</span> <span class="tok-type">H_out</span><span class="tok-op">,</span> <span class="tok-type">W_out</span><span class="tok-op">)</span> where</span></span><span class="code-line"><span class="ln">34</span><span class="lc">        <span class="tok-type">H_out</span> <span class="tok-op">=</span> <span class="tok-type">H</span> <span class="tok-op">+</span> <span class="tok-num">2</span> <span class="tok-op">*</span> padding <span class="tok-op">-</span> <span class="tok-type">K</span> <span class="tok-op">+</span> <span class="tok-num">1</span> <span class="tok-op">(</span>same <span class="tok-kw">for</span> <span class="tok-type">W_out</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">36</span><span class="lc">    n<span class="tok-op">,</span> c_in<span class="tok-op">,</span> h<span class="tok-op">,</span> w <span class="tok-op">=</span> <span class="tok-type">X</span><span class="tok-op">.</span>shape</span></span><span class="code-line"><span class="ln">37</span><span class="lc">    c_out<span class="tok-op">,</span> _<span class="tok-op">,</span> k<span class="tok-op">,</span> _ <span class="tok-op">=</span> kernels<span class="tok-op">.</span>shape</span></span><span class="code-line"><span class="ln">38</span><span class="lc">    <span class="tok-com"># 1. Add a zero border so edge pixels get a full 3x3 neighborhood.</span></span></span><span class="code-line"><span class="ln">39</span><span class="lc">    <span class="tok-type">X_pad</span> <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>pad<span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">,</span> <span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-num">0</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-op">(</span><span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-num">0</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-op">(</span>padding<span class="tok-op">,</span> padding<span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-op">(</span>padding<span class="tok-op">,</span> padding<span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">40</span><span class="lc">    h_out <span class="tok-op">=</span> h <span class="tok-op">+</span> <span class="tok-num">2</span> <span class="tok-op">*</span> padding <span class="tok-op">-</span> k <span class="tok-op">+</span> <span class="tok-num">1</span></span></span><span class="code-line"><span class="ln">41</span><span class="lc">    w_out <span class="tok-op">=</span> w <span class="tok-op">+</span> <span class="tok-num">2</span> <span class="tok-op">*</span> padding <span class="tok-op">-</span> k <span class="tok-op">+</span> <span class="tok-num">1</span></span></span><span class="code-line"><span class="ln">42</span><span class="lc">    out <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span><span class="tok-op">(</span>n<span class="tok-op">,</span> c_out<span class="tok-op">,</span> h_out<span class="tok-op">,</span> w_out<span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">43</span><span class="lc">    <span class="tok-com"># 2. Loop over output positions; the dot product sums one patch.</span></span></span><span class="code-line"><span class="ln">44</span><span class="lc">    <span class="tok-kw">for</span> img <span class="tok-kw">in</span> <span class="tok-bi">range</span><span class="tok-op">(</span>n<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">45</span><span class="lc">        <span class="tok-kw">for</span> f <span class="tok-kw">in</span> <span class="tok-bi">range</span><span class="tok-op">(</span>c_out<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">46</span><span class="lc">            <span class="tok-kw">for</span> i <span class="tok-kw">in</span> <span class="tok-bi">range</span><span class="tok-op">(</span>h_out<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">47</span><span class="lc">                <span class="tok-kw">for</span> j <span class="tok-kw">in</span> <span class="tok-bi">range</span><span class="tok-op">(</span>w_out<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">48</span><span class="lc">                    patch <span class="tok-op">=</span> <span class="tok-type">X_pad</span><span class="tok-op">[</span>img<span class="tok-op">,</span> <span class="tok-op">:</span><span class="tok-op">,</span> i<span class="tok-op">:</span>i <span class="tok-op">+</span> k<span class="tok-op">,</span> j<span class="tok-op">:</span>j <span class="tok-op">+</span> k<span class="tok-op">]</span>  <span class="tok-com"># shape (C_in, K, K)</span></span></span><span class="code-line"><span class="ln">49</span><span class="lc">                    out<span class="tok-op">[</span>img<span class="tok-op">,</span> f<span class="tok-op">,</span> i<span class="tok-op">,</span> j<span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span><span class="tok-bi">sum</span><span class="tok-op">(</span>patch <span class="tok-op">*</span> kernels<span class="tok-op">[</span>f<span class="tok-op">]</span><span class="tok-op">)</span> <span class="tok-op">+</span> bias<span class="tok-op">[</span>f<span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">50</span><span class="lc">    <span class="tok-kw">return</span> out</span></span><span class="code-line"><span class="ln">51</span><span class="lc"> </span></span><span class="code-line"><span class="ln">52</span><span class="lc"> </span></span><span class="code-line"><span class="ln">53</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">maxpool2d_forward</span><span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">54</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Max</span><span class="tok-op">-</span>pool each non<span class="tok-op">-</span>overlapping <span class="tok-op">2</span>x2 window<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">55</span><span class="lc"> </span></span><span class="code-line"><span class="ln">56</span><span class="lc">    <span class="tok-type">Args</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">57</span><span class="lc">        <span class="tok-type">X</span><span class="tok-op">:</span> <span class="tok-type">Input</span> batch<span class="tok-op">,</span> shape <span class="tok-op">(</span><span class="tok-type">N</span><span class="tok-op">,</span> <span class="tok-type">C</span><span class="tok-op">,</span> <span class="tok-type">H</span><span class="tok-op">,</span> <span class="tok-type">W</span><span class="tok-op">)</span> <span class="tok-kw">with</span> even <span class="tok-type">H</span> <span class="tok-kw">and</span> <span class="tok-type">W</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">58</span><span class="lc">    <span class="tok-type">Returns</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">59</span><span class="lc">        <span class="tok-type">Batch</span> of shape <span class="tok-op">(</span><span class="tok-type">N</span><span class="tok-op">,</span> <span class="tok-type">C</span><span class="tok-op">,</span> <span class="tok-type">H</span> <span class="tok-op">/</span><span class="tok-op">/</span> <span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-type">W</span> <span class="tok-op">/</span><span class="tok-op">/</span> <span class="tok-num">2</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">60</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">61</span><span class="lc">    n<span class="tok-op">,</span> c<span class="tok-op">,</span> h<span class="tok-op">,</span> w <span class="tok-op">=</span> <span class="tok-type">X</span><span class="tok-op">.</span>shape</span></span><span class="code-line"><span class="ln">62</span><span class="lc">    out <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span><span class="tok-op">(</span>n<span class="tok-op">,</span> c<span class="tok-op">,</span> h <span class="tok-op">/</span><span class="tok-op">/</span> <span class="tok-num">2</span><span class="tok-op">,</span> w <span class="tok-op">/</span><span class="tok-op">/</span> <span class="tok-num">2</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">63</span><span class="lc">    <span class="tok-kw">for</span> img <span class="tok-kw">in</span> <span class="tok-bi">range</span><span class="tok-op">(</span>n<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">64</span><span class="lc">        <span class="tok-kw">for</span> ch <span class="tok-kw">in</span> <span class="tok-bi">range</span><span class="tok-op">(</span>c<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">65</span><span class="lc">            <span class="tok-kw">for</span> i <span class="tok-kw">in</span> <span class="tok-bi">range</span><span class="tok-op">(</span>h <span class="tok-op">/</span><span class="tok-op">/</span> <span class="tok-num">2</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">66</span><span class="lc">                <span class="tok-kw">for</span> j <span class="tok-kw">in</span> <span class="tok-bi">range</span><span class="tok-op">(</span>w <span class="tok-op">/</span><span class="tok-op">/</span> <span class="tok-num">2</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">67</span><span class="lc">                    window <span class="tok-op">=</span> <span class="tok-type">X</span><span class="tok-op">[</span>img<span class="tok-op">,</span> ch<span class="tok-op">,</span> <span class="tok-num">2</span> <span class="tok-op">*</span> i<span class="tok-op">:</span><span class="tok-num">2</span> <span class="tok-op">*</span> i <span class="tok-op">+</span> <span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">2</span> <span class="tok-op">*</span> j<span class="tok-op">:</span><span class="tok-num">2</span> <span class="tok-op">*</span> j <span class="tok-op">+</span> <span class="tok-num">2</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">68</span><span class="lc">                    out<span class="tok-op">[</span>img<span class="tok-op">,</span> ch<span class="tok-op">,</span> i<span class="tok-op">,</span> j<span class="tok-op">]</span> <span class="tok-op">=</span> window<span class="tok-op">.</span><span class="tok-bi">max</span><span class="tok-op">(</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">69</span><span class="lc">    <span class="tok-kw">return</span> out</span></span><span class="code-line"><span class="ln">70</span><span class="lc"> </span></span><span class="code-line"><span class="ln">71</span><span class="lc"> </span></span><span class="code-line"><span class="ln">72</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">softmax</span><span class="tok-op">(</span><span class="tok-type">Z</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">73</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Row</span><span class="tok-op">-</span>wise softmax<span class="tok-op">,</span> computed stably by subtracting the row <span class="tok-bi">max</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">74</span><span class="lc"> </span></span><span class="code-line"><span class="ln">75</span><span class="lc">    <span class="tok-type">Args</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">76</span><span class="lc">        <span class="tok-type">Z</span><span class="tok-op">:</span> <span class="tok-type">Logits</span><span class="tok-op">,</span> shape <span class="tok-op">(</span>n_samples<span class="tok-op">,</span> n_classes<span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">77</span><span class="lc">    <span class="tok-type">Returns</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">78</span><span class="lc">        <span class="tok-type">Probabilities</span> <span class="tok-kw">with</span> the same shape<span class="tok-op">;</span> each row sums to <span class="tok-num">1</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">79</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">80</span><span class="lc">    <span class="tok-type">Z</span> <span class="tok-op">=</span> <span class="tok-type">Z</span> <span class="tok-op">-</span> <span class="tok-type">Z</span><span class="tok-op">.</span><span class="tok-bi">max</span><span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">,</span> keepdims<span class="tok-op">=</span><span class="tok-kw">True</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">81</span><span class="lc">    exp_Z <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>exp<span class="tok-op">(</span><span class="tok-type">Z</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">82</span><span class="lc">    <span class="tok-kw">return</span> exp_Z <span class="tok-op">/</span> exp_Z<span class="tok-op">.</span><span class="tok-bi">sum</span><span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">,</span> keepdims<span class="tok-op">=</span><span class="tok-kw">True</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">83</span><span class="lc"> </span></span><span class="code-line"><span class="ln">84</span><span class="lc"> </span></span><span class="code-line"><span class="ln">85</span><span class="lc"><span class="tok-com"># 1. Tiny fake dataset: 4 images of shape (1, 8, 8), 3 classes.</span></span></span><span class="code-line"><span class="ln">86</span><span class="lc">rng <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>random<span class="tok-op">.</span>default_rng<span class="tok-op">(</span><span class="tok-num">42</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">87</span><span class="lc"><span class="tok-type">X</span> <span class="tok-op">=</span> rng<span class="tok-op">.</span>normal<span class="tok-op">(</span><span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">1.0</span><span class="tok-op">,</span> size<span class="tok-op">=</span><span class="tok-op">(</span><span class="tok-num">4</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">8</span><span class="tok-op">,</span> <span class="tok-num">8</span><span class="tok-op">)</span><span class="tok-op">)</span>       <span class="tok-com"># X shape: (4, 1, 8, 8)</span></span></span><span class="code-line"><span class="ln">88</span><span class="lc">y <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>array<span class="tok-op">(</span><span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">]</span><span class="tok-op">)</span>                        <span class="tok-com"># one label per image</span></span></span><span class="code-line"><span class="ln">89</span><span class="lc">n_classes <span class="tok-op">=</span> <span class="tok-num">3</span></span></span><span class="code-line"><span class="ln">90</span><span class="lc"> </span></span><span class="code-line"><span class="ln">91</span><span class="lc"><span class="tok-com"># 2. Fixed random conv filters: these are NOT trained in this lesson.</span></span></span><span class="code-line"><span class="ln">92</span><span class="lc">kernels <span class="tok-op">=</span> rng<span class="tok-op">.</span>normal<span class="tok-op">(</span><span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">0.5</span><span class="tok-op">,</span> size<span class="tok-op">=</span><span class="tok-op">(</span><span class="tok-num">4</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">)</span><span class="tok-op">)</span>  <span class="tok-com"># shape (4, 1, 3, 3)</span></span></span><span class="code-line"><span class="ln">93</span><span class="lc">conv_bias <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span><span class="tok-num">4</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">94</span><span class="lc"> </span></span><span class="code-line"><span class="ln">95</span><span class="lc"><span class="tok-com"># 3. Forward pass with a shape trace at every stage.</span></span></span><span class="code-line"><span class="ln">96</span><span class="lc">feat <span class="tok-op">=</span> conv2d_forward<span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">,</span> kernels<span class="tok-op">,</span> conv_bias<span class="tok-op">,</span> padding<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">)</span>  <span class="tok-com"># (4, 4, 8, 8)</span></span></span><span class="code-line"><span class="ln">97</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"After conv + bias:"</span><span class="tok-op">,</span> feat<span class="tok-op">.</span>shape<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">98</span><span class="lc">feat <span class="tok-op">=</span> relu<span class="tok-op">(</span>feat<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">99</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"After ReLU       :"</span><span class="tok-op">,</span> feat<span class="tok-op">.</span>shape<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">100</span><span class="lc">feat <span class="tok-op">=</span> maxpool2d_forward<span class="tok-op">(</span>feat<span class="tok-op">)</span>                            <span class="tok-com"># (4, 4, 4, 4)</span></span></span><span class="code-line"><span class="ln">101</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"After maxpool    :"</span><span class="tok-op">,</span> feat<span class="tok-op">.</span>shape<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">102</span><span class="lc">flat <span class="tok-op">=</span> feat<span class="tok-op">.</span>reshape<span class="tok-op">(</span><span class="tok-num">4</span><span class="tok-op">,</span> <span class="tok-op">-</span><span class="tok-num">1</span><span class="tok-op">)</span>                                <span class="tok-com"># shape (4, 64)</span></span></span><span class="code-line"><span class="ln">103</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"After flatten    :"</span><span class="tok-op">,</span> flat<span class="tok-op">.</span>shape<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">104</span><span class="lc"> </span></span><span class="code-line"><span class="ln">105</span><span class="lc"><span class="tok-com"># 4. Train ONLY the dense head by full-batch gradient descent.</span></span></span><span class="code-line"><span class="ln">106</span><span class="lc"><span class="tok-type">W_head</span> <span class="tok-op">=</span> rng<span class="tok-op">.</span>normal<span class="tok-op">(</span><span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">0.1</span><span class="tok-op">,</span> size<span class="tok-op">=</span><span class="tok-op">(</span>flat<span class="tok-op">.</span>shape<span class="tok-op">[</span><span class="tok-num">1</span><span class="tok-op">]</span><span class="tok-op">,</span> n_classes<span class="tok-op">)</span><span class="tok-op">)</span>  <span class="tok-com"># (64, 3)</span></span></span><span class="code-line"><span class="ln">107</span><span class="lc">b_head <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span>n_classes<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">108</span><span class="lc">one_hot <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-num">4</span><span class="tok-op">,</span> n_classes<span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">109</span><span class="lc">one_hot<span class="tok-op">[</span><span class="tok-bi">np</span><span class="tok-op">.</span>arange<span class="tok-op">(</span><span class="tok-num">4</span><span class="tok-op">)</span><span class="tok-op">,</span> y<span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-num">1.0</span></span></span><span class="code-line"><span class="ln">110</span><span class="lc"> </span></span><span class="code-line"><span class="ln">111</span><span class="lc"><span class="tok-kw">for</span> epoch <span class="tok-kw">in</span> <span class="tok-bi">range</span><span class="tok-op">(</span><span class="tok-num">201</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">112</span><span class="lc">    logits <span class="tok-op">=</span> flat <span class="tok-op">@</span> <span class="tok-type">W_head</span> <span class="tok-op">+</span> b_head                    <span class="tok-com"># shape (4, 3)</span></span></span><span class="code-line"><span class="ln">113</span><span class="lc">    probs <span class="tok-op">=</span> softmax<span class="tok-op">(</span>logits<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">114</span><span class="lc">    loss <span class="tok-op">=</span> <span class="tok-op">-</span><span class="tok-bi">np</span><span class="tok-op">.</span>mean<span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>log<span class="tok-op">(</span>probs<span class="tok-op">[</span><span class="tok-bi">np</span><span class="tok-op">.</span>arange<span class="tok-op">(</span><span class="tok-num">4</span><span class="tok-op">)</span><span class="tok-op">,</span> y<span class="tok-op">]</span> <span class="tok-op">+</span> <span class="tok-num">1e-12</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">115</span><span class="lc">    <span class="tok-kw">if</span> epoch <span class="tok-kw">in</span> <span class="tok-op">(</span><span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-num">200</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">116</span><span class="lc">        pred <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>argmax<span class="tok-op">(</span>probs<span class="tok-op">,</span> axis<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">117</span><span class="lc">        <span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Epoch {epoch:3d} | head loss={loss:.4f} | train acc={np.mean(pred == y):.2f}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">118</span><span class="lc">    <span class="tok-com"># Gradient of softmax cross-entropy w.r.t. logits is (probs - one_hot) / n.</span></span></span><span class="code-line"><span class="ln">119</span><span class="lc">    delta <span class="tok-op">=</span> <span class="tok-op">(</span>probs <span class="tok-op">-</span> one_hot<span class="tok-op">)</span> <span class="tok-op">/</span> <span class="tok-num">4.0</span>                    <span class="tok-com"># shape (4, 3)</span></span></span><span class="code-line"><span class="ln">120</span><span class="lc">    <span class="tok-type">W_head</span> <span class="tok-op">-</span><span class="tok-op">=</span> <span class="tok-num">0.5</span> <span class="tok-op">*</span> <span class="tok-op">(</span>flat<span class="tok-op">.</span><span class="tok-type">T</span> <span class="tok-op">@</span> delta<span class="tok-op">)</span>                   <span class="tok-com"># shape (64, 3)</span></span></span><span class="code-line"><span class="ln">121</span><span class="lc">    b_head <span class="tok-op">-</span><span class="tok-op">=</span> <span class="tok-num">0.5</span> <span class="tok-op">*</span> delta<span class="tok-op">.</span><span class="tok-bi">sum</span><span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-num">0</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">122</span><span class="lc"> </span></span><span class="code-line"><span class="ln">123</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"Final logits shape:"</span><span class="tok-op">,</span> logits<span class="tok-op">.</span>shape<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">124</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"Note: conv filters were fixed; only the dense head was trained."</span><span class="tok-op">)</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>After conv + bias: (4, 4, 8, 8)
+After ReLU       : (4, 4, 8, 8)
+After maxpool    : (4, 4, 4, 4)
+After flatten    : (4, 64)
+Epoch   0 | head loss=1.4217 | train acc=0.50
+Epoch 200 | head loss=0.0001 | train acc=1.00
+Final logits shape: (4, 3)
+Note: conv filters were fixed; only the dense head was trained.</pre></div><div class="code-note">Flattening the pooled maps before the dense head keeps this tiny example simple; averaging each feature map to a single value (global average pooling) before the linear head is the usual way to make a CNN resolution-independent and avoid massive brittle flatten layers.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">03_transfer_learning_frozen_filters.py</span><span class="code-desc">Transfer Learning With Frozen Hand-Made Filters</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;
+Transfer learning without any pretrained download: frozen features.
+Four hand-made edge-detector filters (Sobel X/Y, horizontal and
+vertical edges) act as a fixed &quot;pretrained&quot; backbone -- they are
+never trained. Only the dense softmax head on top is trained by
+gradient descent on sklearn&#x27;s load_digits images.
+Inputs are images of shape (n, 8, 8) with values in [0, 16].
+&quot;&quot;&quot;
+
+import numpy as np
+from sklearn.datasets import load_digits
+from sklearn.model_selection import train_test_split
+
+
+def conv_features(X, filters):
+    &quot;&quot;&quot;Apply fixed 3x3 filters and summarize each feature map.
+
+    Args:
+        X: Images, shape (n_samples, 8, 8), values already in [0, 1].
+        filters: Hand-made kernels, shape (n_filters, 3, 3).
+    Returns:
+        Features of shape (n_samples, 8 * n_filters): each feature map
+        is split into a 2x2 grid of quadrants, and we take the mean
+        and the max inside each quadrant (quadrant pooling keeps some
+        spatial information that a single global average would lose).
+        The filters themselves are not modified (frozen backbone).
+    &quot;&quot;&quot;
+    n = X.shape[0]
+    n_filters = filters.shape[0]
+    # 1. Zero-pad each image so edge pixels keep a full 3x3 neighborhood.
+    X_pad = np.pad(X, ((0, 0), (1, 1), (1, 1)))      # shape (n, 10, 10)
+    maps = np.zeros((n, n_filters, 8, 8))
+    # 2. Loop over output positions (vectorized over the batch).
+    for i in range(8):
+        for j in range(8):
+            patch = X_pad[:, i:i + 3, j:j + 3]       # shape (n, 3, 3)
+            # Response of every filter at this position: shape (n, F).
+            resp = np.tensordot(patch, filters, axes=([1, 2], [1, 2]))
+            maps[:, :, i, j] = np.maximum(resp, 0.0)  # ReLU
+    # 3. Quadrant mean + max: (n, F, 2, 2, 2, 2) -&gt; (n, 8 * F).
+    quadrants = maps.reshape(n, n_filters, 2, 4, 2, 4)
+    quad_mean = quadrants.mean(axis=(3, 5)).reshape(n, -1)
+    quad_max = quadrants.max(axis=(3, 5)).reshape(n, -1)
+    return np.concatenate([quad_mean, quad_max], axis=1)
+
+
+def softmax(Z):
+    &quot;&quot;&quot;Row-wise softmax, computed stably by subtracting the row max.
+
+    Args:
+        Z: Logits, shape (n_samples, n_classes).
+    Returns:
+        Probabilities with the same shape; each row sums to 1.
+    &quot;&quot;&quot;
+    Z = Z - Z.max(axis=1, keepdims=True)
+    exp_Z = np.exp(Z)
+    return exp_Z / exp_Z.sum(axis=1, keepdims=True)
+
+
+# 1. Load digits and scale pixel values from [0, 16] to [0, 1].
+digits = load_digits()
+X_all = digits.data.reshape(-1, 8, 8) / 16.0         # shape (1797, 8, 8)
+y_all = digits.target                                # shape (1797,)
+X_train, X_test, y_train, y_test = train_test_split(
+    X_all, y_all, test_size=0.2, random_state=42, stratify=y_all)
+
+# 2. Fixed hand-made filters: the frozen &quot;pretrained&quot; backbone.
+filters = np.array([
+    [[-1.0, 0.0, 1.0], [-2.0, 0.0, 2.0], [-1.0, 0.0, 1.0]],   # Sobel X
+    [[-1.0, -2.0, -1.0], [0.0, 0.0, 0.0], [1.0, 2.0, 1.0]],   # Sobel Y
+    [[-1.0, -1.0, -1.0], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0]],   # horizontal edge
+    [[-1.0, 0.0, 1.0], [-1.0, 0.0, 1.0], [-1.0, 0.0, 1.0]],   # vertical edge
+])                                                     # shape (4, 3, 3)
+frozen_params = filters.size                           # 4 filters x 3 x 3
+
+# 3. Extract frozen features, then standardize using train stats only.
+F_train = conv_features(X_train, filters)              # shape (n_train, 32)
+F_test = conv_features(X_test, filters)                # shape (n_test, 32)
+mean = F_train.mean(axis=0)
+std = F_train.std(axis=0) + 1e-9
+F_train = (F_train - mean) / std
+F_test = (F_test - mean) / std
+
+# 4. Train ONLY the dense head (32 -&gt; 10) by gradient descent.
+rng = np.random.default_rng(42)
+n_classes = 10
+W_head = rng.normal(0.0, 0.1, size=(F_train.shape[1], n_classes))  # (32, 10)
+b_head = np.zeros(n_classes)
+one_hot = np.zeros((len(y_train), n_classes))
+one_hot[np.arange(len(y_train)), y_train] = 1.0
+
+for epoch in range(300):
+    probs = softmax(F_train @ W_head + b_head)
+    delta = (probs - one_hot) / len(y_train)
+    W_head -= 0.5 * (F_train.T @ delta)
+    b_head -= 0.5 * delta.sum(axis=0)
+
+trainable_params = W_head.size + b_head.size           # 32*10 + 10 = 330
+total_params = frozen_params + trainable_params
+test_pred = np.argmax(softmax(F_test @ W_head + b_head), axis=1)
+test_acc = np.mean(test_pred == y_test)
+
+print(f&quot;Total params: {total_params:,} | Frozen filter params: {frozen_params:,}&quot;)
+print(f&quot;Trainable head params: {trainable_params:,} ({trainable_params / total_params:.2%})&quot;)
+print(f&quot;Test accuracy with frozen filters + trained head: {test_acc:.3f}&quot;)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-type">Transfer</span> learning without any pretrained download<span class="tok-op">:</span> frozen features<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-type">Four</span> hand<span class="tok-op">-</span>made edge<span class="tok-op">-</span>detector filters <span class="tok-op">(</span><span class="tok-type">Sobel</span> <span class="tok-type">X</span><span class="tok-op">/</span><span class="tok-type">Y</span><span class="tok-op">,</span> horizontal <span class="tok-kw">and</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc">vertical edges<span class="tok-op">)</span> act <span class="tok-kw">as</span> a fixed <span class="tok-str">"pretrained"</span> backbone <span class="tok-op">-</span><span class="tok-op">-</span> they are</span></span><span class="code-line"><span class="ln">5</span><span class="lc">never trained<span class="tok-op">.</span> <span class="tok-type">Only</span> the dense softmax head on top <span class="tok-kw">is</span> trained by</span></span><span class="code-line"><span class="ln">6</span><span class="lc">gradient descent on sklearn<span class="tok-op">'</span>s load_digits images<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-type">Inputs</span> are images of shape <span class="tok-op">(</span>n<span class="tok-op">,</span> <span class="tok-num">8</span><span class="tok-op">,</span> <span class="tok-num">8</span><span class="tok-op">)</span> <span class="tok-kw">with</span> values <span class="tok-kw">in</span> <span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-num">16</span><span class="tok-op">]</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-kw">from</span> sklearn<span class="tok-op">.</span>datasets <span class="tok-kw">import</span> load_digits</span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-kw">from</span> sklearn<span class="tok-op">.</span>model_selection <span class="tok-kw">import</span> train_test_split</span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc"> </span></span><span class="code-line"><span class="ln">15</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">conv_features</span><span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">,</span> filters<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Apply</span> fixed <span class="tok-op">3</span>x3 filters <span class="tok-kw">and</span> summarize each feature map<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc"> </span></span><span class="code-line"><span class="ln">18</span><span class="lc">    <span class="tok-type">Args</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">        <span class="tok-type">X</span><span class="tok-op">:</span> <span class="tok-type">Images</span><span class="tok-op">,</span> shape <span class="tok-op">(</span>n_samples<span class="tok-op">,</span> <span class="tok-num">8</span><span class="tok-op">,</span> <span class="tok-num">8</span><span class="tok-op">)</span><span class="tok-op">,</span> values already <span class="tok-kw">in</span> <span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">]</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">        filters<span class="tok-op">:</span> <span class="tok-type">Hand</span><span class="tok-op">-</span>made kernels<span class="tok-op">,</span> shape <span class="tok-op">(</span>n_filters<span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">    <span class="tok-type">Returns</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc">        <span class="tok-type">Features</span> of shape <span class="tok-op">(</span>n_samples<span class="tok-op">,</span> <span class="tok-num">8</span> <span class="tok-op">*</span> n_filters<span class="tok-op">)</span><span class="tok-op">:</span> each feature map</span></span><span class="code-line"><span class="ln">23</span><span class="lc">        <span class="tok-kw">is</span> split into a <span class="tok-op">2</span>x2 grid of quadrants<span class="tok-op">,</span> <span class="tok-kw">and</span> we take the mean</span></span><span class="code-line"><span class="ln">24</span><span class="lc">        <span class="tok-kw">and</span> the <span class="tok-bi">max</span> inside each quadrant <span class="tok-op">(</span>quadrant pooling keeps some</span></span><span class="code-line"><span class="ln">25</span><span class="lc">        spatial information that a single <span class="tok-kw">global</span> average would lose<span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc">        <span class="tok-type">The</span> filters themselves are <span class="tok-kw">not</span> modified <span class="tok-op">(</span>frozen backbone<span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">27</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">28</span><span class="lc">    n <span class="tok-op">=</span> <span class="tok-type">X</span><span class="tok-op">.</span>shape<span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc">    n_filters <span class="tok-op">=</span> filters<span class="tok-op">.</span>shape<span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">30</span><span class="lc">    <span class="tok-com"># 1. Zero-pad each image so edge pixels keep a full 3x3 neighborhood.</span></span></span><span class="code-line"><span class="ln">31</span><span class="lc">    <span class="tok-type">X_pad</span> <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>pad<span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">,</span> <span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-num">0</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">)</span>      <span class="tok-com"># shape (n, 10, 10)</span></span></span><span class="code-line"><span class="ln">32</span><span class="lc">    maps <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span><span class="tok-op">(</span>n<span class="tok-op">,</span> n_filters<span class="tok-op">,</span> <span class="tok-num">8</span><span class="tok-op">,</span> <span class="tok-num">8</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">33</span><span class="lc">    <span class="tok-com"># 2. Loop over output positions (vectorized over the batch).</span></span></span><span class="code-line"><span class="ln">34</span><span class="lc">    <span class="tok-kw">for</span> i <span class="tok-kw">in</span> <span class="tok-bi">range</span><span class="tok-op">(</span><span class="tok-num">8</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc">        <span class="tok-kw">for</span> j <span class="tok-kw">in</span> <span class="tok-bi">range</span><span class="tok-op">(</span><span class="tok-num">8</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">36</span><span class="lc">            patch <span class="tok-op">=</span> <span class="tok-type">X_pad</span><span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">,</span> i<span class="tok-op">:</span>i <span class="tok-op">+</span> <span class="tok-num">3</span><span class="tok-op">,</span> j<span class="tok-op">:</span>j <span class="tok-op">+</span> <span class="tok-num">3</span><span class="tok-op">]</span>       <span class="tok-com"># shape (n, 3, 3)</span></span></span><span class="code-line"><span class="ln">37</span><span class="lc">            <span class="tok-com"># Response of every filter at this position: shape (n, F).</span></span></span><span class="code-line"><span class="ln">38</span><span class="lc">            resp <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>tensordot<span class="tok-op">(</span>patch<span class="tok-op">,</span> filters<span class="tok-op">,</span> axes<span class="tok-op">=</span><span class="tok-op">(</span><span class="tok-op">[</span><span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">2</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-op">[</span><span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">2</span><span class="tok-op">]</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">39</span><span class="lc">            maps<span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">,</span> <span class="tok-op">:</span><span class="tok-op">,</span> i<span class="tok-op">,</span> j<span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>maximum<span class="tok-op">(</span>resp<span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">)</span>  <span class="tok-com"># ReLU</span></span></span><span class="code-line"><span class="ln">40</span><span class="lc">    <span class="tok-com"># 3. Quadrant mean + max: (n, F, 2, 2, 2, 2) -&gt; (n, 8 * F).</span></span></span><span class="code-line"><span class="ln">41</span><span class="lc">    quadrants <span class="tok-op">=</span> maps<span class="tok-op">.</span>reshape<span class="tok-op">(</span>n<span class="tok-op">,</span> n_filters<span class="tok-op">,</span> <span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">4</span><span class="tok-op">,</span> <span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">4</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">42</span><span class="lc">    quad_mean <span class="tok-op">=</span> quadrants<span class="tok-op">.</span>mean<span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-op">(</span><span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-num">5</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">.</span>reshape<span class="tok-op">(</span>n<span class="tok-op">,</span> <span class="tok-op">-</span><span class="tok-num">1</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">43</span><span class="lc">    quad_max <span class="tok-op">=</span> quadrants<span class="tok-op">.</span><span class="tok-bi">max</span><span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-op">(</span><span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-num">5</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">.</span>reshape<span class="tok-op">(</span>n<span class="tok-op">,</span> <span class="tok-op">-</span><span class="tok-num">1</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">44</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">np</span><span class="tok-op">.</span>concatenate<span class="tok-op">(</span><span class="tok-op">[</span>quad_mean<span class="tok-op">,</span> quad_max<span class="tok-op">]</span><span class="tok-op">,</span> axis<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">45</span><span class="lc"> </span></span><span class="code-line"><span class="ln">46</span><span class="lc"> </span></span><span class="code-line"><span class="ln">47</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">softmax</span><span class="tok-op">(</span><span class="tok-type">Z</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">48</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Row</span><span class="tok-op">-</span>wise softmax<span class="tok-op">,</span> computed stably by subtracting the row <span class="tok-bi">max</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">49</span><span class="lc"> </span></span><span class="code-line"><span class="ln">50</span><span class="lc">    <span class="tok-type">Args</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">51</span><span class="lc">        <span class="tok-type">Z</span><span class="tok-op">:</span> <span class="tok-type">Logits</span><span class="tok-op">,</span> shape <span class="tok-op">(</span>n_samples<span class="tok-op">,</span> n_classes<span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">52</span><span class="lc">    <span class="tok-type">Returns</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">53</span><span class="lc">        <span class="tok-type">Probabilities</span> <span class="tok-kw">with</span> the same shape<span class="tok-op">;</span> each row sums to <span class="tok-num">1</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">54</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">55</span><span class="lc">    <span class="tok-type">Z</span> <span class="tok-op">=</span> <span class="tok-type">Z</span> <span class="tok-op">-</span> <span class="tok-type">Z</span><span class="tok-op">.</span><span class="tok-bi">max</span><span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">,</span> keepdims<span class="tok-op">=</span><span class="tok-kw">True</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">56</span><span class="lc">    exp_Z <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>exp<span class="tok-op">(</span><span class="tok-type">Z</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">57</span><span class="lc">    <span class="tok-kw">return</span> exp_Z <span class="tok-op">/</span> exp_Z<span class="tok-op">.</span><span class="tok-bi">sum</span><span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">,</span> keepdims<span class="tok-op">=</span><span class="tok-kw">True</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">58</span><span class="lc"> </span></span><span class="code-line"><span class="ln">59</span><span class="lc"> </span></span><span class="code-line"><span class="ln">60</span><span class="lc"><span class="tok-com"># 1. Load digits and scale pixel values from [0, 16] to [0, 1].</span></span></span><span class="code-line"><span class="ln">61</span><span class="lc">digits <span class="tok-op">=</span> load_digits<span class="tok-op">(</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">62</span><span class="lc"><span class="tok-type">X_all</span> <span class="tok-op">=</span> digits<span class="tok-op">.</span>data<span class="tok-op">.</span>reshape<span class="tok-op">(</span><span class="tok-op">-</span><span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">8</span><span class="tok-op">,</span> <span class="tok-num">8</span><span class="tok-op">)</span> <span class="tok-op">/</span> <span class="tok-num">16.0</span>         <span class="tok-com"># shape (1797, 8, 8)</span></span></span><span class="code-line"><span class="ln">63</span><span class="lc">y_all <span class="tok-op">=</span> digits<span class="tok-op">.</span>target                                <span class="tok-com"># shape (1797,)</span></span></span><span class="code-line"><span class="ln">64</span><span class="lc"><span class="tok-type">X_train</span><span class="tok-op">,</span> <span class="tok-type">X_test</span><span class="tok-op">,</span> y_train<span class="tok-op">,</span> y_test <span class="tok-op">=</span> train_test_split<span class="tok-op">(</span></span></span><span class="code-line"><span class="ln">65</span><span class="lc">    <span class="tok-type">X_all</span><span class="tok-op">,</span> y_all<span class="tok-op">,</span> test_size<span class="tok-op">=</span><span class="tok-num">0.2</span><span class="tok-op">,</span> random_state<span class="tok-op">=</span><span class="tok-num">42</span><span class="tok-op">,</span> stratify<span class="tok-op">=</span>y_all<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">66</span><span class="lc"> </span></span><span class="code-line"><span class="ln">67</span><span class="lc"><span class="tok-com"># 2. Fixed hand-made filters: the frozen "pretrained" backbone.</span></span></span><span class="code-line"><span class="ln">68</span><span class="lc">filters <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>array<span class="tok-op">(</span><span class="tok-op">[</span></span></span><span class="code-line"><span class="ln">69</span><span class="lc">    <span class="tok-op">[</span><span class="tok-op">[</span><span class="tok-op">-</span><span class="tok-num">1.0</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">1.0</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-op">[</span><span class="tok-op">-</span><span class="tok-num">2.0</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">2.0</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-op">[</span><span class="tok-op">-</span><span class="tok-num">1.0</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">1.0</span><span class="tok-op">]</span><span class="tok-op">]</span><span class="tok-op">,</span>   <span class="tok-com"># Sobel X</span></span></span><span class="code-line"><span class="ln">70</span><span class="lc">    <span class="tok-op">[</span><span class="tok-op">[</span><span class="tok-op">-</span><span class="tok-num">1.0</span><span class="tok-op">,</span> <span class="tok-op">-</span><span class="tok-num">2.0</span><span class="tok-op">,</span> <span class="tok-op">-</span><span class="tok-num">1.0</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-op">[</span><span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-op">[</span><span class="tok-num">1.0</span><span class="tok-op">,</span> <span class="tok-num">2.0</span><span class="tok-op">,</span> <span class="tok-num">1.0</span><span class="tok-op">]</span><span class="tok-op">]</span><span class="tok-op">,</span>   <span class="tok-com"># Sobel Y</span></span></span><span class="code-line"><span class="ln">71</span><span class="lc">    <span class="tok-op">[</span><span class="tok-op">[</span><span class="tok-op">-</span><span class="tok-num">1.0</span><span class="tok-op">,</span> <span class="tok-op">-</span><span class="tok-num">1.0</span><span class="tok-op">,</span> <span class="tok-op">-</span><span class="tok-num">1.0</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-op">[</span><span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-op">[</span><span class="tok-num">1.0</span><span class="tok-op">,</span> <span class="tok-num">1.0</span><span class="tok-op">,</span> <span class="tok-num">1.0</span><span class="tok-op">]</span><span class="tok-op">]</span><span class="tok-op">,</span>   <span class="tok-com"># horizontal edge</span></span></span><span class="code-line"><span class="ln">72</span><span class="lc">    <span class="tok-op">[</span><span class="tok-op">[</span><span class="tok-op">-</span><span class="tok-num">1.0</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">1.0</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-op">[</span><span class="tok-op">-</span><span class="tok-num">1.0</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">1.0</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-op">[</span><span class="tok-op">-</span><span class="tok-num">1.0</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">1.0</span><span class="tok-op">]</span><span class="tok-op">]</span><span class="tok-op">,</span>   <span class="tok-com"># vertical edge</span></span></span><span class="code-line"><span class="ln">73</span><span class="lc"><span class="tok-op">]</span><span class="tok-op">)</span>                                                     <span class="tok-com"># shape (4, 3, 3)</span></span></span><span class="code-line"><span class="ln">74</span><span class="lc">frozen_params <span class="tok-op">=</span> filters<span class="tok-op">.</span>size                           <span class="tok-com"># 4 filters x 3 x 3</span></span></span><span class="code-line"><span class="ln">75</span><span class="lc"> </span></span><span class="code-line"><span class="ln">76</span><span class="lc"><span class="tok-com"># 3. Extract frozen features, then standardize using train stats only.</span></span></span><span class="code-line"><span class="ln">77</span><span class="lc"><span class="tok-type">F_train</span> <span class="tok-op">=</span> conv_features<span class="tok-op">(</span><span class="tok-type">X_train</span><span class="tok-op">,</span> filters<span class="tok-op">)</span>              <span class="tok-com"># shape (n_train, 32)</span></span></span><span class="code-line"><span class="ln">78</span><span class="lc"><span class="tok-type">F_test</span> <span class="tok-op">=</span> conv_features<span class="tok-op">(</span><span class="tok-type">X_test</span><span class="tok-op">,</span> filters<span class="tok-op">)</span>                <span class="tok-com"># shape (n_test, 32)</span></span></span><span class="code-line"><span class="ln">79</span><span class="lc">mean <span class="tok-op">=</span> <span class="tok-type">F_train</span><span class="tok-op">.</span>mean<span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-num">0</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">80</span><span class="lc">std <span class="tok-op">=</span> <span class="tok-type">F_train</span><span class="tok-op">.</span>std<span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-num">0</span><span class="tok-op">)</span> <span class="tok-op">+</span> <span class="tok-num">1e-9</span></span></span><span class="code-line"><span class="ln">81</span><span class="lc"><span class="tok-type">F_train</span> <span class="tok-op">=</span> <span class="tok-op">(</span><span class="tok-type">F_train</span> <span class="tok-op">-</span> mean<span class="tok-op">)</span> <span class="tok-op">/</span> std</span></span><span class="code-line"><span class="ln">82</span><span class="lc"><span class="tok-type">F_test</span> <span class="tok-op">=</span> <span class="tok-op">(</span><span class="tok-type">F_test</span> <span class="tok-op">-</span> mean<span class="tok-op">)</span> <span class="tok-op">/</span> std</span></span><span class="code-line"><span class="ln">83</span><span class="lc"> </span></span><span class="code-line"><span class="ln">84</span><span class="lc"><span class="tok-com"># 4. Train ONLY the dense head (32 -&gt; 10) by gradient descent.</span></span></span><span class="code-line"><span class="ln">85</span><span class="lc">rng <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>random<span class="tok-op">.</span>default_rng<span class="tok-op">(</span><span class="tok-num">42</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">86</span><span class="lc">n_classes <span class="tok-op">=</span> <span class="tok-num">10</span></span></span><span class="code-line"><span class="ln">87</span><span class="lc"><span class="tok-type">W_head</span> <span class="tok-op">=</span> rng<span class="tok-op">.</span>normal<span class="tok-op">(</span><span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">0.1</span><span class="tok-op">,</span> size<span class="tok-op">=</span><span class="tok-op">(</span><span class="tok-type">F_train</span><span class="tok-op">.</span>shape<span class="tok-op">[</span><span class="tok-num">1</span><span class="tok-op">]</span><span class="tok-op">,</span> n_classes<span class="tok-op">)</span><span class="tok-op">)</span>  <span class="tok-com"># (32, 10)</span></span></span><span class="code-line"><span class="ln">88</span><span class="lc">b_head <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span>n_classes<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">89</span><span class="lc">one_hot <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-bi">len</span><span class="tok-op">(</span>y_train<span class="tok-op">)</span><span class="tok-op">,</span> n_classes<span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">90</span><span class="lc">one_hot<span class="tok-op">[</span><span class="tok-bi">np</span><span class="tok-op">.</span>arange<span class="tok-op">(</span><span class="tok-bi">len</span><span class="tok-op">(</span>y_train<span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">,</span> y_train<span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-num">1.0</span></span></span><span class="code-line"><span class="ln">91</span><span class="lc"> </span></span><span class="code-line"><span class="ln">92</span><span class="lc"><span class="tok-kw">for</span> epoch <span class="tok-kw">in</span> <span class="tok-bi">range</span><span class="tok-op">(</span><span class="tok-num">300</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">93</span><span class="lc">    probs <span class="tok-op">=</span> softmax<span class="tok-op">(</span><span class="tok-type">F_train</span> <span class="tok-op">@</span> <span class="tok-type">W_head</span> <span class="tok-op">+</span> b_head<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">94</span><span class="lc">    delta <span class="tok-op">=</span> <span class="tok-op">(</span>probs <span class="tok-op">-</span> one_hot<span class="tok-op">)</span> <span class="tok-op">/</span> <span class="tok-bi">len</span><span class="tok-op">(</span>y_train<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">95</span><span class="lc">    <span class="tok-type">W_head</span> <span class="tok-op">-</span><span class="tok-op">=</span> <span class="tok-num">0.5</span> <span class="tok-op">*</span> <span class="tok-op">(</span><span class="tok-type">F_train</span><span class="tok-op">.</span><span class="tok-type">T</span> <span class="tok-op">@</span> delta<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">96</span><span class="lc">    b_head <span class="tok-op">-</span><span class="tok-op">=</span> <span class="tok-num">0.5</span> <span class="tok-op">*</span> delta<span class="tok-op">.</span><span class="tok-bi">sum</span><span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-num">0</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">97</span><span class="lc"> </span></span><span class="code-line"><span class="ln">98</span><span class="lc">trainable_params <span class="tok-op">=</span> <span class="tok-type">W_head</span><span class="tok-op">.</span>size <span class="tok-op">+</span> b_head<span class="tok-op">.</span>size           <span class="tok-com"># 32*10 + 10 = 330</span></span></span><span class="code-line"><span class="ln">99</span><span class="lc">total_params <span class="tok-op">=</span> frozen_params <span class="tok-op">+</span> trainable_params</span></span><span class="code-line"><span class="ln">100</span><span class="lc">test_pred <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>argmax<span class="tok-op">(</span>softmax<span class="tok-op">(</span><span class="tok-type">F_test</span> <span class="tok-op">@</span> <span class="tok-type">W_head</span> <span class="tok-op">+</span> b_head<span class="tok-op">)</span><span class="tok-op">,</span> axis<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">101</span><span class="lc">test_acc <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>mean<span class="tok-op">(</span>test_pred <span class="tok-op">=</span><span class="tok-op">=</span> y_test<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">102</span><span class="lc"> </span></span><span class="code-line"><span class="ln">103</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Total params: {total_params:,} | Frozen filter params: {frozen_params:,}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">104</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Trainable head params: {trainable_params:,} ({trainable_params / total_params:.2%})"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">105</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Test accuracy with frozen filters + trained head: {test_acc:.3f}"</span><span class="tok-op">)</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Total params: 366 | Frozen filter params: 36
+Trainable head params: 330 (90.16%)
+Test accuracy with frozen filters + trained head: 0.903</pre></div><div class="code-note">In real-world vision projects, rarely train a CNN from scratch: reusing fixed features that already detect useful patterns (here, hand-made edge detectors) and training only a small head can reach higher accuracy with far less labeled data.</div></div>
+    </section>
+
+    <section id="exercises">
+      <h2>5. Practice Exercises</h2>
+      <article class="exercise-block" id="ex-1"><div class="ex-head"><span class="ex-num">Exercise 1</span><span class="ex-level">Core</span></div><h4>Compare Convolution vs. Dense Parameter Counts in NumPy</h4><div class="ex-prompt"><p>Create a NumPy kernel array of shape <code>(16, 3, 3, 3)</code> for a 3x3 convolution with padding 1, compute the <code>(1, 16, 32, 32)</code> output shape from the array shapes, and compare its parameter count against an equivalent Dense layer mapping <code>3*32*32</code> to <code>16*32*32</code>.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Count parameters from the array shapes, for example <code>kernels.size + bias.size</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_01_solution.py</span><span class="code-desc">Convolution vs dense parameter counts from NumPy shapes</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;
+Exercise 1: convolution vs. dense parameter arithmetic in NumPy.
+A 3x3 conv with 3 input channels and 16 output filters stores one
+small kernel per filter. A dense layer producing the same output
+map would need a weight for every input pixel times every output
+pixel. We count both directly from the array shapes.
+&quot;&quot;&quot;
+
+import numpy as np
+
+
+def conv_output_shape(batch, c_in, h, w, c_out, kernel=3, padding=1):
+    &quot;&quot;&quot;Return the output shape of a same-size convolution.
+
+    Args:
+        batch: Number of images in the batch.
+        c_in: Input channels.
+        h: Input image height.
+        w: Input image width.
+        c_out: Number of filters (output channels).
+        kernel: Square kernel size K.
+        padding: Zero border P added on each side.
+    Returns:
+        Tuple (batch, c_out, h_out, w_out) with
+        h_out = h + 2 * padding - kernel + 1 (same for w_out).
+    &quot;&quot;&quot;
+    h_out = h + 2 * padding - kernel + 1
+    w_out = w + 2 * padding - kernel + 1
+    return (batch, c_out, h_out, w_out)
+
+
+# 1. A NumPy kernel tensor for 3 -&gt; 16 channels with 3x3 filters.
+rng = np.random.default_rng(0)
+kernels = rng.normal(0.0, 0.1, size=(16, 3, 3, 3))    # shape (16, 3, 3, 3)
+bias = np.zeros(16)                                   # one bias per filter
+conv_params = kernels.size + bias.size                # 432 + 16 = 448
+
+# 2. Output shape for one 32x32 image, from shape arithmetic only.
+out_shape = conv_output_shape(1, 3, 32, 32, 16, kernel=3, padding=1)
+
+# 3. Dense equivalent: every output value needs every input pixel.
+n_in = 3 * 32 * 32
+n_out = 16 * 32 * 32
+dense_equiv = n_in * n_out + n_out                    # weights + biases
+
+print(f&quot;Conv output shape : {out_shape} | params={conv_params:,}&quot;)
+print(f&quot;Dense equivalent    : {dense_equiv:,} params ({dense_equiv // conv_params:,}x larger!)&quot;)
+assert out_shape == (1, 16, 32, 32) and conv_params == 448"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-type">Exercise</span> <span class="tok-num">1</span><span class="tok-op">:</span> convolution vs<span class="tok-op">.</span> dense parameter arithmetic <span class="tok-kw">in</span> <span class="tok-type">NumPy</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-type">A</span> <span class="tok-op">3</span>x3 conv <span class="tok-kw">with</span> <span class="tok-num">3</span> input channels <span class="tok-kw">and</span> <span class="tok-num">16</span> output filters stores one</span></span><span class="code-line"><span class="ln">4</span><span class="lc">small kernel per filter<span class="tok-op">.</span> <span class="tok-type">A</span> dense layer producing the same output</span></span><span class="code-line"><span class="ln">5</span><span class="lc">map would need a weight <span class="tok-kw">for</span> every input pixel times every output</span></span><span class="code-line"><span class="ln">6</span><span class="lc">pixel<span class="tok-op">.</span> <span class="tok-type">We</span> count both directly <span class="tok-kw">from</span> the array shapes<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"> </span></span><span class="code-line"><span class="ln">9</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">10</span><span class="lc"> </span></span><span class="code-line"><span class="ln">11</span><span class="lc"> </span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">conv_output_shape</span><span class="tok-op">(</span>batch<span class="tok-op">,</span> c_in<span class="tok-op">,</span> h<span class="tok-op">,</span> w<span class="tok-op">,</span> c_out<span class="tok-op">,</span> kernel<span class="tok-op">=</span><span class="tok-num">3</span><span class="tok-op">,</span> padding<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Return</span> the output shape of a same<span class="tok-op">-</span>size convolution<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc"> </span></span><span class="code-line"><span class="ln">15</span><span class="lc">    <span class="tok-type">Args</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc">        batch<span class="tok-op">:</span> <span class="tok-type">Number</span> of images <span class="tok-kw">in</span> the batch<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">        c_in<span class="tok-op">:</span> <span class="tok-type">Input</span> channels<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc">        h<span class="tok-op">:</span> <span class="tok-type">Input</span> image height<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">        w<span class="tok-op">:</span> <span class="tok-type">Input</span> image width<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">        c_out<span class="tok-op">:</span> <span class="tok-type">Number</span> of filters <span class="tok-op">(</span>output channels<span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">        kernel<span class="tok-op">:</span> <span class="tok-type">Square</span> kernel size <span class="tok-type">K</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc">        padding<span class="tok-op">:</span> <span class="tok-type">Zero</span> border <span class="tok-type">P</span> added on each side<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc">    <span class="tok-type">Returns</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc">        <span class="tok-type">Tuple</span> <span class="tok-op">(</span>batch<span class="tok-op">,</span> c_out<span class="tok-op">,</span> h_out<span class="tok-op">,</span> w_out<span class="tok-op">)</span> <span class="tok-kw">with</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc">        h_out <span class="tok-op">=</span> h <span class="tok-op">+</span> <span class="tok-num">2</span> <span class="tok-op">*</span> padding <span class="tok-op">-</span> kernel <span class="tok-op">+</span> <span class="tok-num">1</span> <span class="tok-op">(</span>same <span class="tok-kw">for</span> w_out<span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">27</span><span class="lc">    h_out <span class="tok-op">=</span> h <span class="tok-op">+</span> <span class="tok-num">2</span> <span class="tok-op">*</span> padding <span class="tok-op">-</span> kernel <span class="tok-op">+</span> <span class="tok-num">1</span></span></span><span class="code-line"><span class="ln">28</span><span class="lc">    w_out <span class="tok-op">=</span> w <span class="tok-op">+</span> <span class="tok-num">2</span> <span class="tok-op">*</span> padding <span class="tok-op">-</span> kernel <span class="tok-op">+</span> <span class="tok-num">1</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-op">(</span>batch<span class="tok-op">,</span> c_out<span class="tok-op">,</span> h_out<span class="tok-op">,</span> w_out<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">30</span><span class="lc"> </span></span><span class="code-line"><span class="ln">31</span><span class="lc"> </span></span><span class="code-line"><span class="ln">32</span><span class="lc"><span class="tok-com"># 1. A NumPy kernel tensor for 3 -&gt; 16 channels with 3x3 filters.</span></span></span><span class="code-line"><span class="ln">33</span><span class="lc">rng <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>random<span class="tok-op">.</span>default_rng<span class="tok-op">(</span><span class="tok-num">0</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">34</span><span class="lc">kernels <span class="tok-op">=</span> rng<span class="tok-op">.</span>normal<span class="tok-op">(</span><span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">0.1</span><span class="tok-op">,</span> size<span class="tok-op">=</span><span class="tok-op">(</span><span class="tok-num">16</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">)</span><span class="tok-op">)</span>    <span class="tok-com"># shape (16, 3, 3, 3)</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc">bias <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span><span class="tok-num">16</span><span class="tok-op">)</span>                                   <span class="tok-com"># one bias per filter</span></span></span><span class="code-line"><span class="ln">36</span><span class="lc">conv_params <span class="tok-op">=</span> kernels<span class="tok-op">.</span>size <span class="tok-op">+</span> bias<span class="tok-op">.</span>size                <span class="tok-com"># 432 + 16 = 448</span></span></span><span class="code-line"><span class="ln">37</span><span class="lc"> </span></span><span class="code-line"><span class="ln">38</span><span class="lc"><span class="tok-com"># 2. Output shape for one 32x32 image, from shape arithmetic only.</span></span></span><span class="code-line"><span class="ln">39</span><span class="lc">out_shape <span class="tok-op">=</span> conv_output_shape<span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-num">32</span><span class="tok-op">,</span> <span class="tok-num">32</span><span class="tok-op">,</span> <span class="tok-num">16</span><span class="tok-op">,</span> kernel<span class="tok-op">=</span><span class="tok-num">3</span><span class="tok-op">,</span> padding<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">40</span><span class="lc"> </span></span><span class="code-line"><span class="ln">41</span><span class="lc"><span class="tok-com"># 3. Dense equivalent: every output value needs every input pixel.</span></span></span><span class="code-line"><span class="ln">42</span><span class="lc">n_in <span class="tok-op">=</span> <span class="tok-num">3</span> <span class="tok-op">*</span> <span class="tok-num">32</span> <span class="tok-op">*</span> <span class="tok-num">32</span></span></span><span class="code-line"><span class="ln">43</span><span class="lc">n_out <span class="tok-op">=</span> <span class="tok-num">16</span> <span class="tok-op">*</span> <span class="tok-num">32</span> <span class="tok-op">*</span> <span class="tok-num">32</span></span></span><span class="code-line"><span class="ln">44</span><span class="lc">dense_equiv <span class="tok-op">=</span> n_in <span class="tok-op">*</span> n_out <span class="tok-op">+</span> n_out                    <span class="tok-com"># weights + biases</span></span></span><span class="code-line"><span class="ln">45</span><span class="lc"> </span></span><span class="code-line"><span class="ln">46</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Conv output shape : {out_shape} | params={conv_params:,}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">47</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Dense equivalent    : {dense_equiv:,} params ({dense_equiv // conv_params:,}x larger!)"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">48</span><span class="lc"><span class="tok-kw">assert</span> out_shape <span class="tok-op">=</span><span class="tok-op">=</span> <span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">16</span><span class="tok-op">,</span> <span class="tok-num">32</span><span class="tok-op">,</span> <span class="tok-num">32</span><span class="tok-op">)</span> <span class="tok-kw">and</span> conv_params <span class="tok-op">=</span><span class="tok-op">=</span> <span class="tok-num">448</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Conv output shape : (1, 16, 32, 32) | params=448
+Dense equivalent    : 50,348,032 params (112,384x larger!)</pre></div><div class="code-note">448 parameters vs. 50.3 MILLION parameters for the exact same output map size. That is the power of spatial weight sharing.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-2"><div class="ex-head"><span class="ex-num">Exercise 2</span><span class="ex-level">Applied</span></div><h4>Trace Tensor Shapes &amp; Kernel Gradients Through Pooling</h4><div class="ex-prompt"><p>Chain a NumPy <code>conv2d_forward</code> with 4 filters of size 3x3, a 2x2 max-pool, and global average pooling on an <code>(2, 1, 8, 8)</code> batch. Verify the intermediate shapes and confirm the manual kernel gradient, computed by finite differences, has shape <code>(4, 1, 3, 3)</code>.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p><code>8x8</code> with <code>K=3, P=0</code> gives <code>6x6</code>; 2x2 max-pooling halves it to <code>3x3</code>; global average pooling collapses spatial dims to <code>1x1</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_02_solution.py</span><span class="code-desc">Conv, pool, global average pool shape trace with finite-difference kernel gradient</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;
+Exercise 2: shape trace conv -&gt; maxpool -&gt; global average pool.
+Input X has shape (2, 1, 8, 8). One conv layer (4 filters, 3x3, no
+padding) gives (2, 4, 6, 6); 2x2 max-pool gives (2, 4, 3, 3);
+global average pooling collapses space to (2, 4, 1, 1).
+The kernel gradient is computed manually: loss = mean(h3 ** 2),
+and each kernel entry&#x27;s gradient comes from finite differences
+(loss(w + eps) - loss(w - eps)) / (2 * eps).
+&quot;&quot;&quot;
+
+import numpy as np
+
+
+def conv2d_forward(X, kernels):
+    &quot;&quot;&quot;Apply 3x3 kernels with no padding, looping over output positions.
+
+    Args:
+        X: Input batch, shape (N, 1, H, W).
+        kernels: Filters, shape (F, 1, 3, 3).
+    Returns:
+        Output batch, shape (N, F, H - 2, W - 2).
+    &quot;&quot;&quot;
+    n, _, h, w = X.shape
+    f = kernels.shape[0]
+    out = np.zeros((n, f, h - 2, w - 2))
+    for i in range(h - 2):
+        for j in range(w - 2):
+            patch = X[:, 0, i:i + 3, j:j + 3]         # shape (N, 3, 3)
+            # Response of all F filters at this position: shape (N, F).
+            out[:, :, i, j] = np.tensordot(patch, kernels[:, 0], axes=([1, 2], [1, 2]))
+    return out
+
+
+def maxpool2d_forward(X):
+    &quot;&quot;&quot;Max-pool non-overlapping 2x2 windows by reshaping.
+
+    Args:
+        X: Input batch, shape (N, C, H, W) with even H and W.
+    Returns:
+        Batch of shape (N, C, H // 2, W // 2).
+    &quot;&quot;&quot;
+    n, c, h, w = X.shape
+    reshaped = X.reshape(n, c, h // 2, 2, w // 2, 2)
+    return reshaped.max(axis=(3, 5))
+
+
+def global_avg_pool(X):
+    &quot;&quot;&quot;Average each channel over all spatial positions.
+
+    Args:
+        X: Input batch, shape (N, C, H, W).
+    Returns:
+        Batch of shape (N, C, 1, 1).
+    &quot;&quot;&quot;
+    return X.mean(axis=(2, 3), keepdims=True)
+
+
+def loss_of(kernels, X):
+    &quot;&quot;&quot;Run conv -&gt; pool -&gt; GAP and return mean(h3 ** 2) as a float.
+
+    Args:
+        kernels: Filters, shape (4, 1, 3, 3).
+        X: Input batch, shape (2, 1, 8, 8).
+    Returns:
+        Scalar loss value.
+    &quot;&quot;&quot;
+    h1 = conv2d_forward(X, kernels)
+    h2 = maxpool2d_forward(h1)
+    h3 = global_avg_pool(h2)
+    return float(np.mean(h3 ** 2))
+
+
+# 1. Fixed input and kernels (seeded, so the trace is reproducible).
+rng = np.random.default_rng(0)
+X = rng.normal(0.0, 1.0, size=(2, 1, 8, 8))           # X shape: (2, 1, 8, 8)
+kernels = rng.normal(0.0, 0.5, size=(4, 1, 3, 3))     # shape (4, 1, 3, 3)
+
+# 2. Shape trace through the three stages.
+h1 = conv2d_forward(X, kernels)                       # (2, 4, 6, 6)
+h2 = maxpool2d_forward(h1)                            # (2, 4, 3, 3)
+h3 = global_avg_pool(h2)                              # (2, 4, 1, 1)
+print(&quot;Shapes:&quot;, h1.shape, &quot;-&gt;&quot;, h2.shape, &quot;-&gt;&quot;, h3.shape)
+
+# 3. Manual kernel gradient by finite differences, entry by entry.
+eps = 1e-5
+grad = np.zeros_like(kernels)
+for index in np.ndindex(kernels.shape):
+    original = kernels[index]
+    kernels[index] = original + eps
+    loss_plus = loss_of(kernels, X)
+    kernels[index] = original - eps
+    loss_minus = loss_of(kernels, X)
+    kernels[index] = original
+    grad[index] = (loss_plus - loss_minus) / (2.0 * eps)
+
+print(&quot;Kernel grad shape:&quot;, grad.shape, &quot;| grad norm:&quot;, f&quot;{np.linalg.norm(grad):.4f}&quot;)
+assert h1.shape == (2, 4, 6, 6) and h2.shape == (2, 4, 3, 3) and h3.shape == (2, 4, 1, 1)
+assert grad.shape == (4, 1, 3, 3)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-type">Exercise</span> <span class="tok-num">2</span><span class="tok-op">:</span> shape trace conv <span class="tok-op">-</span><span class="tok-op">&gt;</span> maxpool <span class="tok-op">-</span><span class="tok-op">&gt;</span> <span class="tok-kw">global</span> average pool<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-type">Input</span> <span class="tok-type">X</span> has shape <span class="tok-op">(</span><span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">8</span><span class="tok-op">,</span> <span class="tok-num">8</span><span class="tok-op">)</span><span class="tok-op">.</span> <span class="tok-type">One</span> conv layer <span class="tok-op">(</span><span class="tok-num">4</span> filters<span class="tok-op">,</span> <span class="tok-op">3</span>x3<span class="tok-op">,</span> no</span></span><span class="code-line"><span class="ln">4</span><span class="lc">padding<span class="tok-op">)</span> gives <span class="tok-op">(</span><span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">4</span><span class="tok-op">,</span> <span class="tok-num">6</span><span class="tok-op">,</span> <span class="tok-num">6</span><span class="tok-op">)</span><span class="tok-op">;</span> <span class="tok-op">2</span>x2 <span class="tok-bi">max</span><span class="tok-op">-</span>pool gives <span class="tok-op">(</span><span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">4</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">)</span><span class="tok-op">;</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-kw">global</span> average pooling collapses space to <span class="tok-op">(</span><span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">4</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"><span class="tok-type">The</span> kernel gradient <span class="tok-kw">is</span> computed manually<span class="tok-op">:</span> loss <span class="tok-op">=</span> mean<span class="tok-op">(</span>h3 <span class="tok-op">*</span><span class="tok-op">*</span> <span class="tok-num">2</span><span class="tok-op">)</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-kw">and</span> each kernel entry<span class="tok-op">'</span>s gradient comes <span class="tok-kw">from</span> finite differences</span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-op">(</span>loss<span class="tok-op">(</span>w <span class="tok-op">+</span> eps<span class="tok-op">)</span> <span class="tok-op">-</span> loss<span class="tok-op">(</span>w <span class="tok-op">-</span> eps<span class="tok-op">)</span><span class="tok-op">)</span> <span class="tok-op">/</span> <span class="tok-op">(</span><span class="tok-num">2</span> <span class="tok-op">*</span> eps<span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">10</span><span class="lc"> </span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc"> </span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">conv2d_forward</span><span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">,</span> kernels<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">15</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Apply</span> <span class="tok-op">3</span>x3 kernels <span class="tok-kw">with</span> no padding<span class="tok-op">,</span> looping over output positions<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc"> </span></span><span class="code-line"><span class="ln">17</span><span class="lc">    <span class="tok-type">Args</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc">        <span class="tok-type">X</span><span class="tok-op">:</span> <span class="tok-type">Input</span> batch<span class="tok-op">,</span> shape <span class="tok-op">(</span><span class="tok-type">N</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-type">H</span><span class="tok-op">,</span> <span class="tok-type">W</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">        kernels<span class="tok-op">:</span> <span class="tok-type">Filters</span><span class="tok-op">,</span> shape <span class="tok-op">(</span><span class="tok-type">F</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">    <span class="tok-type">Returns</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">        <span class="tok-type">Output</span> batch<span class="tok-op">,</span> shape <span class="tok-op">(</span><span class="tok-type">N</span><span class="tok-op">,</span> <span class="tok-type">F</span><span class="tok-op">,</span> <span class="tok-type">H</span> <span class="tok-op">-</span> <span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-type">W</span> <span class="tok-op">-</span> <span class="tok-num">2</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc">    n<span class="tok-op">,</span> _<span class="tok-op">,</span> h<span class="tok-op">,</span> w <span class="tok-op">=</span> <span class="tok-type">X</span><span class="tok-op">.</span>shape</span></span><span class="code-line"><span class="ln">24</span><span class="lc">    f <span class="tok-op">=</span> kernels<span class="tok-op">.</span>shape<span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc">    out <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span><span class="tok-op">(</span>n<span class="tok-op">,</span> f<span class="tok-op">,</span> h <span class="tok-op">-</span> <span class="tok-num">2</span><span class="tok-op">,</span> w <span class="tok-op">-</span> <span class="tok-num">2</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc">    <span class="tok-kw">for</span> i <span class="tok-kw">in</span> <span class="tok-bi">range</span><span class="tok-op">(</span>h <span class="tok-op">-</span> <span class="tok-num">2</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">27</span><span class="lc">        <span class="tok-kw">for</span> j <span class="tok-kw">in</span> <span class="tok-bi">range</span><span class="tok-op">(</span>w <span class="tok-op">-</span> <span class="tok-num">2</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">28</span><span class="lc">            patch <span class="tok-op">=</span> <span class="tok-type">X</span><span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">,</span> <span class="tok-num">0</span><span class="tok-op">,</span> i<span class="tok-op">:</span>i <span class="tok-op">+</span> <span class="tok-num">3</span><span class="tok-op">,</span> j<span class="tok-op">:</span>j <span class="tok-op">+</span> <span class="tok-num">3</span><span class="tok-op">]</span>         <span class="tok-com"># shape (N, 3, 3)</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc">            <span class="tok-com"># Response of all F filters at this position: shape (N, F).</span></span></span><span class="code-line"><span class="ln">30</span><span class="lc">            out<span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">,</span> <span class="tok-op">:</span><span class="tok-op">,</span> i<span class="tok-op">,</span> j<span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>tensordot<span class="tok-op">(</span>patch<span class="tok-op">,</span> kernels<span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">,</span> <span class="tok-num">0</span><span class="tok-op">]</span><span class="tok-op">,</span> axes<span class="tok-op">=</span><span class="tok-op">(</span><span class="tok-op">[</span><span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">2</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-op">[</span><span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">2</span><span class="tok-op">]</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">31</span><span class="lc">    <span class="tok-kw">return</span> out</span></span><span class="code-line"><span class="ln">32</span><span class="lc"> </span></span><span class="code-line"><span class="ln">33</span><span class="lc"> </span></span><span class="code-line"><span class="ln">34</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">maxpool2d_forward</span><span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Max</span><span class="tok-op">-</span>pool non<span class="tok-op">-</span>overlapping <span class="tok-op">2</span>x2 windows by reshaping<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">36</span><span class="lc"> </span></span><span class="code-line"><span class="ln">37</span><span class="lc">    <span class="tok-type">Args</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">38</span><span class="lc">        <span class="tok-type">X</span><span class="tok-op">:</span> <span class="tok-type">Input</span> batch<span class="tok-op">,</span> shape <span class="tok-op">(</span><span class="tok-type">N</span><span class="tok-op">,</span> <span class="tok-type">C</span><span class="tok-op">,</span> <span class="tok-type">H</span><span class="tok-op">,</span> <span class="tok-type">W</span><span class="tok-op">)</span> <span class="tok-kw">with</span> even <span class="tok-type">H</span> <span class="tok-kw">and</span> <span class="tok-type">W</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">39</span><span class="lc">    <span class="tok-type">Returns</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">40</span><span class="lc">        <span class="tok-type">Batch</span> of shape <span class="tok-op">(</span><span class="tok-type">N</span><span class="tok-op">,</span> <span class="tok-type">C</span><span class="tok-op">,</span> <span class="tok-type">H</span> <span class="tok-op">/</span><span class="tok-op">/</span> <span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-type">W</span> <span class="tok-op">/</span><span class="tok-op">/</span> <span class="tok-num">2</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">41</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">42</span><span class="lc">    n<span class="tok-op">,</span> c<span class="tok-op">,</span> h<span class="tok-op">,</span> w <span class="tok-op">=</span> <span class="tok-type">X</span><span class="tok-op">.</span>shape</span></span><span class="code-line"><span class="ln">43</span><span class="lc">    reshaped <span class="tok-op">=</span> <span class="tok-type">X</span><span class="tok-op">.</span>reshape<span class="tok-op">(</span>n<span class="tok-op">,</span> c<span class="tok-op">,</span> h <span class="tok-op">/</span><span class="tok-op">/</span> <span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">2</span><span class="tok-op">,</span> w <span class="tok-op">/</span><span class="tok-op">/</span> <span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">2</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">44</span><span class="lc">    <span class="tok-kw">return</span> reshaped<span class="tok-op">.</span><span class="tok-bi">max</span><span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-op">(</span><span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-num">5</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">45</span><span class="lc"> </span></span><span class="code-line"><span class="ln">46</span><span class="lc"> </span></span><span class="code-line"><span class="ln">47</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">global_avg_pool</span><span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">48</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Average</span> each channel over all spatial positions<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">49</span><span class="lc"> </span></span><span class="code-line"><span class="ln">50</span><span class="lc">    <span class="tok-type">Args</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">51</span><span class="lc">        <span class="tok-type">X</span><span class="tok-op">:</span> <span class="tok-type">Input</span> batch<span class="tok-op">,</span> shape <span class="tok-op">(</span><span class="tok-type">N</span><span class="tok-op">,</span> <span class="tok-type">C</span><span class="tok-op">,</span> <span class="tok-type">H</span><span class="tok-op">,</span> <span class="tok-type">W</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">52</span><span class="lc">    <span class="tok-type">Returns</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">53</span><span class="lc">        <span class="tok-type">Batch</span> of shape <span class="tok-op">(</span><span class="tok-type">N</span><span class="tok-op">,</span> <span class="tok-type">C</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">54</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">55</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-type">X</span><span class="tok-op">.</span>mean<span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-op">(</span><span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">)</span><span class="tok-op">,</span> keepdims<span class="tok-op">=</span><span class="tok-kw">True</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">56</span><span class="lc"> </span></span><span class="code-line"><span class="ln">57</span><span class="lc"> </span></span><span class="code-line"><span class="ln">58</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">loss_of</span><span class="tok-op">(</span>kernels<span class="tok-op">,</span> <span class="tok-type">X</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">59</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Run</span> conv <span class="tok-op">-</span><span class="tok-op">&gt;</span> pool <span class="tok-op">-</span><span class="tok-op">&gt;</span> <span class="tok-type">GAP</span> <span class="tok-kw">and</span> <span class="tok-kw">return</span> mean<span class="tok-op">(</span>h3 <span class="tok-op">*</span><span class="tok-op">*</span> <span class="tok-num">2</span><span class="tok-op">)</span> <span class="tok-kw">as</span> a <span class="tok-bi">float</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">60</span><span class="lc"> </span></span><span class="code-line"><span class="ln">61</span><span class="lc">    <span class="tok-type">Args</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">62</span><span class="lc">        kernels<span class="tok-op">:</span> <span class="tok-type">Filters</span><span class="tok-op">,</span> shape <span class="tok-op">(</span><span class="tok-num">4</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">63</span><span class="lc">        <span class="tok-type">X</span><span class="tok-op">:</span> <span class="tok-type">Input</span> batch<span class="tok-op">,</span> shape <span class="tok-op">(</span><span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">8</span><span class="tok-op">,</span> <span class="tok-num">8</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">64</span><span class="lc">    <span class="tok-type">Returns</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">65</span><span class="lc">        <span class="tok-type">Scalar</span> loss value<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">66</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">67</span><span class="lc">    h1 <span class="tok-op">=</span> conv2d_forward<span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">,</span> kernels<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">68</span><span class="lc">    h2 <span class="tok-op">=</span> maxpool2d_forward<span class="tok-op">(</span>h1<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">69</span><span class="lc">    h3 <span class="tok-op">=</span> global_avg_pool<span class="tok-op">(</span>h2<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">70</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">float</span><span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>mean<span class="tok-op">(</span>h3 <span class="tok-op">*</span><span class="tok-op">*</span> <span class="tok-num">2</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">71</span><span class="lc"> </span></span><span class="code-line"><span class="ln">72</span><span class="lc"> </span></span><span class="code-line"><span class="ln">73</span><span class="lc"><span class="tok-com"># 1. Fixed input and kernels (seeded, so the trace is reproducible).</span></span></span><span class="code-line"><span class="ln">74</span><span class="lc">rng <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>random<span class="tok-op">.</span>default_rng<span class="tok-op">(</span><span class="tok-num">0</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">75</span><span class="lc"><span class="tok-type">X</span> <span class="tok-op">=</span> rng<span class="tok-op">.</span>normal<span class="tok-op">(</span><span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">1.0</span><span class="tok-op">,</span> size<span class="tok-op">=</span><span class="tok-op">(</span><span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">8</span><span class="tok-op">,</span> <span class="tok-num">8</span><span class="tok-op">)</span><span class="tok-op">)</span>           <span class="tok-com"># X shape: (2, 1, 8, 8)</span></span></span><span class="code-line"><span class="ln">76</span><span class="lc">kernels <span class="tok-op">=</span> rng<span class="tok-op">.</span>normal<span class="tok-op">(</span><span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">0.5</span><span class="tok-op">,</span> size<span class="tok-op">=</span><span class="tok-op">(</span><span class="tok-num">4</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">)</span><span class="tok-op">)</span>     <span class="tok-com"># shape (4, 1, 3, 3)</span></span></span><span class="code-line"><span class="ln">77</span><span class="lc"> </span></span><span class="code-line"><span class="ln">78</span><span class="lc"><span class="tok-com"># 2. Shape trace through the three stages.</span></span></span><span class="code-line"><span class="ln">79</span><span class="lc">h1 <span class="tok-op">=</span> conv2d_forward<span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">,</span> kernels<span class="tok-op">)</span>                       <span class="tok-com"># (2, 4, 6, 6)</span></span></span><span class="code-line"><span class="ln">80</span><span class="lc">h2 <span class="tok-op">=</span> maxpool2d_forward<span class="tok-op">(</span>h1<span class="tok-op">)</span>                            <span class="tok-com"># (2, 4, 3, 3)</span></span></span><span class="code-line"><span class="ln">81</span><span class="lc">h3 <span class="tok-op">=</span> global_avg_pool<span class="tok-op">(</span>h2<span class="tok-op">)</span>                              <span class="tok-com"># (2, 4, 1, 1)</span></span></span><span class="code-line"><span class="ln">82</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"Shapes:"</span><span class="tok-op">,</span> h1<span class="tok-op">.</span>shape<span class="tok-op">,</span> <span class="tok-str">"-&gt;"</span><span class="tok-op">,</span> h2<span class="tok-op">.</span>shape<span class="tok-op">,</span> <span class="tok-str">"-&gt;"</span><span class="tok-op">,</span> h3<span class="tok-op">.</span>shape<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">83</span><span class="lc"> </span></span><span class="code-line"><span class="ln">84</span><span class="lc"><span class="tok-com"># 3. Manual kernel gradient by finite differences, entry by entry.</span></span></span><span class="code-line"><span class="ln">85</span><span class="lc">eps <span class="tok-op">=</span> <span class="tok-num">1e-5</span></span></span><span class="code-line"><span class="ln">86</span><span class="lc">grad <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros_like<span class="tok-op">(</span>kernels<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">87</span><span class="lc"><span class="tok-kw">for</span> index <span class="tok-kw">in</span> <span class="tok-bi">np</span><span class="tok-op">.</span>ndindex<span class="tok-op">(</span>kernels<span class="tok-op">.</span>shape<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">88</span><span class="lc">    original <span class="tok-op">=</span> kernels<span class="tok-op">[</span>index<span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">89</span><span class="lc">    kernels<span class="tok-op">[</span>index<span class="tok-op">]</span> <span class="tok-op">=</span> original <span class="tok-op">+</span> eps</span></span><span class="code-line"><span class="ln">90</span><span class="lc">    loss_plus <span class="tok-op">=</span> loss_of<span class="tok-op">(</span>kernels<span class="tok-op">,</span> <span class="tok-type">X</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">91</span><span class="lc">    kernels<span class="tok-op">[</span>index<span class="tok-op">]</span> <span class="tok-op">=</span> original <span class="tok-op">-</span> eps</span></span><span class="code-line"><span class="ln">92</span><span class="lc">    loss_minus <span class="tok-op">=</span> loss_of<span class="tok-op">(</span>kernels<span class="tok-op">,</span> <span class="tok-type">X</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">93</span><span class="lc">    kernels<span class="tok-op">[</span>index<span class="tok-op">]</span> <span class="tok-op">=</span> original</span></span><span class="code-line"><span class="ln">94</span><span class="lc">    grad<span class="tok-op">[</span>index<span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-op">(</span>loss_plus <span class="tok-op">-</span> loss_minus<span class="tok-op">)</span> <span class="tok-op">/</span> <span class="tok-op">(</span><span class="tok-num">2.0</span> <span class="tok-op">*</span> eps<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">95</span><span class="lc"> </span></span><span class="code-line"><span class="ln">96</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"Kernel grad shape:"</span><span class="tok-op">,</span> grad<span class="tok-op">.</span>shape<span class="tok-op">,</span> <span class="tok-str">"| grad norm:"</span><span class="tok-op">,</span> <span class="tok-str">f"{np.linalg.norm(grad):.4f}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">97</span><span class="lc"><span class="tok-kw">assert</span> h1<span class="tok-op">.</span>shape <span class="tok-op">=</span><span class="tok-op">=</span> <span class="tok-op">(</span><span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">4</span><span class="tok-op">,</span> <span class="tok-num">6</span><span class="tok-op">,</span> <span class="tok-num">6</span><span class="tok-op">)</span> <span class="tok-kw">and</span> h2<span class="tok-op">.</span>shape <span class="tok-op">=</span><span class="tok-op">=</span> <span class="tok-op">(</span><span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">4</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">)</span> <span class="tok-kw">and</span> h3<span class="tok-op">.</span>shape <span class="tok-op">=</span><span class="tok-op">=</span> <span class="tok-op">(</span><span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">4</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">98</span><span class="lc"><span class="tok-kw">assert</span> grad<span class="tok-op">.</span>shape <span class="tok-op">=</span><span class="tok-op">=</span> <span class="tok-op">(</span><span class="tok-num">4</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">)</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Shapes: (2, 4, 6, 6) -&gt; (2, 4, 3, 3) -&gt; (2, 4, 1, 1)
+Kernel grad shape: (4, 1, 3, 3) | grad norm: 1.7526</pre></div><div class="code-note">Checking intermediate tensor shapes on a dummy batch before training catches 90% of CNN dimension bugs immediately.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-3"><div class="ex-head"><span class="ex-num">Exercise 3</span><span class="ex-level">Challenge</span></div><h4>Measure Cosine Similarity Between NumPy Embedding Vectors</h4><div class="ex-prompt"><p>Load 4 item vectors (<code>[milk, yogurt, wrench, hammer]</code>) into a NumPy embedding table of shape <code>(4, 3)</code> and compute cosine similarity with <code>milk</code> by hand.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Use fancy indexing <code>table[0]</code> for milk and compare it with every row of <code>table</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_03_solution.py</span><span class="code-desc">Cosine similarity between fixed NumPy embedding vectors</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;
+Exercise 3: cosine similarity between fixed embedding vectors.
+The embedding table is a plain NumPy array of shape (4, 3); row k
+is the vector for item k. Cosine similarity is computed by hand
+as dot(a, b) / (||a|| * ||b||) and compared for each item vs. milk.
+&quot;&quot;&quot;
+
+import numpy as np
+
+
+def cosine_similarity(a, b):
+    &quot;&quot;&quot;Return the cosine similarity between two vectors.
+
+    Args:
+        a: Vector of shape (d,).
+        b: Vector of shape (d,).
+    Returns:
+        Float in [-1, 1]: 1 means same direction, -1 opposite.
+    &quot;&quot;&quot;
+    return float(a @ b / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-12))
+
+
+# 1. Fixed embedding table: one 3-d vector per item, rows in item order.
+items = [&quot;milk&quot;, &quot;yogurt&quot;, &quot;wrench&quot;, &quot;hammer&quot;]
+embedding_table = np.array([
+    [0.88, 0.42, -0.10],   # milk
+    [0.82, 0.51, -0.05],   # yogurt
+    [-0.75, 0.12, 0.64],   # wrench
+    [-0.80, 0.08, 0.58],   # hammer
+])                          # shape (4, 3)
+
+# 2. Fancy-index lookup of the milk vector, then compare with all rows.
+milk_vec = embedding_table[0]                         # shape (3,)
+sims = np.array([cosine_similarity(milk_vec, vec) for vec in embedding_table])
+
+for name, sim in zip(items[1:], sims[1:]):
+    print(f&quot;sim(milk, {name:6s}) = {sim:+.4f}&quot;)
+assert sims[1] &gt; 0.98 and sims[2] &lt; -0.5"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-type">Exercise</span> <span class="tok-num">3</span><span class="tok-op">:</span> cosine similarity between fixed embedding vectors<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-type">The</span> embedding table <span class="tok-kw">is</span> a plain <span class="tok-type">NumPy</span> array of shape <span class="tok-op">(</span><span class="tok-num">4</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">)</span><span class="tok-op">;</span> row k</span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-kw">is</span> the vector <span class="tok-kw">for</span> item k<span class="tok-op">.</span> <span class="tok-type">Cosine</span> similarity <span class="tok-kw">is</span> computed by hand</span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-kw">as</span> dot<span class="tok-op">(</span>a<span class="tok-op">,</span> b<span class="tok-op">)</span> <span class="tok-op">/</span> <span class="tok-op">(</span><span class="tok-op">|</span><span class="tok-op">|</span>a<span class="tok-op">|</span><span class="tok-op">|</span> <span class="tok-op">*</span> <span class="tok-op">|</span><span class="tok-op">|</span>b<span class="tok-op">|</span><span class="tok-op">|</span><span class="tok-op">)</span> <span class="tok-kw">and</span> compared <span class="tok-kw">for</span> each item vs<span class="tok-op">.</span> milk<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc"> </span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"> </span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">cosine_similarity</span><span class="tok-op">(</span>a<span class="tok-op">,</span> b<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Return</span> the cosine similarity between two vectors<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc">    <span class="tok-type">Args</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">15</span><span class="lc">        a<span class="tok-op">:</span> <span class="tok-type">Vector</span> of shape <span class="tok-op">(</span>d<span class="tok-op">,</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc">        b<span class="tok-op">:</span> <span class="tok-type">Vector</span> of shape <span class="tok-op">(</span>d<span class="tok-op">,</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">    <span class="tok-type">Returns</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc">        <span class="tok-type">Float</span> <span class="tok-kw">in</span> <span class="tok-op">[</span><span class="tok-op">-</span><span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">]</span><span class="tok-op">:</span> <span class="tok-num">1</span> means same direction<span class="tok-op">,</span> <span class="tok-op">-</span><span class="tok-num">1</span> opposite<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">float</span><span class="tok-op">(</span>a <span class="tok-op">@</span> b <span class="tok-op">/</span> <span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>linalg<span class="tok-op">.</span>norm<span class="tok-op">(</span>a<span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-bi">np</span><span class="tok-op">.</span>linalg<span class="tok-op">.</span>norm<span class="tok-op">(</span>b<span class="tok-op">)</span> <span class="tok-op">+</span> <span class="tok-num">1e-12</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc"> </span></span><span class="code-line"><span class="ln">22</span><span class="lc"> </span></span><span class="code-line"><span class="ln">23</span><span class="lc"><span class="tok-com"># 1. Fixed embedding table: one 3-d vector per item, rows in item order.</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc">items <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-str">"milk"</span><span class="tok-op">,</span> <span class="tok-str">"yogurt"</span><span class="tok-op">,</span> <span class="tok-str">"wrench"</span><span class="tok-op">,</span> <span class="tok-str">"hammer"</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc">embedding_table <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>array<span class="tok-op">(</span><span class="tok-op">[</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc">    <span class="tok-op">[</span><span class="tok-num">0.88</span><span class="tok-op">,</span> <span class="tok-num">0.42</span><span class="tok-op">,</span> <span class="tok-op">-</span><span class="tok-num">0.10</span><span class="tok-op">]</span><span class="tok-op">,</span>   <span class="tok-com"># milk</span></span></span><span class="code-line"><span class="ln">27</span><span class="lc">    <span class="tok-op">[</span><span class="tok-num">0.82</span><span class="tok-op">,</span> <span class="tok-num">0.51</span><span class="tok-op">,</span> <span class="tok-op">-</span><span class="tok-num">0.05</span><span class="tok-op">]</span><span class="tok-op">,</span>   <span class="tok-com"># yogurt</span></span></span><span class="code-line"><span class="ln">28</span><span class="lc">    <span class="tok-op">[</span><span class="tok-op">-</span><span class="tok-num">0.75</span><span class="tok-op">,</span> <span class="tok-num">0.12</span><span class="tok-op">,</span> <span class="tok-num">0.64</span><span class="tok-op">]</span><span class="tok-op">,</span>   <span class="tok-com"># wrench</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc">    <span class="tok-op">[</span><span class="tok-op">-</span><span class="tok-num">0.80</span><span class="tok-op">,</span> <span class="tok-num">0.08</span><span class="tok-op">,</span> <span class="tok-num">0.58</span><span class="tok-op">]</span><span class="tok-op">,</span>   <span class="tok-com"># hammer</span></span></span><span class="code-line"><span class="ln">30</span><span class="lc"><span class="tok-op">]</span><span class="tok-op">)</span>                          <span class="tok-com"># shape (4, 3)</span></span></span><span class="code-line"><span class="ln">31</span><span class="lc"> </span></span><span class="code-line"><span class="ln">32</span><span class="lc"><span class="tok-com"># 2. Fancy-index lookup of the milk vector, then compare with all rows.</span></span></span><span class="code-line"><span class="ln">33</span><span class="lc">milk_vec <span class="tok-op">=</span> embedding_table<span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">]</span>                         <span class="tok-com"># shape (3,)</span></span></span><span class="code-line"><span class="ln">34</span><span class="lc">sims <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>array<span class="tok-op">(</span><span class="tok-op">[</span>cosine_similarity<span class="tok-op">(</span>milk_vec<span class="tok-op">,</span> vec<span class="tok-op">)</span> <span class="tok-kw">for</span> vec <span class="tok-kw">in</span> embedding_table<span class="tok-op">]</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc"> </span></span><span class="code-line"><span class="ln">36</span><span class="lc"><span class="tok-kw">for</span> name<span class="tok-op">,</span> sim <span class="tok-kw">in</span> <span class="tok-bi">zip</span><span class="tok-op">(</span>items<span class="tok-op">[</span><span class="tok-num">1</span><span class="tok-op">:</span><span class="tok-op">]</span><span class="tok-op">,</span> sims<span class="tok-op">[</span><span class="tok-num">1</span><span class="tok-op">:</span><span class="tok-op">]</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">37</span><span class="lc">    <span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"sim(milk, {name:6s}) = {sim:+.4f}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">38</span><span class="lc"><span class="tok-kw">assert</span> sims<span class="tok-op">[</span><span class="tok-num">1</span><span class="tok-op">]</span> <span class="tok-op">&gt;</span> <span class="tok-num">0.98</span> <span class="tok-kw">and</span> sims<span class="tok-op">[</span><span class="tok-num">2</span><span class="tok-op">]</span> <span class="tok-op">&lt;</span> <span class="tok-op">-</span><span class="tok-num">0.5</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>sim(milk, yogurt) = +0.9926
+sim(milk, wrench) = -0.6919
+sim(milk, hammer) = -0.7496</pre></div><div class="code-note">Inspecting nearest neighbors in an embedding table is one of the best ways to verify that your model captured real domain structure.</div></div></div></details></div></article>
+    </section>
+
+    </div>
+
+    <nav class="lesson-footer-nav" aria-label="Lesson navigation">
+      <a class="nav-link nav-prev" href="07_training_craft_and_regularization.html"><span class="nav-label">Previous</span><span class="nav-title">07 Training craft</span></a>
+      <a class="nav-link nav-center" href="nn.html"><span class="nav-label">Index</span><span class="nav-title">Syllabus</span></a>
+      <a class="nav-link nav-next" href="09_architectures_sequences_and_attention.html"><span class="nav-label">Next</span><span class="nav-title">09 RNNs and attention</span></a>
+    </nav>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>NN 101: Neural networks in Python and NumPy</span>
+    <a href="nn.html">Syllabus</a>
+  </div>
+</footer>
+<script src="course.js"></script>
+</body>
+</html>

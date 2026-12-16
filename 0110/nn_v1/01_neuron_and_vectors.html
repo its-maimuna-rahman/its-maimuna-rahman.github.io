@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>01 The neuron and vectors | NN 101</title>
+<script>
+(function(){
+  var t = localStorage.getItem("nn101_theme");
+  if(!t){ t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-lesson-id="01">
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="nn.html">NN 101</a>
+    <div class="topbar-controls">
+      <select class="lesson-jump" aria-label="Jump to lesson" onchange="if(this.value) window.location.href=this.value;">
+        <option value="nn.html">Course syllabus</option>
+        <option value="01_neuron_and_vectors.html" selected>01 The neuron and vectors</option>
+<option value="02_activations_and_nonlinearity.html">02 Activation functions</option>
+<option value="03_forward_pass_and_mlps.html">03 MLPs and the forward pass</option>
+<option value="04_loss_functions_and_likelihood.html">04 Loss functions</option>
+<option value="05_gradient_descent_and_optimizers.html">05 Optimizers and AdamW</option>
+<option value="06_backpropagation_and_autograd.html">06 Backprop and grad check</option>
+<option value="07_training_craft_and_regularization.html">07 Training craft</option>
+<option value="08_architectures_cnn_and_embeddings.html">08 CNNs and embeddings</option>
+<option value="09_architectures_sequences_and_attention.html">09 RNNs and attention</option>
+<option value="10_generalization_cv_and_leakage.html">10 Generalization and CV</option>
+<option value="11_evaluation_calibration_and_slicing.html">11 Evaluation and calibration</option>
+<option value="12_real_world_project_and_production.html">12 Capstone and production</option>
+      </select>
+      <button class="action-btn complete-btn" id="completeBtn" type="button" onclick="toggleComplete('01')">
+        <span class="check-box" aria-hidden="true"></span><span class="label">Mark complete</span>
+      </button>
+      <button class="action-btn theme-btn" id="themeToggle" type="button" onclick="toggleTheme()" aria-label="Switch color theme">
+        <span id="themeLabel">Dark mode</span>
+      </button>
+    </div>
+  </div>
+  <div class="read-progress" id="readProgress"></div>
+</header>
+
+<div class="page-shell">
+  <aside class="sidebar" aria-label="Lesson outline">
+    <div class="sidebar-sticky">
+      <a class="back-link" href="nn.html">Course syllabus</a>
+      <div class="sidebar-phase">Part 1: Building blocks</div>
+      <div class="sidebar-heading">Contents</div>
+      <ul class="toc-list">
+        <li><a href="#what-is-nn">1. What an NN Actually Is</a></li>
+<li><a href="#single-neuron">2. The Single Neuron</a></li>
+<li><a href="#vectorization">3. Vectorized Layer Math</a></li>
+<li><a href="#code-lab">4. Code Lab</a></li>
+<li><a href="#exercises">5. Practice Exercises</a></li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="lesson-main">
+    <header class="lesson-header">
+      <div class="lesson-meta">
+        <span class="meta-seq">Lesson 1 of 12</span>
+        <span>Part 1: Building blocks</span>
+        <span>25 min</span>
+      </div>
+      <h1>What a neural network is and the single neuron</h1>
+      <p class="hero-sub">Demystifying neural networks as parameterized functions, mastering the single neuron, and building vectorized layers in NumPy, Pandas, and scikit-learn.</p>
+      <div class="objectives-block">
+        <div class="obj-heading">Learning goals</div>
+        <ul><li>Explain the three components of any neural network (architecture, parameters, learning rule) without hype or brain analogies.</li>
+<li>Distinguish neuron bias (intercept) from statistical bias and prove a single NumPy neuron matches scikit-learn LogisticRegression.</li>
+<li>Build batch forward pipelines with <code>pandas</code>, <code>StandardScaler</code>, a manual mini-batch loop, and a NumPy weight matrix <code>W</code>.</li></ul>
+      </div>
+    </header>
+
+    <div class="lesson-content">
+<section id="what-is-nn">
+      <h2>1. What a Neural Network Actually Is</h2>
+      <p>Strip away the marketing hype and brain metaphors. A neural network is simply <strong>a function with a large number of adjustable numbers inside it</strong>. You choose the shape of the function. Training adjusts the numbers until the predictions match your data as closely as possible.</p>
+      <p>Every neural network—from a 10-parameter toy model to a 175-billion-parameter language model—is defined by just three pieces:</p>
+      <ol>
+        <li><strong>The Architecture:</strong> how units are wired together and how many layers exist (e.g., a list of NumPy weight matrices <code>W</code>).</li>
+        <li><strong>The Parameters:</strong> the weights (<code>W</code>) and biases (<code>b</code>) learned from data.</li>
+        <li><strong>The Learning Rule:</strong> the optimization procedure (gradient descent + backpropagation with hand-coded NumPy gradients) that nudges parameters to reduce error.</li>
+      </ol>
+
+      <div class="callout callout-stat">
+        <div class="callout-title">The Core Mental Model</div>
+        <p>A linear regression also has an architecture (one weighted sum), parameters (coefficients), and a learning rule (least squares). A neural network is not a mysterious alien species—it is the same modeling family with a far more flexible architecture and an iterative gradient-based fitter.</p>
+      </div>
+
+      <h3>What a Neural Network Is NOT</h3>
+      <ul>
+        <li><strong>Not a brain simulation:</strong> Biological neurons fire timed spikes with complex chemical modulation. Backpropagation is pure calculus, not neuroscience.</li>
+        <li><strong>Not assumption-free:</strong> Your choice of layers, activation function, loss, and regularization ARE modeling assumptions—just written in Python instead of a statistical equation.</li>
+        <li><strong>Not automatically causal:</strong> Networks memorize correlations. If your training data has a confounder, the network will faithfully learn the confounder.</li>
+        <li><strong>Not always the best tool:</strong> On small, clean tabular datasets (a few hundred rows), logistic regression or gradient-boosted trees frequently outperform neural networks.</li>
+      </ul>
+    </section>
+
+    <section id="single-neuron">
+      <h2>2. The Single Neuron, In Full</h2>
+      <p>One neuron receives a vector of input features <code>x = (x1, x2, ..., xd)</code>, multiplies each feature by a learned sensitivity weight <code>w</code>, adds an intercept called the <strong>bias</strong> <code>b</code>, and passes that sum through an activation function <code>phi</code>.</p>
+
+      <div class="math-box">
+        z = w1*x1 + w2*x2 + ... + wd*xd + b = w^T x + b<br>
+        a = phi(z)
+        <span class="math-note"><code>z</code> is the pre-activation (often called a <strong>logit</strong> before a sigmoid/softmax). <code>a</code> is the neuron's output activation.</span>
+      </div>
+
+      <div class="diagram-card">
+        <div class="diagram-title">Anatomy of One Neuron (and a Linear Layer)</div>
+        <div class="diagram-sub">Inputs are scaled by weights, summed with a bias intercept, and passed through an activation.</div>
+        <svg class="diagram-svg" viewBox="0 0 760 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Single neuron diagram">
+          <defs>
+            <marker id="arr1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted)"/>
+            </marker>
+          </defs>
+          <rect x="20" y="25" width="110" height="38" rx="8" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.5"/>
+          <text x="75" y="49" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13" font-weight="600">x1 (area)</text>
+          <rect x="20" y="90" width="110" height="38" rx="8" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.5"/>
+          <text x="75" y="114" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13" font-weight="600">x2 (people)</text>
+          <rect x="20" y="155" width="110" height="38" rx="8" fill="var(--indigo-soft)" stroke="var(--indigo)" stroke-width="1.5"/>
+          <text x="75" y="179" text-anchor="middle" fill="var(--indigo)" font-family="var(--mono)" font-size="13" font-weight="700">bias b</text>
+
+          <line x1="130" y1="44" x2="275" y2="95" stroke="var(--muted)" stroke-width="1.8" marker-end="url(#arr1)"/>
+          <text x="200" y="57" text-anchor="middle" fill="var(--accent)" font-family="var(--mono)" font-size="12" font-weight="700">* w1</text>
+          <line x1="130" y1="109" x2="272" y2="109" stroke="var(--muted)" stroke-width="1.8" marker-end="url(#arr1)"/>
+          <text x="200" y="102" text-anchor="middle" fill="var(--accent)" font-family="var(--mono)" font-size="12" font-weight="700">* w2</text>
+          <line x1="130" y1="174" x2="275" y2="123" stroke="var(--indigo)" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arr1)"/>
+          <text x="200" y="166" text-anchor="middle" fill="var(--indigo)" font-family="var(--mono)" font-size="12" font-weight="700">+ b</text>
+
+          <circle cx="325" cy="109" r="44" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+          <text x="325" y="104" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13" font-weight="700">z = w.x + b</text>
+          <text x="325" y="122" text-anchor="middle" fill="var(--muted)" font-size="11">pre-activation</text>
+
+          <line x1="369" y1="109" x2="445" y2="109" stroke="var(--muted)" stroke-width="1.8" marker-end="url(#arr1)"/>
+          <text x="407" y="100" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="12">z</text>
+
+          <rect x="453" y="75" width="128" height="68" rx="10" fill="var(--indigo-soft)" stroke="var(--indigo)" stroke-width="2"/>
+          <text x="517" y="105" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="14" font-weight="700">phi(z)</text>
+          <text x="517" y="126" text-anchor="middle" fill="var(--muted)" font-size="11">activation fn</text>
+
+          <line x1="581" y1="109" x2="638" y2="109" stroke="var(--muted)" stroke-width="1.8" marker-end="url(#arr1)"/>
+          <rect x="646" y="84" width="96" height="50" rx="8" fill="var(--emerald-soft)" stroke="var(--emerald)" stroke-width="2"/>
+          <text x="694" y="114" text-anchor="middle" fill="var(--emerald)" font-family="var(--mono)" font-size="13" font-weight="700">a (output)</text>
+        </svg>
+        <div class="diagram-cap">A single neuron computes a weighted sum plus an intercept, then applies a nonlinear activation. Without the activation, it is plain linear regression.</div>
+      </div>
+
+      
+      <div class="widget-card" id="widget-01-neuron">
+        <div class="widget-header">
+          <div class="widget-title">Interactive Single Neuron &amp; 2D Decision Boundary Explorer</div>
+          <span class="widget-badge">Interactive Lab</span>
+        </div>
+        <div class="widget-sub">Adjust weights <code>w1, w2</code>, bias <code>b</code>, test input <code>(x1, x2)</code>, and activation <code>phi</code> to see how a single neuron partitions 2D feature space.</div>
+        <div class="widget-controls">
+          <div class="widget-control">
+            <label for="w01_w1">Weight w1 <span class="val" id="w01_w1_v">1.2</span></label>
+            <input type="range" id="w01_w1" min="-3" max="3" step="0.1" value="1.2">
+          </div>
+          <div class="widget-control">
+            <label for="w01_w2">Weight w2 <span class="val" id="w01_w2_v">-0.8</span></label>
+            <input type="range" id="w01_w2" min="-3" max="3" step="0.1" value="-0.8">
+          </div>
+          <div class="widget-control">
+            <label for="w01_b">Bias b <span class="val" id="w01_b_v">0.3</span></label>
+            <input type="range" id="w01_b" min="-3" max="3" step="0.1" value="0.3">
+          </div>
+          <div class="widget-control">
+            <label for="w01_x1">Input x1 <span class="val" id="w01_x1_v">0.8</span></label>
+            <input type="range" id="w01_x1" min="-2" max="2" step="0.1" value="0.8">
+          </div>
+          <div class="widget-control">
+            <label for="w01_x2">Input x2 <span class="val" id="w01_x2_v">-0.5</span></label>
+            <input type="range" id="w01_x2" min="-2" max="2" step="0.1" value="-0.5">
+          </div>
+          <div class="widget-control">
+            <label for="w01_act">Activation phi(z)</label>
+            <select id="w01_act">
+              <option value="sigmoid" selected>Sigmoid: 1 / (1 + e^-z)</option>
+              <option value="relu">ReLU: max(0, z)</option>
+              <option value="linear">Linear: z</option>
+            </select>
+          </div>
+        </div>
+        <div class="widget-canvas-wrap">
+          <canvas class="widget-canvas" id="w01_canvas" width="720" height="360" aria-label="2D neuron decision boundary visualization"></canvas>
+        </div>
+        <div class="widget-legend">
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--emerald)"></span>Positive / High Output</span>
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--rose)"></span>Negative / Low Output</span>
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--ink)"></span>Boundary (w1*x1 + w2*x2 + b = 0)</span>
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--indigo)"></span>Weight Vector w</span>
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--amber)"></span>Test Point (x1, x2)</span>
+        </div>
+        <div class="widget-readout">
+          <div class="widget-metric"><div class="widget-metric-label">Pre-activation z</div><div class="widget-metric-val" id="w01_m_z">1.66</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">Output a = phi(z)</div><div class="widget-metric-val" id="w01_m_a">0.8402</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">Weight norm ||w||</div><div class="widget-metric-val" id="w01_m_norm">1.442</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">Signed margin z/||w||</div><div class="widget-metric-val" id="w01_m_dist">1.151</div></div>
+        </div>
+        <div class="widget-cap">Notice how <strong>w</strong> is always perpendicular to the decision boundary line <code>z = 0</code>, while changing <strong>b</strong> shifts the line parallel to itself without rotating it.</div>
+      </div>
+      <script>
+      (function(){
+        var cv = document.getElementById("w01_canvas");
+        if (!cv) return;
+        var ctx = cv.getContext("2d");
+        var ids = ["w01_w1", "w01_w2", "w01_b", "w01_x1", "w01_x2", "w01_act"];
+        var els = {};
+        ids.forEach(function(id){ els[id] = document.getElementById(id); });
+
+        function phi(z, act) {
+          if (act === "sigmoid") return 1.0 / (1.0 + Math.exp(-Math.max(-40, Math.min(40, z))));
+          if (act === "relu") return z > 0 ? z : 0;
+          return z;
+        }
+
+        function cssVar(name) {
+          return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        }
+
+        function hexToRgb(c) {
+          if (!c) return [128, 128, 128];
+          if (c.indexOf("rgb") === 0) {
+            var m = c.match(/\d+/g);
+            return m ? [+m[0], +m[1], +m[2]] : [128, 128, 128];
+          }
+          c = c.replace("#", "");
+          if (c.length === 3) c = c[0]+c[0]+c[1]+c[1]+c[2]+c[2];
+          var n = parseInt(c, 16);
+          return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+        }
+
+        function draw() {
+          var w1 = parseFloat(els.w01_w1.value);
+          var w2 = parseFloat(els.w01_w2.value);
+          var b  = parseFloat(els.w01_b.value);
+          var x1 = parseFloat(els.w01_x1.value);
+          var x2 = parseFloat(els.w01_x2.value);
+          var act = els.w01_act.value;
+
+          document.getElementById("w01_w1_v").textContent = w1.toFixed(1);
+          document.getElementById("w01_w2_v").textContent = w2.toFixed(1);
+          document.getElementById("w01_b_v").textContent  = b.toFixed(1);
+          document.getElementById("w01_x1_v").textContent = x1.toFixed(1);
+          document.getElementById("w01_x2_v").textContent = x2.toFixed(1);
+
+          var z = w1 * x1 + w2 * x2 + b;
+          var a = phi(z, act);
+          var norm = Math.hypot(w1, w2);
+          document.getElementById("w01_m_z").textContent = z.toFixed(3);
+          document.getElementById("w01_m_a").textContent = a.toFixed(4);
+          document.getElementById("w01_m_norm").textContent = norm.toFixed(3);
+          document.getElementById("w01_m_dist").textContent = norm > 1e-6 ? (z / norm).toFixed(3) : "n/a";
+
+          var dpr = window.devicePixelRatio || 1;
+          var W = 720, H = 360;
+          cv.width = W * dpr;
+          cv.height = H * dpr;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          var cBg = cssVar("--bg");
+          var cSurf = cssVar("--surface");
+          var cInk = cssVar("--ink");
+          var cMuted = cssVar("--muted");
+          var cBorder = cssVar("--border");
+          var cAccent = cssVar("--accent");
+          var cIndigo = cssVar("--indigo");
+          var cEmerald = cssVar("--emerald");
+          var cAmber = cssVar("--amber");
+          var cRose = cssVar("--rose");
+
+          var rgbEm = hexToRgb(cEmerald);
+          var rgbRo = hexToRgb(cRose);
+
+          ctx.fillStyle = cBg;
+          ctx.fillRect(0, 0, W, H);
+
+          // Left panel: 2D plane [-2.5, 2.5]^2
+          var px = 48, py = 22, pw = 390, ph = 304;
+          var xMin = -2.5, xMax = 2.5, yMin = -2.5, yMax = 2.5;
+          function toX(vx) { return px + (vx - xMin) / (xMax - xMin) * pw; }
+          function toY(vy) { return py + (yMax - vy) / (yMax - yMin) * ph; }
+
+          // Draw shaded output field
+          var cols = 65, rows = 50;
+          var cw = pw / cols, ch = ph / rows;
+          for (var r = 0; r < rows; r++) {
+            var vy = yMax - (r + 0.5) / rows * (yMax - yMin);
+            for (var c = 0; c < cols; c++) {
+              var vx = xMin + (c + 0.5) / cols * (xMax - xMin);
+              var zv = w1 * vx + w2 * vy + b;
+              var av = phi(zv, act);
+              var alpha = 0;
+              var rgb = rgbEm;
+              if (act === "sigmoid") {
+                var d = av - 0.5;
+                rgb = d >= 0 ? rgbEm : rgbRo;
+                alpha = Math.min(0.45, Math.abs(d) * 0.85);
+              } else if (act === "relu") {
+                if (av > 0) {
+                  rgb = rgbEm;
+                  alpha = Math.min(0.48, (av / 6.0) * 0.48);
+                } else {
+                  rgb = rgbRo;
+                  alpha = 0.08;
+                }
+              } else {
+                rgb = av >= 0 ? rgbEm : rgbRo;
+                alpha = Math.min(0.45, (Math.abs(av) / 6.0) * 0.45);
+              }
+              ctx.fillStyle = "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + "," + alpha.toFixed(3) + ")";
+              ctx.fillRect(px + c * cw, py + r * ch, cw + 0.6, ch + 0.6);
+            }
+          }
+
+          // Grid & Axes
+          ctx.strokeStyle = cBorder;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(px, py, pw, ph);
+          ctx.beginPath();
+          ctx.moveTo(toX(0), py); ctx.lineTo(toX(0), py + ph);
+          ctx.moveTo(px, toY(0)); ctx.lineTo(px + pw, toY(0));
+          ctx.strokeStyle = cMuted;
+          ctx.setLineDash([4, 4]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Decision boundary line w1*x1 + w2*x2 + b = 0
+          if (norm > 1e-4) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(px, py, pw, ph);
+            ctx.clip();
+            var pts = [];
+            if (Math.abs(w2) > 1e-4) {
+              pts.push([xMin, (-b - w1 * xMin) / w2]);
+              pts.push([xMax, (-b - w1 * xMax) / w2]);
+            } else {
+              var x0 = -b / w1;
+              pts.push([x0, yMin]);
+              pts.push([x0, yMax]);
+            }
+            ctx.beginPath();
+            ctx.moveTo(toX(pts[0][0]), toY(pts[0][1]));
+            ctx.lineTo(toX(pts[1][0]), toY(pts[1][1]));
+            ctx.strokeStyle = cInk;
+            ctx.lineWidth = 2.4;
+            ctx.stroke();
+
+            // Weight vector arrow from closest point on boundary to origin
+            var fx = -b * w1 / (norm * norm);
+            var fy = -b * w2 / (norm * norm);
+            var scale = 0.7;
+            var tx = fx + (w1 / norm) * scale;
+            var ty = fy + (w2 / norm) * scale;
+            var sx1 = toX(fx), sy1 = toY(fy), sx2 = toX(tx), sy2 = toY(ty);
+            ctx.beginPath();
+            ctx.moveTo(sx1, sy1);
+            ctx.lineTo(sx2, sy2);
+            ctx.strokeStyle = cIndigo;
+            ctx.lineWidth = 2.6;
+            ctx.stroke();
+            var ang = Math.atan2(sy2 - sy1, sx2 - sx1);
+            ctx.beginPath();
+            ctx.moveTo(sx2, sy2);
+            ctx.lineTo(sx2 - 9 * Math.cos(ang - 0.45), sy2 - 9 * Math.sin(ang - 0.45));
+            ctx.lineTo(sx2 - 9 * Math.cos(ang + 0.45), sy2 - 9 * Math.sin(ang + 0.45));
+            ctx.closePath();
+            ctx.fillStyle = cIndigo;
+            ctx.fill();
+            ctx.fillStyle = cIndigo;
+            ctx.font = "600 12px 'IBM Plex Mono', monospace";
+            ctx.fillText("w", sx2 + 6, sy2 - 4);
+            ctx.restore();
+          }
+
+          // Test point (x1, x2)
+          var txp = toX(x1), typ = toY(x2);
+          ctx.beginPath();
+          ctx.arc(txp, typ, 7, 0, Math.PI * 2);
+          ctx.fillStyle = cAmber;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = cBg;
+          ctx.stroke();
+          ctx.fillStyle = cInk;
+          ctx.font = "600 11px 'IBM Plex Mono', monospace";
+          ctx.fillText("(" + x1.toFixed(1) + ", " + x2.toFixed(1) + ")", Math.min(px + pw - 74, txp + 10), Math.max(py + 14, typ - 8));
+
+          // Axis labels
+          ctx.fillStyle = cMuted;
+          ctx.font = "11px 'IBM Plex Mono', monospace";
+          ctx.textAlign = "center";
+          ctx.fillText("x1 (-2.5 to +2.5)", px + pw / 2, py + ph + 22);
+          ctx.save();
+          ctx.translate(16, py + ph / 2);
+          ctx.rotate(-Math.PI / 2);
+          ctx.fillText("x2 (-2.5 to +2.5)", 0, 0);
+          ctx.restore();
+
+          // Right panel: Activation curve phi(z) with live marker
+          var rx = 478, ry = 42, rw = 222, rh = 246;
+          ctx.fillStyle = cSurf;
+          ctx.fillRect(rx, ry, rw, rh);
+          ctx.strokeStyle = cBorder;
+          ctx.strokeRect(rx, ry, rw, rh);
+
+          var zMin = -5, zMax = 5;
+          var aMin = act === "sigmoid" ? -0.1 : (act === "relu" ? -0.5 : -5);
+          var aMax = act === "sigmoid" ? 1.1  : (act === "relu" ? 5.0  : 5);
+          function rX(zv) { return rx + (zv - zMin) / (zMax - zMin) * rw; }
+          function rY(av) { return ry + (aMax - av) / (aMax - aMin) * rh; }
+
+          ctx.strokeStyle = cBorder;
+          ctx.beginPath();
+          ctx.moveTo(rX(0), ry); ctx.lineTo(rX(0), ry + rh);
+          ctx.moveTo(rx, rY(0)); ctx.lineTo(rx + rw, rY(0));
+          ctx.stroke();
+
+          ctx.beginPath();
+          for (var i = 0; i <= 100; i++) {
+            var zv = zMin + i / 100 * (zMax - zMin);
+            var av = Math.max(aMin, Math.min(aMax, phi(zv, act)));
+            if (i === 0) ctx.moveTo(rX(zv), rY(av));
+            else ctx.lineTo(rX(zv), rY(av));
+          }
+          ctx.strokeStyle = cAccent;
+          ctx.lineWidth = 2.4;
+          ctx.stroke();
+
+          var zClamped = Math.max(zMin, Math.min(zMax, z));
+          var aClamped = Math.max(aMin, Math.min(aMax, a));
+          ctx.beginPath();
+          ctx.moveTo(rX(zClamped), ry); ctx.lineTo(rX(zClamped), ry + rh);
+          ctx.strokeStyle = cAmber;
+          ctx.setLineDash([3, 3]);
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.beginPath();
+          ctx.arc(rX(zClamped), rY(aClamped), 5.5, 0, Math.PI * 2);
+          ctx.fillStyle = cAmber;
+          ctx.fill();
+          ctx.strokeStyle = cBg;
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+
+          ctx.fillStyle = cInk;
+          ctx.font = "600 12px 'IBM Plex Sans', sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("Activation Curve: " + act.toUpperCase(), rx + rw / 2, ry - 12);
+          ctx.fillStyle = cMuted;
+          ctx.font = "11px 'IBM Plex Mono', monospace";
+          ctx.fillText("z = " + z.toFixed(2) + " -> a = " + a.toFixed(3), rx + rw / 2, ry + rh + 22);
+        }
+
+        ids.forEach(function(id){
+          els[id].addEventListener("input", draw);
+          els[id].addEventListener("change", draw);
+        });
+        window.addEventListener("nn101:themechange", draw);
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", draw);
+        } else {
+          draw();
+        }
+      })();
+      </script>
+    
+
+      <div class="callout callout-warn">
+        <div class="callout-title">Naming Trap: Network Bias vs. Statistical Bias</div>
+        <p>The parameter <code>b</code> inside a neuron is just an <strong>intercept</strong>—it shifts the activation threshold so the model does not have to pass through zero. It is completely different from <strong>statistical bias</strong> (how far an estimator's expected prediction sits from the true value, covered in Lesson 10). Whenever someone says "high bias", check which one they mean.</p>
+      </div>
+
+      <h3>One Neuron Is a Model You Already Know</h3>
+      <ul>
+        <li><code>phi(z) = z</code> (identity) + mean squared error loss &rarr; <strong>Linear Regression</strong>.</li>
+        <li><code>phi(z) = sigmoid(z)</code> + binary cross-entropy loss &rarr; <strong>Logistic Regression</strong>.</li>
+        <li><code>phi(z) = softmax(z)</code> over <code>K</code> units + cross-entropy loss &rarr; <strong>Multinomial Logistic Regression</strong>.</li>
+      </ul>
+    </section>
+
+    <section id="vectorization">
+      <h2>3. Vectorizing to a Full Layer (Batch Math)</h2>
+      <p>Real projects never pass one row at a time through a Python <code>for</code> loop. Instead, we pack <code>n</code> examples into a 2D tensor <code>X</code> of shape <code>(n, d)</code> and compute all <code>h</code> neurons in one matrix multiply with a weight matrix <code>W</code> of shape <code>(d, h)</code>.</p>
+
+      <div class="math-box">
+        Z = X @ W + b  (our NumPy convention: W has shape (d, h))<br>
+        A = phi(Z)
+        <span class="math-note">Shapes: <code>X</code> is <code>(n, d)</code>, we store <code>W</code> as <code>(d, h)</code> and the bias <code>b</code> as <code>(h,)</code> broadcast across all <code>n</code> rows, and both <code>Z</code> and <code>A</code> are <code>(n, h)</code>.</span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Tensor</th><th>Meaning</th><th>NumPy Shape</th></tr></thead>
+          <tbody>
+            <tr><td><code>X</code></td><td>Mini-batch slice of <code>X</code>: one row per example, one column per feature</td><td><code>(n, d)</code></td></tr>
+            <tr><td><code>W</code></td><td>Weight matrix <code>W</code> of shape <code>(d, h)</code>: each column holds one neuron's weights</td><td><code>(d, h)</code></td></tr>
+            <tr><td><code>b</code></td><td>Bias vector: one intercept per output neuron</td><td><code>(h,)</code></td></tr>
+            <tr><td><code>Z</code></td><td>Pre-activations (<code>X @ W + b</code>)</td><td><code>(n, h)</code></td></tr>
+            <tr><td><code>A</code></td><td>Activations after applying <code>phi</code> elementwise</td><td><code>(n, h)</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="code-lab">
+      <h2>4. Code Lab: NumPy, Pandas &amp; scikit-learn Workflow</h2>
+      <p>Let's build a single neuron as <code>z = x @ W + b</code>, feed a Pandas table through <code>StandardScaler</code> and a manual mini-batch loop, and prove empirically that a 1-neuron NumPy model matches <code>sklearn.linear_model.LogisticRegression</code>.</p>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">01_single_neuron_numpy.py</span><span class="code-desc">One NumPy neuron: z = x @ W + b for a predicted bill</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;
+Single neuron with NumPy matrix multiplication.
+
+Input x has shape (1, 3): [floor_area_sqm, residents, ac_hours_per_day].
+Weight W has shape (3, 1) and bias b has shape (1,).
+Output z = x @ W + b has shape (1, 1) and is the predicted bill.
+
+Beginner idea: a neuron is just a weighted sum plus a bias.
+&quot;&quot;&quot;
+
+
+# 1. Imports (NumPy only; no special device is needed for this tiny example)
+import numpy as np
+
+
+def forward(x, W, b):
+    &quot;&quot;&quot;Compute one neuron forward pass.
+
+    Args:
+        x: Input array of shape (n_samples, n_features).
+        W: Weight array of shape (n_features, n_out).
+        b: Bias array of shape (n_out,).
+
+    Returns:
+        z: Pre-activation array of shape (n_samples, n_out).
+    &quot;&quot;&quot;
+    return x @ W + b
+
+# 2. Neuron parameters, set explicitly so we can check the hand math
+# Features: [floor_area_sqm, residents, ac_hours_per_day]
+W = np.array([[0.60], [12.0], [8.5]])  # shape (3, 1): one weight per feature
+b = np.array([15.0])                    # shape (1,)
+
+# 3. One apartment as a single row
+x = np.array([[85.0, 3.0, 4.5]])        # shape (1, 3)
+
+# 4. Forward pass: z = x @ W + b
+z = forward(x, W, b)                    # shape (1, 1)
+# Hand check: 85*0.60 + 3*12.0 + 4.5*8.5 + 15.0 = 140.25
+assert W.shape == (3, 1) and b.shape == (1,) and z.shape == (1, 1)
+assert abs(float(z[0, 0]) - 140.25) &lt; 1e-9
+
+print(f&quot;Weight shape     : {W.shape}&quot;)
+print(f&quot;Bias shape       : {b.shape}&quot;)
+print(f&quot;Pre-activation z : {float(z[0, 0]):.2f}&quot;)
+print(f&quot;Predicted bill   : ${float(z[0, 0]):.2f}&quot;)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-type">Single</span> neuron <span class="tok-kw">with</span> <span class="tok-type">NumPy</span> matrix multiplication<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-type">Input</span> x has shape <span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">)</span><span class="tok-op">:</span> <span class="tok-op">[</span>floor_area_sqm<span class="tok-op">,</span> residents<span class="tok-op">,</span> ac_hours_per_day<span class="tok-op">]</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-type">Weight</span> <span class="tok-type">W</span> has shape <span class="tok-op">(</span><span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span> <span class="tok-kw">and</span> bias b has shape <span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">,</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"><span class="tok-type">Output</span> z <span class="tok-op">=</span> x <span class="tok-op">@</span> <span class="tok-type">W</span> <span class="tok-op">+</span> b has shape <span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span> <span class="tok-kw">and</span> <span class="tok-kw">is</span> the predicted bill<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc"> </span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-type">Beginner</span> idea<span class="tok-op">:</span> a neuron <span class="tok-kw">is</span> just a weighted <span class="tok-bi">sum</span> plus a bias<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">10</span><span class="lc"> </span></span><span class="code-line"><span class="ln">11</span><span class="lc"> </span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-com"># 1. Imports (NumPy only; no special device is needed for this tiny example)</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc"> </span></span><span class="code-line"><span class="ln">15</span><span class="lc"> </span></span><span class="code-line"><span class="ln">16</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">forward</span><span class="tok-op">(</span>x<span class="tok-op">,</span> <span class="tok-type">W</span><span class="tok-op">,</span> b<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Compute</span> one neuron forward <span class="tok-kw">pass</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc"> </span></span><span class="code-line"><span class="ln">19</span><span class="lc">    <span class="tok-type">Args</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">        x<span class="tok-op">:</span> <span class="tok-type">Input</span> array of shape <span class="tok-op">(</span>n_samples<span class="tok-op">,</span> n_features<span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">        <span class="tok-type">W</span><span class="tok-op">:</span> <span class="tok-type">Weight</span> array of shape <span class="tok-op">(</span>n_features<span class="tok-op">,</span> n_out<span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc">        b<span class="tok-op">:</span> <span class="tok-type">Bias</span> array of shape <span class="tok-op">(</span>n_out<span class="tok-op">,</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc"> </span></span><span class="code-line"><span class="ln">24</span><span class="lc">    <span class="tok-type">Returns</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc">        z<span class="tok-op">:</span> <span class="tok-type">Pre</span><span class="tok-op">-</span>activation array of shape <span class="tok-op">(</span>n_samples<span class="tok-op">,</span> n_out<span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">27</span><span class="lc">    <span class="tok-kw">return</span> x <span class="tok-op">@</span> <span class="tok-type">W</span> <span class="tok-op">+</span> b</span></span><span class="code-line"><span class="ln">28</span><span class="lc"> </span></span><span class="code-line"><span class="ln">29</span><span class="lc"><span class="tok-com"># 2. Neuron parameters, set explicitly so we can check the hand math</span></span></span><span class="code-line"><span class="ln">30</span><span class="lc"><span class="tok-com"># Features: [floor_area_sqm, residents, ac_hours_per_day]</span></span></span><span class="code-line"><span class="ln">31</span><span class="lc"><span class="tok-type">W</span> <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>array<span class="tok-op">(</span><span class="tok-op">[</span><span class="tok-op">[</span><span class="tok-num">0.60</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-op">[</span><span class="tok-num">12.0</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-op">[</span><span class="tok-num">8.5</span><span class="tok-op">]</span><span class="tok-op">]</span><span class="tok-op">)</span>  <span class="tok-com"># shape (3, 1): one weight per feature</span></span></span><span class="code-line"><span class="ln">32</span><span class="lc">b <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>array<span class="tok-op">(</span><span class="tok-op">[</span><span class="tok-num">15.0</span><span class="tok-op">]</span><span class="tok-op">)</span>                    <span class="tok-com"># shape (1,)</span></span></span><span class="code-line"><span class="ln">33</span><span class="lc"> </span></span><span class="code-line"><span class="ln">34</span><span class="lc"><span class="tok-com"># 3. One apartment as a single row</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc">x <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>array<span class="tok-op">(</span><span class="tok-op">[</span><span class="tok-op">[</span><span class="tok-num">85.0</span><span class="tok-op">,</span> <span class="tok-num">3.0</span><span class="tok-op">,</span> <span class="tok-num">4.5</span><span class="tok-op">]</span><span class="tok-op">]</span><span class="tok-op">)</span>        <span class="tok-com"># shape (1, 3)</span></span></span><span class="code-line"><span class="ln">36</span><span class="lc"> </span></span><span class="code-line"><span class="ln">37</span><span class="lc"><span class="tok-com"># 4. Forward pass: z = x @ W + b</span></span></span><span class="code-line"><span class="ln">38</span><span class="lc">z <span class="tok-op">=</span> forward<span class="tok-op">(</span>x<span class="tok-op">,</span> <span class="tok-type">W</span><span class="tok-op">,</span> b<span class="tok-op">)</span>                    <span class="tok-com"># shape (1, 1)</span></span></span><span class="code-line"><span class="ln">39</span><span class="lc"><span class="tok-com"># Hand check: 85*0.60 + 3*12.0 + 4.5*8.5 + 15.0 = 140.25</span></span></span><span class="code-line"><span class="ln">40</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-type">W</span><span class="tok-op">.</span>shape <span class="tok-op">=</span><span class="tok-op">=</span> <span class="tok-op">(</span><span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span> <span class="tok-kw">and</span> b<span class="tok-op">.</span>shape <span class="tok-op">=</span><span class="tok-op">=</span> <span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">,</span><span class="tok-op">)</span> <span class="tok-kw">and</span> z<span class="tok-op">.</span>shape <span class="tok-op">=</span><span class="tok-op">=</span> <span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">41</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">abs</span><span class="tok-op">(</span><span class="tok-bi">float</span><span class="tok-op">(</span>z<span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-num">0</span><span class="tok-op">]</span><span class="tok-op">)</span> <span class="tok-op">-</span> <span class="tok-num">140.25</span><span class="tok-op">)</span> <span class="tok-op">&lt;</span> <span class="tok-num">1e-9</span></span></span><span class="code-line"><span class="ln">42</span><span class="lc"> </span></span><span class="code-line"><span class="ln">43</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Weight shape     : {W.shape}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">44</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Bias shape       : {b.shape}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">45</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Pre-activation z : {float(z[0, 0]):.2f}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">46</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Predicted bill   : ${float(z[0, 0]):.2f}"</span><span class="tok-op">)</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Weight shape     : (3, 1)
+Bias shape       : (1,)
+Pre-activation z : 140.25
+Predicted bill   : $140.25</pre></div><div class="code-note">Here <code>W</code> has shape <code>(d, h)</code> and we compute <code>x @ W + b</code>. At prediction time there is nothing to update, so we simply run the forward pass.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">02_batch_layer_numpy.py</span><span class="code-desc">Pandas table, StandardScaler, and a manual mini-batch loop</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;
+Batch layer from a pandas table, processed in plain NumPy mini-batches.
+
+Input df has 4 rows and 3 features. After scaling, X has shape (4, 3).
+Each mini-batch has shape (2, 3) and the dense layer output has shape (2, 2).
+
+Beginner idea: a loop over slices of X replaces a data-loader object.
+&quot;&quot;&quot;
+
+# 1. Imports
+import numpy as np
+import pandas as pd
+from sklearn.preprocessing import StandardScaler
+
+# 2. Tabular features in a pandas DataFrame (4 apartments, 3 features)
+df = pd.DataFrame({
+    &quot;area_sqm&quot;:  [85.0, 50.0, 120.0, 65.0],
+    &quot;residents&quot;: [3.0,  1.0,  4.0,   2.0],
+    &quot;ac_hours&quot;:  [4.5,  1.0,  6.0,   0.0],
+})
+
+# 3. Standardize features to zero mean / unit variance with scikit-learn
+scaler = StandardScaler()
+X = scaler.fit_transform(df)  # X shape: (4, 3)
+
+# 4. Dense layer weights with h = 2 output neurons (fixed seed for repeatability)
+rng = np.random.default_rng(42)
+W = rng.standard_normal((3, 2)) * np.sqrt(1.0 / 3)  # shape (3, 2)
+b = np.zeros(2)                                     # shape (2,)
+
+# 5. Loop over mini-batches of 2 rows (the simple loop behind any data loader)
+batch_size = 2
+for step, start in enumerate(range(0, len(X), batch_size), start=1):
+    xb = X[start:start + batch_size]      # shape (2, 3)
+    zb = xb @ W + b                       # shape (2, 2)
+    assert xb.shape == (2, 3)
+    assert zb.shape == (2, 2)
+    print(f&quot;Batch {step} | input {xb.shape} -&gt; output {zb.shape}&quot;)
+    print(zb.round(3))"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-type">Batch</span> layer <span class="tok-kw">from</span> a pandas table<span class="tok-op">,</span> processed <span class="tok-kw">in</span> plain <span class="tok-type">NumPy</span> mini<span class="tok-op">-</span>batches<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-type">Input</span> df has <span class="tok-num">4</span> rows <span class="tok-kw">and</span> <span class="tok-num">3</span> features<span class="tok-op">.</span> <span class="tok-type">After</span> scaling<span class="tok-op">,</span> <span class="tok-type">X</span> has shape <span class="tok-op">(</span><span class="tok-num">4</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-type">Each</span> mini<span class="tok-op">-</span>batch has shape <span class="tok-op">(</span><span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">)</span> <span class="tok-kw">and</span> the dense layer output has shape <span class="tok-op">(</span><span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">2</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"> </span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-type">Beginner</span> idea<span class="tok-op">:</span> a loop over slices of <span class="tok-type">X</span> replaces a data<span class="tok-op">-</span>loader object<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-com"># 1. Imports</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-kw">import</span> pandas <span class="tok-kw">as</span> <span class="tok-bi">pd</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc"><span class="tok-kw">from</span> sklearn<span class="tok-op">.</span>preprocessing <span class="tok-kw">import</span> <span class="tok-type">StandardScaler</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc"> </span></span><span class="code-line"><span class="ln">15</span><span class="lc"><span class="tok-com"># 2. Tabular features in a pandas DataFrame (4 apartments, 3 features)</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc">df <span class="tok-op">=</span> <span class="tok-bi">pd</span><span class="tok-op">.</span><span class="tok-type">DataFrame</span><span class="tok-op">(</span><span class="tok-op">{</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">    <span class="tok-str">"area_sqm"</span><span class="tok-op">:</span>  <span class="tok-op">[</span><span class="tok-num">85.0</span><span class="tok-op">,</span> <span class="tok-num">50.0</span><span class="tok-op">,</span> <span class="tok-num">120.0</span><span class="tok-op">,</span> <span class="tok-num">65.0</span><span class="tok-op">]</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc">    <span class="tok-str">"residents"</span><span class="tok-op">:</span> <span class="tok-op">[</span><span class="tok-num">3.0</span><span class="tok-op">,</span>  <span class="tok-num">1.0</span><span class="tok-op">,</span>  <span class="tok-num">4.0</span><span class="tok-op">,</span>   <span class="tok-num">2.0</span><span class="tok-op">]</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">    <span class="tok-str">"ac_hours"</span><span class="tok-op">:</span>  <span class="tok-op">[</span><span class="tok-num">4.5</span><span class="tok-op">,</span>  <span class="tok-num">1.0</span><span class="tok-op">,</span>  <span class="tok-num">6.0</span><span class="tok-op">,</span>   <span class="tok-num">0.0</span><span class="tok-op">]</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc"><span class="tok-op">}</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc"> </span></span><span class="code-line"><span class="ln">22</span><span class="lc"><span class="tok-com"># 3. Standardize features to zero mean / unit variance with scikit-learn</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc">scaler <span class="tok-op">=</span> <span class="tok-type">StandardScaler</span><span class="tok-op">(</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc"><span class="tok-type">X</span> <span class="tok-op">=</span> scaler<span class="tok-op">.</span>fit_transform<span class="tok-op">(</span>df<span class="tok-op">)</span>  <span class="tok-com"># X shape: (4, 3)</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc"> </span></span><span class="code-line"><span class="ln">26</span><span class="lc"><span class="tok-com"># 4. Dense layer weights with h = 2 output neurons (fixed seed for repeatability)</span></span></span><span class="code-line"><span class="ln">27</span><span class="lc">rng <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>random<span class="tok-op">.</span>default_rng<span class="tok-op">(</span><span class="tok-num">42</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">28</span><span class="lc"><span class="tok-type">W</span> <span class="tok-op">=</span> rng<span class="tok-op">.</span>standard_normal<span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-num">2</span><span class="tok-op">)</span><span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-bi">np</span><span class="tok-op">.</span>sqrt<span class="tok-op">(</span><span class="tok-num">1.0</span> <span class="tok-op">/</span> <span class="tok-num">3</span><span class="tok-op">)</span>  <span class="tok-com"># shape (3, 2)</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc">b <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span><span class="tok-num">2</span><span class="tok-op">)</span>                                     <span class="tok-com"># shape (2,)</span></span></span><span class="code-line"><span class="ln">30</span><span class="lc"> </span></span><span class="code-line"><span class="ln">31</span><span class="lc"><span class="tok-com"># 5. Loop over mini-batches of 2 rows (the simple loop behind any data loader)</span></span></span><span class="code-line"><span class="ln">32</span><span class="lc">batch_size <span class="tok-op">=</span> <span class="tok-num">2</span></span></span><span class="code-line"><span class="ln">33</span><span class="lc"><span class="tok-kw">for</span> step<span class="tok-op">,</span> start <span class="tok-kw">in</span> <span class="tok-bi">enumerate</span><span class="tok-op">(</span><span class="tok-bi">range</span><span class="tok-op">(</span><span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-bi">len</span><span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">)</span><span class="tok-op">,</span> batch_size<span class="tok-op">)</span><span class="tok-op">,</span> start<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">34</span><span class="lc">    xb <span class="tok-op">=</span> <span class="tok-type">X</span><span class="tok-op">[</span>start<span class="tok-op">:</span>start <span class="tok-op">+</span> batch_size<span class="tok-op">]</span>      <span class="tok-com"># shape (2, 3)</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc">    zb <span class="tok-op">=</span> xb <span class="tok-op">@</span> <span class="tok-type">W</span> <span class="tok-op">+</span> b                       <span class="tok-com"># shape (2, 2)</span></span></span><span class="code-line"><span class="ln">36</span><span class="lc">    <span class="tok-kw">assert</span> xb<span class="tok-op">.</span>shape <span class="tok-op">=</span><span class="tok-op">=</span> <span class="tok-op">(</span><span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">37</span><span class="lc">    <span class="tok-kw">assert</span> zb<span class="tok-op">.</span>shape <span class="tok-op">=</span><span class="tok-op">=</span> <span class="tok-op">(</span><span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">2</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">38</span><span class="lc">    <span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Batch {step} | input {xb.shape} -&gt; output {zb.shape}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">39</span><span class="lc">    <span class="tok-bi">print</span><span class="tok-op">(</span>zb<span class="tok-op">.</span><span class="tok-bi">round</span><span class="tok-op">(</span><span class="tok-num">3</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Batch 1 | input (2, 3) -&gt; output (2, 2)
+[[-0.517 -0.368]
+ [ 0.076  0.532]]
+Batch 2 | input (2, 3) -&gt; output (2, 2)
+[[-0.582 -1.143]
+ [ 1.023  0.98 ]]</pre></div><div class="code-note">This <code>DataFrame -&gt; StandardScaler -&gt; mini-batch loop -&gt; X @ W + b</code> pipeline is the standard pattern for tabular neural networks in NumPy.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">03_neuron_as_glm_comparison_numpy.py</span><span class="code-desc">NumPy 1-neuron vs scikit-learn LogisticRegression</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;
+One NumPy neuron compared with scikit-learn LogisticRegression.
+
+X has shape (n_samples, 6) and y has shape (n_samples,).
+The neuron learns W of shape (6, 1) and b of shape (1,) by gradient descent.
+
+Beginner idea: logistic regression IS a single neuron with a sigmoid.
+&quot;&quot;&quot;
+
+# 1. Imports
+import numpy as np
+from sklearn.datasets import make_classification
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, roc_auc_score
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+
+
+def sigmoid(z):
+    &quot;&quot;&quot;Stable sigmoid function.
+
+    Args:
+        z: Input array of any shape.
+
+    Returns:
+        Array of the same shape with values in (0, 1).
+    &quot;&quot;&quot;
+    z = np.clip(z, -30, 30)
+    return 1.0 / (1.0 + np.exp(-z))
+
+
+# 2. Synthetic binary classification dataset and train/test split
+X, y = make_classification(
+    n_samples=600, n_features=6, n_informative=4, n_redundant=1, random_state=42
+)
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)
+
+scaler = StandardScaler()
+X_tr_s = scaler.fit_transform(X_tr)  # shape (450, 6)
+X_te_s = scaler.transform(X_te)      # shape (150, 6)
+
+# 3. scikit-learn LogisticRegression baseline
+sk_clf = LogisticRegression(C=100.0, max_iter=1000).fit(X_tr_s, y_tr)
+p_sk = sk_clf.predict_proba(X_te_s)[:, 1]
+
+# 4. Single NumPy neuron trained by full-batch gradient descent.
+#    Loss: binary cross-entropy. Gradient of the output is (p - y) / n.
+rng = np.random.default_rng(42)
+W = rng.standard_normal((X_tr_s.shape[1], 1)) * 0.01  # shape (6, 1)
+b = np.zeros(1)                                       # shape (1,)
+y_col = y_tr.astype(float).reshape(-1, 1)             # shape (450, 1)
+lr = 0.5
+for epoch in range(1000):
+    z = X_tr_s @ W + b                 # shape (450, 1)
+    p = sigmoid(z)                     # shape (450, 1)
+    delta = (p - y_col) / len(y_col)   # shape (450, 1)
+    grad_W = X_tr_s.T @ delta          # shape (6, 1)
+    grad_b = delta.sum(axis=0)         # shape (1,)
+    W = W - lr * grad_W
+    b = b - lr * grad_b
+
+# 5. Test probabilities from the NumPy neuron
+p_np = sigmoid(X_te_s @ W + b).ravel()
+
+print(f&quot;sklearn LogisticRegression -&gt; Acc: {accuracy_score(y_te, p_sk &gt;= 0.5):.3f}, AUC: {roc_auc_score(y_te, p_sk):.3f}&quot;)
+print(f&quot;NumPy 1-neuron             -&gt; Acc: {accuracy_score(y_te, p_np &gt;= 0.5):.3f}, AUC: {roc_auc_score(y_te, p_np):.3f}&quot;)
+print(f&quot;Max |p_sk - p_np|          -&gt; {np.max(np.abs(p_sk - p_np)):.4f}&quot;)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-type">One</span> <span class="tok-type">NumPy</span> neuron compared <span class="tok-kw">with</span> scikit<span class="tok-op">-</span>learn <span class="tok-type">LogisticRegression</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-type">X</span> has shape <span class="tok-op">(</span>n_samples<span class="tok-op">,</span> <span class="tok-num">6</span><span class="tok-op">)</span> <span class="tok-kw">and</span> y has shape <span class="tok-op">(</span>n_samples<span class="tok-op">,</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-type">The</span> neuron learns <span class="tok-type">W</span> of shape <span class="tok-op">(</span><span class="tok-num">6</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span> <span class="tok-kw">and</span> b of shape <span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">,</span><span class="tok-op">)</span> by gradient descent<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"> </span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-type">Beginner</span> idea<span class="tok-op">:</span> logistic regression <span class="tok-type">IS</span> a single neuron <span class="tok-kw">with</span> a sigmoid<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-com"># 1. Imports</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-kw">from</span> sklearn<span class="tok-op">.</span>datasets <span class="tok-kw">import</span> make_classification</span></span><span class="code-line"><span class="ln">13</span><span class="lc"><span class="tok-kw">from</span> sklearn<span class="tok-op">.</span>linear_model <span class="tok-kw">import</span> <span class="tok-type">LogisticRegression</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc"><span class="tok-kw">from</span> sklearn<span class="tok-op">.</span>metrics <span class="tok-kw">import</span> accuracy_score<span class="tok-op">,</span> roc_auc_score</span></span><span class="code-line"><span class="ln">15</span><span class="lc"><span class="tok-kw">from</span> sklearn<span class="tok-op">.</span>model_selection <span class="tok-kw">import</span> train_test_split</span></span><span class="code-line"><span class="ln">16</span><span class="lc"><span class="tok-kw">from</span> sklearn<span class="tok-op">.</span>preprocessing <span class="tok-kw">import</span> <span class="tok-type">StandardScaler</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc"> </span></span><span class="code-line"><span class="ln">18</span><span class="lc"> </span></span><span class="code-line"><span class="ln">19</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">sigmoid</span><span class="tok-op">(</span>z<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Stable</span> sigmoid function<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc"> </span></span><span class="code-line"><span class="ln">22</span><span class="lc">    <span class="tok-type">Args</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc">        z<span class="tok-op">:</span> <span class="tok-type">Input</span> array of any shape<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc"> </span></span><span class="code-line"><span class="ln">25</span><span class="lc">    <span class="tok-type">Returns</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc">        <span class="tok-type">Array</span> of the same shape <span class="tok-kw">with</span> values <span class="tok-kw">in</span> <span class="tok-op">(</span><span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">27</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">28</span><span class="lc">    z <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>clip<span class="tok-op">(</span>z<span class="tok-op">,</span> <span class="tok-op">-</span><span class="tok-num">30</span><span class="tok-op">,</span> <span class="tok-num">30</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-num">1.0</span> <span class="tok-op">/</span> <span class="tok-op">(</span><span class="tok-num">1.0</span> <span class="tok-op">+</span> <span class="tok-bi">np</span><span class="tok-op">.</span>exp<span class="tok-op">(</span><span class="tok-op">-</span>z<span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">30</span><span class="lc"> </span></span><span class="code-line"><span class="ln">31</span><span class="lc"> </span></span><span class="code-line"><span class="ln">32</span><span class="lc"><span class="tok-com"># 2. Synthetic binary classification dataset and train/test split</span></span></span><span class="code-line"><span class="ln">33</span><span class="lc"><span class="tok-type">X</span><span class="tok-op">,</span> y <span class="tok-op">=</span> make_classification<span class="tok-op">(</span></span></span><span class="code-line"><span class="ln">34</span><span class="lc">    n_samples<span class="tok-op">=</span><span class="tok-num">600</span><span class="tok-op">,</span> n_features<span class="tok-op">=</span><span class="tok-num">6</span><span class="tok-op">,</span> n_informative<span class="tok-op">=</span><span class="tok-num">4</span><span class="tok-op">,</span> n_redundant<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">,</span> random_state<span class="tok-op">=</span><span class="tok-num">42</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc"><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">36</span><span class="lc"><span class="tok-type">X_tr</span><span class="tok-op">,</span> <span class="tok-type">X_te</span><span class="tok-op">,</span> y_tr<span class="tok-op">,</span> y_te <span class="tok-op">=</span> train_test_split<span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">,</span> y<span class="tok-op">,</span> test_size<span class="tok-op">=</span><span class="tok-num">0.25</span><span class="tok-op">,</span> random_state<span class="tok-op">=</span><span class="tok-num">42</span><span class="tok-op">,</span> stratify<span class="tok-op">=</span>y<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">37</span><span class="lc"> </span></span><span class="code-line"><span class="ln">38</span><span class="lc">scaler <span class="tok-op">=</span> <span class="tok-type">StandardScaler</span><span class="tok-op">(</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">39</span><span class="lc"><span class="tok-type">X_tr_s</span> <span class="tok-op">=</span> scaler<span class="tok-op">.</span>fit_transform<span class="tok-op">(</span><span class="tok-type">X_tr</span><span class="tok-op">)</span>  <span class="tok-com"># shape (450, 6)</span></span></span><span class="code-line"><span class="ln">40</span><span class="lc"><span class="tok-type">X_te_s</span> <span class="tok-op">=</span> scaler<span class="tok-op">.</span>transform<span class="tok-op">(</span><span class="tok-type">X_te</span><span class="tok-op">)</span>      <span class="tok-com"># shape (150, 6)</span></span></span><span class="code-line"><span class="ln">41</span><span class="lc"> </span></span><span class="code-line"><span class="ln">42</span><span class="lc"><span class="tok-com"># 3. scikit-learn LogisticRegression baseline</span></span></span><span class="code-line"><span class="ln">43</span><span class="lc">sk_clf <span class="tok-op">=</span> <span class="tok-type">LogisticRegression</span><span class="tok-op">(</span><span class="tok-type">C</span><span class="tok-op">=</span><span class="tok-num">100.0</span><span class="tok-op">,</span> max_iter<span class="tok-op">=</span><span class="tok-num">1000</span><span class="tok-op">)</span><span class="tok-op">.</span>fit<span class="tok-op">(</span><span class="tok-type">X_tr_s</span><span class="tok-op">,</span> y_tr<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">44</span><span class="lc">p_sk <span class="tok-op">=</span> sk_clf<span class="tok-op">.</span>predict_proba<span class="tok-op">(</span><span class="tok-type">X_te_s</span><span class="tok-op">)</span><span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">45</span><span class="lc"> </span></span><span class="code-line"><span class="ln">46</span><span class="lc"><span class="tok-com"># 4. Single NumPy neuron trained by full-batch gradient descent.</span></span></span><span class="code-line"><span class="ln">47</span><span class="lc"><span class="tok-com">#    Loss: binary cross-entropy. Gradient of the output is (p - y) / n.</span></span></span><span class="code-line"><span class="ln">48</span><span class="lc">rng <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>random<span class="tok-op">.</span>default_rng<span class="tok-op">(</span><span class="tok-num">42</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">49</span><span class="lc"><span class="tok-type">W</span> <span class="tok-op">=</span> rng<span class="tok-op">.</span>standard_normal<span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-type">X_tr_s</span><span class="tok-op">.</span>shape<span class="tok-op">[</span><span class="tok-num">1</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-num">0.01</span>  <span class="tok-com"># shape (6, 1)</span></span></span><span class="code-line"><span class="ln">50</span><span class="lc">b <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">)</span>                                       <span class="tok-com"># shape (1,)</span></span></span><span class="code-line"><span class="ln">51</span><span class="lc">y_col <span class="tok-op">=</span> y_tr<span class="tok-op">.</span>astype<span class="tok-op">(</span><span class="tok-bi">float</span><span class="tok-op">)</span><span class="tok-op">.</span>reshape<span class="tok-op">(</span><span class="tok-op">-</span><span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span>             <span class="tok-com"># shape (450, 1)</span></span></span><span class="code-line"><span class="ln">52</span><span class="lc">lr <span class="tok-op">=</span> <span class="tok-num">0.5</span></span></span><span class="code-line"><span class="ln">53</span><span class="lc"><span class="tok-kw">for</span> epoch <span class="tok-kw">in</span> <span class="tok-bi">range</span><span class="tok-op">(</span><span class="tok-num">1000</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">54</span><span class="lc">    z <span class="tok-op">=</span> <span class="tok-type">X_tr_s</span> <span class="tok-op">@</span> <span class="tok-type">W</span> <span class="tok-op">+</span> b                 <span class="tok-com"># shape (450, 1)</span></span></span><span class="code-line"><span class="ln">55</span><span class="lc">    p <span class="tok-op">=</span> sigmoid<span class="tok-op">(</span>z<span class="tok-op">)</span>                     <span class="tok-com"># shape (450, 1)</span></span></span><span class="code-line"><span class="ln">56</span><span class="lc">    delta <span class="tok-op">=</span> <span class="tok-op">(</span>p <span class="tok-op">-</span> y_col<span class="tok-op">)</span> <span class="tok-op">/</span> <span class="tok-bi">len</span><span class="tok-op">(</span>y_col<span class="tok-op">)</span>   <span class="tok-com"># shape (450, 1)</span></span></span><span class="code-line"><span class="ln">57</span><span class="lc">    grad_W <span class="tok-op">=</span> <span class="tok-type">X_tr_s</span><span class="tok-op">.</span><span class="tok-type">T</span> <span class="tok-op">@</span> delta          <span class="tok-com"># shape (6, 1)</span></span></span><span class="code-line"><span class="ln">58</span><span class="lc">    grad_b <span class="tok-op">=</span> delta<span class="tok-op">.</span><span class="tok-bi">sum</span><span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-num">0</span><span class="tok-op">)</span>         <span class="tok-com"># shape (1,)</span></span></span><span class="code-line"><span class="ln">59</span><span class="lc">    <span class="tok-type">W</span> <span class="tok-op">=</span> <span class="tok-type">W</span> <span class="tok-op">-</span> lr <span class="tok-op">*</span> grad_W</span></span><span class="code-line"><span class="ln">60</span><span class="lc">    b <span class="tok-op">=</span> b <span class="tok-op">-</span> lr <span class="tok-op">*</span> grad_b</span></span><span class="code-line"><span class="ln">61</span><span class="lc"> </span></span><span class="code-line"><span class="ln">62</span><span class="lc"><span class="tok-com"># 5. Test probabilities from the NumPy neuron</span></span></span><span class="code-line"><span class="ln">63</span><span class="lc">p_np <span class="tok-op">=</span> sigmoid<span class="tok-op">(</span><span class="tok-type">X_te_s</span> <span class="tok-op">@</span> <span class="tok-type">W</span> <span class="tok-op">+</span> b<span class="tok-op">)</span><span class="tok-op">.</span>ravel<span class="tok-op">(</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">64</span><span class="lc"> </span></span><span class="code-line"><span class="ln">65</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"sklearn LogisticRegression -&gt; Acc: {accuracy_score(y_te, p_sk &gt;= 0.5):.3f}, AUC: {roc_auc_score(y_te, p_sk):.3f}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">66</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"NumPy 1-neuron             -&gt; Acc: {accuracy_score(y_te, p_np &gt;= 0.5):.3f}, AUC: {roc_auc_score(y_te, p_np):.3f}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">67</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Max |p_sk - p_np|          -&gt; {np.max(np.abs(p_sk - p_np)):.4f}"</span><span class="tok-op">)</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>sklearn LogisticRegression -&gt; Acc: 0.667, AUC: 0.707
+NumPy 1-neuron             -&gt; Acc: 0.667, AUC: 0.707
+Max |p_sk - p_np|          -&gt; 0.0001</pre></div><div class="code-note">A single NumPy neuron (weights <code>W</code> of shape <code>(d, 1)</code>) trained with binary cross-entropy by gradient descent converges to the exact same model as <code>LogisticRegression</code>—proving neural networks generalize classical GLMs.</div></div>
+    </section>
+
+    <section id="exercises">
+      <h2>5. Practice Exercises</h2>
+      <p>Try writing each solution in your own editor before opening the hint or verified solution.</p>
+      <article class="exercise-block" id="ex-1"><div class="ex-head"><span class="ex-num">Exercise 1</span><span class="ex-level">Core</span></div><h4>Build a 3-Feature Credit Risk Neuron with NumPy</h4><div class="ex-prompt"><p>A bank scores loan applicants using 3 standardized features: <code>[income_z, debt_ratio_z, credit_history_z]</code>. Using a NumPy weight array <code>W</code> of shape <code>(3, 1)</code> with weights <code>w = [1.4, -1.8, 0.9]</code> and bias <code>b = -0.2</code>, write <code>score_applicant(x, w, b)</code> to compute the pre-activation <code>z</code> and approval probability from a hand-coded <code>sigmoid(z)</code>.</p><p>Test it on <code>x = np.array([0.8, -0.5, 1.2])</code>.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Compute <code>z = x @ np.array(w) + b</code> (with <code>w</code> of shape <code>(3,)</code>), then return <code>sigmoid(z)</code> from your hand-coded sigmoid function.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_01_solution_numpy.py</span><span class="code-desc">Credit-risk neuron logit and sigmoid probability</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;
+Score one loan applicant with a single NumPy neuron.
+
+x has shape (3,), w has length 3, and b is a scalar bias.
+Returns the logit z and the approval probability sigmoid(z).
+
+Beginner idea: z = x @ w + b, then squash z into a probability.
+&quot;&quot;&quot;
+
+# 1. Import NumPy
+import numpy as np
+
+
+def sigmoid(z):
+    &quot;&quot;&quot;Stable sigmoid for a scalar or array.
+
+    Args:
+        z: Logit value or array.
+
+    Returns:
+        Probability in (0, 1) with the same shape as z.
+    &quot;&quot;&quot;
+    z = np.clip(z, -30, 30)
+    return 1.0 / (1.0 + np.exp(-z))
+
+
+def score_applicant(x, w, b):
+    &quot;&quot;&quot;Score one applicant with weights w and bias b.
+
+    Args:
+        x: Feature array of shape (3,).
+        w: Weight list/array of length 3.
+        b: Scalar bias.
+
+    Returns:
+        (z, p): Logit as a float and approval probability as a float.
+    &quot;&quot;&quot;
+    # 2. Weighted sum plus bias, then sigmoid
+    w_arr = np.array(w, dtype=float)   # shape (3,)
+    z = float(x @ w_arr + b)
+    p = float(sigmoid(z))
+    return z, p
+
+
+# 3. Test on one standardized applicant
+x = np.array([0.8, -0.5, 1.2])
+z, p = score_applicant(x, w=[1.4, -1.8, 0.9], b=-0.2)
+print(f&quot;Logit z = {z:.2f}, Approval prob = {p:.4f}&quot;)
+assert abs(p - 0.9478464) &lt; 1e-5"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-type">Score</span> one loan applicant <span class="tok-kw">with</span> a single <span class="tok-type">NumPy</span> neuron<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc">x has shape <span class="tok-op">(</span><span class="tok-num">3</span><span class="tok-op">,</span><span class="tok-op">)</span><span class="tok-op">,</span> w has length <span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-kw">and</span> b <span class="tok-kw">is</span> a scalar bias<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-type">Returns</span> the logit z <span class="tok-kw">and</span> the approval probability sigmoid<span class="tok-op">(</span>z<span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"> </span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-type">Beginner</span> idea<span class="tok-op">:</span> z <span class="tok-op">=</span> x <span class="tok-op">@</span> w <span class="tok-op">+</span> b<span class="tok-op">,</span> then squash z into a probability<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-com"># 1. Import NumPy</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc"> </span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">sigmoid</span><span class="tok-op">(</span>z<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">15</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Stable</span> sigmoid <span class="tok-kw">for</span> a scalar <span class="tok-kw">or</span> array<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc"> </span></span><span class="code-line"><span class="ln">17</span><span class="lc">    <span class="tok-type">Args</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc">        z<span class="tok-op">:</span> <span class="tok-type">Logit</span> value <span class="tok-kw">or</span> array<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc"> </span></span><span class="code-line"><span class="ln">20</span><span class="lc">    <span class="tok-type">Returns</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">        <span class="tok-type">Probability</span> <span class="tok-kw">in</span> <span class="tok-op">(</span><span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span> <span class="tok-kw">with</span> the same shape <span class="tok-kw">as</span> z<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc">    z <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>clip<span class="tok-op">(</span>z<span class="tok-op">,</span> <span class="tok-op">-</span><span class="tok-num">30</span><span class="tok-op">,</span> <span class="tok-num">30</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-num">1.0</span> <span class="tok-op">/</span> <span class="tok-op">(</span><span class="tok-num">1.0</span> <span class="tok-op">+</span> <span class="tok-bi">np</span><span class="tok-op">.</span>exp<span class="tok-op">(</span><span class="tok-op">-</span>z<span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc"> </span></span><span class="code-line"><span class="ln">26</span><span class="lc"> </span></span><span class="code-line"><span class="ln">27</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">score_applicant</span><span class="tok-op">(</span>x<span class="tok-op">,</span> w<span class="tok-op">,</span> b<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">28</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Score</span> one applicant <span class="tok-kw">with</span> weights w <span class="tok-kw">and</span> bias b<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc"> </span></span><span class="code-line"><span class="ln">30</span><span class="lc">    <span class="tok-type">Args</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">31</span><span class="lc">        x<span class="tok-op">:</span> <span class="tok-type">Feature</span> array of shape <span class="tok-op">(</span><span class="tok-num">3</span><span class="tok-op">,</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">32</span><span class="lc">        w<span class="tok-op">:</span> <span class="tok-type">Weight</span> <span class="tok-bi">list</span><span class="tok-op">/</span>array of length <span class="tok-num">3</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">33</span><span class="lc">        b<span class="tok-op">:</span> <span class="tok-type">Scalar</span> bias<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">34</span><span class="lc"> </span></span><span class="code-line"><span class="ln">35</span><span class="lc">    <span class="tok-type">Returns</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">36</span><span class="lc">        <span class="tok-op">(</span>z<span class="tok-op">,</span> p<span class="tok-op">)</span><span class="tok-op">:</span> <span class="tok-type">Logit</span> <span class="tok-kw">as</span> a <span class="tok-bi">float</span> <span class="tok-kw">and</span> approval probability <span class="tok-kw">as</span> a <span class="tok-bi">float</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">37</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">38</span><span class="lc">    <span class="tok-com"># 2. Weighted sum plus bias, then sigmoid</span></span></span><span class="code-line"><span class="ln">39</span><span class="lc">    w_arr <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>array<span class="tok-op">(</span>w<span class="tok-op">,</span> dtype<span class="tok-op">=</span><span class="tok-bi">float</span><span class="tok-op">)</span>   <span class="tok-com"># shape (3,)</span></span></span><span class="code-line"><span class="ln">40</span><span class="lc">    z <span class="tok-op">=</span> <span class="tok-bi">float</span><span class="tok-op">(</span>x <span class="tok-op">@</span> w_arr <span class="tok-op">+</span> b<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">41</span><span class="lc">    p <span class="tok-op">=</span> <span class="tok-bi">float</span><span class="tok-op">(</span>sigmoid<span class="tok-op">(</span>z<span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">42</span><span class="lc">    <span class="tok-kw">return</span> z<span class="tok-op">,</span> p</span></span><span class="code-line"><span class="ln">43</span><span class="lc"> </span></span><span class="code-line"><span class="ln">44</span><span class="lc"> </span></span><span class="code-line"><span class="ln">45</span><span class="lc"><span class="tok-com"># 3. Test on one standardized applicant</span></span></span><span class="code-line"><span class="ln">46</span><span class="lc">x <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>array<span class="tok-op">(</span><span class="tok-op">[</span><span class="tok-num">0.8</span><span class="tok-op">,</span> <span class="tok-op">-</span><span class="tok-num">0.5</span><span class="tok-op">,</span> <span class="tok-num">1.2</span><span class="tok-op">]</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">47</span><span class="lc">z<span class="tok-op">,</span> p <span class="tok-op">=</span> score_applicant<span class="tok-op">(</span>x<span class="tok-op">,</span> w<span class="tok-op">=</span><span class="tok-op">[</span><span class="tok-num">1.4</span><span class="tok-op">,</span> <span class="tok-op">-</span><span class="tok-num">1.8</span><span class="tok-op">,</span> <span class="tok-num">0.9</span><span class="tok-op">]</span><span class="tok-op">,</span> b<span class="tok-op">=</span><span class="tok-op">-</span><span class="tok-num">0.2</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">48</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Logit z = {z:.2f}, Approval prob = {p:.4f}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">49</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">abs</span><span class="tok-op">(</span>p <span class="tok-op">-</span> <span class="tok-num">0.9478464</span><span class="tok-op">)</span> <span class="tok-op">&lt;</span> <span class="tok-num">1e-5</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Logit z = 2.90, Approval prob = 0.9478</pre></div><div class="code-note">With a hand-coded <code>sigmoid</code> and binary cross-entropy loss, a single NumPy neuron with <code>W</code> of shape <code>(3, 1)</code> is exact logistic regression.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-2"><div class="ex-head"><span class="ex-num">Exercise 2</span><span class="ex-level">Applied</span></div><h4>Debug the Batch Shape Mismatch with a NumPy Weight Matrix</h4><div class="ex-prompt"><p>You have a batch of <code>n = 6</code> weather stations, each with <code>d = 4</code> sensor readings (<code>X</code> of shape <code>(6, 4)</code>), and you want a dense layer with <code>h = 5</code> hidden units. Build the weight matrix <code>W</code> of shape <code>(4, 5)</code> and bias <code>b</code> of shape <code>(5,)</code> in NumPy, verify their shapes, and assert the output array <code>Z</code> has shape <code>(6, 5)</code>.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Set <code>W</code> with shape <code>(4, 5)</code> (that is, <code>(n_in, n_out)</code>) and <code>b</code> with shape <code>(5,)</code>. Remember our convention stores <code>W</code> as <code>(4, 5)</code>, so <code>Z = X @ W + b</code> needs no transpose.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_02_solution_numpy.py</span><span class="code-desc">Batch shape check with a NumPy weight matrix W (4,5)</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;
+Check batch shapes for a NumPy dense layer.
+
+X has shape (6, 4): 6 weather stations, 4 sensors each.
+W has shape (4, 5) and b has shape (5,), so Z = X @ W + b has shape (6, 5).
+
+Beginner idea: output width is set by W&#x27;s second dimension, (n_in, n_out).
+&quot;&quot;&quot;
+
+# 1. Import NumPy and make reproducible random inputs
+import numpy as np
+
+rng = np.random.default_rng(42)
+X = rng.standard_normal((6, 4))  # batch of n=6 weather stations, d=4 sensors
+
+# 2. Dense layer as plain arrays: W shape (4, 5), b shape (5,)
+#    Small random weights keep the pre-activations on a readable scale.
+W = rng.standard_normal((4, 5)) * 0.5
+b = np.zeros(5)
+
+# 3. Forward pass for the whole batch at once
+Z = X @ W + b  # shape (6, 5)
+
+assert W.shape == (4, 5)
+assert b.shape == (5,)
+assert Z.shape == (6, 5)
+print(&quot;Weight shape:&quot;, W.shape)
+print(&quot;Fixed Z shape:&quot;, Z.shape)
+print(&quot;First station pre-activations:&quot;, Z[0].round(3))"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-type">Check</span> batch shapes <span class="tok-kw">for</span> a <span class="tok-type">NumPy</span> dense layer<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-type">X</span> has shape <span class="tok-op">(</span><span class="tok-num">6</span><span class="tok-op">,</span> <span class="tok-num">4</span><span class="tok-op">)</span><span class="tok-op">:</span> <span class="tok-num">6</span> weather stations<span class="tok-op">,</span> <span class="tok-num">4</span> sensors each<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-type">W</span> has shape <span class="tok-op">(</span><span class="tok-num">4</span><span class="tok-op">,</span> <span class="tok-num">5</span><span class="tok-op">)</span> <span class="tok-kw">and</span> b has shape <span class="tok-op">(</span><span class="tok-num">5</span><span class="tok-op">,</span><span class="tok-op">)</span><span class="tok-op">,</span> so <span class="tok-type">Z</span> <span class="tok-op">=</span> <span class="tok-type">X</span> <span class="tok-op">@</span> <span class="tok-type">W</span> <span class="tok-op">+</span> b has shape <span class="tok-op">(</span><span class="tok-num">6</span><span class="tok-op">,</span> <span class="tok-num">5</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"> </span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-type">Beginner</span> idea<span class="tok-op">:</span> output width <span class="tok-kw">is</span> <span class="tok-bi">set</span> by <span class="tok-type">W</span><span class="tok-op">'</span>s second dimension<span class="tok-op">,</span> <span class="tok-op">(</span>n_in<span class="tok-op">,</span> n_out<span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-com"># 1. Import NumPy and make reproducible random inputs</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc"> </span></span><span class="code-line"><span class="ln">13</span><span class="lc">rng <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>random<span class="tok-op">.</span>default_rng<span class="tok-op">(</span><span class="tok-num">42</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc"><span class="tok-type">X</span> <span class="tok-op">=</span> rng<span class="tok-op">.</span>standard_normal<span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-num">6</span><span class="tok-op">,</span> <span class="tok-num">4</span><span class="tok-op">)</span><span class="tok-op">)</span>  <span class="tok-com"># batch of n=6 weather stations, d=4 sensors</span></span></span><span class="code-line"><span class="ln">15</span><span class="lc"> </span></span><span class="code-line"><span class="ln">16</span><span class="lc"><span class="tok-com"># 2. Dense layer as plain arrays: W shape (4, 5), b shape (5,)</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc"><span class="tok-com">#    Small random weights keep the pre-activations on a readable scale.</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc"><span class="tok-type">W</span> <span class="tok-op">=</span> rng<span class="tok-op">.</span>standard_normal<span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-num">4</span><span class="tok-op">,</span> <span class="tok-num">5</span><span class="tok-op">)</span><span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-num">0.5</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">b <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span><span class="tok-num">5</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc"> </span></span><span class="code-line"><span class="ln">21</span><span class="lc"><span class="tok-com"># 3. Forward pass for the whole batch at once</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc"><span class="tok-type">Z</span> <span class="tok-op">=</span> <span class="tok-type">X</span> <span class="tok-op">@</span> <span class="tok-type">W</span> <span class="tok-op">+</span> b  <span class="tok-com"># shape (6, 5)</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc"> </span></span><span class="code-line"><span class="ln">24</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-type">W</span><span class="tok-op">.</span>shape <span class="tok-op">=</span><span class="tok-op">=</span> <span class="tok-op">(</span><span class="tok-num">4</span><span class="tok-op">,</span> <span class="tok-num">5</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc"><span class="tok-kw">assert</span> b<span class="tok-op">.</span>shape <span class="tok-op">=</span><span class="tok-op">=</span> <span class="tok-op">(</span><span class="tok-num">5</span><span class="tok-op">,</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-type">Z</span><span class="tok-op">.</span>shape <span class="tok-op">=</span><span class="tok-op">=</span> <span class="tok-op">(</span><span class="tok-num">6</span><span class="tok-op">,</span> <span class="tok-num">5</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">27</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"Weight shape:"</span><span class="tok-op">,</span> <span class="tok-type">W</span><span class="tok-op">.</span>shape<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">28</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"Fixed Z shape:"</span><span class="tok-op">,</span> <span class="tok-type">Z</span><span class="tok-op">.</span>shape<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"First station pre-activations:"</span><span class="tok-op">,</span> <span class="tok-type">Z</span><span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">]</span><span class="tok-op">.</span><span class="tok-bi">round</span><span class="tok-op">(</span><span class="tok-num">3</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Weight shape: (4, 5)
+Fixed Z shape: (6, 5)
+First station pre-activations: [ 0.248 -0.394  0.505 -0.306  0.286]</pre></div><div class="code-note">With the <code>(n_in, n_out)</code> convention for <code>W</code>, just verify <code>X.shape[-1] == W.shape[0]</code> before multiplying.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-3"><div class="ex-head"><span class="ex-num">Exercise 3</span><span class="ex-level">Challenge</span></div><h4>Prove Why Dropping the Bias Hurts Real Models</h4><div class="ex-prompt"><p>Suppose true Celsius-to-Fahrenheit conversion is <code>F = 1.8 * C + 32</code>. Fit two 1-neuron linear models on <code>C = [0, 10, 20, 30, 40]</code> using <code>sklearn.linear_model.LinearRegression</code>: one with <code>fit_intercept=False</code> and one with <code>fit_intercept=True</code>. Evaluate both with <code>sklearn.metrics.mean_squared_error</code> (equivalently, NumPy <code>np.mean((pred - F) ** 2)</code>).</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Without a bias, any model <code>w * C</code> predicts <code>0</code> when <code>C = 0</code>, no matter how good <code>w</code> is! Compare <code>fit_intercept=False</code> vs <code>fit_intercept=True</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_03_solution_numpy.py</span><span class="code-desc">Bias vs no bias with sklearn LinearRegression and NumPy MSE</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;
+Show why dropping the bias (intercept) hurts a linear model.
+
+C has shape (5, 1) and F = 1.8 * C + 32 is the true conversion.
+Both models are scikit-learn LinearRegression; only fit_intercept differs.
+
+Beginner idea: without a bias the line is forced through the origin.
+&quot;&quot;&quot;
+
+# 1. Imports
+import numpy as np
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_squared_error
+
+# 2. True Celsius-to-Fahrenheit data
+C = np.array([[0.0], [10.0], [20.0], [30.0], [40.0]])  # shape (5, 1)
+F = 1.8 * C.ravel() + 32.0                             # shape (5,)
+
+# 3. Model A: no bias (forced through origin)
+m_no_bias = LinearRegression(fit_intercept=False).fit(C, F)
+pred_no = m_no_bias.predict(C)
+mse_no_bias = mean_squared_error(F, pred_no)
+
+# 4. Model B: with bias (intercept learned)
+m_with_bias = LinearRegression(fit_intercept=True).fit(C, F)
+pred_with = m_with_bias.predict(C)
+mse_with_bias = mean_squared_error(F, pred_with)
+
+print(f&quot;No bias   -&gt; w={m_no_bias.coef_[0]:.3f}, b=0.000  | MSE = {mse_no_bias:.2f}&quot;)
+print(f&quot;With bias -&gt; w={m_with_bias.coef_[0]:.3f}, b={m_with_bias.intercept_:.3f} | MSE = {mse_with_bias:.6f}&quot;)
+assert mse_no_bias &gt; 200.0 and mse_with_bias &lt; 1e-10"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-type">Show</span> why dropping the bias <span class="tok-op">(</span>intercept<span class="tok-op">)</span> hurts a linear model<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">3</span><span class="lc"> </span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-type">C</span> has shape <span class="tok-op">(</span><span class="tok-num">5</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span> <span class="tok-kw">and</span> <span class="tok-type">F</span> <span class="tok-op">=</span> <span class="tok-num">1.8</span> <span class="tok-op">*</span> <span class="tok-type">C</span> <span class="tok-op">+</span> <span class="tok-num">32</span> <span class="tok-kw">is</span> the true conversion<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-type">Both</span> models are scikit<span class="tok-op">-</span>learn <span class="tok-type">LinearRegression</span><span class="tok-op">;</span> only fit_intercept differs<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"> </span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-type">Beginner</span> idea<span class="tok-op">:</span> without a bias the line <span class="tok-kw">is</span> forced through the origin<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-com"># 1. Imports</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-kw">from</span> sklearn<span class="tok-op">.</span>linear_model <span class="tok-kw">import</span> <span class="tok-type">LinearRegression</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc"><span class="tok-kw">from</span> sklearn<span class="tok-op">.</span>metrics <span class="tok-kw">import</span> mean_squared_error</span></span><span class="code-line"><span class="ln">14</span><span class="lc"> </span></span><span class="code-line"><span class="ln">15</span><span class="lc"><span class="tok-com"># 2. True Celsius-to-Fahrenheit data</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc"><span class="tok-type">C</span> <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>array<span class="tok-op">(</span><span class="tok-op">[</span><span class="tok-op">[</span><span class="tok-num">0.0</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-op">[</span><span class="tok-num">10.0</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-op">[</span><span class="tok-num">20.0</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-op">[</span><span class="tok-num">30.0</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-op">[</span><span class="tok-num">40.0</span><span class="tok-op">]</span><span class="tok-op">]</span><span class="tok-op">)</span>  <span class="tok-com"># shape (5, 1)</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc"><span class="tok-type">F</span> <span class="tok-op">=</span> <span class="tok-num">1.8</span> <span class="tok-op">*</span> <span class="tok-type">C</span><span class="tok-op">.</span>ravel<span class="tok-op">(</span><span class="tok-op">)</span> <span class="tok-op">+</span> <span class="tok-num">32.0</span>                             <span class="tok-com"># shape (5,)</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc"> </span></span><span class="code-line"><span class="ln">19</span><span class="lc"><span class="tok-com"># 3. Model A: no bias (forced through origin)</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">m_no_bias <span class="tok-op">=</span> <span class="tok-type">LinearRegression</span><span class="tok-op">(</span>fit_intercept<span class="tok-op">=</span><span class="tok-kw">False</span><span class="tok-op">)</span><span class="tok-op">.</span>fit<span class="tok-op">(</span><span class="tok-type">C</span><span class="tok-op">,</span> <span class="tok-type">F</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">pred_no <span class="tok-op">=</span> m_no_bias<span class="tok-op">.</span>predict<span class="tok-op">(</span><span class="tok-type">C</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc">mse_no_bias <span class="tok-op">=</span> mean_squared_error<span class="tok-op">(</span><span class="tok-type">F</span><span class="tok-op">,</span> pred_no<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc"> </span></span><span class="code-line"><span class="ln">24</span><span class="lc"><span class="tok-com"># 4. Model B: with bias (intercept learned)</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc">m_with_bias <span class="tok-op">=</span> <span class="tok-type">LinearRegression</span><span class="tok-op">(</span>fit_intercept<span class="tok-op">=</span><span class="tok-kw">True</span><span class="tok-op">)</span><span class="tok-op">.</span>fit<span class="tok-op">(</span><span class="tok-type">C</span><span class="tok-op">,</span> <span class="tok-type">F</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc">pred_with <span class="tok-op">=</span> m_with_bias<span class="tok-op">.</span>predict<span class="tok-op">(</span><span class="tok-type">C</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">27</span><span class="lc">mse_with_bias <span class="tok-op">=</span> mean_squared_error<span class="tok-op">(</span><span class="tok-type">F</span><span class="tok-op">,</span> pred_with<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">28</span><span class="lc"> </span></span><span class="code-line"><span class="ln">29</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"No bias   -&gt; w={m_no_bias.coef_[0]:.3f}, b=0.000  | MSE = {mse_no_bias:.2f}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">30</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"With bias -&gt; w={m_with_bias.coef_[0]:.3f}, b={m_with_bias.intercept_:.3f} | MSE = {mse_with_bias:.6f}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">31</span><span class="lc"><span class="tok-kw">assert</span> mse_no_bias <span class="tok-op">&gt;</span> <span class="tok-num">200.0</span> <span class="tok-kw">and</span> mse_with_bias <span class="tok-op">&lt;</span> <span class="tok-num">1e-10</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>No bias   -&gt; w=2.867, b=0.000  | MSE = 341.33
+With bias -&gt; w=1.800, b=32.000 | MSE = 0.000000</pre></div><div class="code-note">Setting <code>fit_intercept=False</code> (no bias term) pins the hyperplane to the origin <code>(0, 0)</code>. Keep <code>fit_intercept=True</code> (the default) unless a following normalization layer cancels it.</div></div></div></details></div></article>
+    </section>
+    </div>
+
+    <nav class="lesson-footer-nav" aria-label="Lesson navigation">
+      <a class="nav-link nav-prev" href="nn.html"><span class="nav-label">Syllabus</span><span class="nav-title">All 12 lessons</span></a>
+      <a class="nav-link nav-center" href="nn.html"><span class="nav-label">Index</span><span class="nav-title">Syllabus</span></a>
+      <a class="nav-link nav-next" href="02_activations_and_nonlinearity.html"><span class="nav-label">Next</span><span class="nav-title">02 Activation functions</span></a>
+    </nav>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>NN 101: Neural networks in Python and NumPy</span>
+    <a href="nn.html">Syllabus</a>
+  </div>
+</footer>
+<script src="course.js"></script>
+</body>
+</html>

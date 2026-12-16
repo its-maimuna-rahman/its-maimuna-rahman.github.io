@@ -29,6 +29,7 @@
     document.documentElement.setAttribute("data-theme", next);
     localStorage.setItem(THEME_KEY, next);
     updateThemeLabel();
+    window.dispatchEvent(new CustomEvent("nn101:themechange", { detail: { theme: next } }));
   };
 
   function getCompleted() {

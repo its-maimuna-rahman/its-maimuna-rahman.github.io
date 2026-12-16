@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>05 Optimizers and AdamW | NN 101</title>
+<script>
+(function(){
+  var t = localStorage.getItem("nn101_theme");
+  if(!t){ t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-lesson-id="05">
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="nn.html">NN 101</a>
+    <div class="topbar-controls">
+      <select class="lesson-jump" aria-label="Jump to lesson" onchange="if(this.value) window.location.href=this.value;">
+        <option value="nn.html">Course syllabus</option>
+        <option value="01_neuron_and_vectors.html">01 The neuron and vectors</option>
+<option value="02_activations_and_nonlinearity.html">02 Activation functions</option>
+<option value="03_forward_pass_and_mlps.html">03 MLPs and the forward pass</option>
+<option value="04_loss_functions_and_likelihood.html">04 Loss functions</option>
+<option value="05_gradient_descent_and_optimizers.html" selected>05 Optimizers and AdamW</option>
+<option value="06_backpropagation_and_autograd.html">06 Backprop and grad check</option>
+<option value="07_training_craft_and_regularization.html">07 Training craft</option>
+<option value="08_architectures_cnn_and_embeddings.html">08 CNNs and embeddings</option>
+<option value="09_architectures_sequences_and_attention.html">09 RNNs and attention</option>
+<option value="10_generalization_cv_and_leakage.html">10 Generalization and CV</option>
+<option value="11_evaluation_calibration_and_slicing.html">11 Evaluation and calibration</option>
+<option value="12_real_world_project_and_production.html">12 Capstone and production</option>
+      </select>
+      <button class="action-btn complete-btn" id="completeBtn" type="button" onclick="toggleComplete('05')">
+        <span class="check-box" aria-hidden="true"></span><span class="label">Mark complete</span>
+      </button>
+      <button class="action-btn theme-btn" id="themeToggle" type="button" onclick="toggleTheme()" aria-label="Switch color theme">
+        <span id="themeLabel">Dark mode</span>
+      </button>
+    </div>
+  </div>
+  <div class="read-progress" id="readProgress"></div>
+</header>
+
+<div class="page-shell">
+  <aside class="sidebar" aria-label="Lesson outline">
+    <div class="sidebar-sticky">
+      <a class="back-link" href="nn.html">Course syllabus</a>
+      <div class="sidebar-phase">Part 2: The learning engine</div>
+      <div class="sidebar-heading">Contents</div>
+      <ul class="toc-list">
+        <li><a href="#erm">1. Gradient Descent &amp; LR</a></li>
+<li><a href="#batches">2. Mini-Batches &amp; Vocabulary</a></li>
+<li><a href="#modern-opt">3. Momentum, Adam &amp; AdamW</a></li>
+<li><a href="#code-lab">4. Code Lab</a></li>
+<li><a href="#exercises">5. Practice Exercises</a></li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="lesson-main">
+    <header class="lesson-header">
+      <div class="lesson-meta">
+        <span class="meta-seq">Lesson 5 of 12</span>
+        <span>Part 2: The learning engine</span>
+        <span>35 min</span>
+      </div>
+      <h1>Optimization from gradient descent to AdamW</h1>
+      <p class="hero-sub">How neural networks actually learn in NumPy: manual mini-batch shuffling, learning-rate failure modes, Momentum, Adam, and AdamW with decoupled weight decay parameter groups.</p>
+      <div class="objectives-block">
+        <div class="obj-heading">Learning goals</div>
+        <ul><li>Distinguish batch size, optimizer steps, and epochs using a manual NumPy shuffle-and-slice loop.</li>
+<li>Benchmark <code>SGD</code>, <code>SGD + Momentum</code>, <code>Adam</code>, and <code>AdamW</code> on a nonlinear classification task.</li>
+<li>Configure industry-standard <code>AdamW</code> parameter groups so weight decay applies to weights but never to biases or normalization layers.</li></ul>
+      </div>
+    </header>
+
+    <div class="lesson-content">
+      
+    <section id="erm">
+      <h2>1. Training Is Empirical Risk Minimization</h2>
+      <p>Training means searching for parameters <code>theta</code> (all weights and biases) that minimize the average loss over your training set. The gradient <code>grad L(theta)</code> points in the direction where the loss rises fastest—so we step in the <strong>opposite</strong> direction:</p>
+      <div class="math-box">
+        theta &lt;- theta - lr * grad_L(theta)
+        <span class="math-note"><code>lr</code> (learning rate, often written <code>eta</code>) controls step size. Too small wastes time; too large bounces out of the valley and explodes to <code>NaN</code>.</span>
+      </div>
+      
+    <div class="diagram-card">
+      <div class="diagram-title">How the Learning Rate Controls Convergence</div>
+      <div class="diagram-sub">Schematic training-loss curves across 50 optimization steps on the exact same model.</div>
+      <svg class="diagram-svg" viewBox="0 0 760 235" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Learning rate loss curves">
+        <rect x="55" y="25" width="660" height="160" fill="var(--surface-alt)" stroke="var(--border)" stroke-width="1"/>
+        <line x1="55" y1="145" x2="715" y2="145" stroke="var(--border)" stroke-dasharray="3 3"/>
+        <line x1="55" y1="105" x2="715" y2="105" stroke="var(--border)" stroke-dasharray="3 3"/>
+        <line x1="55" y1="65"  x2="715" y2="65"  stroke="var(--border)" stroke-dasharray="3 3"/>
+        <path d="M 55.0,145.0 L 121.0,147.8 L 187.0,150.2 L 253.0,152.6 L 319.0,154.6 L 385.0,156.6 L 451.0,158.6 L 517.0,160.2 L 583.0,161.8 L 649.0,163.4 L 715.0,165.0" fill="none" stroke="var(--indigo)" stroke-width="2.6"/>
+        <path d="M 55.0,145.0 L 121.0,161.0 L 187.0,169.8 L 253.0,175.0 L 319.0,177.8 L 385.0,179.8 L 451.0,181.0 L 517.0,181.8 L 583.0,182.3 L 649.0,182.6 L 715.0,182.8"  fill="none" stroke="var(--accent)" stroke-width="2.8"/>
+        <path d="M 55.0,145.0 L 121.0,127.0 L 187.0,107.0 L 253.0,119.0 L 319.0,89.0 L 385.0,67.0 L 451.0,91.0 L 517.0,53.0 L 583.0,85.0 L 649.0,35.0 L 715.0,27.0" fill="none" stroke="var(--rose)"   stroke-width="2.6" stroke-dasharray="6 4"/>
+        <text x="385" y="204" text-anchor="middle" fill="var(--muted)" font-size="11" font-family="var(--mono)">Training Step (0 to 50)</text>
+        <text x="18" y="108" text-anchor="middle" fill="var(--muted)" font-size="11" transform="rotate(-90 18 108)">Loss</text>
+        <line x1="150" y1="224" x2="175" y2="224" stroke="var(--indigo)" stroke-width="3"/>
+        <text x="182" y="228" fill="var(--ink-secondary)" font-size="12">Too small (crawls)</text>
+        <line x1="335" y1="224" x2="360" y2="224" stroke="var(--accent)" stroke-width="3"/>
+        <text x="367" y="228" fill="var(--ink-secondary)" font-size="12">Well-tuned (fast drop)</text>
+        <line x1="540" y1="224" x2="565" y2="224" stroke="var(--rose)" stroke-width="3" stroke-dasharray="5 3"/>
+        <text x="572" y="228" fill="var(--ink-secondary)" font-size="12">Too large (diverges)</text>
+      </svg>
+      <div class="diagram-cap">The learning rate is the single highest-leverage hyperparameter. Always sweep learning rates on a log scale (e.g., 1e-4, 3e-4, 1e-3, 3e-3, 1e-2) before touching architecture size.</div>
+    </div>
+    
+    </section>
+
+    <section id="batches">
+      <h2>2. Batch, Mini-Batch &amp; Vocabulary Clarity</h2>
+      <ul>
+        <li><strong>Full-Batch GD:</strong> Computes the gradient over the entire dataset before taking 1 step. Exact, but painfully slow on large datasets and easily trapped in sharp basins.</li>
+        <li><strong>Stochastic GD (SGD):</strong> Updates after every single row. Cheap, but very noisy.</li>
+        <li><strong>Mini-Batch GD (Industry Standard):</strong> Uses <code>32</code> to <code>1024</code> examples per update. Fast on vectorized hardware, and its mild gradient noise actually helps escape saddle points and improves generalization!</li>
+      </ul>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Term</th><th>Exact Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Batch Size</strong></td><td>Number of examples processed in one parameter update.</td></tr>
+            <tr><td><strong>Step (Iteration)</strong></td><td>One forward pass + one backward pass + one optimizer update on 1 mini-batch.</td></tr>
+            <tr><td><strong>Epoch</strong></td><td>One complete pass through the entire training set (<code>~ n / batch_size</code> steps).</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="modern-opt">
+      <h2>3. Momentum, Adam &amp; Why AdamW Wins</h2>
+      <p>Real neural network loss surfaces are high-dimensional, non-convex, and full of elongated valleys and flat saddle points (where slope is near zero in some directions and steep in others).</p>
+      <ul>
+        <li><strong>Momentum:</strong> Keeps an exponentially weighted moving average of past gradients (like a heavy ball rolling downhill), smoothing zig-zags and pushing across flat plateaus.</li>
+        <li><strong>Adam:</strong> Tracks both the moving average of gradients (<code>m</code>) AND the moving average of squared gradients (<code>v</code>), dividing <code>m / sqrt(v)</code> to give every single parameter its own adapted learning rate.</li>
+        <li><strong>AdamW (Use This Default):</strong> Plain Adam mixes L2 weight decay into the adaptive denominator, breaking regularization on weights with large gradients. <strong>AdamW</strong> decouples weight decay—shrinking weights directly before the Adam step.</li>
+      </ul>
+
+      <div class="widget-card" id="w05-card">
+        <div class="widget-header">
+          <h3 class="widget-title">Interactive: 2D Loss Landscape Optimizer Race</h3>
+          <span class="widget-badge">Interactive Lab</span>
+        </div>
+        <p class="widget-sub">Watch SGD, SGD + Momentum, RMSProp, and AdamW race from the exact same starting point across curved valleys and saddle points.</p>
+        <div class="widget-controls">
+          <div class="widget-control">
+            <label for="w05-surface">Loss Surface</label>
+            <select id="w05-surface">
+              <option value="ravine">Ill-Conditioned Ravine</option>
+              <option value="saddle">Saddle Point</option>
+              <option value="curved">Curved Valley</option>
+            </select>
+          </div>
+          <div class="widget-control">
+            <label for="w05-lr">Learning Rate <span class="val" id="w05-lr-val">0.08</span></label>
+            <input type="range" id="w05-lr" min="0.01" max="0.35" step="0.01" value="0.08">
+          </div>
+          <div class="widget-control">
+            <label for="w05-beta">Momentum &beta; <span class="val" id="w05-beta-val">0.85</span></label>
+            <input type="range" id="w05-beta" min="0.00" max="0.95" step="0.05" value="0.85">
+          </div>
+        </div>
+        <div class="widget-btn-row">
+          <button type="button" class="widget-btn active" id="w05-play">Play</button>
+          <button type="button" class="widget-btn" id="w05-step">Step +1</button>
+          <button type="button" class="widget-btn" id="w05-reset">Reset</button>
+        </div>
+        <div class="widget-canvas-wrap">
+          <canvas id="w05-canvas" class="widget-canvas" width="760" height="360" aria-label="2D loss landscape optimizer race"></canvas>
+        </div>
+        <div class="widget-legend">
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--rose)"></span>SGD</span>
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--amber)"></span>SGD + Momentum</span>
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--indigo)"></span>RMSProp</span>
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--emerald)"></span>AdamW</span>
+        </div>
+        <div class="widget-readout">
+          <div class="widget-metric"><div class="widget-metric-label">Step</div><div class="widget-metric-val" id="w05-m-step">0</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">SGD Loss</div><div class="widget-metric-val" id="w05-m-sgd">0.000</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">Momentum Loss</div><div class="widget-metric-val" id="w05-m-mom">0.000</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">RMSProp Loss</div><div class="widget-metric-val" id="w05-m-rms">0.000</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">AdamW Loss</div><div class="widget-metric-val" id="w05-m-adamw">0.000</div></div>
+        </div>
+        <div class="widget-cap">Notice how plain SGD oscillates violently across the steep ravine walls when LR is raised, whereas AdamW normalizes per-coordinate curvature and glides straight down the valley floor.</div>
+      </div>
+      <script>
+      (function(){
+        var canvas = document.getElementById("w05-canvas");
+        if (!canvas) return;
+        var ctx = canvas.getContext("2d");
+        var surfSel = document.getElementById("w05-surface");
+        var lrSlider = document.getElementById("w05-lr");
+        var betaSlider = document.getElementById("w05-beta");
+        var lrVal = document.getElementById("w05-lr-val");
+        var betaVal = document.getElementById("w05-beta-val");
+        var playBtn = document.getElementById("w05-play");
+        var stepBtn = document.getElementById("w05-step");
+        var resetBtn = document.getElementById("w05-reset");
+        var mStep = document.getElementById("w05-m-step");
+        var mSgd = document.getElementById("w05-m-sgd");
+        var mMom = document.getElementById("w05-m-mom");
+        var mRms = document.getElementById("w05-m-rms");
+        var mAdamw = document.getElementById("w05-m-adamw");
+
+        var surfaces = {
+          ravine: {
+            bounds: [-2.6, 2.6, -1.6, 1.6],
+            start: [-2.2, 1.15],
+            target: [0, 0],
+            f: function(x, y){ return 0.35 * x * x + 6.5 * y * y; },
+            g: function(x, y){ return [0.70 * x, 13.0 * y]; },
+            levels: [0.05, 0.15, 0.35, 0.7, 1.2, 2.0, 3.2, 5.0, 8.0, 12.0]
+          },
+          saddle: {
+            bounds: [-2.2, 2.2, -1.5, 1.5],
+            start: [-0.15, 1.25],
+            target: [1.3, 0],
+            f: function(x, y){ return 0.5 * (y * y - 0.65 * x * x) + 0.15 * Math.pow(x, 4) + 0.55; },
+            g: function(x, y){ return [-0.65 * x + 0.60 * Math.pow(x, 3), y]; },
+            levels: [0.1, 0.25, 0.45, 0.55, 0.75, 1.05, 1.45, 2.0, 2.8]
+          },
+          curved: {
+            bounds: [-2.2, 2.2, -1.2, 2.2],
+            start: [-1.7, 1.6],
+            target: [1.0, 1.0],
+            f: function(x, y){ var a = (1 - x); var b = (y - x * x); return 0.25 * a * a + 1.4 * b * b; },
+            g: function(x, y){ var b = (y - x * x); return [-0.5 * (1 - x) - 5.6 * x * b, 2.8 * b]; },
+            levels: [0.04, 0.12, 0.3, 0.65, 1.2, 2.2, 4.0, 7.0, 12.0]
+          }
+        };
+
+        var state = null;
+        var running = false;
+        var timer = null;
+        var maxSteps = 120;
+
+        function getColors(){
+          var cs = getComputedStyle(document.documentElement);
+          return {
+            bg: cs.getPropertyValue("--bg").trim() || "#ffffff",
+            surface: cs.getPropertyValue("--surface").trim() || "#f5f5f5",
+            ink: cs.getPropertyValue("--ink").trim() || "#111111",
+            inkSec: cs.getPropertyValue("--ink-secondary").trim() || "#444444",
+            muted: cs.getPropertyValue("--muted").trim() || "#777777",
+            border: cs.getPropertyValue("--border").trim() || "#cccccc",
+            accent: cs.getPropertyValue("--accent").trim() || "#2563eb",
+            indigo: cs.getPropertyValue("--indigo").trim() || "#4f46e5",
+            emerald: cs.getPropertyValue("--emerald").trim() || "#10b981",
+            amber: cs.getPropertyValue("--amber").trim() || "#d97706",
+            rose: cs.getPropertyValue("--rose").trim() || "#e11d48"
+          };
+        }
+
+        function initOpt(start){
+          return {
+            sgd: { x: start[0], y: start[1], path: [[start[0], start[1]]] },
+            mom: { x: start[0], y: start[1], vx: 0, vy: 0, path: [[start[0], start[1]]] },
+            rms: { x: start[0], y: start[1], sx: 0, sy: 0, path: [[start[0], start[1]]] },
+            adamw: { x: start[0], y: start[1], mx: 0, my: 0, vx: 0, vy: 0, path: [[start[0], start[1]]] },
+            step: 0
+          };
+        }
+
+        function clampPos(p, b){
+          p.x = Math.max(b[0] - 0.5, Math.min(b[1] + 0.5, p.x));
+          p.y = Math.max(b[2] - 0.5, Math.min(b[3] + 0.5, p.y));
+        }
+
+        function doStep(){
+          if (state.step >= maxSteps) { stopAnim(); return; }
+          var s = surfaces[surfSel.value];
+          var lr = parseFloat(lrSlider.value);
+          var beta = parseFloat(betaSlider.value);
+          state.step += 1;
+          var t = state.step;
+
+          // SGD
+          var g1 = s.g(state.sgd.x, state.sgd.y);
+          state.sgd.x -= lr * g1[0];
+          state.sgd.y -= lr * g1[1];
+          clampPos(state.sgd, s.bounds);
+          state.sgd.path.push([state.sgd.x, state.sgd.y]);
+
+          // Momentum
+          var g2 = s.g(state.mom.x, state.mom.y);
+          state.mom.vx = beta * state.mom.vx + g2[0];
+          state.mom.vy = beta * state.mom.vy + g2[1];
+          state.mom.x -= lr * state.mom.vx;
+          state.mom.y -= lr * state.mom.vy;
+          clampPos(state.mom, s.bounds);
+          state.mom.path.push([state.mom.x, state.mom.y]);
+
+          // RMSProp
+          var g3 = s.g(state.rms.x, state.rms.y);
+          var rho = 0.9, eps = 1e-8;
+          state.rms.sx = rho * state.rms.sx + (1 - rho) * g3[0] * g3[0];
+          state.rms.sy = rho * state.rms.sy + (1 - rho) * g3[1] * g3[1];
+          state.rms.x -= (lr * 0.75) * g3[0] / (Math.sqrt(state.rms.sx) + eps);
+          state.rms.y -= (lr * 0.75) * g3[1] / (Math.sqrt(state.rms.sy) + eps);
+          clampPos(state.rms, s.bounds);
+          state.rms.path.push([state.rms.x, state.rms.y]);
+
+          // AdamW
+          var g4 = s.g(state.adamw.x, state.adamw.y);
+          var b1 = Math.min(0.95, Math.max(0.5, beta)), b2 = 0.999, wd = 0.01;
+          state.adamw.x *= (1 - lr * wd);
+          state.adamw.y *= (1 - lr * wd);
+          state.adamw.mx = b1 * state.adamw.mx + (1 - b1) * g4[0];
+          state.adamw.my = b1 * state.adamw.my + (1 - b1) * g4[1];
+          state.adamw.vx = b2 * state.adamw.vx + (1 - b2) * g4[0] * g4[0];
+          state.adamw.vy = b2 * state.adamw.vy + (1 - b2) * g4[1] * g4[1];
+          var mxh = state.adamw.mx / (1 - Math.pow(b1, t));
+          var myh = state.adamw.my / (1 - Math.pow(b1, t));
+          var vxh = state.adamw.vx / (1 - Math.pow(b2, t));
+          var vyh = state.adamw.vy / (1 - Math.pow(b2, t));
+          state.adamw.x -= lr * mxh / (Math.sqrt(vxh) + eps);
+          state.adamw.y -= lr * myh / (Math.sqrt(vyh) + eps);
+          clampPos(state.adamw, s.bounds);
+          state.adamw.path.push([state.adamw.x, state.adamw.y]);
+
+          draw();
+        }
+
+        function worldToCanvas(x, y, b, w, h){
+          var pad = 28;
+          var cx = pad + ((x - b[0]) / (b[1] - b[0])) * (w - 2 * pad);
+          var cy = (h - pad) - ((y - b[2]) / (b[3] - b[2])) * (h - 2 * pad);
+          return [cx, cy];
+        }
+
+        function draw(){
+          var c = getColors();
+          var W = canvas.width, H = canvas.height;
+          var s = surfaces[surfSel.value];
+          var b = s.bounds;
+
+          ctx.fillStyle = c.bg;
+          ctx.fillRect(0, 0, W, H);
+
+          // Draw contour grid via marching-squares-lite isoline dots/segments
+          var cols = 76, rows = 38;
+          var dx = (b[1] - b[0]) / cols;
+          var dy = (b[3] - b[2]) / rows;
+          var grid = [];
+          for (var j = 0; j <= rows; j++) {
+            var row = [];
+            for (var i = 0; i <= cols; i++) {
+              row.push(s.f(b[0] + i * dx, b[2] + j * dy));
+            }
+            grid.push(row);
+          }
+
+          ctx.strokeStyle = c.border;
+          ctx.lineWidth = 1;
+          for (var li = 0; li < s.levels.length; li++) {
+            var lvl = s.levels[li];
+            ctx.beginPath();
+            for (var j = 0; j < rows; j++) {
+              for (var i = 0; i < cols; i++) {
+                var v00 = grid[j][i], v10 = grid[j][i+1], v11 = grid[j+1][i+1], v01 = grid[j+1][i];
+                var pts = [];
+                if ((v00 < lvl) !== (v10 < lvl)) pts.push([i + (lvl - v00)/(v10 - v00), j]);
+                if ((v10 < lvl) !== (v11 < lvl)) pts.push([i + 1, j + (lvl - v10)/(v11 - v10)]);
+                if ((v01 < lvl) !== (v11 < lvl)) pts.push([i + (lvl - v01)/(v11 - v01), j + 1]);
+                if ((v00 < lvl) !== (v01 < lvl)) pts.push([i, j + (lvl - v00)/(v01 - v00)]);
+                if (pts.length >= 2) {
+                  var p0 = worldToCanvas(b[0] + pts[0][0]*dx, b[2] + pts[0][1]*dy, b, W, H);
+                  var p1 = worldToCanvas(b[0] + pts[1][0]*dx, b[2] + pts[1][1]*dy, b, W, H);
+                  ctx.moveTo(p0[0], p0[1]);
+                  ctx.lineTo(p1[0], p1[1]);
+                }
+              }
+            }
+            ctx.stroke();
+          }
+
+          // Axes crosshairs
+          var origin = worldToCanvas(0, 0, b, W, H);
+          ctx.strokeStyle = c.border;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(28, origin[1]); ctx.lineTo(W - 28, origin[1]);
+          ctx.moveTo(origin[0], 28); ctx.lineTo(origin[0], H - 28);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Target star
+          var tgt = worldToCanvas(s.target[0], s.target[1], b, W, H);
+          ctx.fillStyle = c.ink;
+          ctx.beginPath();
+          ctx.arc(tgt[0], tgt[1], 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.font = "11px monospace";
+          ctx.fillStyle = c.muted;
+          ctx.fillText("min", tgt[0] + 7, tgt[1] + 4);
+
+          // Draw trajectories
+          var tracks = [
+            { key: "sgd", color: c.rose },
+            { key: "mom", color: c.amber },
+            { key: "rms", color: c.indigo },
+            { key: "adamw", color: c.emerald }
+          ];
+          tracks.forEach(function(tr){
+            var path = state[tr.key].path;
+            ctx.strokeStyle = tr.color;
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            for (var k = 0; k < path.length; k++) {
+              var pt = worldToCanvas(path[k][0], path[k][1], b, W, H);
+              if (k === 0) ctx.moveTo(pt[0], pt[1]);
+              else ctx.lineTo(pt[0], pt[1]);
+            }
+            ctx.stroke();
+            var last = worldToCanvas(path[path.length - 1][0], path[path.length - 1][1], b, W, H);
+            ctx.fillStyle = tr.color;
+            ctx.beginPath();
+            ctx.arc(last[0], last[1], 5, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          // Start marker
+          var st = worldToCanvas(s.start[0], s.start[1], b, W, H);
+          ctx.strokeStyle = c.ink;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(st[0], st[1], 6, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Update readout
+          mStep.textContent = String(state.step);
+          mSgd.textContent = s.f(state.sgd.x, state.sgd.y).toFixed(4);
+          mMom.textContent = s.f(state.mom.x, state.mom.y).toFixed(4);
+          mRms.textContent = s.f(state.rms.x, state.rms.y).toFixed(4);
+          mAdamw.textContent = s.f(state.adamw.x, state.adamw.y).toFixed(4);
+        }
+
+        function stopAnim(){
+          running = false;
+          if (timer) { clearInterval(timer); timer = null; }
+          playBtn.textContent = "Play";
+          playBtn.classList.remove("active");
+        }
+
+        function reset(){
+          stopAnim();
+          state = initOpt(surfaces[surfSel.value].start);
+          draw();
+        }
+
+        playBtn.addEventListener("click", function(){
+          if (running) {
+            stopAnim();
+          } else {
+            if (state.step >= maxSteps) state = initOpt(surfaces[surfSel.value].start);
+            running = true;
+            playBtn.textContent = "Pause";
+            playBtn.classList.add("active");
+            timer = setInterval(doStep, 75);
+          }
+        });
+        stepBtn.addEventListener("click", function(){ stopAnim(); doStep(); });
+        resetBtn.addEventListener("click", reset);
+        surfSel.addEventListener("change", reset);
+        lrSlider.addEventListener("input", function(){ lrVal.textContent = parseFloat(lrSlider.value).toFixed(2); reset(); });
+        betaSlider.addEventListener("input", function(){ betaVal.textContent = parseFloat(betaSlider.value).toFixed(2); reset(); });
+
+        window.addEventListener("DOMContentLoaded", reset);
+        window.addEventListener("nn101:themechange", draw);
+        reset();
+      })();
+      </script>
+    
+      <div class="callout callout-stat">
+        <div class="callout-title">Honesty About Non-Convexity</div>
+        <p>Unlike linear regression, a neural network loss surface is not a convex bowl. "Converged" in deep learning means the validation loss stopped improving—not that you reached the mathematical global minimum. In high dimensions, exact bad local minima are surprisingly rare; saddle points and poor learning rates are the real obstacles.</p>
+      </div>
+    </section>
+
+    <section id="code-lab">
+      <h2>4. Code Lab: NumPy Optimization by Hand &amp; AdamW</h2>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">01_numpy_training_loop_minibatch.py</span><span class="code-desc">Manual NumPy Mini-Batch Training Loop</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;Manual mini-batch training loop in NumPy (regression).
+
+Inputs: synthetic X shape (256, 2), y shape (256, 1).
+Outputs: one printed line per epoch with steps so far and train MSE.
+Beginner idea: shuffling row indices and slicing batches replaces any
+data-loading helper - you control which rows are used in each step.
+&quot;&quot;&quot;
+import numpy as np
+
+
+def relu(z):
+    &quot;&quot;&quot;Rectified linear unit.
+
+    Args:
+        z: pre-activation array.
+    Returns:
+        Array with negative entries set to 0.
+    &quot;&quot;&quot;
+    return np.maximum(0.0, z)
+
+
+# 1. Make a small synthetic regression dataset: y = 3*x1 - 2*x2 + 1 + noise
+rng = np.random.default_rng(42)
+X = rng.standard_normal((256, 2))  # X shape: (256, 2)
+y = 3.0 * X[:, :1] - 2.0 * X[:, 1:] + 1.0 + 0.1 * rng.standard_normal((256, 1))
+# y shape: (256, 1)
+
+# 2. Start a tiny MLP: 2 -&gt; 16 (ReLU) -&gt; 1, W shape (n_in, n_out)
+W1 = rng.standard_normal((2, 16)) * np.sqrt(2.0 / 2)
+b1 = np.zeros(16)
+W2 = rng.standard_normal((16, 1)) * np.sqrt(2.0 / 16)
+b2 = np.zeros(1)
+
+# 3. Train for 5 epochs; each epoch shuffles rows, then takes batch slices
+batch_size = 64
+lr = 0.05
+global_step = 0
+n = X.shape[0]
+for epoch in range(1, 6):
+    order = rng.permutation(n)  # one shuffle per epoch
+    epoch_loss_sum = 0.0
+    for start in range(0, n, batch_size):
+        idx = order[start:start + batch_size]
+        xb = X[idx]  # xb shape: (batch, 2)
+        yb = y[idx]  # yb shape: (batch, 1)
+        # Forward pass (cache what backward needs)
+        z1 = xb @ W1 + b1
+        a1 = relu(z1)
+        pred = a1 @ W2 + b2  # pred shape: (batch, 1)
+        # Backward pass for MSE loss (manual chain rule)
+        m = xb.shape[0]
+        dpred = 2.0 * (pred - yb) / m  # dL/dpred
+        dW2 = a1.T @ dpred
+        db2 = dpred.sum(axis=0)
+        da1 = dpred @ W2.T
+        dz1 = da1 * (z1 &gt; 0)
+        dW1 = xb.T @ dz1
+        db1 = dz1.sum(axis=0)
+        # Gradient-descent update
+        W1 -= lr * dW1
+        b1 -= lr * db1
+        W2 -= lr * dW2
+        b2 -= lr * db2
+        global_step += 1
+        epoch_loss_sum += float(np.mean((pred - yb) ** 2)) * m
+    print(f&quot;Epoch {epoch} | total_steps={global_step:2d} | train_mse={epoch_loss_sum / n:.4f}&quot;)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Manual</span> mini<span class="tok-op">-</span>batch training loop <span class="tok-kw">in</span> <span class="tok-type">NumPy</span> <span class="tok-op">(</span>regression<span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-type">Inputs</span><span class="tok-op">:</span> synthetic <span class="tok-type">X</span> shape <span class="tok-op">(</span><span class="tok-num">256</span><span class="tok-op">,</span> <span class="tok-num">2</span><span class="tok-op">)</span><span class="tok-op">,</span> y shape <span class="tok-op">(</span><span class="tok-num">256</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-type">Outputs</span><span class="tok-op">:</span> one printed line per epoch <span class="tok-kw">with</span> steps so far <span class="tok-kw">and</span> train <span class="tok-type">MSE</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-type">Beginner</span> idea<span class="tok-op">:</span> shuffling row indices <span class="tok-kw">and</span> slicing batches replaces any</span></span><span class="code-line"><span class="ln">6</span><span class="lc">data<span class="tok-op">-</span>loading helper <span class="tok-op">-</span> you control which rows are used <span class="tok-kw">in</span> each step<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"> </span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">relu</span><span class="tok-op">(</span>z<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Rectified</span> linear unit<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc">    <span class="tok-type">Args</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">15</span><span class="lc">        z<span class="tok-op">:</span> pre<span class="tok-op">-</span>activation array<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc">    <span class="tok-type">Returns</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">        <span class="tok-type">Array</span> <span class="tok-kw">with</span> negative entries <span class="tok-bi">set</span> to <span class="tok-num">0</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">np</span><span class="tok-op">.</span>maximum<span class="tok-op">(</span><span class="tok-num">0.0</span><span class="tok-op">,</span> z<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc"> </span></span><span class="code-line"><span class="ln">21</span><span class="lc"> </span></span><span class="code-line"><span class="ln">22</span><span class="lc"><span class="tok-com"># 1. Make a small synthetic regression dataset: y = 3*x1 - 2*x2 + 1 + noise</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc">rng <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>random<span class="tok-op">.</span>default_rng<span class="tok-op">(</span><span class="tok-num">42</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc"><span class="tok-type">X</span> <span class="tok-op">=</span> rng<span class="tok-op">.</span>standard_normal<span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-num">256</span><span class="tok-op">,</span> <span class="tok-num">2</span><span class="tok-op">)</span><span class="tok-op">)</span>  <span class="tok-com"># X shape: (256, 2)</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc">y <span class="tok-op">=</span> <span class="tok-num">3.0</span> <span class="tok-op">*</span> <span class="tok-type">X</span><span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">,</span> <span class="tok-op">:</span><span class="tok-num">1</span><span class="tok-op">]</span> <span class="tok-op">-</span> <span class="tok-num">2.0</span> <span class="tok-op">*</span> <span class="tok-type">X</span><span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">:</span><span class="tok-op">]</span> <span class="tok-op">+</span> <span class="tok-num">1.0</span> <span class="tok-op">+</span> <span class="tok-num">0.1</span> <span class="tok-op">*</span> rng<span class="tok-op">.</span>standard_normal<span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-num">256</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc"><span class="tok-com"># y shape: (256, 1)</span></span></span><span class="code-line"><span class="ln">27</span><span class="lc"> </span></span><span class="code-line"><span class="ln">28</span><span class="lc"><span class="tok-com"># 2. Start a tiny MLP: 2 -&gt; 16 (ReLU) -&gt; 1, W shape (n_in, n_out)</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc"><span class="tok-type">W1</span> <span class="tok-op">=</span> rng<span class="tok-op">.</span>standard_normal<span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">16</span><span class="tok-op">)</span><span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-bi">np</span><span class="tok-op">.</span>sqrt<span class="tok-op">(</span><span class="tok-num">2.0</span> <span class="tok-op">/</span> <span class="tok-num">2</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">30</span><span class="lc">b1 <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span><span class="tok-num">16</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">31</span><span class="lc"><span class="tok-type">W2</span> <span class="tok-op">=</span> rng<span class="tok-op">.</span>standard_normal<span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-num">16</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-bi">np</span><span class="tok-op">.</span>sqrt<span class="tok-op">(</span><span class="tok-num">2.0</span> <span class="tok-op">/</span> <span class="tok-num">16</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">32</span><span class="lc">b2 <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">33</span><span class="lc"> </span></span><span class="code-line"><span class="ln">34</span><span class="lc"><span class="tok-com"># 3. Train for 5 epochs; each epoch shuffles rows, then takes batch slices</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc">batch_size <span class="tok-op">=</span> <span class="tok-num">64</span></span></span><span class="code-line"><span class="ln">36</span><span class="lc">lr <span class="tok-op">=</span> <span class="tok-num">0.05</span></span></span><span class="code-line"><span class="ln">37</span><span class="lc">global_step <span class="tok-op">=</span> <span class="tok-num">0</span></span></span><span class="code-line"><span class="ln">38</span><span class="lc">n <span class="tok-op">=</span> <span class="tok-type">X</span><span class="tok-op">.</span>shape<span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">39</span><span class="lc"><span class="tok-kw">for</span> epoch <span class="tok-kw">in</span> <span class="tok-bi">range</span><span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">6</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">40</span><span class="lc">    order <span class="tok-op">=</span> rng<span class="tok-op">.</span>permutation<span class="tok-op">(</span>n<span class="tok-op">)</span>  <span class="tok-com"># one shuffle per epoch</span></span></span><span class="code-line"><span class="ln">41</span><span class="lc">    epoch_loss_sum <span class="tok-op">=</span> <span class="tok-num">0.0</span></span></span><span class="code-line"><span class="ln">42</span><span class="lc">    <span class="tok-kw">for</span> start <span class="tok-kw">in</span> <span class="tok-bi">range</span><span class="tok-op">(</span><span class="tok-num">0</span><span class="tok-op">,</span> n<span class="tok-op">,</span> batch_size<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">43</span><span class="lc">        idx <span class="tok-op">=</span> order<span class="tok-op">[</span>start<span class="tok-op">:</span>start <span class="tok-op">+</span> batch_size<span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">44</span><span class="lc">        xb <span class="tok-op">=</span> <span class="tok-type">X</span><span class="tok-op">[</span>idx<span class="tok-op">]</span>  <span class="tok-com"># xb shape: (batch, 2)</span></span></span><span class="code-line"><span class="ln">45</span><span class="lc">        yb <span class="tok-op">=</span> y<span class="tok-op">[</span>idx<span class="tok-op">]</span>  <span class="tok-com"># yb shape: (batch, 1)</span></span></span><span class="code-line"><span class="ln">46</span><span class="lc">        <span class="tok-com"># Forward pass (cache what backward needs)</span></span></span><span class="code-line"><span class="ln">47</span><span class="lc">        z1 <span class="tok-op">=</span> xb <span class="tok-op">@</span> <span class="tok-type">W1</span> <span class="tok-op">+</span> b1</span></span><span class="code-line"><span class="ln">48</span><span class="lc">        a1 <span class="tok-op">=</span> relu<span class="tok-op">(</span>z1<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">49</span><span class="lc">        pred <span class="tok-op">=</span> a1 <span class="tok-op">@</span> <span class="tok-type">W2</span> <span class="tok-op">+</span> b2  <span class="tok-com"># pred shape: (batch, 1)</span></span></span><span class="code-line"><span class="ln">50</span><span class="lc">        <span class="tok-com"># Backward pass for MSE loss (manual chain rule)</span></span></span><span class="code-line"><span class="ln">51</span><span class="lc">        m <span class="tok-op">=</span> xb<span class="tok-op">.</span>shape<span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">52</span><span class="lc">        dpred <span class="tok-op">=</span> <span class="tok-num">2.0</span> <span class="tok-op">*</span> <span class="tok-op">(</span>pred <span class="tok-op">-</span> yb<span class="tok-op">)</span> <span class="tok-op">/</span> m  <span class="tok-com"># dL/dpred</span></span></span><span class="code-line"><span class="ln">53</span><span class="lc">        dW2 <span class="tok-op">=</span> a1<span class="tok-op">.</span><span class="tok-type">T</span> <span class="tok-op">@</span> dpred</span></span><span class="code-line"><span class="ln">54</span><span class="lc">        db2 <span class="tok-op">=</span> dpred<span class="tok-op">.</span><span class="tok-bi">sum</span><span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-num">0</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">55</span><span class="lc">        da1 <span class="tok-op">=</span> dpred <span class="tok-op">@</span> <span class="tok-type">W2</span><span class="tok-op">.</span><span class="tok-type">T</span></span></span><span class="code-line"><span class="ln">56</span><span class="lc">        dz1 <span class="tok-op">=</span> da1 <span class="tok-op">*</span> <span class="tok-op">(</span>z1 <span class="tok-op">&gt;</span> <span class="tok-num">0</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">57</span><span class="lc">        dW1 <span class="tok-op">=</span> xb<span class="tok-op">.</span><span class="tok-type">T</span> <span class="tok-op">@</span> dz1</span></span><span class="code-line"><span class="ln">58</span><span class="lc">        db1 <span class="tok-op">=</span> dz1<span class="tok-op">.</span><span class="tok-bi">sum</span><span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-num">0</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">59</span><span class="lc">        <span class="tok-com"># Gradient-descent update</span></span></span><span class="code-line"><span class="ln">60</span><span class="lc">        <span class="tok-type">W1</span> <span class="tok-op">-</span><span class="tok-op">=</span> lr <span class="tok-op">*</span> dW1</span></span><span class="code-line"><span class="ln">61</span><span class="lc">        b1 <span class="tok-op">-</span><span class="tok-op">=</span> lr <span class="tok-op">*</span> db1</span></span><span class="code-line"><span class="ln">62</span><span class="lc">        <span class="tok-type">W2</span> <span class="tok-op">-</span><span class="tok-op">=</span> lr <span class="tok-op">*</span> dW2</span></span><span class="code-line"><span class="ln">63</span><span class="lc">        b2 <span class="tok-op">-</span><span class="tok-op">=</span> lr <span class="tok-op">*</span> db2</span></span><span class="code-line"><span class="ln">64</span><span class="lc">        global_step <span class="tok-op">+</span><span class="tok-op">=</span> <span class="tok-num">1</span></span></span><span class="code-line"><span class="ln">65</span><span class="lc">        epoch_loss_sum <span class="tok-op">+</span><span class="tok-op">=</span> <span class="tok-bi">float</span><span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>mean<span class="tok-op">(</span><span class="tok-op">(</span>pred <span class="tok-op">-</span> yb<span class="tok-op">)</span> <span class="tok-op">*</span><span class="tok-op">*</span> <span class="tok-num">2</span><span class="tok-op">)</span><span class="tok-op">)</span> <span class="tok-op">*</span> m</span></span><span class="code-line"><span class="ln">66</span><span class="lc">    <span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Epoch {epoch} | total_steps={global_step:2d} | train_mse={epoch_loss_sum / n:.4f}"</span><span class="tok-op">)</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Epoch 1 | total_steps= 4 | train_mse=4.0589
+Epoch 2 | total_steps= 8 | train_mse=0.3522
+Epoch 3 | total_steps=12 | train_mse=0.1773
+Epoch 4 | total_steps=16 | train_mse=0.1419
+Epoch 5 | total_steps=20 | train_mse=0.1125</pre></div><div class="code-note">Each step computes fresh gradients from the current batch and applies them immediately, so there is no stale gradient to clear and no accidental accumulation between steps.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">02_optimizer_benchmark_numpy.py</span><span class="code-desc">Hand-Written SGD, Momentum, Adam and AdamW on make_moons</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;Optimizer benchmark written by hand on a small manual MLP.
+
+Inputs: make_moons X shape (600, 2), y shape (600, 1).
+Outputs: one line per optimizer with final BCE loss and train accuracy.
+Beginner idea: an optimizer is just a rule for turning gradients into
+parameter updates - here SGD, momentum, Adam and AdamW are written out.
+&quot;&quot;&quot;
+import numpy as np
+from sklearn.datasets import make_moons
+from sklearn.preprocessing import StandardScaler
+
+
+def relu(z):
+    &quot;&quot;&quot;Rectified linear unit. Args: z pre-activations. Returns: max(0, z).&quot;&quot;&quot;
+    return np.maximum(0.0, z)
+
+
+def sigmoid(z):
+    &quot;&quot;&quot;Stable sigmoid. Args: z logits. Returns: probabilities in (0, 1).&quot;&quot;&quot;
+    z = np.clip(z, -30.0, 30.0)
+    return 1.0 / (1.0 + np.exp(-z))
+
+
+class MLP:
+    &quot;&quot;&quot;Tiny binary MLP: 2 -&gt; 32 -&gt; 32 -&gt; 1 with manual forward/backward.
+
+    Args:
+        seed: seed for weight initialisation (same start for every optimizer).
+    &quot;&quot;&quot;
+
+    def __init__(self, seed=0):
+        rng = np.random.default_rng(seed)
+        self.W = [rng.standard_normal((2, 32)) * np.sqrt(2.0 / 2),
+                  rng.standard_normal((32, 32)) * np.sqrt(2.0 / 32),
+                  rng.standard_normal((32, 1)) * np.sqrt(2.0 / 32)]
+        self.b = [np.zeros(32), np.zeros(32), np.zeros(1)]
+        self.cache = []
+
+    def params(self):
+        &quot;&quot;&quot;Returns: flat list [W1, b1, W2, b2, W3, b3] of parameter arrays.&quot;&quot;&quot;
+        out = []
+        for W, b in zip(self.W, self.b):
+            out.append(W)
+            out.append(b)
+        return out
+
+    def forward(self, X):
+        &quot;&quot;&quot;Args: X shape (n, 2). Returns: logits shape (n, 1); caches activations.&quot;&quot;&quot;
+        self.cache = []
+        A = X
+        for i in range(2):
+            Z = A @ self.W[i] + self.b[i]
+            self.cache.append((A, Z))
+            A = relu(Z)
+        Z = A @ self.W[2] + self.b[2]
+        self.cache.append((A, Z))
+        return Z
+
+    def backward(self, y):
+        &quot;&quot;&quot;Args: y shape (n, 1). Returns: grads in params() order, BCE loss.&quot;&quot;&quot;
+        A3, Z3 = self.cache[2]
+        probs = sigmoid(Z3)
+        n = y.shape[0]
+        p = np.clip(probs, 1e-12, 1 - 1e-12)
+        loss = -float(np.mean(y * np.log(p) + (1 - y) * np.log(1 - p)))
+        dZ = (probs - y) / n  # gradient of BCE at the logits
+        grads = []
+        for i in (2, 1, 0):
+            A_in, Z_in = self.cache[i]
+            dW = A_in.T @ dZ
+            db = dZ.sum(axis=0)
+            grads = [(dW, db)] + grads
+            if i &gt; 0:
+                dA = dZ @ self.W[i].T
+                dZ = dA * (self.cache[i - 1][1] &gt; 0)
+        flat = []
+        for dW, db in grads:
+            flat.append(dW)
+            flat.append(db)
+        return flat, loss
+
+    def accuracy(self, X, y):
+        &quot;&quot;&quot;Args: X shape (n, 2), y shape (n, 1). Returns: fraction correct.&quot;&quot;&quot;
+        probs = sigmoid(self.forward(X))
+        return float(np.mean((probs &gt;= 0.5) == (y &gt;= 0.5)))
+
+
+def sgd_step(params, grads, lr):
+    &quot;&quot;&quot;Plain SGD. Args: params/grads lists of arrays, lr. Returns: None (in place).&quot;&quot;&quot;
+    for p, g in zip(params, grads):
+        p -= lr * g
+
+
+def momentum_step(params, grads, velocity, lr, momentum=0.9):
+    &quot;&quot;&quot;SGD with momentum. Args: params/grads/velocity lists, lr, momentum.&quot;&quot;&quot;
+    for p, g, v in zip(params, grads, velocity):
+        v[:] = momentum * v + g
+        p -= lr * v
+
+
+def adam_step(params, grads, state, lr, t, weight_decay=0.0, decoupled=False):
+    &quot;&quot;&quot;One Adam step, optionally with (decoupled) weight decay.
+
+    Args:
+        params, grads: lists of arrays in the same order.
+        state: dict with &#x27;m&#x27; and &#x27;v&#x27; zero lists matching params.
+        lr: learning rate. t: step number starting at 1.
+        weight_decay: 0, or a decay strength. decoupled=True shrinks the
+            weight directly first (AdamW); False adds it to the gradient
+            (classic Adam with coupled L2).
+    Returns: None (updates params and state in place).
+    &quot;&quot;&quot;
+    beta1, beta2, eps = 0.9, 0.999, 1e-8
+    for i, (p, g) in enumerate(zip(params, grads)):
+        if decoupled and weight_decay &gt; 0:
+            p[:] = p * (1.0 - lr * weight_decay)  # direct shrink, AdamW style
+        g_eff = g + weight_decay * p if (not decoupled and weight_decay &gt; 0) else g
+        state[&quot;m&quot;][i][:] = beta1 * state[&quot;m&quot;][i] + (1 - beta1) * g_eff
+        state[&quot;v&quot;][i][:] = beta2 * state[&quot;v&quot;][i] + (1 - beta2) * g_eff ** 2
+        m_hat = state[&quot;m&quot;][i] / (1 - beta1 ** t)
+        v_hat = state[&quot;v&quot;][i] / (1 - beta2 ** t)
+        p[:] = p - lr * m_hat / (np.sqrt(v_hat) + eps)
+
+
+def make_state(params):
+    &quot;&quot;&quot;Args: params list. Returns: fresh Adam state dict of zero arrays.&quot;&quot;&quot;
+    return {&quot;m&quot;: [np.zeros_like(p) for p in params],
+            &quot;v&quot;: [np.zeros_like(p) for p in params]}
+
+
+# 1. Data: moons, scaled so both features are on a similar scale
+X, y = make_moons(n_samples=600, noise=0.22, random_state=42)
+X = StandardScaler().fit_transform(X)  # X shape: (600, 2)
+y = y.reshape(-1, 1).astype(float)     # y shape: (600, 1)
+
+# 2. Benchmark: every optimizer starts from the identical MLP (seed=0)
+configs = [
+    (&quot;SGD (lr=0.1)&quot;, 0.1, &quot;sgd&quot;),
+    (&quot;SGD+momentum&quot;, 0.1, &quot;momentum&quot;),
+    (&quot;Adam (lr=1e-2)&quot;, 0.01, &quot;adam&quot;),
+    (&quot;AdamW (lr=1e-2)&quot;, 0.01, &quot;adamw&quot;),
+]
+for name, lr, kind in configs:
+    mlp = MLP(seed=0)
+    params = mlp.params()
+    velocity = [np.zeros_like(p) for p in params]
+    state = make_state(params)
+    losses = []
+    for t in range(1, 151):
+        mlp.forward(X)
+        grads, loss = mlp.backward(y)
+        if kind == &quot;sgd&quot;:
+            sgd_step(params, grads, lr)
+        elif kind == &quot;momentum&quot;:
+            momentum_step(params, grads, velocity, lr)
+        elif kind == &quot;adam&quot;:
+            adam_step(params, grads, state, lr, t)
+        else:
+            adam_step(params, grads, state, lr, t, weight_decay=0.01, decoupled=True)
+        losses.append(loss)
+    print(f&quot;{name:16s} | final_loss={losses[-1]:.4f} | train_acc={mlp.accuracy(X, y):.2%}&quot;)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Optimizer</span> benchmark written by hand on a small manual <span class="tok-type">MLP</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-type">Inputs</span><span class="tok-op">:</span> make_moons <span class="tok-type">X</span> shape <span class="tok-op">(</span><span class="tok-num">600</span><span class="tok-op">,</span> <span class="tok-num">2</span><span class="tok-op">)</span><span class="tok-op">,</span> y shape <span class="tok-op">(</span><span class="tok-num">600</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-type">Outputs</span><span class="tok-op">:</span> one line per optimizer <span class="tok-kw">with</span> final <span class="tok-type">BCE</span> loss <span class="tok-kw">and</span> train accuracy<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-type">Beginner</span> idea<span class="tok-op">:</span> an optimizer <span class="tok-kw">is</span> just a rule <span class="tok-kw">for</span> turning gradients into</span></span><span class="code-line"><span class="ln">6</span><span class="lc">parameter updates <span class="tok-op">-</span> here <span class="tok-type">SGD</span><span class="tok-op">,</span> momentum<span class="tok-op">,</span> <span class="tok-type">Adam</span> <span class="tok-kw">and</span> <span class="tok-type">AdamW</span> are written out<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc"><span class="tok-kw">from</span> sklearn<span class="tok-op">.</span>datasets <span class="tok-kw">import</span> make_moons</span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-kw">from</span> sklearn<span class="tok-op">.</span>preprocessing <span class="tok-kw">import</span> <span class="tok-type">StandardScaler</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc"> </span></span><span class="code-line"><span class="ln">12</span><span class="lc"> </span></span><span class="code-line"><span class="ln">13</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">relu</span><span class="tok-op">(</span>z<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc">    <span class="tok-str">"""Rectified linear unit. Args: z pre-activations. Returns: max(0, z)."""</span></span></span><span class="code-line"><span class="ln">15</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">np</span><span class="tok-op">.</span>maximum<span class="tok-op">(</span><span class="tok-num">0.0</span><span class="tok-op">,</span> z<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc"> </span></span><span class="code-line"><span class="ln">17</span><span class="lc"> </span></span><span class="code-line"><span class="ln">18</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">sigmoid</span><span class="tok-op">(</span>z<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">    <span class="tok-str">"""Stable sigmoid. Args: z logits. Returns: probabilities in (0, 1)."""</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">    z <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>clip<span class="tok-op">(</span>z<span class="tok-op">,</span> <span class="tok-op">-</span><span class="tok-num">30.0</span><span class="tok-op">,</span> <span class="tok-num">30.0</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-num">1.0</span> <span class="tok-op">/</span> <span class="tok-op">(</span><span class="tok-num">1.0</span> <span class="tok-op">+</span> <span class="tok-bi">np</span><span class="tok-op">.</span>exp<span class="tok-op">(</span><span class="tok-op">-</span>z<span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc"> </span></span><span class="code-line"><span class="ln">23</span><span class="lc"> </span></span><span class="code-line"><span class="ln">24</span><span class="lc"><span class="tok-kw">class</span> <span class="tok-def">MLP</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Tiny</span> binary <span class="tok-type">MLP</span><span class="tok-op">:</span> <span class="tok-num">2</span> <span class="tok-op">-</span><span class="tok-op">&gt;</span> <span class="tok-num">32</span> <span class="tok-op">-</span><span class="tok-op">&gt;</span> <span class="tok-num">32</span> <span class="tok-op">-</span><span class="tok-op">&gt;</span> <span class="tok-num">1</span> <span class="tok-kw">with</span> manual forward<span class="tok-op">/</span>backward<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc"> </span></span><span class="code-line"><span class="ln">27</span><span class="lc">    <span class="tok-type">Args</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">28</span><span class="lc">        seed<span class="tok-op">:</span> seed <span class="tok-kw">for</span> weight initialisation <span class="tok-op">(</span>same start <span class="tok-kw">for</span> every optimizer<span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">30</span><span class="lc"> </span></span><span class="code-line"><span class="ln">31</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">__init__</span><span class="tok-op">(</span><span class="tok-self">self</span><span class="tok-op">,</span> seed<span class="tok-op">=</span><span class="tok-num">0</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">32</span><span class="lc">        rng <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>random<span class="tok-op">.</span>default_rng<span class="tok-op">(</span>seed<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">33</span><span class="lc">        <span class="tok-self">self</span><span class="tok-op">.</span><span class="tok-type">W</span> <span class="tok-op">=</span> <span class="tok-op">[</span>rng<span class="tok-op">.</span>standard_normal<span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">32</span><span class="tok-op">)</span><span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-bi">np</span><span class="tok-op">.</span>sqrt<span class="tok-op">(</span><span class="tok-num">2.0</span> <span class="tok-op">/</span> <span class="tok-num">2</span><span class="tok-op">)</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">34</span><span class="lc">                  rng<span class="tok-op">.</span>standard_normal<span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-num">32</span><span class="tok-op">,</span> <span class="tok-num">32</span><span class="tok-op">)</span><span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-bi">np</span><span class="tok-op">.</span>sqrt<span class="tok-op">(</span><span class="tok-num">2.0</span> <span class="tok-op">/</span> <span class="tok-num">32</span><span class="tok-op">)</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc">                  rng<span class="tok-op">.</span>standard_normal<span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-num">32</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-bi">np</span><span class="tok-op">.</span>sqrt<span class="tok-op">(</span><span class="tok-num">2.0</span> <span class="tok-op">/</span> <span class="tok-num">32</span><span class="tok-op">)</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">36</span><span class="lc">        <span class="tok-self">self</span><span class="tok-op">.</span>b <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span><span class="tok-num">32</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span><span class="tok-num">32</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">37</span><span class="lc">        <span class="tok-self">self</span><span class="tok-op">.</span>cache <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">38</span><span class="lc"> </span></span><span class="code-line"><span class="ln">39</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">params</span><span class="tok-op">(</span><span class="tok-self">self</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">40</span><span class="lc">        <span class="tok-str">"""Returns: flat list [W1, b1, W2, b2, W3, b3] of parameter arrays."""</span></span></span><span class="code-line"><span class="ln">41</span><span class="lc">        out <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">42</span><span class="lc">        <span class="tok-kw">for</span> <span class="tok-type">W</span><span class="tok-op">,</span> b <span class="tok-kw">in</span> <span class="tok-bi">zip</span><span class="tok-op">(</span><span class="tok-self">self</span><span class="tok-op">.</span><span class="tok-type">W</span><span class="tok-op">,</span> <span class="tok-self">self</span><span class="tok-op">.</span>b<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">43</span><span class="lc">            out<span class="tok-op">.</span>append<span class="tok-op">(</span><span class="tok-type">W</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">44</span><span class="lc">            out<span class="tok-op">.</span>append<span class="tok-op">(</span>b<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">45</span><span class="lc">        <span class="tok-kw">return</span> out</span></span><span class="code-line"><span class="ln">46</span><span class="lc"> </span></span><span class="code-line"><span class="ln">47</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">forward</span><span class="tok-op">(</span><span class="tok-self">self</span><span class="tok-op">,</span> <span class="tok-type">X</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">48</span><span class="lc">        <span class="tok-str">"""Args: X shape (n, 2). Returns: logits shape (n, 1); caches activations."""</span></span></span><span class="code-line"><span class="ln">49</span><span class="lc">        <span class="tok-self">self</span><span class="tok-op">.</span>cache <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">50</span><span class="lc">        <span class="tok-type">A</span> <span class="tok-op">=</span> <span class="tok-type">X</span></span></span><span class="code-line"><span class="ln">51</span><span class="lc">        <span class="tok-kw">for</span> i <span class="tok-kw">in</span> <span class="tok-bi">range</span><span class="tok-op">(</span><span class="tok-num">2</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">52</span><span class="lc">            <span class="tok-type">Z</span> <span class="tok-op">=</span> <span class="tok-type">A</span> <span class="tok-op">@</span> <span class="tok-self">self</span><span class="tok-op">.</span><span class="tok-type">W</span><span class="tok-op">[</span>i<span class="tok-op">]</span> <span class="tok-op">+</span> <span class="tok-self">self</span><span class="tok-op">.</span>b<span class="tok-op">[</span>i<span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">53</span><span class="lc">            <span class="tok-self">self</span><span class="tok-op">.</span>cache<span class="tok-op">.</span>append<span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-type">A</span><span class="tok-op">,</span> <span class="tok-type">Z</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">54</span><span class="lc">            <span class="tok-type">A</span> <span class="tok-op">=</span> relu<span class="tok-op">(</span><span class="tok-type">Z</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">55</span><span class="lc">        <span class="tok-type">Z</span> <span class="tok-op">=</span> <span class="tok-type">A</span> <span class="tok-op">@</span> <span class="tok-self">self</span><span class="tok-op">.</span><span class="tok-type">W</span><span class="tok-op">[</span><span class="tok-num">2</span><span class="tok-op">]</span> <span class="tok-op">+</span> <span class="tok-self">self</span><span class="tok-op">.</span>b<span class="tok-op">[</span><span class="tok-num">2</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">56</span><span class="lc">        <span class="tok-self">self</span><span class="tok-op">.</span>cache<span class="tok-op">.</span>append<span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-type">A</span><span class="tok-op">,</span> <span class="tok-type">Z</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">57</span><span class="lc">        <span class="tok-kw">return</span> <span class="tok-type">Z</span></span></span><span class="code-line"><span class="ln">58</span><span class="lc"> </span></span><span class="code-line"><span class="ln">59</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">backward</span><span class="tok-op">(</span><span class="tok-self">self</span><span class="tok-op">,</span> y<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">60</span><span class="lc">        <span class="tok-str">"""Args: y shape (n, 1). Returns: grads in params() order, BCE loss."""</span></span></span><span class="code-line"><span class="ln">61</span><span class="lc">        <span class="tok-type">A3</span><span class="tok-op">,</span> <span class="tok-type">Z3</span> <span class="tok-op">=</span> <span class="tok-self">self</span><span class="tok-op">.</span>cache<span class="tok-op">[</span><span class="tok-num">2</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">62</span><span class="lc">        probs <span class="tok-op">=</span> sigmoid<span class="tok-op">(</span><span class="tok-type">Z3</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">63</span><span class="lc">        n <span class="tok-op">=</span> y<span class="tok-op">.</span>shape<span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">64</span><span class="lc">        p <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>clip<span class="tok-op">(</span>probs<span class="tok-op">,</span> <span class="tok-num">1e-12</span><span class="tok-op">,</span> <span class="tok-num">1</span> <span class="tok-op">-</span> <span class="tok-num">1e-12</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">65</span><span class="lc">        loss <span class="tok-op">=</span> <span class="tok-op">-</span><span class="tok-bi">float</span><span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>mean<span class="tok-op">(</span>y <span class="tok-op">*</span> <span class="tok-bi">np</span><span class="tok-op">.</span>log<span class="tok-op">(</span>p<span class="tok-op">)</span> <span class="tok-op">+</span> <span class="tok-op">(</span><span class="tok-num">1</span> <span class="tok-op">-</span> y<span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-bi">np</span><span class="tok-op">.</span>log<span class="tok-op">(</span><span class="tok-num">1</span> <span class="tok-op">-</span> p<span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">66</span><span class="lc">        dZ <span class="tok-op">=</span> <span class="tok-op">(</span>probs <span class="tok-op">-</span> y<span class="tok-op">)</span> <span class="tok-op">/</span> n  <span class="tok-com"># gradient of BCE at the logits</span></span></span><span class="code-line"><span class="ln">67</span><span class="lc">        grads <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">68</span><span class="lc">        <span class="tok-kw">for</span> i <span class="tok-kw">in</span> <span class="tok-op">(</span><span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">0</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">69</span><span class="lc">            <span class="tok-type">A_in</span><span class="tok-op">,</span> <span class="tok-type">Z_in</span> <span class="tok-op">=</span> <span class="tok-self">self</span><span class="tok-op">.</span>cache<span class="tok-op">[</span>i<span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">70</span><span class="lc">            dW <span class="tok-op">=</span> <span class="tok-type">A_in</span><span class="tok-op">.</span><span class="tok-type">T</span> <span class="tok-op">@</span> dZ</span></span><span class="code-line"><span class="ln">71</span><span class="lc">            db <span class="tok-op">=</span> dZ<span class="tok-op">.</span><span class="tok-bi">sum</span><span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-num">0</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">72</span><span class="lc">            grads <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-op">(</span>dW<span class="tok-op">,</span> db<span class="tok-op">)</span><span class="tok-op">]</span> <span class="tok-op">+</span> grads</span></span><span class="code-line"><span class="ln">73</span><span class="lc">            <span class="tok-kw">if</span> i <span class="tok-op">&gt;</span> <span class="tok-num">0</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">74</span><span class="lc">                dA <span class="tok-op">=</span> dZ <span class="tok-op">@</span> <span class="tok-self">self</span><span class="tok-op">.</span><span class="tok-type">W</span><span class="tok-op">[</span>i<span class="tok-op">]</span><span class="tok-op">.</span><span class="tok-type">T</span></span></span><span class="code-line"><span class="ln">75</span><span class="lc">                dZ <span class="tok-op">=</span> dA <span class="tok-op">*</span> <span class="tok-op">(</span><span class="tok-self">self</span><span class="tok-op">.</span>cache<span class="tok-op">[</span>i <span class="tok-op">-</span> <span class="tok-num">1</span><span class="tok-op">]</span><span class="tok-op">[</span><span class="tok-num">1</span><span class="tok-op">]</span> <span class="tok-op">&gt;</span> <span class="tok-num">0</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">76</span><span class="lc">        flat <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">77</span><span class="lc">        <span class="tok-kw">for</span> dW<span class="tok-op">,</span> db <span class="tok-kw">in</span> grads<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">78</span><span class="lc">            flat<span class="tok-op">.</span>append<span class="tok-op">(</span>dW<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">79</span><span class="lc">            flat<span class="tok-op">.</span>append<span class="tok-op">(</span>db<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">80</span><span class="lc">        <span class="tok-kw">return</span> flat<span class="tok-op">,</span> loss</span></span><span class="code-line"><span class="ln">81</span><span class="lc"> </span></span><span class="code-line"><span class="ln">82</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">accuracy</span><span class="tok-op">(</span><span class="tok-self">self</span><span class="tok-op">,</span> <span class="tok-type">X</span><span class="tok-op">,</span> y<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">83</span><span class="lc">        <span class="tok-str">"""Args: X shape (n, 2), y shape (n, 1). Returns: fraction correct."""</span></span></span><span class="code-line"><span class="ln">84</span><span class="lc">        probs <span class="tok-op">=</span> sigmoid<span class="tok-op">(</span><span class="tok-self">self</span><span class="tok-op">.</span>forward<span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">85</span><span class="lc">        <span class="tok-kw">return</span> <span class="tok-bi">float</span><span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>mean<span class="tok-op">(</span><span class="tok-op">(</span>probs <span class="tok-op">&gt;</span><span class="tok-op">=</span> <span class="tok-num">0.5</span><span class="tok-op">)</span> <span class="tok-op">=</span><span class="tok-op">=</span> <span class="tok-op">(</span>y <span class="tok-op">&gt;</span><span class="tok-op">=</span> <span class="tok-num">0.5</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">86</span><span class="lc"> </span></span><span class="code-line"><span class="ln">87</span><span class="lc"> </span></span><span class="code-line"><span class="ln">88</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">sgd_step</span><span class="tok-op">(</span>params<span class="tok-op">,</span> grads<span class="tok-op">,</span> lr<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">89</span><span class="lc">    <span class="tok-str">"""Plain SGD. Args: params/grads lists of arrays, lr. Returns: None (in place)."""</span></span></span><span class="code-line"><span class="ln">90</span><span class="lc">    <span class="tok-kw">for</span> p<span class="tok-op">,</span> g <span class="tok-kw">in</span> <span class="tok-bi">zip</span><span class="tok-op">(</span>params<span class="tok-op">,</span> grads<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">91</span><span class="lc">        p <span class="tok-op">-</span><span class="tok-op">=</span> lr <span class="tok-op">*</span> g</span></span><span class="code-line"><span class="ln">92</span><span class="lc"> </span></span><span class="code-line"><span class="ln">93</span><span class="lc"> </span></span><span class="code-line"><span class="ln">94</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">momentum_step</span><span class="tok-op">(</span>params<span class="tok-op">,</span> grads<span class="tok-op">,</span> velocity<span class="tok-op">,</span> lr<span class="tok-op">,</span> momentum<span class="tok-op">=</span><span class="tok-num">0.9</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">95</span><span class="lc">    <span class="tok-str">"""SGD with momentum. Args: params/grads/velocity lists, lr, momentum."""</span></span></span><span class="code-line"><span class="ln">96</span><span class="lc">    <span class="tok-kw">for</span> p<span class="tok-op">,</span> g<span class="tok-op">,</span> v <span class="tok-kw">in</span> <span class="tok-bi">zip</span><span class="tok-op">(</span>params<span class="tok-op">,</span> grads<span class="tok-op">,</span> velocity<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">97</span><span class="lc">        v<span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">]</span> <span class="tok-op">=</span> momentum <span class="tok-op">*</span> v <span class="tok-op">+</span> g</span></span><span class="code-line"><span class="ln">98</span><span class="lc">        p <span class="tok-op">-</span><span class="tok-op">=</span> lr <span class="tok-op">*</span> v</span></span><span class="code-line"><span class="ln">99</span><span class="lc"> </span></span><span class="code-line"><span class="ln">100</span><span class="lc"> </span></span><span class="code-line"><span class="ln">101</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">adam_step</span><span class="tok-op">(</span>params<span class="tok-op">,</span> grads<span class="tok-op">,</span> state<span class="tok-op">,</span> lr<span class="tok-op">,</span> t<span class="tok-op">,</span> weight_decay<span class="tok-op">=</span><span class="tok-num">0.0</span><span class="tok-op">,</span> decoupled<span class="tok-op">=</span><span class="tok-kw">False</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">102</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">One</span> <span class="tok-type">Adam</span> step<span class="tok-op">,</span> optionally <span class="tok-kw">with</span> <span class="tok-op">(</span>decoupled<span class="tok-op">)</span> weight decay<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">103</span><span class="lc"> </span></span><span class="code-line"><span class="ln">104</span><span class="lc">    <span class="tok-type">Args</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">105</span><span class="lc">        params<span class="tok-op">,</span> grads<span class="tok-op">:</span> lists of arrays <span class="tok-kw">in</span> the same order<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">106</span><span class="lc">        state<span class="tok-op">:</span> <span class="tok-bi">dict</span> <span class="tok-kw">with</span> <span class="tok-str">'m'</span> <span class="tok-kw">and</span> <span class="tok-str">'v'</span> zero lists matching params<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">107</span><span class="lc">        lr<span class="tok-op">:</span> learning rate<span class="tok-op">.</span> t<span class="tok-op">:</span> step number starting at <span class="tok-num">1</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">108</span><span class="lc">        weight_decay<span class="tok-op">:</span> <span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-kw">or</span> a decay strength<span class="tok-op">.</span> decoupled<span class="tok-op">=</span><span class="tok-kw">True</span> shrinks the</span></span><span class="code-line"><span class="ln">109</span><span class="lc">            weight directly first <span class="tok-op">(</span><span class="tok-type">AdamW</span><span class="tok-op">)</span><span class="tok-op">;</span> <span class="tok-kw">False</span> adds it to the gradient</span></span><span class="code-line"><span class="ln">110</span><span class="lc">            <span class="tok-op">(</span>classic <span class="tok-type">Adam</span> <span class="tok-kw">with</span> coupled <span class="tok-type">L2</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">111</span><span class="lc">    <span class="tok-type">Returns</span><span class="tok-op">:</span> <span class="tok-kw">None</span> <span class="tok-op">(</span>updates params <span class="tok-kw">and</span> state <span class="tok-kw">in</span> place<span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">112</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">113</span><span class="lc">    beta1<span class="tok-op">,</span> beta2<span class="tok-op">,</span> eps <span class="tok-op">=</span> <span class="tok-num">0.9</span><span class="tok-op">,</span> <span class="tok-num">0.999</span><span class="tok-op">,</span> <span class="tok-num">1e-8</span></span></span><span class="code-line"><span class="ln">114</span><span class="lc">    <span class="tok-kw">for</span> i<span class="tok-op">,</span> <span class="tok-op">(</span>p<span class="tok-op">,</span> g<span class="tok-op">)</span> <span class="tok-kw">in</span> <span class="tok-bi">enumerate</span><span class="tok-op">(</span><span class="tok-bi">zip</span><span class="tok-op">(</span>params<span class="tok-op">,</span> grads<span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">115</span><span class="lc">        <span class="tok-kw">if</span> decoupled <span class="tok-kw">and</span> weight_decay <span class="tok-op">&gt;</span> <span class="tok-num">0</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">116</span><span class="lc">            p<span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">]</span> <span class="tok-op">=</span> p <span class="tok-op">*</span> <span class="tok-op">(</span><span class="tok-num">1.0</span> <span class="tok-op">-</span> lr <span class="tok-op">*</span> weight_decay<span class="tok-op">)</span>  <span class="tok-com"># direct shrink, AdamW style</span></span></span><span class="code-line"><span class="ln">117</span><span class="lc">        g_eff <span class="tok-op">=</span> g <span class="tok-op">+</span> weight_decay <span class="tok-op">*</span> p <span class="tok-kw">if</span> <span class="tok-op">(</span><span class="tok-kw">not</span> decoupled <span class="tok-kw">and</span> weight_decay <span class="tok-op">&gt;</span> <span class="tok-num">0</span><span class="tok-op">)</span> <span class="tok-kw">else</span> g</span></span><span class="code-line"><span class="ln">118</span><span class="lc">        state<span class="tok-op">[</span><span class="tok-str">"m"</span><span class="tok-op">]</span><span class="tok-op">[</span>i<span class="tok-op">]</span><span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">]</span> <span class="tok-op">=</span> beta1 <span class="tok-op">*</span> state<span class="tok-op">[</span><span class="tok-str">"m"</span><span class="tok-op">]</span><span class="tok-op">[</span>i<span class="tok-op">]</span> <span class="tok-op">+</span> <span class="tok-op">(</span><span class="tok-num">1</span> <span class="tok-op">-</span> beta1<span class="tok-op">)</span> <span class="tok-op">*</span> g_eff</span></span><span class="code-line"><span class="ln">119</span><span class="lc">        state<span class="tok-op">[</span><span class="tok-str">"v"</span><span class="tok-op">]</span><span class="tok-op">[</span>i<span class="tok-op">]</span><span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">]</span> <span class="tok-op">=</span> beta2 <span class="tok-op">*</span> state<span class="tok-op">[</span><span class="tok-str">"v"</span><span class="tok-op">]</span><span class="tok-op">[</span>i<span class="tok-op">]</span> <span class="tok-op">+</span> <span class="tok-op">(</span><span class="tok-num">1</span> <span class="tok-op">-</span> beta2<span class="tok-op">)</span> <span class="tok-op">*</span> g_eff <span class="tok-op">*</span><span class="tok-op">*</span> <span class="tok-num">2</span></span></span><span class="code-line"><span class="ln">120</span><span class="lc">        m_hat <span class="tok-op">=</span> state<span class="tok-op">[</span><span class="tok-str">"m"</span><span class="tok-op">]</span><span class="tok-op">[</span>i<span class="tok-op">]</span> <span class="tok-op">/</span> <span class="tok-op">(</span><span class="tok-num">1</span> <span class="tok-op">-</span> beta1 <span class="tok-op">*</span><span class="tok-op">*</span> t<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">121</span><span class="lc">        v_hat <span class="tok-op">=</span> state<span class="tok-op">[</span><span class="tok-str">"v"</span><span class="tok-op">]</span><span class="tok-op">[</span>i<span class="tok-op">]</span> <span class="tok-op">/</span> <span class="tok-op">(</span><span class="tok-num">1</span> <span class="tok-op">-</span> beta2 <span class="tok-op">*</span><span class="tok-op">*</span> t<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">122</span><span class="lc">        p<span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">]</span> <span class="tok-op">=</span> p <span class="tok-op">-</span> lr <span class="tok-op">*</span> m_hat <span class="tok-op">/</span> <span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>sqrt<span class="tok-op">(</span>v_hat<span class="tok-op">)</span> <span class="tok-op">+</span> eps<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">123</span><span class="lc"> </span></span><span class="code-line"><span class="ln">124</span><span class="lc"> </span></span><span class="code-line"><span class="ln">125</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">make_state</span><span class="tok-op">(</span>params<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">126</span><span class="lc">    <span class="tok-str">"""Args: params list. Returns: fresh Adam state dict of zero arrays."""</span></span></span><span class="code-line"><span class="ln">127</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-op">{</span><span class="tok-str">"m"</span><span class="tok-op">:</span> <span class="tok-op">[</span><span class="tok-bi">np</span><span class="tok-op">.</span>zeros_like<span class="tok-op">(</span>p<span class="tok-op">)</span> <span class="tok-kw">for</span> p <span class="tok-kw">in</span> params<span class="tok-op">]</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">128</span><span class="lc">            <span class="tok-str">"v"</span><span class="tok-op">:</span> <span class="tok-op">[</span><span class="tok-bi">np</span><span class="tok-op">.</span>zeros_like<span class="tok-op">(</span>p<span class="tok-op">)</span> <span class="tok-kw">for</span> p <span class="tok-kw">in</span> params<span class="tok-op">]</span><span class="tok-op">}</span></span></span><span class="code-line"><span class="ln">129</span><span class="lc"> </span></span><span class="code-line"><span class="ln">130</span><span class="lc"> </span></span><span class="code-line"><span class="ln">131</span><span class="lc"><span class="tok-com"># 1. Data: moons, scaled so both features are on a similar scale</span></span></span><span class="code-line"><span class="ln">132</span><span class="lc"><span class="tok-type">X</span><span class="tok-op">,</span> y <span class="tok-op">=</span> make_moons<span class="tok-op">(</span>n_samples<span class="tok-op">=</span><span class="tok-num">600</span><span class="tok-op">,</span> noise<span class="tok-op">=</span><span class="tok-num">0.22</span><span class="tok-op">,</span> random_state<span class="tok-op">=</span><span class="tok-num">42</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">133</span><span class="lc"><span class="tok-type">X</span> <span class="tok-op">=</span> <span class="tok-type">StandardScaler</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span>fit_transform<span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">)</span>  <span class="tok-com"># X shape: (600, 2)</span></span></span><span class="code-line"><span class="ln">134</span><span class="lc">y <span class="tok-op">=</span> y<span class="tok-op">.</span>reshape<span class="tok-op">(</span><span class="tok-op">-</span><span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">.</span>astype<span class="tok-op">(</span><span class="tok-bi">float</span><span class="tok-op">)</span>     <span class="tok-com"># y shape: (600, 1)</span></span></span><span class="code-line"><span class="ln">135</span><span class="lc"> </span></span><span class="code-line"><span class="ln">136</span><span class="lc"><span class="tok-com"># 2. Benchmark: every optimizer starts from the identical MLP (seed=0)</span></span></span><span class="code-line"><span class="ln">137</span><span class="lc">configs <span class="tok-op">=</span> <span class="tok-op">[</span></span></span><span class="code-line"><span class="ln">138</span><span class="lc">    <span class="tok-op">(</span><span class="tok-str">"SGD (lr=0.1)"</span><span class="tok-op">,</span> <span class="tok-num">0.1</span><span class="tok-op">,</span> <span class="tok-str">"sgd"</span><span class="tok-op">)</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">139</span><span class="lc">    <span class="tok-op">(</span><span class="tok-str">"SGD+momentum"</span><span class="tok-op">,</span> <span class="tok-num">0.1</span><span class="tok-op">,</span> <span class="tok-str">"momentum"</span><span class="tok-op">)</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">140</span><span class="lc">    <span class="tok-op">(</span><span class="tok-str">"Adam (lr=1e-2)"</span><span class="tok-op">,</span> <span class="tok-num">0.01</span><span class="tok-op">,</span> <span class="tok-str">"adam"</span><span class="tok-op">)</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">141</span><span class="lc">    <span class="tok-op">(</span><span class="tok-str">"AdamW (lr=1e-2)"</span><span class="tok-op">,</span> <span class="tok-num">0.01</span><span class="tok-op">,</span> <span class="tok-str">"adamw"</span><span class="tok-op">)</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">142</span><span class="lc"><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">143</span><span class="lc"><span class="tok-kw">for</span> name<span class="tok-op">,</span> lr<span class="tok-op">,</span> kind <span class="tok-kw">in</span> configs<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">144</span><span class="lc">    mlp <span class="tok-op">=</span> <span class="tok-type">MLP</span><span class="tok-op">(</span>seed<span class="tok-op">=</span><span class="tok-num">0</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">145</span><span class="lc">    params <span class="tok-op">=</span> mlp<span class="tok-op">.</span>params<span class="tok-op">(</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">146</span><span class="lc">    velocity <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-bi">np</span><span class="tok-op">.</span>zeros_like<span class="tok-op">(</span>p<span class="tok-op">)</span> <span class="tok-kw">for</span> p <span class="tok-kw">in</span> params<span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">147</span><span class="lc">    state <span class="tok-op">=</span> make_state<span class="tok-op">(</span>params<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">148</span><span class="lc">    losses <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">149</span><span class="lc">    <span class="tok-kw">for</span> t <span class="tok-kw">in</span> <span class="tok-bi">range</span><span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">151</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">150</span><span class="lc">        mlp<span class="tok-op">.</span>forward<span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">151</span><span class="lc">        grads<span class="tok-op">,</span> loss <span class="tok-op">=</span> mlp<span class="tok-op">.</span>backward<span class="tok-op">(</span>y<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">152</span><span class="lc">        <span class="tok-kw">if</span> kind <span class="tok-op">=</span><span class="tok-op">=</span> <span class="tok-str">"sgd"</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">153</span><span class="lc">            sgd_step<span class="tok-op">(</span>params<span class="tok-op">,</span> grads<span class="tok-op">,</span> lr<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">154</span><span class="lc">        <span class="tok-kw">elif</span> kind <span class="tok-op">=</span><span class="tok-op">=</span> <span class="tok-str">"momentum"</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">155</span><span class="lc">            momentum_step<span class="tok-op">(</span>params<span class="tok-op">,</span> grads<span class="tok-op">,</span> velocity<span class="tok-op">,</span> lr<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">156</span><span class="lc">        <span class="tok-kw">elif</span> kind <span class="tok-op">=</span><span class="tok-op">=</span> <span class="tok-str">"adam"</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">157</span><span class="lc">            adam_step<span class="tok-op">(</span>params<span class="tok-op">,</span> grads<span class="tok-op">,</span> state<span class="tok-op">,</span> lr<span class="tok-op">,</span> t<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">158</span><span class="lc">        <span class="tok-kw">else</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">159</span><span class="lc">            adam_step<span class="tok-op">(</span>params<span class="tok-op">,</span> grads<span class="tok-op">,</span> state<span class="tok-op">,</span> lr<span class="tok-op">,</span> t<span class="tok-op">,</span> weight_decay<span class="tok-op">=</span><span class="tok-num">0.01</span><span class="tok-op">,</span> decoupled<span class="tok-op">=</span><span class="tok-kw">True</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">160</span><span class="lc">        losses<span class="tok-op">.</span>append<span class="tok-op">(</span>loss<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">161</span><span class="lc">    <span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"{name:16s} | final_loss={losses[-1]:.4f} | train_acc={mlp.accuracy(X, y):.2%}"</span><span class="tok-op">)</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>SGD (lr=0.1)     | final_loss=0.2679 | train_acc=88.17%
+SGD+momentum     | final_loss=0.1185 | train_acc=96.33%
+Adam (lr=1e-2)   | final_loss=0.1047 | train_acc=96.50%
+AdamW (lr=1e-2)  | final_loss=0.1069 | train_acc=96.50%</pre></div><div class="code-note">Notice how <code>SGD + Nesterov</code>, <code>Adam</code>, and <code>AdamW</code> slash the loss 3x faster than plain SGD on the exact same MLP initialization.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">03_decoupled_weight_decay_param_groups.py</span><span class="code-desc">Decoupled Weight Decay Parameter Groups (NumPy Lists)</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;Decoupled weight decay with parameter groups (lists of arrays).
+
+Inputs: a manual tabular MLP with in_dim=12, hidden=64, out_dim=1.
+Outputs: group summary lines, then one explicit shrink step.
+Beginner idea: keep weights in one list (decay them) and biases/norm
+parameters in another list (never decay them), then shrink only list 1.
+&quot;&quot;&quot;
+import copy
+import numpy as np
+
+
+class TabularMLP:
+    &quot;&quot;&quot;Small manual MLP: 12 -&gt; 64 -&gt; 1, plus norm scale/shift vectors.
+
+    Args:
+        in_dim: number of input features. hidden: hidden width.
+        out_dim: number of outputs. seed: RNG seed.
+    &quot;&quot;&quot;
+
+    def __init__(self, in_dim, hidden=64, out_dim=1, seed=42):
+        rng = np.random.default_rng(seed)
+        self.W1 = rng.standard_normal((in_dim, hidden)) * np.sqrt(2.0 / in_dim)
+        self.b1 = np.zeros(hidden)
+        self.norm_scale = np.ones(hidden)   # LayerNorm-style gain
+        self.norm_shift = np.zeros(hidden)  # LayerNorm-style shift
+        self.W2 = rng.standard_normal((hidden, out_dim)) * np.sqrt(2.0 / hidden)
+        self.b2 = np.zeros(out_dim)
+
+
+# 1. Build the model and split its arrays into two parameter groups
+model = TabularMLP(in_dim=12)
+weights = [model.W1, model.W2]  # matrices only: these get decayed
+no_decay = [model.b1, model.norm_scale, model.norm_shift, model.b2]
+param_groups = [
+    {&quot;params&quot;: weights, &quot;weight_decay&quot;: 0.01},
+    {&quot;params&quot;: no_decay, &quot;weight_decay&quot;: 0.0},
+]
+
+# 2. Print the groups (how many arrays, and how many numbers in total)
+for idx, group in enumerate(param_groups):
+    n_tensors = len(group[&quot;params&quot;])
+    n_elems = sum(p.size for p in group[&quot;params&quot;])
+    print(f&quot;Group {idx} | weight_decay={group[&#x27;weight_decay&#x27;]:4.2f} | tensors={n_tensors} | params={n_elems}&quot;)
+
+# 3. One explicit decoupled shrink step: weights only, biases untouched
+lr, wd = 0.1, 0.01
+w_before = float(np.linalg.norm(model.W1))
+b_before = model.b1.copy()
+for W in weights:
+    W[:] = W * (1.0 - lr * wd)  # shrink by 0.1% this step
+w_after = float(np.linalg.norm(model.W1))
+print(f&quot;Weight norm: {w_before:.4f} -&gt; {w_after:.4f} (shrunk by factor {1 - lr * wd:.4f})&quot;)
+print(&quot;Biases unchanged:&quot;, bool(np.array_equal(model.b1, b_before)))
+assert np.array_equal(model.b1, b_before) and w_after &lt; w_before"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Decoupled</span> weight decay <span class="tok-kw">with</span> parameter groups <span class="tok-op">(</span>lists of arrays<span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-type">Inputs</span><span class="tok-op">:</span> a manual tabular <span class="tok-type">MLP</span> <span class="tok-kw">with</span> in_dim<span class="tok-op">=</span><span class="tok-num">12</span><span class="tok-op">,</span> hidden<span class="tok-op">=</span><span class="tok-num">64</span><span class="tok-op">,</span> out_dim<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-type">Outputs</span><span class="tok-op">:</span> group summary lines<span class="tok-op">,</span> then one explicit shrink step<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-type">Beginner</span> idea<span class="tok-op">:</span> keep weights <span class="tok-kw">in</span> one <span class="tok-bi">list</span> <span class="tok-op">(</span>decay them<span class="tok-op">)</span> <span class="tok-kw">and</span> biases<span class="tok-op">/</span>norm</span></span><span class="code-line"><span class="ln">6</span><span class="lc">parameters <span class="tok-kw">in</span> another <span class="tok-bi">list</span> <span class="tok-op">(</span>never decay them<span class="tok-op">)</span><span class="tok-op">,</span> then shrink only <span class="tok-bi">list</span> <span class="tok-num">1</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-kw">import</span> <span class="tok-bi">copy</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">10</span><span class="lc"> </span></span><span class="code-line"><span class="ln">11</span><span class="lc"> </span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-kw">class</span> <span class="tok-def">TabularMLP</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Small</span> manual <span class="tok-type">MLP</span><span class="tok-op">:</span> <span class="tok-num">12</span> <span class="tok-op">-</span><span class="tok-op">&gt;</span> <span class="tok-num">64</span> <span class="tok-op">-</span><span class="tok-op">&gt;</span> <span class="tok-num">1</span><span class="tok-op">,</span> plus norm scale<span class="tok-op">/</span>shift vectors<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc"> </span></span><span class="code-line"><span class="ln">15</span><span class="lc">    <span class="tok-type">Args</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc">        in_dim<span class="tok-op">:</span> number of input features<span class="tok-op">.</span> hidden<span class="tok-op">:</span> hidden width<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">        out_dim<span class="tok-op">:</span> number of outputs<span class="tok-op">.</span> seed<span class="tok-op">:</span> <span class="tok-type">RNG</span> seed<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc"> </span></span><span class="code-line"><span class="ln">20</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">__init__</span><span class="tok-op">(</span><span class="tok-self">self</span><span class="tok-op">,</span> in_dim<span class="tok-op">,</span> hidden<span class="tok-op">=</span><span class="tok-num">64</span><span class="tok-op">,</span> out_dim<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">,</span> seed<span class="tok-op">=</span><span class="tok-num">42</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">        rng <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>random<span class="tok-op">.</span>default_rng<span class="tok-op">(</span>seed<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc">        <span class="tok-self">self</span><span class="tok-op">.</span><span class="tok-type">W1</span> <span class="tok-op">=</span> rng<span class="tok-op">.</span>standard_normal<span class="tok-op">(</span><span class="tok-op">(</span>in_dim<span class="tok-op">,</span> hidden<span class="tok-op">)</span><span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-bi">np</span><span class="tok-op">.</span>sqrt<span class="tok-op">(</span><span class="tok-num">2.0</span> <span class="tok-op">/</span> in_dim<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc">        <span class="tok-self">self</span><span class="tok-op">.</span>b1 <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span>hidden<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc">        <span class="tok-self">self</span><span class="tok-op">.</span>norm_scale <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>ones<span class="tok-op">(</span>hidden<span class="tok-op">)</span>   <span class="tok-com"># LayerNorm-style gain</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc">        <span class="tok-self">self</span><span class="tok-op">.</span>norm_shift <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span>hidden<span class="tok-op">)</span>  <span class="tok-com"># LayerNorm-style shift</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc">        <span class="tok-self">self</span><span class="tok-op">.</span><span class="tok-type">W2</span> <span class="tok-op">=</span> rng<span class="tok-op">.</span>standard_normal<span class="tok-op">(</span><span class="tok-op">(</span>hidden<span class="tok-op">,</span> out_dim<span class="tok-op">)</span><span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-bi">np</span><span class="tok-op">.</span>sqrt<span class="tok-op">(</span><span class="tok-num">2.0</span> <span class="tok-op">/</span> hidden<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">27</span><span class="lc">        <span class="tok-self">self</span><span class="tok-op">.</span>b2 <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span>out_dim<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">28</span><span class="lc"> </span></span><span class="code-line"><span class="ln">29</span><span class="lc"> </span></span><span class="code-line"><span class="ln">30</span><span class="lc"><span class="tok-com"># 1. Build the model and split its arrays into two parameter groups</span></span></span><span class="code-line"><span class="ln">31</span><span class="lc">model <span class="tok-op">=</span> <span class="tok-type">TabularMLP</span><span class="tok-op">(</span>in_dim<span class="tok-op">=</span><span class="tok-num">12</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">32</span><span class="lc">weights <span class="tok-op">=</span> <span class="tok-op">[</span>model<span class="tok-op">.</span><span class="tok-type">W1</span><span class="tok-op">,</span> model<span class="tok-op">.</span><span class="tok-type">W2</span><span class="tok-op">]</span>  <span class="tok-com"># matrices only: these get decayed</span></span></span><span class="code-line"><span class="ln">33</span><span class="lc">no_decay <span class="tok-op">=</span> <span class="tok-op">[</span>model<span class="tok-op">.</span>b1<span class="tok-op">,</span> model<span class="tok-op">.</span>norm_scale<span class="tok-op">,</span> model<span class="tok-op">.</span>norm_shift<span class="tok-op">,</span> model<span class="tok-op">.</span>b2<span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">34</span><span class="lc">param_groups <span class="tok-op">=</span> <span class="tok-op">[</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc">    <span class="tok-op">{</span><span class="tok-str">"params"</span><span class="tok-op">:</span> weights<span class="tok-op">,</span> <span class="tok-str">"weight_decay"</span><span class="tok-op">:</span> <span class="tok-num">0.01</span><span class="tok-op">}</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">36</span><span class="lc">    <span class="tok-op">{</span><span class="tok-str">"params"</span><span class="tok-op">:</span> no_decay<span class="tok-op">,</span> <span class="tok-str">"weight_decay"</span><span class="tok-op">:</span> <span class="tok-num">0.0</span><span class="tok-op">}</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">37</span><span class="lc"><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">38</span><span class="lc"> </span></span><span class="code-line"><span class="ln">39</span><span class="lc"><span class="tok-com"># 2. Print the groups (how many arrays, and how many numbers in total)</span></span></span><span class="code-line"><span class="ln">40</span><span class="lc"><span class="tok-kw">for</span> idx<span class="tok-op">,</span> group <span class="tok-kw">in</span> <span class="tok-bi">enumerate</span><span class="tok-op">(</span>param_groups<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">41</span><span class="lc">    n_tensors <span class="tok-op">=</span> <span class="tok-bi">len</span><span class="tok-op">(</span>group<span class="tok-op">[</span><span class="tok-str">"params"</span><span class="tok-op">]</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">42</span><span class="lc">    n_elems <span class="tok-op">=</span> <span class="tok-bi">sum</span><span class="tok-op">(</span>p<span class="tok-op">.</span>size <span class="tok-kw">for</span> p <span class="tok-kw">in</span> group<span class="tok-op">[</span><span class="tok-str">"params"</span><span class="tok-op">]</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">43</span><span class="lc">    <span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Group {idx} | weight_decay={group['weight_decay']:4.2f} | tensors={n_tensors} | params={n_elems}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">44</span><span class="lc"> </span></span><span class="code-line"><span class="ln">45</span><span class="lc"><span class="tok-com"># 3. One explicit decoupled shrink step: weights only, biases untouched</span></span></span><span class="code-line"><span class="ln">46</span><span class="lc">lr<span class="tok-op">,</span> wd <span class="tok-op">=</span> <span class="tok-num">0.1</span><span class="tok-op">,</span> <span class="tok-num">0.01</span></span></span><span class="code-line"><span class="ln">47</span><span class="lc">w_before <span class="tok-op">=</span> <span class="tok-bi">float</span><span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>linalg<span class="tok-op">.</span>norm<span class="tok-op">(</span>model<span class="tok-op">.</span><span class="tok-type">W1</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">48</span><span class="lc">b_before <span class="tok-op">=</span> model<span class="tok-op">.</span>b1<span class="tok-op">.</span><span class="tok-bi">copy</span><span class="tok-op">(</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">49</span><span class="lc"><span class="tok-kw">for</span> <span class="tok-type">W</span> <span class="tok-kw">in</span> weights<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">50</span><span class="lc">    <span class="tok-type">W</span><span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-type">W</span> <span class="tok-op">*</span> <span class="tok-op">(</span><span class="tok-num">1.0</span> <span class="tok-op">-</span> lr <span class="tok-op">*</span> wd<span class="tok-op">)</span>  <span class="tok-com"># shrink by 0.1% this step</span></span></span><span class="code-line"><span class="ln">51</span><span class="lc">w_after <span class="tok-op">=</span> <span class="tok-bi">float</span><span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>linalg<span class="tok-op">.</span>norm<span class="tok-op">(</span>model<span class="tok-op">.</span><span class="tok-type">W1</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">52</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Weight norm: {w_before:.4f} -&gt; {w_after:.4f} (shrunk by factor {1 - lr * wd:.4f})"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">53</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"Biases unchanged:"</span><span class="tok-op">,</span> <span class="tok-bi">bool</span><span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>array_equal<span class="tok-op">(</span>model<span class="tok-op">.</span>b1<span class="tok-op">,</span> b_before<span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">54</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">np</span><span class="tok-op">.</span>array_equal<span class="tok-op">(</span>model<span class="tok-op">.</span>b1<span class="tok-op">,</span> b_before<span class="tok-op">)</span> <span class="tok-kw">and</span> w_after <span class="tok-op">&lt;</span> w_before</span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Group 0 | weight_decay=0.01 | tensors=2 | params=832
+Group 1 | weight_decay=0.00 | tensors=4 | params=193
+Weight norm: 11.1525 -&gt; 11.1413 (shrunk by factor 0.9990)
+Biases unchanged: True</pre></div><div class="code-note">This two-list pattern (weights decayed, biases and norm parameters not decayed) is the standard way to apply decoupled weight decay: shrinking biases or LayerNorm scale parameters hurts accuracy without helping regularization.</div></div>
+    </section>
+
+    <section id="exercises">
+      <h2>5. Practice Exercises</h2>
+      <article class="exercise-block" id="ex-1"><div class="ex-head"><span class="ex-num">Exercise 1</span><span class="ex-level">Core</span></div><h4>Count Steps Per Epoch With NumPy Arithmetic</h4><div class="ex-prompt"><p>A training set has <code>n = 1,000</code> rows and <code>batch_size = 64</code>. Use pure Python arithmetic (ceil/floor) to verify <code>(steps_per_epoch, total_updates)</code> over 10 epochs when <code>drop_last=False</code> vs <code>drop_last=True</code>.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p><code>ceil(1000 / 64)</code> returns <code>16</code> (keeping the partial batch), whereas dropping the last batch uses <code>floor(1000 / 64)</code> and returns <code>15</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_01_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;Exercise 1: steps-per-epoch arithmetic in pure Python.
+
+Inputs: n_samples, batch_size, n_epochs, drop_last flag.
+Outputs: (steps_per_epoch, total_updates) with and without a partial batch.
+Beginner idea: steps per epoch is just ceil or floor of n / batch_size -
+no data loader is needed to count them.
+&quot;&quot;&quot;
+import math
+
+
+def epoch_stats(n_samples, batch_size, n_epochs, drop_last=False):
+    &quot;&quot;&quot;Count optimizer steps per epoch and over all epochs.
+
+    Args:
+        n_samples: rows in the training set.
+        batch_size: rows per update.
+        n_epochs: number of passes over the data.
+        drop_last: if True, discard the final partial batch.
+    Returns:
+        Tuple (steps_per_epoch, total_updates).
+    &quot;&quot;&quot;
+    if drop_last:
+        steps_per_epoch = n_samples // batch_size  # floor drops the remainder
+    else:
+        steps_per_epoch = math.ceil(n_samples / batch_size)  # keep remainder batch
+    return steps_per_epoch, steps_per_epoch * n_epochs
+
+
+# 1. n=1000, batch=64: 15 full batches of 64 cover 960 rows, 40 rows remain
+s_keep = epoch_stats(1000, 64, 10, drop_last=False)
+s_drop = epoch_stats(1000, 64, 10, drop_last=True)
+print(&quot;Keep last (steps/epoch, total):&quot;, s_keep)
+print(&quot;Drop last (steps/epoch, total):&quot;, s_drop)
+assert s_keep == (16, 160)
+assert s_drop == (15, 150)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Exercise</span> <span class="tok-num">1</span><span class="tok-op">:</span> steps<span class="tok-op">-</span>per<span class="tok-op">-</span>epoch arithmetic <span class="tok-kw">in</span> pure <span class="tok-type">Python</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-type">Inputs</span><span class="tok-op">:</span> n_samples<span class="tok-op">,</span> batch_size<span class="tok-op">,</span> n_epochs<span class="tok-op">,</span> drop_last flag<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-type">Outputs</span><span class="tok-op">:</span> <span class="tok-op">(</span>steps_per_epoch<span class="tok-op">,</span> total_updates<span class="tok-op">)</span> <span class="tok-kw">with</span> <span class="tok-kw">and</span> without a partial batch<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-type">Beginner</span> idea<span class="tok-op">:</span> steps per epoch <span class="tok-kw">is</span> just ceil <span class="tok-kw">or</span> floor of n <span class="tok-op">/</span> batch_size <span class="tok-op">-</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc">no data loader <span class="tok-kw">is</span> needed to count them<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-kw">import</span> math</span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"> </span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">epoch_stats</span><span class="tok-op">(</span>n_samples<span class="tok-op">,</span> batch_size<span class="tok-op">,</span> n_epochs<span class="tok-op">,</span> drop_last<span class="tok-op">=</span><span class="tok-kw">False</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Count</span> optimizer steps per epoch <span class="tok-kw">and</span> over all epochs<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc">    <span class="tok-type">Args</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">15</span><span class="lc">        n_samples<span class="tok-op">:</span> rows <span class="tok-kw">in</span> the training <span class="tok-bi">set</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc">        batch_size<span class="tok-op">:</span> rows per update<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">        n_epochs<span class="tok-op">:</span> number of passes over the data<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc">        drop_last<span class="tok-op">:</span> <span class="tok-kw">if</span> <span class="tok-kw">True</span><span class="tok-op">,</span> discard the final partial batch<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">    <span class="tok-type">Returns</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">        <span class="tok-type">Tuple</span> <span class="tok-op">(</span>steps_per_epoch<span class="tok-op">,</span> total_updates<span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc">    <span class="tok-kw">if</span> drop_last<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc">        steps_per_epoch <span class="tok-op">=</span> n_samples <span class="tok-op">/</span><span class="tok-op">/</span> batch_size  <span class="tok-com"># floor drops the remainder</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc">    <span class="tok-kw">else</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc">        steps_per_epoch <span class="tok-op">=</span> math<span class="tok-op">.</span>ceil<span class="tok-op">(</span>n_samples <span class="tok-op">/</span> batch_size<span class="tok-op">)</span>  <span class="tok-com"># keep remainder batch</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc">    <span class="tok-kw">return</span> steps_per_epoch<span class="tok-op">,</span> steps_per_epoch <span class="tok-op">*</span> n_epochs</span></span><span class="code-line"><span class="ln">27</span><span class="lc"> </span></span><span class="code-line"><span class="ln">28</span><span class="lc"> </span></span><span class="code-line"><span class="ln">29</span><span class="lc"><span class="tok-com"># 1. n=1000, batch=64: 15 full batches of 64 cover 960 rows, 40 rows remain</span></span></span><span class="code-line"><span class="ln">30</span><span class="lc">s_keep <span class="tok-op">=</span> epoch_stats<span class="tok-op">(</span><span class="tok-num">1000</span><span class="tok-op">,</span> <span class="tok-num">64</span><span class="tok-op">,</span> <span class="tok-num">10</span><span class="tok-op">,</span> drop_last<span class="tok-op">=</span><span class="tok-kw">False</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">31</span><span class="lc">s_drop <span class="tok-op">=</span> epoch_stats<span class="tok-op">(</span><span class="tok-num">1000</span><span class="tok-op">,</span> <span class="tok-num">64</span><span class="tok-op">,</span> <span class="tok-num">10</span><span class="tok-op">,</span> drop_last<span class="tok-op">=</span><span class="tok-kw">True</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">32</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"Keep last (steps/epoch, total):"</span><span class="tok-op">,</span> s_keep<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">33</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"Drop last (steps/epoch, total):"</span><span class="tok-op">,</span> s_drop<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">34</span><span class="lc"><span class="tok-kw">assert</span> s_keep <span class="tok-op">=</span><span class="tok-op">=</span> <span class="tok-op">(</span><span class="tok-num">16</span><span class="tok-op">,</span> <span class="tok-num">160</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc"><span class="tok-kw">assert</span> s_drop <span class="tok-op">=</span><span class="tok-op">=</span> <span class="tok-op">(</span><span class="tok-num">15</span><span class="tok-op">,</span> <span class="tok-num">150</span><span class="tok-op">)</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Keep last (steps/epoch, total): (16, 160)
+Drop last (steps/epoch, total): (15, 150)</pre></div><div class="code-note">When using batch normalization, dropping the last partial batch prevents a 1-sample final batch from corrupting the batch statistics.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-2"><div class="ex-head"><span class="ex-num">Exercise 2</span><span class="ex-level">Applied</span></div><h4>Verify Why AdamW Differs From Adam (By Hand)</h4><div class="ex-prompt"><p>Compare one hand-written Adam step (coupled L2, <code>weight_decay=0.1</code>) vs one AdamW step (decoupled decay, <code>weight_decay=0.1</code>) on <code>w = [2.0, 2.0]</code> with gradients <code>[0.01, 10.0]</code> and <code>lr = 0.1</code>. Show that AdamW applies a clean decoupled <code>1%</code> weight shrink to both coordinates.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Write both update rules by hand: for Adam, add <code>weight_decay * w</code> to the gradient <code>[0.01, 10.0]</code>; for AdamW, shrink <code>w</code> first, then apply the plain Adam update.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_02_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;Exercise 2: Adam (coupled L2) vs AdamW (decoupled decay), 1 step by hand.
+
+Inputs: w = [2.0, 2.0], gradients [0.01, 10.0], lr = 0.1, weight_decay = 0.1.
+Outputs: the updated w for both rules.
+Beginner idea: Adam folds decay into the gradient (so the adaptive
+denominator rescales it away), while AdamW shrinks w directly first.
+&quot;&quot;&quot;
+import numpy as np
+
+
+def adam_one_step(w, grad, lr=0.1, weight_decay=0.1, decoupled=False):
+    &quot;&quot;&quot;Apply a single Adam step (t = 1, so bias correction gives m, v back).
+
+    Args:
+        w: parameter array, shape (2,). grad: gradient array, shape (2,).
+        lr: learning rate. weight_decay: decay strength.
+        decoupled: False = Adam coupled L2; True = AdamW direct shrink.
+    Returns:
+        Updated copy of w (the input is not modified).
+    &quot;&quot;&quot;
+    beta1, beta2, eps = 0.9, 0.999, 1e-8
+    w_new = w.copy()
+    if decoupled:
+        w_new = w_new * (1.0 - lr * weight_decay)  # 1% shrink on both entries
+        g_eff = grad
+    else:
+        g_eff = grad + weight_decay * w  # decay mixed into the gradient
+    # First step: m = (1-beta1) * g_eff, bias-corrected m_hat = g_eff (same for v)
+    m_hat = g_eff
+    v_hat = g_eff ** 2
+    w_new = w_new - lr * m_hat / (np.sqrt(v_hat) + eps)
+    return w_new
+
+
+# 1. Same start and same gradients for both rules: one tiny, one huge
+w_start = np.array([2.0, 2.0])
+grad = np.array([0.01, 10.0])
+w_adam = adam_one_step(w_start, grad, decoupled=False)
+w_adamw = adam_one_step(w_start, grad, decoupled=True)
+
+# 2. AdamW: 2.0 * 0.99 = 1.98, minus lr*sign(grad) = 0.1 -&gt; 1.88 for both
+print(&quot;Adam  (coupled L2)   :&quot;, np.round(w_adam, 4), &quot;&lt;- decay swallowed!&quot;)
+print(&quot;AdamW (decoupled WD) :&quot;, np.round(w_adamw, 4), &quot;&lt;- clean 1% shrink on both&quot;)
+assert np.allclose(w_adamw, [1.88, 1.88], atol=1e-3)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Exercise</span> <span class="tok-num">2</span><span class="tok-op">:</span> <span class="tok-type">Adam</span> <span class="tok-op">(</span>coupled <span class="tok-type">L2</span><span class="tok-op">)</span> vs <span class="tok-type">AdamW</span> <span class="tok-op">(</span>decoupled decay<span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-num">1</span> step by hand<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-type">Inputs</span><span class="tok-op">:</span> w <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-num">2.0</span><span class="tok-op">,</span> <span class="tok-num">2.0</span><span class="tok-op">]</span><span class="tok-op">,</span> gradients <span class="tok-op">[</span><span class="tok-num">0.01</span><span class="tok-op">,</span> <span class="tok-num">10.0</span><span class="tok-op">]</span><span class="tok-op">,</span> lr <span class="tok-op">=</span> <span class="tok-num">0.1</span><span class="tok-op">,</span> weight_decay <span class="tok-op">=</span> <span class="tok-num">0.1</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-type">Outputs</span><span class="tok-op">:</span> the updated w <span class="tok-kw">for</span> both rules<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-type">Beginner</span> idea<span class="tok-op">:</span> <span class="tok-type">Adam</span> folds decay into the gradient <span class="tok-op">(</span>so the adaptive</span></span><span class="code-line"><span class="ln">6</span><span class="lc">denominator rescales it away<span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-kw">while</span> <span class="tok-type">AdamW</span> shrinks w directly first<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"> </span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">adam_one_step</span><span class="tok-op">(</span>w<span class="tok-op">,</span> grad<span class="tok-op">,</span> lr<span class="tok-op">=</span><span class="tok-num">0.1</span><span class="tok-op">,</span> weight_decay<span class="tok-op">=</span><span class="tok-num">0.1</span><span class="tok-op">,</span> decoupled<span class="tok-op">=</span><span class="tok-kw">False</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Apply</span> a single <span class="tok-type">Adam</span> step <span class="tok-op">(</span>t <span class="tok-op">=</span> <span class="tok-num">1</span><span class="tok-op">,</span> so bias correction gives m<span class="tok-op">,</span> v back<span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc">    <span class="tok-type">Args</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">15</span><span class="lc">        w<span class="tok-op">:</span> parameter array<span class="tok-op">,</span> shape <span class="tok-op">(</span><span class="tok-num">2</span><span class="tok-op">,</span><span class="tok-op">)</span><span class="tok-op">.</span> grad<span class="tok-op">:</span> gradient array<span class="tok-op">,</span> shape <span class="tok-op">(</span><span class="tok-num">2</span><span class="tok-op">,</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc">        lr<span class="tok-op">:</span> learning rate<span class="tok-op">.</span> weight_decay<span class="tok-op">:</span> decay strength<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">        decoupled<span class="tok-op">:</span> <span class="tok-kw">False</span> <span class="tok-op">=</span> <span class="tok-type">Adam</span> coupled <span class="tok-type">L2</span><span class="tok-op">;</span> <span class="tok-kw">True</span> <span class="tok-op">=</span> <span class="tok-type">AdamW</span> direct shrink<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc">    <span class="tok-type">Returns</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">        <span class="tok-type">Updated</span> <span class="tok-bi">copy</span> of w <span class="tok-op">(</span>the input <span class="tok-kw">is</span> <span class="tok-kw">not</span> modified<span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">    beta1<span class="tok-op">,</span> beta2<span class="tok-op">,</span> eps <span class="tok-op">=</span> <span class="tok-num">0.9</span><span class="tok-op">,</span> <span class="tok-num">0.999</span><span class="tok-op">,</span> <span class="tok-num">1e-8</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc">    w_new <span class="tok-op">=</span> w<span class="tok-op">.</span><span class="tok-bi">copy</span><span class="tok-op">(</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc">    <span class="tok-kw">if</span> decoupled<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc">        w_new <span class="tok-op">=</span> w_new <span class="tok-op">*</span> <span class="tok-op">(</span><span class="tok-num">1.0</span> <span class="tok-op">-</span> lr <span class="tok-op">*</span> weight_decay<span class="tok-op">)</span>  <span class="tok-com"># 1% shrink on both entries</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc">        g_eff <span class="tok-op">=</span> grad</span></span><span class="code-line"><span class="ln">26</span><span class="lc">    <span class="tok-kw">else</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">27</span><span class="lc">        g_eff <span class="tok-op">=</span> grad <span class="tok-op">+</span> weight_decay <span class="tok-op">*</span> w  <span class="tok-com"># decay mixed into the gradient</span></span></span><span class="code-line"><span class="ln">28</span><span class="lc">    <span class="tok-com"># First step: m = (1-beta1) * g_eff, bias-corrected m_hat = g_eff (same for v)</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc">    m_hat <span class="tok-op">=</span> g_eff</span></span><span class="code-line"><span class="ln">30</span><span class="lc">    v_hat <span class="tok-op">=</span> g_eff <span class="tok-op">*</span><span class="tok-op">*</span> <span class="tok-num">2</span></span></span><span class="code-line"><span class="ln">31</span><span class="lc">    w_new <span class="tok-op">=</span> w_new <span class="tok-op">-</span> lr <span class="tok-op">*</span> m_hat <span class="tok-op">/</span> <span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>sqrt<span class="tok-op">(</span>v_hat<span class="tok-op">)</span> <span class="tok-op">+</span> eps<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">32</span><span class="lc">    <span class="tok-kw">return</span> w_new</span></span><span class="code-line"><span class="ln">33</span><span class="lc"> </span></span><span class="code-line"><span class="ln">34</span><span class="lc"> </span></span><span class="code-line"><span class="ln">35</span><span class="lc"><span class="tok-com"># 1. Same start and same gradients for both rules: one tiny, one huge</span></span></span><span class="code-line"><span class="ln">36</span><span class="lc">w_start <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>array<span class="tok-op">(</span><span class="tok-op">[</span><span class="tok-num">2.0</span><span class="tok-op">,</span> <span class="tok-num">2.0</span><span class="tok-op">]</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">37</span><span class="lc">grad <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>array<span class="tok-op">(</span><span class="tok-op">[</span><span class="tok-num">0.01</span><span class="tok-op">,</span> <span class="tok-num">10.0</span><span class="tok-op">]</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">38</span><span class="lc">w_adam <span class="tok-op">=</span> adam_one_step<span class="tok-op">(</span>w_start<span class="tok-op">,</span> grad<span class="tok-op">,</span> decoupled<span class="tok-op">=</span><span class="tok-kw">False</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">39</span><span class="lc">w_adamw <span class="tok-op">=</span> adam_one_step<span class="tok-op">(</span>w_start<span class="tok-op">,</span> grad<span class="tok-op">,</span> decoupled<span class="tok-op">=</span><span class="tok-kw">True</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">40</span><span class="lc"> </span></span><span class="code-line"><span class="ln">41</span><span class="lc"><span class="tok-com"># 2. AdamW: 2.0 * 0.99 = 1.98, minus lr*sign(grad) = 0.1 -&gt; 1.88 for both</span></span></span><span class="code-line"><span class="ln">42</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"Adam  (coupled L2)   :"</span><span class="tok-op">,</span> <span class="tok-bi">np</span><span class="tok-op">.</span><span class="tok-bi">round</span><span class="tok-op">(</span>w_adam<span class="tok-op">,</span> <span class="tok-num">4</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-str">"&lt;- decay swallowed!"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">43</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"AdamW (decoupled WD) :"</span><span class="tok-op">,</span> <span class="tok-bi">np</span><span class="tok-op">.</span><span class="tok-bi">round</span><span class="tok-op">(</span>w_adamw<span class="tok-op">,</span> <span class="tok-num">4</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-str">"&lt;- clean 1% shrink on both"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">44</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">np</span><span class="tok-op">.</span>allclose<span class="tok-op">(</span>w_adamw<span class="tok-op">,</span> <span class="tok-op">[</span><span class="tok-num">1.88</span><span class="tok-op">,</span> <span class="tok-num">1.88</span><span class="tok-op">]</span><span class="tok-op">,</span> atol<span class="tok-op">=</span><span class="tok-num">1e-3</span><span class="tok-op">)</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Adam  (coupled L2)   : [1.9 1.9] &lt;- decay swallowed!
+AdamW (decoupled WD) : [1.88 1.88] &lt;- clean 1% shrink on both</pre></div><div class="code-note">This exact difference is why Loshchilov &amp; Hutter (2017) introduced <code>AdamW</code>—it is now the default optimizer in modern training recipes.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-3"><div class="ex-head"><span class="ex-num">Exercise 3</span><span class="ex-level">Challenge</span></div><h4>Catch a Diverging Learning Rate Automatically</h4><div class="ex-prompt"><p>Use a hand-written NumPy SGD update to minimize <code>L(w) = (w - 3)^2</code> from <code>w = 0</code> with an automatic divergence guard that halts if loss exceeds <code>10x</code> the initial loss or becomes non-finite. Verify <code>lr = 0.1</code> converges and <code>lr = 1.2</code> triggers the guard.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Check <code>if not np.isfinite(val) or val &gt; 10.0 * init_loss:</code> right after each SGD update.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_03_solution.py</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;Exercise 3: SGD with an automatic divergence guard (NumPy).
+
+Inputs: loss L(w) = (w - 3)^2 starting at w = 0, two learning rates.
+Outputs: (status, step, loss) for a safe and a diverging run.
+Beginner idea: check the loss after every update and stop at once if it
+explodes past 10x its starting value or stops being finite.
+&quot;&quot;&quot;
+import numpy as np
+
+
+def run_sgd_with_guard(lr, steps=10):
+    &quot;&quot;&quot;Minimise (w - 3)^2 with plain SGD and a divergence guard.
+
+    Args:
+        lr: learning rate. steps: maximum number of updates.
+    Returns:
+        Tuple (status, last_step, final_loss): status is &quot;CONVERGED&quot;
+        if all steps finish, else &quot;DIVERGED&quot; at the step that blew up.
+    &quot;&quot;&quot;
+    w = np.array([0.0])  # w shape: (1,)
+    init_loss = float((w[0] - 3.0) ** 2)
+    for step in range(1, steps + 1):
+        grad = 2.0 * (w - 3.0)  # dL/dw for L = (w - 3)^2
+        w = w - lr * grad       # one SGD update
+        val = float((w[0] - 3.0) ** 2)
+        if not np.isfinite(val) or val &gt; 10.0 * init_loss:
+            return &quot;DIVERGED&quot;, step, round(val, 3)
+    return &quot;CONVERGED&quot;, steps, round(float((w[0] - 3.0) ** 2), 6)
+
+
+# 1. A well-chosen lr converges; a too-large lr triggers the guard
+res_ok = run_sgd_with_guard(0.1)
+res_bad = run_sgd_with_guard(1.2)
+print(&quot;lr=0.1 -&gt;&quot;, res_ok)
+print(&quot;lr=1.2 -&gt;&quot;, res_bad)
+assert res_ok[0] == &quot;CONVERGED&quot; and res_bad[0] == &quot;DIVERGED&quot;"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Exercise</span> <span class="tok-num">3</span><span class="tok-op">:</span> <span class="tok-type">SGD</span> <span class="tok-kw">with</span> an automatic divergence guard <span class="tok-op">(</span><span class="tok-type">NumPy</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-type">Inputs</span><span class="tok-op">:</span> loss <span class="tok-type">L</span><span class="tok-op">(</span>w<span class="tok-op">)</span> <span class="tok-op">=</span> <span class="tok-op">(</span>w <span class="tok-op">-</span> <span class="tok-num">3</span><span class="tok-op">)</span><span class="tok-op">^</span><span class="tok-num">2</span> starting at w <span class="tok-op">=</span> <span class="tok-num">0</span><span class="tok-op">,</span> two learning rates<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-type">Outputs</span><span class="tok-op">:</span> <span class="tok-op">(</span>status<span class="tok-op">,</span> step<span class="tok-op">,</span> loss<span class="tok-op">)</span> <span class="tok-kw">for</span> a safe <span class="tok-kw">and</span> a diverging run<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-type">Beginner</span> idea<span class="tok-op">:</span> check the loss after every update <span class="tok-kw">and</span> stop at once <span class="tok-kw">if</span> it</span></span><span class="code-line"><span class="ln">6</span><span class="lc">explodes past <span class="tok-op">1</span><span class="tok-op">0</span>x its starting value <span class="tok-kw">or</span> stops being finite<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"> </span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">run_sgd_with_guard</span><span class="tok-op">(</span>lr<span class="tok-op">,</span> steps<span class="tok-op">=</span><span class="tok-num">10</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Minimise</span> <span class="tok-op">(</span>w <span class="tok-op">-</span> <span class="tok-num">3</span><span class="tok-op">)</span><span class="tok-op">^</span><span class="tok-num">2</span> <span class="tok-kw">with</span> plain <span class="tok-type">SGD</span> <span class="tok-kw">and</span> a divergence guard<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc">    <span class="tok-type">Args</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">15</span><span class="lc">        lr<span class="tok-op">:</span> learning rate<span class="tok-op">.</span> steps<span class="tok-op">:</span> maximum number of updates<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc">    <span class="tok-type">Returns</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">        <span class="tok-type">Tuple</span> <span class="tok-op">(</span>status<span class="tok-op">,</span> last_step<span class="tok-op">,</span> final_loss<span class="tok-op">)</span><span class="tok-op">:</span> status <span class="tok-kw">is</span> <span class="tok-str">"CONVERGED"</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc">        <span class="tok-kw">if</span> all steps finish<span class="tok-op">,</span> <span class="tok-kw">else</span> <span class="tok-str">"DIVERGED"</span> at the step that blew up<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">    w <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>array<span class="tok-op">(</span><span class="tok-op">[</span><span class="tok-num">0.0</span><span class="tok-op">]</span><span class="tok-op">)</span>  <span class="tok-com"># w shape: (1,)</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">    init_loss <span class="tok-op">=</span> <span class="tok-bi">float</span><span class="tok-op">(</span><span class="tok-op">(</span>w<span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">]</span> <span class="tok-op">-</span> <span class="tok-num">3.0</span><span class="tok-op">)</span> <span class="tok-op">*</span><span class="tok-op">*</span> <span class="tok-num">2</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc">    <span class="tok-kw">for</span> step <span class="tok-kw">in</span> <span class="tok-bi">range</span><span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">,</span> steps <span class="tok-op">+</span> <span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc">        grad <span class="tok-op">=</span> <span class="tok-num">2.0</span> <span class="tok-op">*</span> <span class="tok-op">(</span>w <span class="tok-op">-</span> <span class="tok-num">3.0</span><span class="tok-op">)</span>  <span class="tok-com"># dL/dw for L = (w - 3)^2</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc">        w <span class="tok-op">=</span> w <span class="tok-op">-</span> lr <span class="tok-op">*</span> grad       <span class="tok-com"># one SGD update</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc">        val <span class="tok-op">=</span> <span class="tok-bi">float</span><span class="tok-op">(</span><span class="tok-op">(</span>w<span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">]</span> <span class="tok-op">-</span> <span class="tok-num">3.0</span><span class="tok-op">)</span> <span class="tok-op">*</span><span class="tok-op">*</span> <span class="tok-num">2</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc">        <span class="tok-kw">if</span> <span class="tok-kw">not</span> <span class="tok-bi">np</span><span class="tok-op">.</span>isfinite<span class="tok-op">(</span>val<span class="tok-op">)</span> <span class="tok-kw">or</span> val <span class="tok-op">&gt;</span> <span class="tok-num">10.0</span> <span class="tok-op">*</span> init_loss<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">27</span><span class="lc">            <span class="tok-kw">return</span> <span class="tok-str">"DIVERGED"</span><span class="tok-op">,</span> step<span class="tok-op">,</span> <span class="tok-bi">round</span><span class="tok-op">(</span>val<span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">28</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-str">"CONVERGED"</span><span class="tok-op">,</span> steps<span class="tok-op">,</span> <span class="tok-bi">round</span><span class="tok-op">(</span><span class="tok-bi">float</span><span class="tok-op">(</span><span class="tok-op">(</span>w<span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">]</span> <span class="tok-op">-</span> <span class="tok-num">3.0</span><span class="tok-op">)</span> <span class="tok-op">*</span><span class="tok-op">*</span> <span class="tok-num">2</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-num">6</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc"> </span></span><span class="code-line"><span class="ln">30</span><span class="lc"> </span></span><span class="code-line"><span class="ln">31</span><span class="lc"><span class="tok-com"># 1. A well-chosen lr converges; a too-large lr triggers the guard</span></span></span><span class="code-line"><span class="ln">32</span><span class="lc">res_ok <span class="tok-op">=</span> run_sgd_with_guard<span class="tok-op">(</span><span class="tok-num">0.1</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">33</span><span class="lc">res_bad <span class="tok-op">=</span> run_sgd_with_guard<span class="tok-op">(</span><span class="tok-num">1.2</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">34</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"lr=0.1 -&gt;"</span><span class="tok-op">,</span> res_ok<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"lr=1.2 -&gt;"</span><span class="tok-op">,</span> res_bad<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">36</span><span class="lc"><span class="tok-kw">assert</span> res_ok<span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">]</span> <span class="tok-op">=</span><span class="tok-op">=</span> <span class="tok-str">"CONVERGED"</span> <span class="tok-kw">and</span> res_bad<span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">]</span> <span class="tok-op">=</span><span class="tok-op">=</span> <span class="tok-str">"DIVERGED"</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>lr=0.1 -&gt; ('CONVERGED', 10, 0.103763)
+lr=1.2 -&gt; ('DIVERGED', 4, 132.821)</pre></div><div class="code-note">In real training loops, always guard against <code>NaN</code>/<code>Inf</code> losses with <code>np.isfinite(loss)</code> so a bad learning rate fails immediately.</div></div></div></details></div></article>
+    </section>
+
+    </div>
+
+    <nav class="lesson-footer-nav" aria-label="Lesson navigation">
+      <a class="nav-link nav-prev" href="04_loss_functions_and_likelihood.html"><span class="nav-label">Previous</span><span class="nav-title">04 Loss functions</span></a>
+      <a class="nav-link nav-center" href="nn.html"><span class="nav-label">Index</span><span class="nav-title">Syllabus</span></a>
+      <a class="nav-link nav-next" href="06_backpropagation_and_autograd.html"><span class="nav-label">Next</span><span class="nav-title">06 Backprop and grad check</span></a>
+    </nav>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>NN 101: Neural networks in Python and NumPy</span>
+    <a href="nn.html">Syllabus</a>
+  </div>
+</footer>
+<script src="course.js"></script>
+</body>
+</html>

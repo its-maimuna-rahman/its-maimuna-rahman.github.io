@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>03 MLPs and the forward pass | NN 101</title>
+<script>
+(function(){
+  var t = localStorage.getItem("nn101_theme");
+  if(!t){ t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-lesson-id="03">
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="nn.html">NN 101</a>
+    <div class="topbar-controls">
+      <select class="lesson-jump" aria-label="Jump to lesson" onchange="if(this.value) window.location.href=this.value;">
+        <option value="nn.html">Course syllabus</option>
+        <option value="01_neuron_and_vectors.html">01 The neuron and vectors</option>
+<option value="02_activations_and_nonlinearity.html">02 Activation functions</option>
+<option value="03_forward_pass_and_mlps.html" selected>03 MLPs and the forward pass</option>
+<option value="04_loss_functions_and_likelihood.html">04 Loss functions</option>
+<option value="05_gradient_descent_and_optimizers.html">05 Optimizers and AdamW</option>
+<option value="06_backpropagation_and_autograd.html">06 Backprop and grad check</option>
+<option value="07_training_craft_and_regularization.html">07 Training craft</option>
+<option value="08_architectures_cnn_and_embeddings.html">08 CNNs and embeddings</option>
+<option value="09_architectures_sequences_and_attention.html">09 RNNs and attention</option>
+<option value="10_generalization_cv_and_leakage.html">10 Generalization and CV</option>
+<option value="11_evaluation_calibration_and_slicing.html">11 Evaluation and calibration</option>
+<option value="12_real_world_project_and_production.html">12 Capstone and production</option>
+      </select>
+      <button class="action-btn complete-btn" id="completeBtn" type="button" onclick="toggleComplete('03')">
+        <span class="check-box" aria-hidden="true"></span><span class="label">Mark complete</span>
+      </button>
+      <button class="action-btn theme-btn" id="themeToggle" type="button" onclick="toggleTheme()" aria-label="Switch color theme">
+        <span id="themeLabel">Dark mode</span>
+      </button>
+    </div>
+  </div>
+  <div class="read-progress" id="readProgress"></div>
+</header>
+
+<div class="page-shell">
+  <aside class="sidebar" aria-label="Lesson outline">
+    <div class="sidebar-sticky">
+      <a class="back-link" href="nn.html">Course syllabus</a>
+      <div class="sidebar-phase">Part 1: Building blocks</div>
+      <div class="sidebar-heading">Contents</div>
+      <ul class="toc-list">
+        <li><a href="#mlp-structure">1. Deep MLPs &amp; Worked Math</a></li>
+<li><a href="#logits-decisions">2. Logits vs. Decisions</a></li>
+<li><a href="#code-lab">3. Code Lab</a></li>
+<li><a href="#exercises">4. Practice Exercises</a></li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="lesson-main">
+    <header class="lesson-header">
+      <div class="lesson-meta">
+        <span class="meta-seq">Lesson 3 of 12</span>
+        <span>Part 1: Building blocks</span>
+        <span>30 min</span>
+      </div>
+      <h1>Multi-layer perceptrons and the forward pass</h1>
+      <p class="hero-sub">Chaining layers into a manual NumPy MLP (Z = X @ W + b), connecting scikit-learn pipelines to manual mini-batches, and tuning cost-aware decision thresholds.</p>
+      <div class="objectives-block">
+        <div class="obj-heading">Learning goals</div>
+        <ul><li>Build a clean manual NumPy <code>TabularMLP</code> with <code>W</code>/<code>b</code> lists, ReLU hidden layers, and a raw-logit output head.</li>
+<li>Connect <code>sklearn.datasets</code>, <code>train_test_split</code>, and <code>StandardScaler</code> into manual mini-batches of NumPy arrays.</li>
+<li>Separate raw logits, calibrated probabilities, and cost-optimal decision thresholds using <code>sklearn.metrics</code>.</li></ul>
+      </div>
+    </header>
+
+    <div class="lesson-content">
+<section id="mlp-structure">
+      <h2>1. From One Layer to Deep MLPs</h2>
+      <p>A <strong>Multi-Layer Perceptron (MLP)</strong> chains dense layers together: the activations of layer <code>L-1</code> become the inputs to layer <code>L</code>. Two numbers govern its size: <strong>width</strong> (neurons per layer) and <strong>depth</strong> (number of layers). Every extra layer multiplies your parameter count, which grows your capacity—and your need for data.</p>
+
+      <div class="diagram-card">
+        <div class="diagram-title">Worked Forward Pass: 2-2-1 Multi-Layer Perceptron</div>
+        <div class="diagram-sub">Exact numbers through one hidden ReLU layer and one Sigmoid output neuron.</div>
+        <svg class="diagram-svg" viewBox="0 0 760 225" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="2-2-1 MLP forward pass diagram">
+          <line x1="120" y1="70" x2="315" y2="70" stroke="var(--border-strong)" stroke-width="1.6"/>
+          <line x1="120" y1="70" x2="315" y2="155" stroke="var(--border-strong)" stroke-width="1.6"/>
+          <line x1="120" y1="155" x2="315" y2="70" stroke="var(--border-strong)" stroke-width="1.6"/>
+          <line x1="120" y1="155" x2="315" y2="155" stroke="var(--border-strong)" stroke-width="1.6"/>
+          <line x1="395" y1="70" x2="555" y2="112" stroke="var(--accent)" stroke-width="2"/>
+          <line x1="395" y1="155" x2="555" y2="112" stroke="var(--accent)" stroke-width="2"/>
+
+          <text x="80" y="24" text-anchor="middle" fill="var(--muted)" font-size="11" font-weight="700">INPUT (d=2)</text>
+          <rect x="40" y="50" width="80" height="40" rx="8" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.5"/>
+          <text x="80" y="75" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13" font-weight="700">x1 = 1.0</text>
+          <rect x="40" y="135" width="80" height="40" rx="8" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.5"/>
+          <text x="80" y="160" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="13" font-weight="700">x2 = 2.0</text>
+
+          <text x="355" y="24" text-anchor="middle" fill="var(--indigo)" font-size="11" font-weight="700">HIDDEN ReLU (h=2)</text>
+          <rect x="295" y="45" width="120" height="50" rx="10" fill="var(--indigo-soft)" stroke="var(--indigo)" stroke-width="1.8"/>
+          <text x="355" y="67" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12" font-weight="700">z1 = 1.0</text>
+          <text x="355" y="84" text-anchor="middle" fill="var(--indigo)" font-family="var(--mono)" font-size="12">a1 = 1.0</text>
+          <rect x="295" y="130" width="120" height="50" rx="10" fill="var(--indigo-soft)" stroke="var(--indigo)" stroke-width="1.8"/>
+          <text x="355" y="152" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12" font-weight="700">z2 = 1.2</text>
+          <text x="355" y="169" text-anchor="middle" fill="var(--indigo)" font-family="var(--mono)" font-size="12">a2 = 1.2</text>
+
+          <text x="635" y="24" text-anchor="middle" fill="var(--emerald)" font-size="11" font-weight="700">OUTPUT SIGMOID</text>
+          <rect x="555" y="80" width="165" height="65" rx="10" fill="var(--emerald-soft)" stroke="var(--emerald)" stroke-width="2"/>
+          <text x="637" y="106" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-size="12" font-weight="700">logit = -0.27</text>
+          <text x="637" y="128" text-anchor="middle" fill="var(--emerald)" font-family="var(--mono)" font-size="13" font-weight="800">p = 0.4329</text>
+
+          <text x="205" y="210" text-anchor="middle" fill="var(--muted)" font-size="11" font-family="var(--mono)">W1 (2x2), b1 (2) = 6 params</text>
+          <text x="480" y="210" text-anchor="middle" fill="var(--muted)" font-size="11" font-family="var(--mono)">W2 (2x1), b2 (1) = 3 params</text>
+        </svg>
+        <div class="diagram-cap">Total parameters: 6 + 3 = 9 adjustable numbers. If true label y = 1, binary cross-entropy loss is -ln(0.4329) = 0.8372.</div>
+      </div>
+
+      <h3>Step-by-Step Arithmetic Check</h3>
+      <ul>
+        <li><strong>Hidden unit 1:</strong> <code>z1 = 0.5(1) + 0.2(2) + 0.1 = 1.0</code> &rarr; <code>ReLU(1.0) = 1.0</code></li>
+        <li><strong>Hidden unit 2:</strong> <code>z2 = -0.3(1) + 0.8(2) - 0.1 = 1.2</code> &rarr; <code>ReLU(1.2) = 1.2</code></li>
+        <li><strong>Output logit:</strong> <code>z_out = 0.4(1.0) - 0.6(1.2) + 0.05 = -0.27</code></li>
+        <li><strong>Probability:</strong> <code>p = 1 / (1 + e^0.27) = 0.4329</code> (43.3% chance of class 1)</li>
+      </ul>
+    </section>
+
+    <section id="logits-decisions">
+      <h2>2. Logits, Probabilities &amp; Decisions</h2>
+      <p>Keep three concepts strictly separate in your code:</p>
+      <ol>
+        <li><strong>Logit (<code>z</code>):</strong> The unconstrained real number output by the final layer <code>Z = A @ W + b</code>. Ranges from <code>-inf</code> to <code>+inf</code>.</li>
+        <li><strong>Probability (<code>p</code>):</strong> Logit passed through our NumPy <code>sigmoid</code> or <code>softmax</code> functions. Ranges from <code>0</code> to <code>1</code>. Ranking is preserved, but probabilities can still be overconfident (poorly calibrated—see Lesson 11).</li>
+        <li><strong>Decision (<code>0</code> or <code>1</code>):</strong> Applying a threshold <code>tau</code> to <code>p</code>. The default <code>0.5</code> assumes false positives and false negatives cost the exact same amount. In medical screening or fraud triage, that is almost never true.</li>
+      </ol>
+
+      
+      <div class="widget-card" id="widget-03-threshold">
+        <div class="widget-header">
+          <div class="widget-title">MLP Forward Pass &amp; Cost-Aware Decision Threshold Simulator</div>
+          <span class="widget-badge">Interactive Lab</span>
+        </div>
+        <div class="widget-sub">Slide decision threshold <code>tau</code> and asymmetric error costs (<code>C_FN</code>, <code>C_FP</code>) to see how probabilities map to a 2x2 confusion matrix and total expected cost.</div>
+        <div class="widget-btn-row">
+          <button type="button" class="widget-btn" id="w03_btn_opt">Jump to Optimal Bayes Threshold</button>
+          <button type="button" class="widget-btn" id="w03_btn_05">Reset to Default (0.50)</button>
+        </div>
+        <div class="widget-controls">
+          <div class="widget-control">
+            <label for="w03_tau">Decision Threshold tau <span class="val" id="w03_tau_v">0.50</span></label>
+            <input type="range" id="w03_tau" min="0.05" max="0.95" step="0.01" value="0.50">
+          </div>
+          <div class="widget-control">
+            <label for="w03_cfn">False Negative Cost ($) <span class="val" id="w03_cfn_v">$300</span></label>
+            <input type="range" id="w03_cfn" min="10" max="500" step="10" value="300">
+          </div>
+          <div class="widget-control">
+            <label for="w03_cfp">False Positive Cost ($) <span class="val" id="w03_cfp_v">$30</span></label>
+            <input type="range" id="w03_cfp" min="5" max="100" step="5" value="30">
+          </div>
+        </div>
+        <div class="widget-canvas-wrap">
+          <canvas class="widget-canvas" id="w03_canvas" width="720" height="305" aria-label="Probability distributions and 2x2 confusion matrix"></canvas>
+        </div>
+        <div class="widget-legend">
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--indigo)"></span>Negative Class (y=0)</span>
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--emerald)"></span>Positive Class (y=1)</span>
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--accent)"></span>Current Threshold tau</span>
+          <span class="widget-legend-item"><span class="widget-swatch" style="background:var(--amber)"></span>Optimal Bayes tau* = C_FP / (C_FP + C_FN)</span>
+        </div>
+        <div class="widget-readout">
+          <div class="widget-metric"><div class="widget-metric-label">Precision</div><div class="widget-metric-val" id="w03_m_prec">0.800</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">Recall</div><div class="widget-metric-val" id="w03_m_rec">0.820</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">F1 Score</div><div class="widget-metric-val" id="w03_m_f1">0.810</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">Expected Cost</div><div class="widget-metric-val" id="w03_m_cost">$2,970</div></div>
+          <div class="widget-metric"><div class="widget-metric-label">Optimal Bayes tau*</div><div class="widget-metric-val" id="w03_m_opt">0.091</div></div>
+        </div>
+        <div class="widget-cap">The neural network's weights never change when you move <code>tau</code>—only the business decision rule changes. When missing a positive costs 10x more than a false alarm, lowering <code>tau</code> slashes expected cost dramatically.</div>
+      </div>
+      <script>
+      (function(){
+        var cv = document.getElementById("w03_canvas");
+        if (!cv) return;
+        var ctx = cv.getContext("2d");
+        var tauEl = document.getElementById("w03_tau");
+        var cfnEl = document.getElementById("w03_cfn");
+        var cfpEl = document.getElementById("w03_cfp");
+
+        // Deterministic synthetic validation cohort (150 negatives, 50 positives)
+        var samples = [];
+        var seed = 1337;
+        function rand() {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          return seed / 4294967296;
+        }
+        function randn() {
+          var u1 = Math.max(1e-7, rand()), u2 = rand();
+          return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+        }
+        function sigmoid(z) { return 1 / (1 + Math.exp(-z)); }
+        for (var i = 0; i < 150; i++) samples.push({ y: 0, p: sigmoid(-1.35 + 1.05 * randn()) });
+        for (var j = 0; j < 50; j++)  samples.push({ y: 1, p: sigmoid(1.15 + 1.15 * randn()) });
+
+        function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+        function hexToRgb(c) {
+          if (c.indexOf("rgb") === 0) { var m = c.match(/\d+/g); return m ? [+m[0],+m[1],+m[2]] : [128,128,128]; }
+          c = c.replace("#", "");
+          if (c.length === 3) c = c[0]+c[0]+c[1]+c[1]+c[2]+c[2];
+          var n = parseInt(c, 16);
+          return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+        }
+
+        function draw() {
+          var tau = parseFloat(tauEl.value);
+          var cfn = parseFloat(cfnEl.value);
+          var cfp = parseFloat(cfpEl.value);
+          var optTau = cfp / (cfp + cfn);
+
+          document.getElementById("w03_tau_v").textContent = tau.toFixed(2);
+          document.getElementById("w03_cfn_v").textContent = "$" + cfn.toFixed(0);
+          document.getElementById("w03_cfp_v").textContent = "$" + cfp.toFixed(0);
+
+          var tp = 0, fp = 0, fn = 0, tn = 0;
+          for (var k = 0; k < samples.length; k++) {
+            var pred = samples[k].p >= tau ? 1 : 0;
+            if (samples[k].y === 1 && pred === 1) tp++;
+            else if (samples[k].y === 0 && pred === 1) fp++;
+            else if (samples[k].y === 1 && pred === 0) fn++;
+            else tn++;
+          }
+          var prec = (tp + fp) > 0 ? tp / (tp + fp) : 0;
+          var rec  = (tp + fn) > 0 ? tp / (tp + fn) : 0;
+          var f1   = (prec + rec) > 0 ? 2 * prec * rec / (prec + rec) : 0;
+          var cost = fp * cfp + fn * cfn;
+
+          document.getElementById("w03_m_prec").textContent = prec.toFixed(3);
+          document.getElementById("w03_m_rec").textContent  = rec.toFixed(3);
+          document.getElementById("w03_m_f1").textContent   = f1.toFixed(3);
+          document.getElementById("w03_m_cost").textContent = "$" + cost.toLocaleString();
+          document.getElementById("w03_m_opt").textContent  = optTau.toFixed(3);
+
+          var dpr = window.devicePixelRatio || 1;
+          var W = 720, H = 305;
+          cv.width = W * dpr; cv.height = H * dpr;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          var cBg = cssVar("--bg"), cSurf = cssVar("--surface"), cSurfAlt = cssVar("--surface-alt");
+          var cInk = cssVar("--ink"), cMuted = cssVar("--muted"), cBorder = cssVar("--border");
+          var cAccent = cssVar("--accent"), cIndigo = cssVar("--indigo"), cEmerald = cssVar("--emerald");
+          var cAmber = cssVar("--amber"), cRose = cssVar("--rose");
+          var rgbIn = hexToRgb(cIndigo), rgbEm = hexToRgb(cEmerald);
+
+          ctx.fillStyle = cBg;
+          ctx.fillRect(0, 0, W, H);
+
+          // Left panel: probability histograms
+          var px = 38, py = 32, pw = 420, ph = 232;
+          ctx.fillStyle = cSurf;
+          ctx.fillRect(px, py, pw, ph);
+          ctx.strokeStyle = cBorder;
+          ctx.strokeRect(px, py, pw, ph);
+
+          var bins = 20;
+          var h0 = new Array(bins).fill(0), h1 = new Array(bins).fill(0);
+          for (var s = 0; s < samples.length; s++) {
+            var b = Math.min(bins - 1, Math.floor(samples[s].p * bins));
+            if (samples[s].y === 0) h0[b]++; else h1[b]++;
+          }
+          var maxH = Math.max(1, Math.max.apply(null, h0), Math.max.apply(null, h1));
+          var bw = pw / bins;
+          for (var bi = 0; bi < bins; bi++) {
+            var x0 = px + bi * bw;
+            var bh0 = (h0[bi] / maxH) * (ph - 18);
+            var bh1 = (h1[bi] / maxH) * (ph - 18);
+            ctx.fillStyle = "rgba(" + rgbIn[0] + "," + rgbIn[1] + "," + rgbIn[2] + ",0.38)";
+            ctx.fillRect(x0 + 1, py + ph - bh0, bw - 2, bh0);
+            ctx.fillStyle = "rgba(" + rgbEm[0] + "," + rgbEm[1] + "," + rgbEm[2] + ",0.55)";
+            ctx.fillRect(x0 + 2, py + ph - bh1, bw - 4, bh1);
+          }
+
+          // Optimal Bayes threshold line
+          var ox = px + optTau * pw;
+          ctx.beginPath();
+          ctx.moveTo(ox, py); ctx.lineTo(ox, py + ph);
+          ctx.strokeStyle = cAmber;
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 4]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Active threshold line
+          var tx = px + tau * pw;
+          ctx.beginPath();
+          ctx.moveTo(tx, py); ctx.lineTo(tx, py + ph);
+          ctx.strokeStyle = cAccent;
+          ctx.lineWidth = 2.6;
+          ctx.stroke();
+          ctx.fillStyle = cAccent;
+          ctx.font = "600 11px 'IBM Plex Mono', monospace";
+          ctx.textAlign = tx > px + pw - 60 ? "right" : "left";
+          ctx.fillText("tau=" + tau.toFixed(2), tx + (tx > px + pw - 60 ? -6 : 6), py + 15);
+
+          ctx.fillStyle = cInk;
+          ctx.font = "600 12px 'IBM Plex Sans', sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("Predicted Probabilities p = sigmoid(logit)", px + pw / 2, py - 11);
+          ctx.fillStyle = cMuted;
+          ctx.font = "11px 'IBM Plex Mono', monospace";
+          ctx.fillText("0.0                       0.5                       1.0", px + pw / 2, py + ph + 18);
+
+          // Right panel: 2x2 Confusion Matrix
+          var mx = 486, my = 52, cellW = 104, cellH = 88;
+          ctx.fillStyle = cInk;
+          ctx.font = "600 12px 'IBM Plex Sans', sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("Confusion Matrix (n=200)", mx + cellW, 21);
+
+          ctx.fillStyle = cMuted;
+          ctx.font = "600 10px 'IBM Plex Mono', monospace";
+          ctx.fillText("Pred 0", mx + cellW * 0.5, my - 8);
+          ctx.fillText("Pred 1", mx + cellW * 1.5, my - 8);
+
+          var cells = [
+            { r: 0, c: 0, lbl: "TN (True Neg)", val: tn, col: cMuted,   bg: cSurfAlt },
+            { r: 0, c: 1, lbl: "FP ($" + (fp*cfp) + ")", val: fp, col: cAmber, bg: cSurf },
+            { r: 1, c: 0, lbl: "FN ($" + (fn*cfn) + ")", val: fn, col: cRose,  bg: cSurf },
+            { r: 1, c: 1, lbl: "TP (True Pos)", val: tp, col: cEmerald, bg: cSurfAlt }
+          ];
+          cells.forEach(function(cell){
+            var cx = mx + cell.c * cellW, cy = my + cell.r * cellH;
+            ctx.fillStyle = cell.bg;
+            ctx.fillRect(cx, cy, cellW - 4, cellH - 4);
+            ctx.strokeStyle = cBorder;
+            ctx.strokeRect(cx, cy, cellW - 4, cellH - 4);
+            ctx.fillStyle = cell.col;
+            ctx.font = "700 22px 'IBM Plex Mono', monospace";
+            ctx.textAlign = "center";
+            ctx.fillText(String(cell.val), cx + (cellW - 4) / 2, cy + 40);
+            ctx.fillStyle = cMuted;
+            ctx.font = "600 10px 'IBM Plex Mono', monospace";
+            ctx.fillText(cell.lbl, cx + (cellW - 4) / 2, cy + 64);
+          });
+
+          ctx.fillStyle = cMuted;
+          ctx.font = "11px 'IBM Plex Mono', monospace";
+          ctx.textAlign = "center";
+          ctx.fillText("Row 1: Actual y=0 | Row 2: Actual y=1", mx + cellW, my + 2 * cellH + 18);
+        }
+
+        document.getElementById("w03_btn_opt").addEventListener("click", function(){
+          var cfn = parseFloat(cfnEl.value), cfp = parseFloat(cfpEl.value);
+          var opt = Math.max(0.05, Math.min(0.95, cfp / (cfp + cfn)));
+          tauEl.value = opt.toFixed(2);
+          draw();
+        });
+        document.getElementById("w03_btn_05").addEventListener("click", function(){
+          tauEl.value = "0.50";
+          draw();
+        });
+        [tauEl, cfnEl, cfpEl].forEach(function(el){ el.addEventListener("input", draw); });
+        window.addEventListener("nn101:themechange", draw);
+        if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", draw);
+        else draw();
+      })();
+      </script>
+    
+
+      <div class="callout callout-tip">
+        <div class="callout-title">Production Habit: the training flag (train vs. eval)</div>
+        <p>The forward pass is only deterministic when weights are frozen AND stochastic layers such as dropout are switched off by passing <code>training=False</code>, so the same input always gives the same output.</p>
+      </div>
+    </section>
+
+    <section id="code-lab">
+      <h2>3. Code Lab: Manual NumPy MLP &amp; Threshold Tuning</h2>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">01_tabular_mlp_numpy.py</span><span class="code-desc">Manual NumPy TabularMLP forward pass (Z = X @ W + b)</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;Manual MLP forward pass in NumPy (12 -&gt; 64 -&gt; 32 -&gt; 1).
+
+Inputs: X shape (8, 12). Outputs: logits shape (8, 1), probs shape (8, 1).
+Every layer is just Z = A @ W + b followed by ReLU (last layer: raw logit).
+This shows exactly what a forward pass computes, number by number.
+&quot;&quot;&quot;
+import numpy as np
+
+
+# 1. Activation functions
+def relu(Z):
+    &quot;&quot;&quot;Args: Z array. Returns: element-wise max(Z, 0), same shape.&quot;&quot;&quot;
+    return np.maximum(Z, 0.0)
+
+
+def sigmoid(Z):
+    &quot;&quot;&quot;Args: Z array. Returns: 1 / (1 + exp(-Z)) clipped for safety, same shape.&quot;&quot;&quot;
+    Z = np.clip(Z, -30.0, 30.0)
+    return 1.0 / (1.0 + np.exp(-Z))
+
+
+# 2. A small MLP class holding plain NumPy weight and bias lists
+class TabularMLP:
+    &quot;&quot;&quot;MLP with W1 (12,64), W2 (64,32), W3 (32,1) stored as NumPy arrays.
+
+    Args: seed for reproducible random weights.
+    Returns: forward(X) gives raw logits; call sigmoid() for probabilities.
+    &quot;&quot;&quot;
+
+    def __init__(self, seed=42):
+        rng = np.random.default_rng(seed)
+        # He-style scale sqrt(2 / n_in) keeps ReLU activations well-sized.
+        self.W = [
+            rng.standard_normal((12, 64)) * np.sqrt(2.0 / 12),
+            rng.standard_normal((64, 32)) * np.sqrt(2.0 / 64),
+            rng.standard_normal((32, 1)) * np.sqrt(2.0 / 32),
+        ]
+        self.b = [np.zeros(64), np.zeros(32), np.zeros(1)]
+
+    def forward(self, X):
+        &quot;&quot;&quot;Args: X shape (n_samples, 12). Returns: logits shape (n_samples, 1).&quot;&quot;&quot;
+        A = X                       # X shape: (8, 12)
+        A = relu(A @ self.W[0] + self.b[0])   # (8, 64)
+        A = relu(A @ self.W[1] + self.b[1])   # (8, 32)
+        logits = A @ self.W[2] + self.b[2]    # (8, 1) raw logits, no activation
+        return logits
+
+    def count_params(self):
+        &quot;&quot;&quot;Args: none. Returns: total number of weights + biases.&quot;&quot;&quot;
+        return int(sum(W.size for W in self.W) + sum(b.size for b in self.b))
+
+
+# 3. Run one forward pass on a random batch
+rng = np.random.default_rng(42)
+model = TabularMLP(seed=42)
+X_batch = rng.standard_normal((8, 12))   # shape: (8, 12)
+logits = model.forward(X_batch)          # shape: (8, 1)
+probs = sigmoid(logits)                  # shape: (8, 1), each in [0, 1]
+
+print(f&quot;Trainable parameters : {model.count_params():,}&quot;)
+print(f&quot;Logits shape         : {logits.shape}&quot;)
+print(f&quot;First 4 probs        : {np.round(probs[:4, 0], 4)}&quot;)
+assert logits.shape == (8, 1)
+assert np.all((probs &gt;= 0.0) &amp; (probs &lt;= 1.0))"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Manual</span> <span class="tok-type">MLP</span> forward <span class="tok-kw">pass</span> <span class="tok-kw">in</span> <span class="tok-type">NumPy</span> <span class="tok-op">(</span><span class="tok-num">12</span> <span class="tok-op">-</span><span class="tok-op">&gt;</span> <span class="tok-num">64</span> <span class="tok-op">-</span><span class="tok-op">&gt;</span> <span class="tok-num">32</span> <span class="tok-op">-</span><span class="tok-op">&gt;</span> <span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-type">Inputs</span><span class="tok-op">:</span> <span class="tok-type">X</span> shape <span class="tok-op">(</span><span class="tok-num">8</span><span class="tok-op">,</span> <span class="tok-num">12</span><span class="tok-op">)</span><span class="tok-op">.</span> <span class="tok-type">Outputs</span><span class="tok-op">:</span> logits shape <span class="tok-op">(</span><span class="tok-num">8</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">,</span> probs shape <span class="tok-op">(</span><span class="tok-num">8</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-type">Every</span> layer <span class="tok-kw">is</span> just <span class="tok-type">Z</span> <span class="tok-op">=</span> <span class="tok-type">A</span> <span class="tok-op">@</span> <span class="tok-type">W</span> <span class="tok-op">+</span> b followed by <span class="tok-type">ReLU</span> <span class="tok-op">(</span>last layer<span class="tok-op">:</span> raw logit<span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-type">This</span> shows exactly what a forward <span class="tok-kw">pass</span> computes<span class="tok-op">,</span> number by number<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"> </span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-com"># 1. Activation functions</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">relu</span><span class="tok-op">(</span><span class="tok-type">Z</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc">    <span class="tok-str">"""Args: Z array. Returns: element-wise max(Z, 0), same shape."""</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">np</span><span class="tok-op">.</span>maximum<span class="tok-op">(</span><span class="tok-type">Z</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc"> </span></span><span class="code-line"><span class="ln">15</span><span class="lc"> </span></span><span class="code-line"><span class="ln">16</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">sigmoid</span><span class="tok-op">(</span><span class="tok-type">Z</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">    <span class="tok-str">"""Args: Z array. Returns: 1 / (1 + exp(-Z)) clipped for safety, same shape."""</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc">    <span class="tok-type">Z</span> <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>clip<span class="tok-op">(</span><span class="tok-type">Z</span><span class="tok-op">,</span> <span class="tok-op">-</span><span class="tok-num">30.0</span><span class="tok-op">,</span> <span class="tok-num">30.0</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-num">1.0</span> <span class="tok-op">/</span> <span class="tok-op">(</span><span class="tok-num">1.0</span> <span class="tok-op">+</span> <span class="tok-bi">np</span><span class="tok-op">.</span>exp<span class="tok-op">(</span><span class="tok-op">-</span><span class="tok-type">Z</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc"> </span></span><span class="code-line"><span class="ln">21</span><span class="lc"> </span></span><span class="code-line"><span class="ln">22</span><span class="lc"><span class="tok-com"># 2. A small MLP class holding plain NumPy weight and bias lists</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc"><span class="tok-kw">class</span> <span class="tok-def">TabularMLP</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">MLP</span> <span class="tok-kw">with</span> <span class="tok-type">W1</span> <span class="tok-op">(</span><span class="tok-num">12</span><span class="tok-op">,</span><span class="tok-num">64</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-type">W2</span> <span class="tok-op">(</span><span class="tok-num">64</span><span class="tok-op">,</span><span class="tok-num">32</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-type">W3</span> <span class="tok-op">(</span><span class="tok-num">32</span><span class="tok-op">,</span><span class="tok-num">1</span><span class="tok-op">)</span> stored <span class="tok-kw">as</span> <span class="tok-type">NumPy</span> arrays<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc"> </span></span><span class="code-line"><span class="ln">26</span><span class="lc">    <span class="tok-type">Args</span><span class="tok-op">:</span> seed <span class="tok-kw">for</span> reproducible random weights<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">27</span><span class="lc">    <span class="tok-type">Returns</span><span class="tok-op">:</span> forward<span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">)</span> gives raw logits<span class="tok-op">;</span> call sigmoid<span class="tok-op">(</span><span class="tok-op">)</span> <span class="tok-kw">for</span> probabilities<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">28</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc"> </span></span><span class="code-line"><span class="ln">30</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">__init__</span><span class="tok-op">(</span><span class="tok-self">self</span><span class="tok-op">,</span> seed<span class="tok-op">=</span><span class="tok-num">42</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">31</span><span class="lc">        rng <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>random<span class="tok-op">.</span>default_rng<span class="tok-op">(</span>seed<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">32</span><span class="lc">        <span class="tok-com"># He-style scale sqrt(2 / n_in) keeps ReLU activations well-sized.</span></span></span><span class="code-line"><span class="ln">33</span><span class="lc">        <span class="tok-self">self</span><span class="tok-op">.</span><span class="tok-type">W</span> <span class="tok-op">=</span> <span class="tok-op">[</span></span></span><span class="code-line"><span class="ln">34</span><span class="lc">            rng<span class="tok-op">.</span>standard_normal<span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-num">12</span><span class="tok-op">,</span> <span class="tok-num">64</span><span class="tok-op">)</span><span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-bi">np</span><span class="tok-op">.</span>sqrt<span class="tok-op">(</span><span class="tok-num">2.0</span> <span class="tok-op">/</span> <span class="tok-num">12</span><span class="tok-op">)</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc">            rng<span class="tok-op">.</span>standard_normal<span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-num">64</span><span class="tok-op">,</span> <span class="tok-num">32</span><span class="tok-op">)</span><span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-bi">np</span><span class="tok-op">.</span>sqrt<span class="tok-op">(</span><span class="tok-num">2.0</span> <span class="tok-op">/</span> <span class="tok-num">64</span><span class="tok-op">)</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">36</span><span class="lc">            rng<span class="tok-op">.</span>standard_normal<span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-num">32</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-bi">np</span><span class="tok-op">.</span>sqrt<span class="tok-op">(</span><span class="tok-num">2.0</span> <span class="tok-op">/</span> <span class="tok-num">32</span><span class="tok-op">)</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">37</span><span class="lc">        <span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">38</span><span class="lc">        <span class="tok-self">self</span><span class="tok-op">.</span>b <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span><span class="tok-num">64</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span><span class="tok-num">32</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">39</span><span class="lc"> </span></span><span class="code-line"><span class="ln">40</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">forward</span><span class="tok-op">(</span><span class="tok-self">self</span><span class="tok-op">,</span> <span class="tok-type">X</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">41</span><span class="lc">        <span class="tok-str">"""Args: X shape (n_samples, 12). Returns: logits shape (n_samples, 1)."""</span></span></span><span class="code-line"><span class="ln">42</span><span class="lc">        <span class="tok-type">A</span> <span class="tok-op">=</span> <span class="tok-type">X</span>                       <span class="tok-com"># X shape: (8, 12)</span></span></span><span class="code-line"><span class="ln">43</span><span class="lc">        <span class="tok-type">A</span> <span class="tok-op">=</span> relu<span class="tok-op">(</span><span class="tok-type">A</span> <span class="tok-op">@</span> <span class="tok-self">self</span><span class="tok-op">.</span><span class="tok-type">W</span><span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">]</span> <span class="tok-op">+</span> <span class="tok-self">self</span><span class="tok-op">.</span>b<span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">]</span><span class="tok-op">)</span>   <span class="tok-com"># (8, 64)</span></span></span><span class="code-line"><span class="ln">44</span><span class="lc">        <span class="tok-type">A</span> <span class="tok-op">=</span> relu<span class="tok-op">(</span><span class="tok-type">A</span> <span class="tok-op">@</span> <span class="tok-self">self</span><span class="tok-op">.</span><span class="tok-type">W</span><span class="tok-op">[</span><span class="tok-num">1</span><span class="tok-op">]</span> <span class="tok-op">+</span> <span class="tok-self">self</span><span class="tok-op">.</span>b<span class="tok-op">[</span><span class="tok-num">1</span><span class="tok-op">]</span><span class="tok-op">)</span>   <span class="tok-com"># (8, 32)</span></span></span><span class="code-line"><span class="ln">45</span><span class="lc">        logits <span class="tok-op">=</span> <span class="tok-type">A</span> <span class="tok-op">@</span> <span class="tok-self">self</span><span class="tok-op">.</span><span class="tok-type">W</span><span class="tok-op">[</span><span class="tok-num">2</span><span class="tok-op">]</span> <span class="tok-op">+</span> <span class="tok-self">self</span><span class="tok-op">.</span>b<span class="tok-op">[</span><span class="tok-num">2</span><span class="tok-op">]</span>    <span class="tok-com"># (8, 1) raw logits, no activation</span></span></span><span class="code-line"><span class="ln">46</span><span class="lc">        <span class="tok-kw">return</span> logits</span></span><span class="code-line"><span class="ln">47</span><span class="lc"> </span></span><span class="code-line"><span class="ln">48</span><span class="lc">    <span class="tok-kw">def</span> <span class="tok-def">count_params</span><span class="tok-op">(</span><span class="tok-self">self</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">49</span><span class="lc">        <span class="tok-str">"""Args: none. Returns: total number of weights + biases."""</span></span></span><span class="code-line"><span class="ln">50</span><span class="lc">        <span class="tok-kw">return</span> <span class="tok-bi">int</span><span class="tok-op">(</span><span class="tok-bi">sum</span><span class="tok-op">(</span><span class="tok-type">W</span><span class="tok-op">.</span>size <span class="tok-kw">for</span> <span class="tok-type">W</span> <span class="tok-kw">in</span> <span class="tok-self">self</span><span class="tok-op">.</span><span class="tok-type">W</span><span class="tok-op">)</span> <span class="tok-op">+</span> <span class="tok-bi">sum</span><span class="tok-op">(</span>b<span class="tok-op">.</span>size <span class="tok-kw">for</span> b <span class="tok-kw">in</span> <span class="tok-self">self</span><span class="tok-op">.</span>b<span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">51</span><span class="lc"> </span></span><span class="code-line"><span class="ln">52</span><span class="lc"> </span></span><span class="code-line"><span class="ln">53</span><span class="lc"><span class="tok-com"># 3. Run one forward pass on a random batch</span></span></span><span class="code-line"><span class="ln">54</span><span class="lc">rng <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>random<span class="tok-op">.</span>default_rng<span class="tok-op">(</span><span class="tok-num">42</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">55</span><span class="lc">model <span class="tok-op">=</span> <span class="tok-type">TabularMLP</span><span class="tok-op">(</span>seed<span class="tok-op">=</span><span class="tok-num">42</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">56</span><span class="lc"><span class="tok-type">X_batch</span> <span class="tok-op">=</span> rng<span class="tok-op">.</span>standard_normal<span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-num">8</span><span class="tok-op">,</span> <span class="tok-num">12</span><span class="tok-op">)</span><span class="tok-op">)</span>   <span class="tok-com"># shape: (8, 12)</span></span></span><span class="code-line"><span class="ln">57</span><span class="lc">logits <span class="tok-op">=</span> model<span class="tok-op">.</span>forward<span class="tok-op">(</span><span class="tok-type">X_batch</span><span class="tok-op">)</span>          <span class="tok-com"># shape: (8, 1)</span></span></span><span class="code-line"><span class="ln">58</span><span class="lc">probs <span class="tok-op">=</span> sigmoid<span class="tok-op">(</span>logits<span class="tok-op">)</span>                  <span class="tok-com"># shape: (8, 1), each in [0, 1]</span></span></span><span class="code-line"><span class="ln">59</span><span class="lc"> </span></span><span class="code-line"><span class="ln">60</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Trainable parameters : {model.count_params():,}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">61</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Logits shape         : {logits.shape}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">62</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"First 4 probs        : {np.round(probs[:4, 0], 4)}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">63</span><span class="lc"><span class="tok-kw">assert</span> logits<span class="tok-op">.</span>shape <span class="tok-op">=</span><span class="tok-op">=</span> <span class="tok-op">(</span><span class="tok-num">8</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">64</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">np</span><span class="tok-op">.</span>all<span class="tok-op">(</span><span class="tok-op">(</span>probs <span class="tok-op">&gt;</span><span class="tok-op">=</span> <span class="tok-num">0.0</span><span class="tok-op">)</span> <span class="tok-op">&amp;</span> <span class="tok-op">(</span>probs <span class="tok-op">&lt;</span><span class="tok-op">=</span> <span class="tok-num">1.0</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Trainable parameters : 2,945
+Logits shape         : (8, 1)
+First 4 probs        : [0.1757 0.5833 0.5414 0.606 ]</pre></div><div class="code-note">Returning raw <strong>logits</strong> from <code>forward()</code> is standard design: training passes logits to a BCE-from-logits loss (Lesson 04), while inference applies our NumPy <code>sigmoid(logits)</code>.</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">02_sklearn_mlp_pipeline_numpy.py</span><span class="code-desc">scikit-learn split &amp; scaler, MLPClassifier, manual mini-batches</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;scikit-learn + pandas pipeline with manual mini-batches.
+
+Inputs: synthetic table with 400 rows, 10 features. Outputs: predicted
+probabilities for the 80 validation rows, collected in chunks of 32.
+A plain for-loop over row chunks replaces a DataLoader: same idea, less magic.
+&quot;&quot;&quot;
+import numpy as np
+import pandas as pd
+from sklearn.datasets import make_classification
+from sklearn.model_selection import train_test_split
+from sklearn.neural_network import MLPClassifier
+from sklearn.preprocessing import StandardScaler
+
+
+# 1. Generate a tabular dataset as a pandas DataFrame and split BEFORE scaling
+X, y = make_classification(
+    n_samples=400, n_features=10, n_informative=6, random_state=42
+)
+feature_names = [f&quot;feature_{i}&quot; for i in range(X.shape[1])]
+df = pd.DataFrame(X, columns=feature_names)
+df[&quot;label&quot;] = y
+
+X_train, X_val, y_train, y_val = train_test_split(
+    df[feature_names].to_numpy(), df[&quot;label&quot;].to_numpy(),
+    test_size=0.2, random_state=42, stratify=y,
+)
+
+# 2. Fit StandardScaler strictly on train split, transform both splits
+scaler = StandardScaler()
+X_train_s = scaler.fit_transform(X_train)   # shape: (320, 10)
+X_val_s = scaler.transform(X_val)           # shape: (80, 10)
+
+# 3. Train a scikit-learn MLPClassifier (a finished NumPy-style MLP inside)
+model = MLPClassifier(
+    hidden_layer_sizes=(32,), solver=&quot;lbfgs&quot;, max_iter=500, random_state=42
+)
+model.fit(X_train_s, y_train)
+
+# 4. Collect validation probabilities in manual chunks of 32 rows
+batch_size = 32
+all_probs = []
+n_batches = 0
+for start in range(0, len(X_val_s), batch_size):
+    chunk = X_val_s[start:start + batch_size]   # shape: (&lt;=32, 10)
+    probs_chunk = model.predict_proba(chunk)[:, 1:]  # P(class 1), shape (&lt;=32, 1)
+    all_probs.append(probs_chunk)
+    n_batches += 1
+
+probs = np.concatenate(all_probs, axis=0)       # shape: (80, 1)
+print(f&quot;Validation batches : {n_batches}&quot;)
+print(f&quot;Collected probs    : {probs.shape}, range [{probs.min():.3f}, {probs.max():.3f}]&quot;)
+print(f&quot;Validation accuracy: {np.mean((probs[:, 0] &gt;= 0.5).astype(int) == y_val):.3f}&quot;)
+assert probs.shape == (80, 1)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span>scikit<span class="tok-op">-</span>learn <span class="tok-op">+</span> pandas pipeline <span class="tok-kw">with</span> manual mini<span class="tok-op">-</span>batches<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-type">Inputs</span><span class="tok-op">:</span> synthetic table <span class="tok-kw">with</span> <span class="tok-num">400</span> rows<span class="tok-op">,</span> <span class="tok-num">10</span> features<span class="tok-op">.</span> <span class="tok-type">Outputs</span><span class="tok-op">:</span> predicted</span></span><span class="code-line"><span class="ln">4</span><span class="lc">probabilities <span class="tok-kw">for</span> the <span class="tok-num">80</span> validation rows<span class="tok-op">,</span> collected <span class="tok-kw">in</span> chunks of <span class="tok-num">32</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-type">A</span> plain <span class="tok-kw">for</span><span class="tok-op">-</span>loop over row chunks replaces a <span class="tok-type">DataLoader</span><span class="tok-op">:</span> same idea<span class="tok-op">,</span> less magic<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-kw">import</span> pandas <span class="tok-kw">as</span> <span class="tok-bi">pd</span></span></span><span class="code-line"><span class="ln">9</span><span class="lc"><span class="tok-kw">from</span> sklearn<span class="tok-op">.</span>datasets <span class="tok-kw">import</span> make_classification</span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-kw">from</span> sklearn<span class="tok-op">.</span>model_selection <span class="tok-kw">import</span> train_test_split</span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-kw">from</span> sklearn<span class="tok-op">.</span>neural_network <span class="tok-kw">import</span> <span class="tok-type">MLPClassifier</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc"><span class="tok-kw">from</span> sklearn<span class="tok-op">.</span>preprocessing <span class="tok-kw">import</span> <span class="tok-type">StandardScaler</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc"> </span></span><span class="code-line"><span class="ln">15</span><span class="lc"><span class="tok-com"># 1. Generate a tabular dataset as a pandas DataFrame and split BEFORE scaling</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc"><span class="tok-type">X</span><span class="tok-op">,</span> y <span class="tok-op">=</span> make_classification<span class="tok-op">(</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">    n_samples<span class="tok-op">=</span><span class="tok-num">400</span><span class="tok-op">,</span> n_features<span class="tok-op">=</span><span class="tok-num">10</span><span class="tok-op">,</span> n_informative<span class="tok-op">=</span><span class="tok-num">6</span><span class="tok-op">,</span> random_state<span class="tok-op">=</span><span class="tok-num">42</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc"><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">feature_names <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-str">f"feature_{i}"</span> <span class="tok-kw">for</span> i <span class="tok-kw">in</span> <span class="tok-bi">range</span><span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">.</span>shape<span class="tok-op">[</span><span class="tok-num">1</span><span class="tok-op">]</span><span class="tok-op">)</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">df <span class="tok-op">=</span> <span class="tok-bi">pd</span><span class="tok-op">.</span><span class="tok-type">DataFrame</span><span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">,</span> columns<span class="tok-op">=</span>feature_names<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">df<span class="tok-op">[</span><span class="tok-str">"label"</span><span class="tok-op">]</span> <span class="tok-op">=</span> y</span></span><span class="code-line"><span class="ln">22</span><span class="lc"> </span></span><span class="code-line"><span class="ln">23</span><span class="lc"><span class="tok-type">X_train</span><span class="tok-op">,</span> <span class="tok-type">X_val</span><span class="tok-op">,</span> y_train<span class="tok-op">,</span> y_val <span class="tok-op">=</span> train_test_split<span class="tok-op">(</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc">    df<span class="tok-op">[</span>feature_names<span class="tok-op">]</span><span class="tok-op">.</span>to_numpy<span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">,</span> df<span class="tok-op">[</span><span class="tok-str">"label"</span><span class="tok-op">]</span><span class="tok-op">.</span>to_numpy<span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc">    test_size<span class="tok-op">=</span><span class="tok-num">0.2</span><span class="tok-op">,</span> random_state<span class="tok-op">=</span><span class="tok-num">42</span><span class="tok-op">,</span> stratify<span class="tok-op">=</span>y<span class="tok-op">,</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc"><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">27</span><span class="lc"> </span></span><span class="code-line"><span class="ln">28</span><span class="lc"><span class="tok-com"># 2. Fit StandardScaler strictly on train split, transform both splits</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc">scaler <span class="tok-op">=</span> <span class="tok-type">StandardScaler</span><span class="tok-op">(</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">30</span><span class="lc"><span class="tok-type">X_train_s</span> <span class="tok-op">=</span> scaler<span class="tok-op">.</span>fit_transform<span class="tok-op">(</span><span class="tok-type">X_train</span><span class="tok-op">)</span>   <span class="tok-com"># shape: (320, 10)</span></span></span><span class="code-line"><span class="ln">31</span><span class="lc"><span class="tok-type">X_val_s</span> <span class="tok-op">=</span> scaler<span class="tok-op">.</span>transform<span class="tok-op">(</span><span class="tok-type">X_val</span><span class="tok-op">)</span>           <span class="tok-com"># shape: (80, 10)</span></span></span><span class="code-line"><span class="ln">32</span><span class="lc"> </span></span><span class="code-line"><span class="ln">33</span><span class="lc"><span class="tok-com"># 3. Train a scikit-learn MLPClassifier (a finished NumPy-style MLP inside)</span></span></span><span class="code-line"><span class="ln">34</span><span class="lc">model <span class="tok-op">=</span> <span class="tok-type">MLPClassifier</span><span class="tok-op">(</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc">    hidden_layer_sizes<span class="tok-op">=</span><span class="tok-op">(</span><span class="tok-num">32</span><span class="tok-op">,</span><span class="tok-op">)</span><span class="tok-op">,</span> solver<span class="tok-op">=</span><span class="tok-str">"lbfgs"</span><span class="tok-op">,</span> max_iter<span class="tok-op">=</span><span class="tok-num">500</span><span class="tok-op">,</span> random_state<span class="tok-op">=</span><span class="tok-num">42</span></span></span><span class="code-line"><span class="ln">36</span><span class="lc"><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">37</span><span class="lc">model<span class="tok-op">.</span>fit<span class="tok-op">(</span><span class="tok-type">X_train_s</span><span class="tok-op">,</span> y_train<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">38</span><span class="lc"> </span></span><span class="code-line"><span class="ln">39</span><span class="lc"><span class="tok-com"># 4. Collect validation probabilities in manual chunks of 32 rows</span></span></span><span class="code-line"><span class="ln">40</span><span class="lc">batch_size <span class="tok-op">=</span> <span class="tok-num">32</span></span></span><span class="code-line"><span class="ln">41</span><span class="lc">all_probs <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">42</span><span class="lc">n_batches <span class="tok-op">=</span> <span class="tok-num">0</span></span></span><span class="code-line"><span class="ln">43</span><span class="lc"><span class="tok-kw">for</span> start <span class="tok-kw">in</span> <span class="tok-bi">range</span><span class="tok-op">(</span><span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-bi">len</span><span class="tok-op">(</span><span class="tok-type">X_val_s</span><span class="tok-op">)</span><span class="tok-op">,</span> batch_size<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">44</span><span class="lc">    chunk <span class="tok-op">=</span> <span class="tok-type">X_val_s</span><span class="tok-op">[</span>start<span class="tok-op">:</span>start <span class="tok-op">+</span> batch_size<span class="tok-op">]</span>   <span class="tok-com"># shape: (&lt;=32, 10)</span></span></span><span class="code-line"><span class="ln">45</span><span class="lc">    probs_chunk <span class="tok-op">=</span> model<span class="tok-op">.</span>predict_proba<span class="tok-op">(</span>chunk<span class="tok-op">)</span><span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">:</span><span class="tok-op">]</span>  <span class="tok-com"># P(class 1), shape (&lt;=32, 1)</span></span></span><span class="code-line"><span class="ln">46</span><span class="lc">    all_probs<span class="tok-op">.</span>append<span class="tok-op">(</span>probs_chunk<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">47</span><span class="lc">    n_batches <span class="tok-op">+</span><span class="tok-op">=</span> <span class="tok-num">1</span></span></span><span class="code-line"><span class="ln">48</span><span class="lc"> </span></span><span class="code-line"><span class="ln">49</span><span class="lc">probs <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>concatenate<span class="tok-op">(</span>all_probs<span class="tok-op">,</span> axis<span class="tok-op">=</span><span class="tok-num">0</span><span class="tok-op">)</span>       <span class="tok-com"># shape: (80, 1)</span></span></span><span class="code-line"><span class="ln">50</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Validation batches : {n_batches}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">51</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Collected probs    : {probs.shape}, range [{probs.min():.3f}, {probs.max():.3f}]"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">52</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Validation accuracy: {np.mean((probs[:, 0] &gt;= 0.5).astype(int) == y_val):.3f}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">53</span><span class="lc"><span class="tok-kw">assert</span> probs<span class="tok-op">.</span>shape <span class="tok-op">=</span><span class="tok-op">=</span> <span class="tok-op">(</span><span class="tok-num">80</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">)</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Validation batches : 3
+Collected probs    : (80, 1), range [0.000, 1.000]
+Validation accuracy: 0.925</pre></div><div class="code-note">Always call <code>scaler.fit_transform(X_train)</code> on training data only and <code>scaler.transform(X_val)</code> on validation/test data to avoid data leakage (Lesson 10).</div></div>
+      <div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">03_cost_aware_threshold_tuning.py</span><span class="code-desc">sklearn.metrics cost-aware threshold sweep</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;Cost-aware threshold sweep with scikit-learn metrics.
+
+Inputs: simulated validation probabilities (160 negatives, 40 positives).
+Outputs: cost at the default 0.50 threshold vs. the cheapest threshold found.
+A threshold is a business decision, not part of the model, so we tune it here.
+&quot;&quot;&quot;
+import numpy as np
+from sklearn.metrics import confusion_matrix, f1_score, precision_recall_curve
+
+
+# 1. Simulated validation probabilities from a calibrated risk model
+rng = np.random.default_rng(42)
+y_val = np.array([0] * 160 + [1] * 40)
+probs_val = np.concatenate([rng.beta(2, 6, 160), rng.beta(5, 2, 40)])
+
+# 2. Asymmetric costs: missed case (FN) = $300, unnecessary test (FP) = $30
+cost_fp, cost_fn = 30.0, 300.0
+bayes_tau = cost_fp / (cost_fp + cost_fn)
+
+# 3. Sweep candidate thresholds and record the total cost of each one
+thresholds = np.linspace(0.05, 0.95, 91)
+costs = []
+for tau in thresholds:
+    preds = (probs_val &gt;= tau).astype(int)
+    tn, fp, fn, tp = confusion_matrix(y_val, preds).ravel()
+    costs.append(fp * cost_fp + fn * cost_fn)
+
+best_idx = int(np.argmin(costs))
+best_tau = thresholds[best_idx]
+
+# 4. Compare the default and the best threshold found
+for label, tau in [(&quot;Default (0.50)&quot;, 0.50), (f&quot;Empirical opt ({best_tau:.2f})&quot;, best_tau)]:
+    preds = (probs_val &gt;= tau).astype(int)
+    tn, fp, fn, tp = confusion_matrix(y_val, preds).ravel()
+    total_cost = fp * cost_fp + fn * cost_fn
+    print(f&quot;{label:22s} -&gt; FP={fp:2d}, FN={fn:2d}, F1={f1_score(y_val, preds):.3f}, Cost=${total_cost:.0f}&quot;)
+
+# 5. The theory answer: Bayes-optimal tau* for perfectly calibrated probs
+prec, rec, _ = precision_recall_curve(y_val, probs_val)
+print(f&quot;Theoretical Bayes tau* = {bayes_tau:.3f} | PR curve points = {len(prec)}&quot;)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Cost</span><span class="tok-op">-</span>aware threshold sweep <span class="tok-kw">with</span> scikit<span class="tok-op">-</span>learn metrics<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-type">Inputs</span><span class="tok-op">:</span> simulated validation probabilities <span class="tok-op">(</span><span class="tok-num">160</span> negatives<span class="tok-op">,</span> <span class="tok-num">40</span> positives<span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-type">Outputs</span><span class="tok-op">:</span> cost at the default <span class="tok-num">0.50</span> threshold vs<span class="tok-op">.</span> the cheapest threshold found<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-type">A</span> threshold <span class="tok-kw">is</span> a business decision<span class="tok-op">,</span> <span class="tok-kw">not</span> part of the model<span class="tok-op">,</span> so we tune it here<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-kw">from</span> sklearn<span class="tok-op">.</span>metrics <span class="tok-kw">import</span> confusion_matrix<span class="tok-op">,</span> f1_score<span class="tok-op">,</span> precision_recall_curve</span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"> </span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-com"># 1. Simulated validation probabilities from a calibrated risk model</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc">rng <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>random<span class="tok-op">.</span>default_rng<span class="tok-op">(</span><span class="tok-num">42</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc">y_val <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>array<span class="tok-op">(</span><span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">]</span> <span class="tok-op">*</span> <span class="tok-num">160</span> <span class="tok-op">+</span> <span class="tok-op">[</span><span class="tok-num">1</span><span class="tok-op">]</span> <span class="tok-op">*</span> <span class="tok-num">40</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc">probs_val <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>concatenate<span class="tok-op">(</span><span class="tok-op">[</span>rng<span class="tok-op">.</span>beta<span class="tok-op">(</span><span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">6</span><span class="tok-op">,</span> <span class="tok-num">160</span><span class="tok-op">)</span><span class="tok-op">,</span> rng<span class="tok-op">.</span>beta<span class="tok-op">(</span><span class="tok-num">5</span><span class="tok-op">,</span> <span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">40</span><span class="tok-op">)</span><span class="tok-op">]</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">15</span><span class="lc"> </span></span><span class="code-line"><span class="ln">16</span><span class="lc"><span class="tok-com"># 2. Asymmetric costs: missed case (FN) = $300, unnecessary test (FP) = $30</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">cost_fp<span class="tok-op">,</span> cost_fn <span class="tok-op">=</span> <span class="tok-num">30.0</span><span class="tok-op">,</span> <span class="tok-num">300.0</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc">bayes_tau <span class="tok-op">=</span> cost_fp <span class="tok-op">/</span> <span class="tok-op">(</span>cost_fp <span class="tok-op">+</span> cost_fn<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc"> </span></span><span class="code-line"><span class="ln">20</span><span class="lc"><span class="tok-com"># 3. Sweep candidate thresholds and record the total cost of each one</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">thresholds <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>linspace<span class="tok-op">(</span><span class="tok-num">0.05</span><span class="tok-op">,</span> <span class="tok-num">0.95</span><span class="tok-op">,</span> <span class="tok-num">91</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc">costs <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc"><span class="tok-kw">for</span> tau <span class="tok-kw">in</span> thresholds<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc">    preds <span class="tok-op">=</span> <span class="tok-op">(</span>probs_val <span class="tok-op">&gt;</span><span class="tok-op">=</span> tau<span class="tok-op">)</span><span class="tok-op">.</span>astype<span class="tok-op">(</span><span class="tok-bi">int</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc">    tn<span class="tok-op">,</span> fp<span class="tok-op">,</span> fn<span class="tok-op">,</span> tp <span class="tok-op">=</span> confusion_matrix<span class="tok-op">(</span>y_val<span class="tok-op">,</span> preds<span class="tok-op">)</span><span class="tok-op">.</span>ravel<span class="tok-op">(</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc">    costs<span class="tok-op">.</span>append<span class="tok-op">(</span>fp <span class="tok-op">*</span> cost_fp <span class="tok-op">+</span> fn <span class="tok-op">*</span> cost_fn<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">27</span><span class="lc"> </span></span><span class="code-line"><span class="ln">28</span><span class="lc">best_idx <span class="tok-op">=</span> <span class="tok-bi">int</span><span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>argmin<span class="tok-op">(</span>costs<span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc">best_tau <span class="tok-op">=</span> thresholds<span class="tok-op">[</span>best_idx<span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">30</span><span class="lc"> </span></span><span class="code-line"><span class="ln">31</span><span class="lc"><span class="tok-com"># 4. Compare the default and the best threshold found</span></span></span><span class="code-line"><span class="ln">32</span><span class="lc"><span class="tok-kw">for</span> label<span class="tok-op">,</span> tau <span class="tok-kw">in</span> <span class="tok-op">[</span><span class="tok-op">(</span><span class="tok-str">"Default (0.50)"</span><span class="tok-op">,</span> <span class="tok-num">0.50</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-op">(</span><span class="tok-str">f"Empirical opt ({best_tau:.2f})"</span><span class="tok-op">,</span> best_tau<span class="tok-op">)</span><span class="tok-op">]</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">33</span><span class="lc">    preds <span class="tok-op">=</span> <span class="tok-op">(</span>probs_val <span class="tok-op">&gt;</span><span class="tok-op">=</span> tau<span class="tok-op">)</span><span class="tok-op">.</span>astype<span class="tok-op">(</span><span class="tok-bi">int</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">34</span><span class="lc">    tn<span class="tok-op">,</span> fp<span class="tok-op">,</span> fn<span class="tok-op">,</span> tp <span class="tok-op">=</span> confusion_matrix<span class="tok-op">(</span>y_val<span class="tok-op">,</span> preds<span class="tok-op">)</span><span class="tok-op">.</span>ravel<span class="tok-op">(</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc">    total_cost <span class="tok-op">=</span> fp <span class="tok-op">*</span> cost_fp <span class="tok-op">+</span> fn <span class="tok-op">*</span> cost_fn</span></span><span class="code-line"><span class="ln">36</span><span class="lc">    <span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"{label:22s} -&gt; FP={fp:2d}, FN={fn:2d}, F1={f1_score(y_val, preds):.3f}, Cost=${total_cost:.0f}"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">37</span><span class="lc"> </span></span><span class="code-line"><span class="ln">38</span><span class="lc"><span class="tok-com"># 5. The theory answer: Bayes-optimal tau* for perfectly calibrated probs</span></span></span><span class="code-line"><span class="ln">39</span><span class="lc">prec<span class="tok-op">,</span> rec<span class="tok-op">,</span> _ <span class="tok-op">=</span> precision_recall_curve<span class="tok-op">(</span>y_val<span class="tok-op">,</span> probs_val<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">40</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">f"Theoretical Bayes tau* = {bayes_tau:.3f} | PR curve points = {len(prec)}"</span><span class="tok-op">)</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Default (0.50)         -&gt; FP= 9, FN= 5, F1=0.833, Cost=$1770
+Empirical opt (0.44)   -&gt; FP=20, FN= 2, F1=0.776, Cost=$1200
+Theoretical Bayes tau* = 0.091 | PR curve points = 201</pre></div><div class="code-note">Never blindly use <code>0.50</code> as your classification threshold. Tune <code>tau</code> on a held-out validation split using your real cost matrix.</div></div>
+    </section>
+
+    <section id="exercises">
+      <h2>4. Practice Exercises</h2>
+      <article class="exercise-block" id="ex-1"><div class="ex-head"><span class="ex-num">Exercise 1</span><span class="ex-level">Core</span></div><h4>Count Trainable Parameters of Any NumPy MLP</h4><div class="ex-prompt"><p>Architecture is a memory and sample-size budget. Write <code>build_mlp(layer_sizes)</code> returning NumPy <code>W</code>/<code>b</code> lists for any list like <code>[12, 64, 32, 1]</code>, and count its trainable parameters by summing array sizes. Verify it matches the closed-form sum of weights + biases.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Loop over <code>zip(layer_sizes[:-1], layer_sizes[1:])</code> to create each <code>W</code> of shape <code>(d_in, d_out)</code> and <code>b</code> of shape <code>(d_out,)</code>, then sum <code>W.size</code> over all arrays.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_01_solution.py</span><span class="code-desc">Count MLP parameters from NumPy array sizes</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;Count MLP parameters by summing NumPy array sizes.
+
+Inputs: layer size lists like [12, 64, 32, 1]. Outputs: (weights, biases) lists
+plus the total parameter count. Each layer (d_in -&gt; d_out) needs d_in*d_out
+weights and d_out biases, so the count is a simple sum over arrays.
+&quot;&quot;&quot;
+import numpy as np
+
+
+# 1. Build plain NumPy weight/bias lists for any layer sizes
+def build_mlp(layer_sizes, seed=42):
+    &quot;&quot;&quot;Args: layer_sizes list, e.g. [12, 64, 32, 1]. Returns: (W_list, b_list).
+
+    W[i] has shape (layer_sizes[i], layer_sizes[i+1]); b[i] has shape
+    (layer_sizes[i+1],). Values are random here; only shapes matter for counting.
+    &quot;&quot;&quot;
+    rng = np.random.default_rng(seed)
+    weights, biases = [], []
+    for d_in, d_out in zip(layer_sizes[:-1], layer_sizes[1:]):
+        weights.append(rng.standard_normal((d_in, d_out)) * np.sqrt(2.0 / d_in))
+        biases.append(np.zeros(d_out))
+    return weights, biases
+
+
+# 2. Count parameters by summing the size of every array
+def count_trainable_params(weights, biases):
+    &quot;&quot;&quot;Args: weight list and bias list. Returns: total number of parameters.&quot;&quot;&quot;
+    return int(sum(W.size for W in weights) + sum(b.size for b in biases))
+
+
+# 3. Check two architectures against the closed-form weights + biases sum
+W1, b1 = build_mlp([2, 2, 1])
+W2, b2 = build_mlp([12, 64, 32, 1])
+print(&quot;2-2-1 MLP params  :&quot;, count_trainable_params(W1, b1))
+print(&quot;12-64-32-1 params :&quot;, count_trainable_params(W2, b2))
+assert count_trainable_params(W1, b1) == 9
+assert count_trainable_params(W2, b2) == (12 * 64 + 64) + (64 * 32 + 32) + (32 * 1 + 1)"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Count</span> <span class="tok-type">MLP</span> parameters by summing <span class="tok-type">NumPy</span> array sizes<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-type">Inputs</span><span class="tok-op">:</span> layer size lists like <span class="tok-op">[</span><span class="tok-num">12</span><span class="tok-op">,</span> <span class="tok-num">64</span><span class="tok-op">,</span> <span class="tok-num">32</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">]</span><span class="tok-op">.</span> <span class="tok-type">Outputs</span><span class="tok-op">:</span> <span class="tok-op">(</span>weights<span class="tok-op">,</span> biases<span class="tok-op">)</span> lists</span></span><span class="code-line"><span class="ln">4</span><span class="lc">plus the total parameter count<span class="tok-op">.</span> <span class="tok-type">Each</span> layer <span class="tok-op">(</span>d_in <span class="tok-op">-</span><span class="tok-op">&gt;</span> d_out<span class="tok-op">)</span> needs d_in<span class="tok-op">*</span>d_out</span></span><span class="code-line"><span class="ln">5</span><span class="lc">weights <span class="tok-kw">and</span> d_out biases<span class="tok-op">,</span> so the count <span class="tok-kw">is</span> a simple <span class="tok-bi">sum</span> over arrays<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"> </span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-com"># 1. Build plain NumPy weight/bias lists for any layer sizes</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">build_mlp</span><span class="tok-op">(</span>layer_sizes<span class="tok-op">,</span> seed<span class="tok-op">=</span><span class="tok-num">42</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Args</span><span class="tok-op">:</span> layer_sizes <span class="tok-bi">list</span><span class="tok-op">,</span> e<span class="tok-op">.</span>g<span class="tok-op">.</span> <span class="tok-op">[</span><span class="tok-num">12</span><span class="tok-op">,</span> <span class="tok-num">64</span><span class="tok-op">,</span> <span class="tok-num">32</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">]</span><span class="tok-op">.</span> <span class="tok-type">Returns</span><span class="tok-op">:</span> <span class="tok-op">(</span><span class="tok-type">W_list</span><span class="tok-op">,</span> b_list<span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc">    <span class="tok-type">W</span><span class="tok-op">[</span>i<span class="tok-op">]</span> has shape <span class="tok-op">(</span>layer_sizes<span class="tok-op">[</span>i<span class="tok-op">]</span><span class="tok-op">,</span> layer_sizes<span class="tok-op">[</span>i<span class="tok-op">+</span><span class="tok-num">1</span><span class="tok-op">]</span><span class="tok-op">)</span><span class="tok-op">;</span> b<span class="tok-op">[</span>i<span class="tok-op">]</span> has shape</span></span><span class="code-line"><span class="ln">15</span><span class="lc">    <span class="tok-op">(</span>layer_sizes<span class="tok-op">[</span>i<span class="tok-op">+</span><span class="tok-num">1</span><span class="tok-op">]</span><span class="tok-op">,</span><span class="tok-op">)</span><span class="tok-op">.</span> <span class="tok-type">Values</span> are random here<span class="tok-op">;</span> only shapes matter <span class="tok-kw">for</span> counting<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">    rng <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>random<span class="tok-op">.</span>default_rng<span class="tok-op">(</span>seed<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc">    weights<span class="tok-op">,</span> biases <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-op">[</span><span class="tok-op">]</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">    <span class="tok-kw">for</span> d_in<span class="tok-op">,</span> d_out <span class="tok-kw">in</span> <span class="tok-bi">zip</span><span class="tok-op">(</span>layer_sizes<span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">-</span><span class="tok-num">1</span><span class="tok-op">]</span><span class="tok-op">,</span> layer_sizes<span class="tok-op">[</span><span class="tok-num">1</span><span class="tok-op">:</span><span class="tok-op">]</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">        weights<span class="tok-op">.</span>append<span class="tok-op">(</span>rng<span class="tok-op">.</span>standard_normal<span class="tok-op">(</span><span class="tok-op">(</span>d_in<span class="tok-op">,</span> d_out<span class="tok-op">)</span><span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-bi">np</span><span class="tok-op">.</span>sqrt<span class="tok-op">(</span><span class="tok-num">2.0</span> <span class="tok-op">/</span> d_in<span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">        biases<span class="tok-op">.</span>append<span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span>d_out<span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc">    <span class="tok-kw">return</span> weights<span class="tok-op">,</span> biases</span></span><span class="code-line"><span class="ln">23</span><span class="lc"> </span></span><span class="code-line"><span class="ln">24</span><span class="lc"> </span></span><span class="code-line"><span class="ln">25</span><span class="lc"><span class="tok-com"># 2. Count parameters by summing the size of every array</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">count_trainable_params</span><span class="tok-op">(</span>weights<span class="tok-op">,</span> biases<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">27</span><span class="lc">    <span class="tok-str">"""Args: weight list and bias list. Returns: total number of parameters."""</span></span></span><span class="code-line"><span class="ln">28</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">int</span><span class="tok-op">(</span><span class="tok-bi">sum</span><span class="tok-op">(</span><span class="tok-type">W</span><span class="tok-op">.</span>size <span class="tok-kw">for</span> <span class="tok-type">W</span> <span class="tok-kw">in</span> weights<span class="tok-op">)</span> <span class="tok-op">+</span> <span class="tok-bi">sum</span><span class="tok-op">(</span>b<span class="tok-op">.</span>size <span class="tok-kw">for</span> b <span class="tok-kw">in</span> biases<span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc"> </span></span><span class="code-line"><span class="ln">30</span><span class="lc"> </span></span><span class="code-line"><span class="ln">31</span><span class="lc"><span class="tok-com"># 3. Check two architectures against the closed-form weights + biases sum</span></span></span><span class="code-line"><span class="ln">32</span><span class="lc"><span class="tok-type">W1</span><span class="tok-op">,</span> b1 <span class="tok-op">=</span> build_mlp<span class="tok-op">(</span><span class="tok-op">[</span><span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">]</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">33</span><span class="lc"><span class="tok-type">W2</span><span class="tok-op">,</span> b2 <span class="tok-op">=</span> build_mlp<span class="tok-op">(</span><span class="tok-op">[</span><span class="tok-num">12</span><span class="tok-op">,</span> <span class="tok-num">64</span><span class="tok-op">,</span> <span class="tok-num">32</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">]</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">34</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"2-2-1 MLP params  :"</span><span class="tok-op">,</span> count_trainable_params<span class="tok-op">(</span><span class="tok-type">W1</span><span class="tok-op">,</span> b1<span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"12-64-32-1 params :"</span><span class="tok-op">,</span> count_trainable_params<span class="tok-op">(</span><span class="tok-type">W2</span><span class="tok-op">,</span> b2<span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">36</span><span class="lc"><span class="tok-kw">assert</span> count_trainable_params<span class="tok-op">(</span><span class="tok-type">W1</span><span class="tok-op">,</span> b1<span class="tok-op">)</span> <span class="tok-op">=</span><span class="tok-op">=</span> <span class="tok-num">9</span></span></span><span class="code-line"><span class="ln">37</span><span class="lc"><span class="tok-kw">assert</span> count_trainable_params<span class="tok-op">(</span><span class="tok-type">W2</span><span class="tok-op">,</span> b2<span class="tok-op">)</span> <span class="tok-op">=</span><span class="tok-op">=</span> <span class="tok-op">(</span><span class="tok-num">12</span> <span class="tok-op">*</span> <span class="tok-num">64</span> <span class="tok-op">+</span> <span class="tok-num">64</span><span class="tok-op">)</span> <span class="tok-op">+</span> <span class="tok-op">(</span><span class="tok-num">64</span> <span class="tok-op">*</span> <span class="tok-num">32</span> <span class="tok-op">+</span> <span class="tok-num">32</span><span class="tok-op">)</span> <span class="tok-op">+</span> <span class="tok-op">(</span><span class="tok-num">32</span> <span class="tok-op">*</span> <span class="tok-num">1</span> <span class="tok-op">+</span> <span class="tok-num">1</span><span class="tok-op">)</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>2-2-1 MLP params  : 9
+12-64-32-1 params : 2945</pre></div><div class="code-note">Summing <code>W.size + b.size</code> over every layer works for any architecture you write as NumPy arrays—MLPs, CNNs, or Transformers.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-2"><div class="ex-head"><span class="ex-num">Exercise 2</span><span class="ex-level">Applied</span></div><h4>4-Class Crop Health Forward Pass in NumPy</h4><div class="ex-prompt"><p>Build a forward-only NumPy MLP for classifying satellite soil patches into 4 classes (<code>Healthy</code>, <code>Water-Stressed</code>, <code>Nitrogen-Low</code>, <code>Blight</code>) from <code>6</code> sensor features. Architecture: <code>6 -&gt; 12 (ReLU) -&gt; 8 (ReLU) -&gt; 4 (logits)</code>. Run a batch of <code>5</code> patches through the layers, apply a stable NumPy <code>softmax</code> along <code>axis=1</code>, and print predicted class indices via <code>np.argmax</code>.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Build <code>W</code> arrays of shapes <code>(6, 12)</code>, <code>(12, 8)</code>, <code>(8, 4)</code> and check <code>probs.sum(axis=1)</code> equals ones.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_02_solution.py</span><span class="code-desc">4-class crop-health forward pass in NumPy</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;4-class crop-health forward pass in pure NumPy (6 -&gt; 12 -&gt; 8 -&gt; 4).
+
+Inputs: X shape (5, 6), one row per soil patch. Outputs: class probabilities
+shape (5, 4) from a stable softmax, plus the predicted class per patch.
+Logits become probabilities only after the final layer, via softmax.
+&quot;&quot;&quot;
+import numpy as np
+
+
+# 1. Activation helpers
+def relu(Z):
+    &quot;&quot;&quot;Args: Z array. Returns: element-wise max(Z, 0), same shape.&quot;&quot;&quot;
+    return np.maximum(Z, 0.0)
+
+
+def softmax(Z):
+    &quot;&quot;&quot;Args: logits Z shape (n_samples, n_classes). Returns: probs, rows sum to 1.
+
+    Subtracting the row max first changes nothing mathematically but stops
+    exp() from overflowing on large logits.
+    &quot;&quot;&quot;
+    Z_shifted = Z - Z.max(axis=1, keepdims=True)
+    exp_Z = np.exp(Z_shifted)
+    return exp_Z / exp_Z.sum(axis=1, keepdims=True)
+
+
+# 2. Build the weights for 6 -&gt; 12 -&gt; 8 -&gt; 4 (fixed seed, so results repeat)
+rng = np.random.default_rng(10)
+W1 = rng.standard_normal((6, 12)) * np.sqrt(2.0 / 6)
+b1 = np.zeros(12)
+W2 = rng.standard_normal((12, 8)) * np.sqrt(2.0 / 12)
+b2 = np.zeros(8)
+W3 = rng.standard_normal((8, 4)) * np.sqrt(2.0 / 8)   # 4 crop-health logits
+b3 = np.zeros(4)
+
+# 3. Forward pass layer by layer: Z = A @ W + b, ReLU on hidden layers only
+X = rng.standard_normal((5, 6))                 # shape: (5, 6)
+A1 = relu(X @ W1 + b1)                          # shape: (5, 12)
+A2 = relu(A1 @ W2 + b2)                         # shape: (5, 8)
+logits = A2 @ W3 + b3                           # shape: (5, 4) raw logits
+probs = softmax(logits)                         # shape: (5, 4), rows sum to 1
+preds = np.argmax(probs, axis=1)                # shape: (5,)
+
+assert probs.shape == (5, 4)
+assert np.allclose(probs.sum(axis=1), np.ones(5))
+print(&quot;Class probabilities:&quot;)
+print(np.round(probs, 3))
+print(&quot;Predicted class indices:&quot;, preds.tolist())"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-num">4</span><span class="tok-op">-</span><span class="tok-kw">class</span> crop<span class="tok-op">-</span>health forward <span class="tok-kw">pass</span> <span class="tok-kw">in</span> pure <span class="tok-type">NumPy</span> <span class="tok-op">(</span><span class="tok-num">6</span> <span class="tok-op">-</span><span class="tok-op">&gt;</span> <span class="tok-num">12</span> <span class="tok-op">-</span><span class="tok-op">&gt;</span> <span class="tok-num">8</span> <span class="tok-op">-</span><span class="tok-op">&gt;</span> <span class="tok-num">4</span><span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-type">Inputs</span><span class="tok-op">:</span> <span class="tok-type">X</span> shape <span class="tok-op">(</span><span class="tok-num">5</span><span class="tok-op">,</span> <span class="tok-num">6</span><span class="tok-op">)</span><span class="tok-op">,</span> one row per soil patch<span class="tok-op">.</span> <span class="tok-type">Outputs</span><span class="tok-op">:</span> <span class="tok-kw">class</span> probabilities</span></span><span class="code-line"><span class="ln">4</span><span class="lc">shape <span class="tok-op">(</span><span class="tok-num">5</span><span class="tok-op">,</span> <span class="tok-num">4</span><span class="tok-op">)</span> <span class="tok-kw">from</span> a stable softmax<span class="tok-op">,</span> plus the predicted <span class="tok-kw">class</span> per patch<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-type">Logits</span> become probabilities only after the final layer<span class="tok-op">,</span> via softmax<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"> </span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-com"># 1. Activation helpers</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">relu</span><span class="tok-op">(</span><span class="tok-type">Z</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc">    <span class="tok-str">"""Args: Z array. Returns: element-wise max(Z, 0), same shape."""</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-bi">np</span><span class="tok-op">.</span>maximum<span class="tok-op">(</span><span class="tok-type">Z</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">14</span><span class="lc"> </span></span><span class="code-line"><span class="ln">15</span><span class="lc"> </span></span><span class="code-line"><span class="ln">16</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">softmax</span><span class="tok-op">(</span><span class="tok-type">Z</span><span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Args</span><span class="tok-op">:</span> logits <span class="tok-type">Z</span> shape <span class="tok-op">(</span>n_samples<span class="tok-op">,</span> n_classes<span class="tok-op">)</span><span class="tok-op">.</span> <span class="tok-type">Returns</span><span class="tok-op">:</span> probs<span class="tok-op">,</span> rows <span class="tok-bi">sum</span> to <span class="tok-num">1</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc"> </span></span><span class="code-line"><span class="ln">19</span><span class="lc">    <span class="tok-type">Subtracting</span> the row <span class="tok-bi">max</span> first changes nothing mathematically but stops</span></span><span class="code-line"><span class="ln">20</span><span class="lc">    exp<span class="tok-op">(</span><span class="tok-op">)</span> <span class="tok-kw">from</span> overflowing on large logits<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">22</span><span class="lc">    <span class="tok-type">Z_shifted</span> <span class="tok-op">=</span> <span class="tok-type">Z</span> <span class="tok-op">-</span> <span class="tok-type">Z</span><span class="tok-op">.</span><span class="tok-bi">max</span><span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">,</span> keepdims<span class="tok-op">=</span><span class="tok-kw">True</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">23</span><span class="lc">    exp_Z <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>exp<span class="tok-op">(</span><span class="tok-type">Z_shifted</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc">    <span class="tok-kw">return</span> exp_Z <span class="tok-op">/</span> exp_Z<span class="tok-op">.</span><span class="tok-bi">sum</span><span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">,</span> keepdims<span class="tok-op">=</span><span class="tok-kw">True</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc"> </span></span><span class="code-line"><span class="ln">26</span><span class="lc"> </span></span><span class="code-line"><span class="ln">27</span><span class="lc"><span class="tok-com"># 2. Build the weights for 6 -&gt; 12 -&gt; 8 -&gt; 4 (fixed seed, so results repeat)</span></span></span><span class="code-line"><span class="ln">28</span><span class="lc">rng <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>random<span class="tok-op">.</span>default_rng<span class="tok-op">(</span><span class="tok-num">10</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">29</span><span class="lc"><span class="tok-type">W1</span> <span class="tok-op">=</span> rng<span class="tok-op">.</span>standard_normal<span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-num">6</span><span class="tok-op">,</span> <span class="tok-num">12</span><span class="tok-op">)</span><span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-bi">np</span><span class="tok-op">.</span>sqrt<span class="tok-op">(</span><span class="tok-num">2.0</span> <span class="tok-op">/</span> <span class="tok-num">6</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">30</span><span class="lc">b1 <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span><span class="tok-num">12</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">31</span><span class="lc"><span class="tok-type">W2</span> <span class="tok-op">=</span> rng<span class="tok-op">.</span>standard_normal<span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-num">12</span><span class="tok-op">,</span> <span class="tok-num">8</span><span class="tok-op">)</span><span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-bi">np</span><span class="tok-op">.</span>sqrt<span class="tok-op">(</span><span class="tok-num">2.0</span> <span class="tok-op">/</span> <span class="tok-num">12</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">32</span><span class="lc">b2 <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span><span class="tok-num">8</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">33</span><span class="lc"><span class="tok-type">W3</span> <span class="tok-op">=</span> rng<span class="tok-op">.</span>standard_normal<span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-num">8</span><span class="tok-op">,</span> <span class="tok-num">4</span><span class="tok-op">)</span><span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-bi">np</span><span class="tok-op">.</span>sqrt<span class="tok-op">(</span><span class="tok-num">2.0</span> <span class="tok-op">/</span> <span class="tok-num">8</span><span class="tok-op">)</span>   <span class="tok-com"># 4 crop-health logits</span></span></span><span class="code-line"><span class="ln">34</span><span class="lc">b3 <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span><span class="tok-num">4</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">35</span><span class="lc"> </span></span><span class="code-line"><span class="ln">36</span><span class="lc"><span class="tok-com"># 3. Forward pass layer by layer: Z = A @ W + b, ReLU on hidden layers only</span></span></span><span class="code-line"><span class="ln">37</span><span class="lc"><span class="tok-type">X</span> <span class="tok-op">=</span> rng<span class="tok-op">.</span>standard_normal<span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-num">5</span><span class="tok-op">,</span> <span class="tok-num">6</span><span class="tok-op">)</span><span class="tok-op">)</span>                 <span class="tok-com"># shape: (5, 6)</span></span></span><span class="code-line"><span class="ln">38</span><span class="lc"><span class="tok-type">A1</span> <span class="tok-op">=</span> relu<span class="tok-op">(</span><span class="tok-type">X</span> <span class="tok-op">@</span> <span class="tok-type">W1</span> <span class="tok-op">+</span> b1<span class="tok-op">)</span>                          <span class="tok-com"># shape: (5, 12)</span></span></span><span class="code-line"><span class="ln">39</span><span class="lc"><span class="tok-type">A2</span> <span class="tok-op">=</span> relu<span class="tok-op">(</span><span class="tok-type">A1</span> <span class="tok-op">@</span> <span class="tok-type">W2</span> <span class="tok-op">+</span> b2<span class="tok-op">)</span>                         <span class="tok-com"># shape: (5, 8)</span></span></span><span class="code-line"><span class="ln">40</span><span class="lc">logits <span class="tok-op">=</span> <span class="tok-type">A2</span> <span class="tok-op">@</span> <span class="tok-type">W3</span> <span class="tok-op">+</span> b3                           <span class="tok-com"># shape: (5, 4) raw logits</span></span></span><span class="code-line"><span class="ln">41</span><span class="lc">probs <span class="tok-op">=</span> softmax<span class="tok-op">(</span>logits<span class="tok-op">)</span>                         <span class="tok-com"># shape: (5, 4), rows sum to 1</span></span></span><span class="code-line"><span class="ln">42</span><span class="lc">preds <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>argmax<span class="tok-op">(</span>probs<span class="tok-op">,</span> axis<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">)</span>                <span class="tok-com"># shape: (5,)</span></span></span><span class="code-line"><span class="ln">43</span><span class="lc"> </span></span><span class="code-line"><span class="ln">44</span><span class="lc"><span class="tok-kw">assert</span> probs<span class="tok-op">.</span>shape <span class="tok-op">=</span><span class="tok-op">=</span> <span class="tok-op">(</span><span class="tok-num">5</span><span class="tok-op">,</span> <span class="tok-num">4</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">45</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">np</span><span class="tok-op">.</span>allclose<span class="tok-op">(</span>probs<span class="tok-op">.</span><span class="tok-bi">sum</span><span class="tok-op">(</span>axis<span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-bi">np</span><span class="tok-op">.</span>ones<span class="tok-op">(</span><span class="tok-num">5</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">46</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"Class probabilities:"</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">47</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-bi">np</span><span class="tok-op">.</span><span class="tok-bi">round</span><span class="tok-op">(</span>probs<span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">48</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"Predicted class indices:"</span><span class="tok-op">,</span> preds<span class="tok-op">.</span>tolist<span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Class probabilities:
+[[0.23  0.11  0.259 0.402]
+ [0.25  0.28  0.23  0.241]
+ [0.296 0.208 0.189 0.306]
+ [0.412 0.177 0.243 0.168]
+ [0.359 0.151 0.173 0.316]]
+Predicted class indices: [3, 1, 3, 0, 0]</pre></div><div class="code-note">Always use <code>axis=1</code> in <code>softmax</code> and <code>np.argmax</code> so normalization happens across the class dimension, never across the batch.</div></div></div></details></div></article>
+      <article class="exercise-block" id="ex-3"><div class="ex-head"><span class="ex-num">Exercise 3</span><span class="ex-level">Challenge</span></div><h4>Verify Why the Training Flag (Train vs. Eval) Matters for Dropout</h4><div class="ex-prompt"><p>Create a small NumPy block combining one dense layer (<code>W</code> shape <code>(6, 6)</code>) and <code>dropout(..., p=0.5, training=...)</code>. Demonstrate with <code>np.array_equal</code> that running the same input twice with <code>training=True</code> produces different outputs, whereas twice with <code>training=False</code> is 100% deterministic.</p></div><div class="ex-disclosures"><details class="ex-hint"><summary>Hint</summary><div class="ex-disclosure-body"><p>Pass <code>training=True</code> for the first two forward passes, then <code>training=False</code>, and compare outputs using <code>np.array_equal</code>.</p></div></details><details class="ex-solution"><summary>Solution</summary><div class="ex-disclosure-body"><div class="code-block"><div class="code-header"><div class="code-meta"><span class="code-file">exercise_03_solution.py</span><span class="code-desc">Dropout training flag: train vs eval passes</span></div><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre class="code-body" data-raw="&quot;&quot;&quot;Why the training flag matters: dropout on vs. dropout off.
+
+Inputs: X shape (2, 6) of ones through one dense layer, then dropout p=0.5.
+Outputs: two training passes differ (random mask), two eval passes are identical.
+Dropout is random during training but the identity function at prediction time.
+&quot;&quot;&quot;
+import numpy as np
+
+
+# 1. Dropout as a plain function with a training flag
+def dropout(A, p, training, rng):
+    &quot;&quot;&quot;Args: A activations, drop prob p, training flag, rng. Returns: masked A.
+
+    Training: each entry is zeroed with prob p and survivors scaled by 1/(1-p).
+    Eval (training=False): returns A unchanged, so predictions are deterministic.
+    &quot;&quot;&quot;
+    if not training:
+        return A
+    keep = rng.random(A.shape) &gt;= p          # True where the unit survives
+    return A * keep / (1.0 - p)
+
+
+def block_forward(X, W, b, p, training, rng):
+    &quot;&quot;&quot;Args: X (2,6), W (6,6), b (6,), p, training flag, rng. Returns: output (2,6).&quot;&quot;&quot;
+    A = X @ W + b                              # dense layer, shape: (2, 6)
+    return dropout(A, p=p, training=training, rng=rng)
+
+
+# 2. Fixed weights and input, so only the dropout mask can differ between passes
+rng = np.random.default_rng(5)
+W = rng.standard_normal((6, 6)) * np.sqrt(2.0 / 6)
+b = np.zeros(6)
+X = np.ones((2, 6))
+
+# 3. Training mode: Dropout randomly zeroes ~50% of activations each pass
+out_train_1 = block_forward(X, W, b, p=0.5, training=True, rng=rng)
+out_train_2 = block_forward(X, W, b, p=0.5, training=True, rng=rng)
+print(&quot;Train passes identical?:&quot;, np.array_equal(out_train_1, out_train_2))
+
+# 4. Eval mode: dropout is the identity, so repeated passes must match exactly
+out_eval_1 = block_forward(X, W, b, p=0.5, training=False, rng=rng)
+out_eval_2 = block_forward(X, W, b, p=0.5, training=False, rng=rng)
+assert np.array_equal(out_eval_1, out_eval_2)
+print(&quot;Eval passes identical? :&quot;, np.array_equal(out_eval_1, out_eval_2))"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Why</span> the training flag matters<span class="tok-op">:</span> dropout on vs<span class="tok-op">.</span> dropout off<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">2</span><span class="lc"> </span></span><span class="code-line"><span class="ln">3</span><span class="lc"><span class="tok-type">Inputs</span><span class="tok-op">:</span> <span class="tok-type">X</span> shape <span class="tok-op">(</span><span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">6</span><span class="tok-op">)</span> of ones through one dense layer<span class="tok-op">,</span> then dropout p<span class="tok-op">=</span><span class="tok-num">0.5</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-type">Outputs</span><span class="tok-op">:</span> two training passes differ <span class="tok-op">(</span>random mask<span class="tok-op">)</span><span class="tok-op">,</span> two eval passes are identical<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-type">Dropout</span> <span class="tok-kw">is</span> random during training but the identity function at prediction time<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">6</span><span class="lc"><span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">7</span><span class="lc"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> <span class="tok-bi">np</span></span></span><span class="code-line"><span class="ln">8</span><span class="lc"> </span></span><span class="code-line"><span class="ln">9</span><span class="lc"> </span></span><span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-com"># 1. Dropout as a plain function with a training flag</span></span></span><span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">dropout</span><span class="tok-op">(</span><span class="tok-type">A</span><span class="tok-op">,</span> p<span class="tok-op">,</span> training<span class="tok-op">,</span> rng<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">12</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span><span class="tok-type">Args</span><span class="tok-op">:</span> <span class="tok-type">A</span> activations<span class="tok-op">,</span> drop prob p<span class="tok-op">,</span> training flag<span class="tok-op">,</span> rng<span class="tok-op">.</span> <span class="tok-type">Returns</span><span class="tok-op">:</span> masked <span class="tok-type">A</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">13</span><span class="lc"> </span></span><span class="code-line"><span class="ln">14</span><span class="lc">    <span class="tok-type">Training</span><span class="tok-op">:</span> each entry <span class="tok-kw">is</span> zeroed <span class="tok-kw">with</span> prob p <span class="tok-kw">and</span> survivors scaled by <span class="tok-num">1</span><span class="tok-op">/</span><span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">-</span>p<span class="tok-op">)</span><span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">15</span><span class="lc">    <span class="tok-type">Eval</span> <span class="tok-op">(</span>training<span class="tok-op">=</span><span class="tok-kw">False</span><span class="tok-op">)</span><span class="tok-op">:</span> returns <span class="tok-type">A</span> unchanged<span class="tok-op">,</span> so predictions are deterministic<span class="tok-op">.</span></span></span><span class="code-line"><span class="ln">16</span><span class="lc">    <span class="tok-str">""</span><span class="tok-op">"</span></span></span><span class="code-line"><span class="ln">17</span><span class="lc">    <span class="tok-kw">if</span> <span class="tok-kw">not</span> training<span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">18</span><span class="lc">        <span class="tok-kw">return</span> <span class="tok-type">A</span></span></span><span class="code-line"><span class="ln">19</span><span class="lc">    keep <span class="tok-op">=</span> rng<span class="tok-op">.</span>random<span class="tok-op">(</span><span class="tok-type">A</span><span class="tok-op">.</span>shape<span class="tok-op">)</span> <span class="tok-op">&gt;</span><span class="tok-op">=</span> p          <span class="tok-com"># True where the unit survives</span></span></span><span class="code-line"><span class="ln">20</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-type">A</span> <span class="tok-op">*</span> keep <span class="tok-op">/</span> <span class="tok-op">(</span><span class="tok-num">1.0</span> <span class="tok-op">-</span> p<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">21</span><span class="lc"> </span></span><span class="code-line"><span class="ln">22</span><span class="lc"> </span></span><span class="code-line"><span class="ln">23</span><span class="lc"><span class="tok-kw">def</span> <span class="tok-def">block_forward</span><span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">,</span> <span class="tok-type">W</span><span class="tok-op">,</span> b<span class="tok-op">,</span> p<span class="tok-op">,</span> training<span class="tok-op">,</span> rng<span class="tok-op">)</span><span class="tok-op">:</span></span></span><span class="code-line"><span class="ln">24</span><span class="lc">    <span class="tok-str">"""Args: X (2,6), W (6,6), b (6,), p, training flag, rng. Returns: output (2,6)."""</span></span></span><span class="code-line"><span class="ln">25</span><span class="lc">    <span class="tok-type">A</span> <span class="tok-op">=</span> <span class="tok-type">X</span> <span class="tok-op">@</span> <span class="tok-type">W</span> <span class="tok-op">+</span> b                              <span class="tok-com"># dense layer, shape: (2, 6)</span></span></span><span class="code-line"><span class="ln">26</span><span class="lc">    <span class="tok-kw">return</span> dropout<span class="tok-op">(</span><span class="tok-type">A</span><span class="tok-op">,</span> p<span class="tok-op">=</span>p<span class="tok-op">,</span> training<span class="tok-op">=</span>training<span class="tok-op">,</span> rng<span class="tok-op">=</span>rng<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">27</span><span class="lc"> </span></span><span class="code-line"><span class="ln">28</span><span class="lc"> </span></span><span class="code-line"><span class="ln">29</span><span class="lc"><span class="tok-com"># 2. Fixed weights and input, so only the dropout mask can differ between passes</span></span></span><span class="code-line"><span class="ln">30</span><span class="lc">rng <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>random<span class="tok-op">.</span>default_rng<span class="tok-op">(</span><span class="tok-num">5</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">31</span><span class="lc"><span class="tok-type">W</span> <span class="tok-op">=</span> rng<span class="tok-op">.</span>standard_normal<span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-num">6</span><span class="tok-op">,</span> <span class="tok-num">6</span><span class="tok-op">)</span><span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-bi">np</span><span class="tok-op">.</span>sqrt<span class="tok-op">(</span><span class="tok-num">2.0</span> <span class="tok-op">/</span> <span class="tok-num">6</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">32</span><span class="lc">b <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>zeros<span class="tok-op">(</span><span class="tok-num">6</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">33</span><span class="lc"><span class="tok-type">X</span> <span class="tok-op">=</span> <span class="tok-bi">np</span><span class="tok-op">.</span>ones<span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-num">6</span><span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">34</span><span class="lc"> </span></span><span class="code-line"><span class="ln">35</span><span class="lc"><span class="tok-com"># 3. Training mode: Dropout randomly zeroes ~50% of activations each pass</span></span></span><span class="code-line"><span class="ln">36</span><span class="lc">out_train_1 <span class="tok-op">=</span> block_forward<span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">,</span> <span class="tok-type">W</span><span class="tok-op">,</span> b<span class="tok-op">,</span> p<span class="tok-op">=</span><span class="tok-num">0.5</span><span class="tok-op">,</span> training<span class="tok-op">=</span><span class="tok-kw">True</span><span class="tok-op">,</span> rng<span class="tok-op">=</span>rng<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">37</span><span class="lc">out_train_2 <span class="tok-op">=</span> block_forward<span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">,</span> <span class="tok-type">W</span><span class="tok-op">,</span> b<span class="tok-op">,</span> p<span class="tok-op">=</span><span class="tok-num">0.5</span><span class="tok-op">,</span> training<span class="tok-op">=</span><span class="tok-kw">True</span><span class="tok-op">,</span> rng<span class="tok-op">=</span>rng<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">38</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"Train passes identical?:"</span><span class="tok-op">,</span> <span class="tok-bi">np</span><span class="tok-op">.</span>array_equal<span class="tok-op">(</span>out_train_1<span class="tok-op">,</span> out_train_2<span class="tok-op">)</span><span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">39</span><span class="lc"> </span></span><span class="code-line"><span class="ln">40</span><span class="lc"><span class="tok-com"># 4. Eval mode: dropout is the identity, so repeated passes must match exactly</span></span></span><span class="code-line"><span class="ln">41</span><span class="lc">out_eval_1 <span class="tok-op">=</span> block_forward<span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">,</span> <span class="tok-type">W</span><span class="tok-op">,</span> b<span class="tok-op">,</span> p<span class="tok-op">=</span><span class="tok-num">0.5</span><span class="tok-op">,</span> training<span class="tok-op">=</span><span class="tok-kw">False</span><span class="tok-op">,</span> rng<span class="tok-op">=</span>rng<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">42</span><span class="lc">out_eval_2 <span class="tok-op">=</span> block_forward<span class="tok-op">(</span><span class="tok-type">X</span><span class="tok-op">,</span> <span class="tok-type">W</span><span class="tok-op">,</span> b<span class="tok-op">,</span> p<span class="tok-op">=</span><span class="tok-num">0.5</span><span class="tok-op">,</span> training<span class="tok-op">=</span><span class="tok-kw">False</span><span class="tok-op">,</span> rng<span class="tok-op">=</span>rng<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">43</span><span class="lc"><span class="tok-kw">assert</span> <span class="tok-bi">np</span><span class="tok-op">.</span>array_equal<span class="tok-op">(</span>out_eval_1<span class="tok-op">,</span> out_eval_2<span class="tok-op">)</span></span></span><span class="code-line"><span class="ln">44</span><span class="lc"><span class="tok-bi">print</span><span class="tok-op">(</span><span class="tok-str">"Eval passes identical? :"</span><span class="tok-op">,</span> <span class="tok-bi">np</span><span class="tok-op">.</span>array_equal<span class="tok-op">(</span>out_eval_1<span class="tok-op">,</span> out_eval_2<span class="tok-op">)</span><span class="tok-op">)</span></span></span></code></pre><div class="code-output"><div class="code-output-label">Output</div><pre>Train passes identical?: False
+Eval passes identical? : True</pre></div><div class="code-note">Forgetting to switch dropout off (<code>training=False</code>) before validation or serving is one of the most common silent bugs.</div></div></div></details></div></article>
+    </section>
+    </div>
+
+    <nav class="lesson-footer-nav" aria-label="Lesson navigation">
+      <a class="nav-link nav-prev" href="02_activations_and_nonlinearity.html"><span class="nav-label">Previous</span><span class="nav-title">02 Activation functions</span></a>
+      <a class="nav-link nav-center" href="nn.html"><span class="nav-label">Index</span><span class="nav-title">Syllabus</span></a>
+      <a class="nav-link nav-next" href="04_loss_functions_and_likelihood.html"><span class="nav-label">Next</span><span class="nav-title">04 Loss functions</span></a>
+    </nav>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>NN 101: Neural networks in Python and NumPy</span>
+    <a href="nn.html">Syllabus</a>
+  </div>
+</footer>
+<script src="course.js"></script>
+</body>
+</html>
