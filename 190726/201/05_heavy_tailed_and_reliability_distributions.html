@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Heavy-Tailed and Reliability Distributions – Study Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet">
+<script>
+window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea']}};
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+:root{--bg:#fbfaf7;--card:#fff;--ink:#1d2433;--muted:#5d6678;--line:#e3e0d8;--accent:#8b1a1a;--accent2:#1f3a8a;--soft:#f4efe9;--def:#eef3ff;--key:#fff6e0;--ok:#e8f6ec;--bad:#fdeaea;--nav:#fffffff2;--shadow:0 1px 3px rgba(20,25,40,.08)}
+:root[data-theme=dark]{--bg:#12151c;--card:#1a1f2b;--ink:#e8eaf0;--muted:#9aa3b5;--line:#2c3446;--accent:#ff8a80;--accent2:#8fb0ff;--soft:#222839;--def:#1b2540;--key:#2e2915;--ok:#16301f;--bad:#3a1b1b;--nav:#12151cf2;--shadow:none}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Inter,system-ui,sans-serif}
+nav{position:sticky;top:0;z-index:50;background:var(--nav);backdrop-filter:blur(8px);border-bottom:2px solid var(--accent);display:flex;align-items:center;gap:4px;padding:8px 16px;overflow-x:auto;white-space:nowrap}
+nav a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;padding:6px 11px;border-radius:7px}
+nav a:hover{background:var(--soft);color:var(--ink)}nav a.on{background:var(--accent);color:#fff}
+nav button{margin-left:auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:5px 10px;cursor:pointer;font-size:15px}
+main{max-width:920px;margin:0 auto;padding:0 18px 80px}
+header.hero{padding:44px 0 10px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.tag{display:inline-block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1,h2,h3{font-family:'Source Serif 4',Georgia,serif;line-height:1.25}
+h1{font-size:2.3rem;margin:.2em 0}h2{font-size:1.65rem;margin:2.4em 0 .5em;padding-bottom:.25em;border-bottom:2px solid var(--accent)}h3{font-size:1.2rem;margin:1.6em 0 .4em;color:var(--accent2)}
+p{margin:.6em 0}.lead{color:var(--muted);font-size:1.05rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:16px 0;box-shadow:var(--shadow)}
+.box{border-left:4px solid var(--accent2);background:var(--def);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.box.key{border-color:#d49a00;background:var(--key)}.box.warn{border-color:var(--accent);background:var(--bad)}.box b.t{display:block;font-size:12px;letter-spacing:.07em;text-transform:uppercase;margin-bottom:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.step{margin:10px 0;padding-left:14px;border-left:3px solid var(--line)}.step>b:first-child{color:var(--accent2)}
+.sol{background:var(--ok);border-radius:10px;padding:10px 16px;margin:12px 0;font-weight:500}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:12px 0}th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right}th{background:var(--soft);font-weight:600}td:first-child,th:first-child{text-align:center}
+.tw{overflow-x:auto}table.l td,table.l th{text-align:left}
+mark{background:#ffe27a66;color:inherit;padding:0 3px;border-radius:3px;font-weight:600}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin:10px 0;background:var(--card)}summary{cursor:pointer;font-weight:600;color:var(--accent2)}
+.mjx-chtml{outline:0}mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;margin:.9em 0!important}
+.calc label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:3px}.calc input,.calc select{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin:10px 0}
+button.b{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font:inherit;font-weight:600;margin:4px 6px 4px 0}button.b.alt{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.kpi{background:var(--soft);border-radius:10px;padding:10px 12px}.kpi small{display:block;color:var(--muted);font-size:12px}.kpi b{font-size:1.15rem}
+.opt{display:block;width:100%;text-align:left;margin:5px 0;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer;font:inherit}.opt:hover{background:var(--soft)}.opt.right{background:var(--ok);border-color:#2e9e57}.opt.wrong{background:var(--bad);border-color:var(--accent)}
+.q p.fb{font-weight:600}svg text{fill:var(--muted);font-size:11px}
+footer{color:var(--muted);font-size:13px;text-align:center;padding:30px 0}
+@media(max-width:600px){h1{font-size:1.7rem}h2{font-size:1.35rem}.card{padding:14px}}
+/* ===== polish: overflow, spacing, consistency ===== */
+html{-webkit-text-size-adjust:100%}
+body{overflow-x:hidden}
+p,li,td,th,summary,h1,h2,h3{overflow-wrap:break-word}
+main>section,header.hero{min-width:0}
+h2{margin:2.4em 0 .6em}
+h3{margin:1.7em 0 .5em}h2+h3,section>h3:first-child{margin-top:1em}
+h3+.card,h3+.box,h3+.tw{margin-top:8px}
+.card>:first-child,.box>:first-child,.sol>:first-child{margin-top:0}
+.card>:last-child,.box>:last-child,.sol>:last-child,details>p:last-child{margin-bottom:0}
+nav{scrollbar-width:thin;gap:2px}
+nav a{flex:0 0 auto}
+nav button{position:sticky;right:0;flex:0 0 auto;box-shadow:-10px 0 8px -4px var(--nav)}
+.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.grid>.card{margin:0;overflow-x:auto;overflow-y:hidden}
+.grid>.card mjx-container:not([display=true]){display:inline-block;max-width:none}
+.step,.sol,.box{overflow-x:auto;overflow-y:hidden}
+.step mjx-container:not([display=true]),.sol mjx-container:not([display=true]){max-width:none}
+.card,.box,.step,.sol,details{min-width:0}
+.step{margin:12px 0}
+.sol{line-height:1.6}
+mjx-container,mjx-container *{overflow-wrap:normal!important;word-break:normal!important;white-space:nowrap}
+mjx-container:not([display=true]){display:inline-block;max-width:none;vertical-align:baseline}
+mjx-container[display=true]{display:block;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:.2em 0;margin:.8em 0!important}
+.tw{-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;margin:12px 0}
+.tw table{margin:0;min-width:520px}
+.tw table.l{min-width:640px}
+.tw tr:last-child td{border-bottom:0}
+table.l td,table.l th{vertical-align:top;text-align:left}
+table.l td:first-child{font-weight:600;min-width:130px}
+td,th{overflow-wrap:normal}
+details>summary{outline:0}details[open]>summary{margin-bottom:6px}
+.calc input,.calc select{width:100%;min-width:0;font-size:16px}
+.calc .row{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
+.calc h3{margin-bottom:.6em}
+.row>*{min-width:0}
+.kpi b{overflow-wrap:anywhere;display:block}
+button.b{min-height:40px}
+svg{max-width:100%;height:auto;display:block}
+footer{border-top:1px solid var(--line);margin-top:48px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(max-width:600px){main{padding:0 14px 60px}header.hero{padding-top:28px}nav{padding:6px 10px}table{font-size:13.5px}th,td{padding:6px 8px}button.b{width:100%;margin:4px 0}.card{padding:14px 14px}}
+@media print{nav{display:none}.card,.box,details{break-inside:avoid;box-shadow:none}}
+</style>
+</head>
+<body>
+<nav id="nav">
+<a href="#scen">Scenario</a><a href="#def">Definition</a><a href="#concept">Visuals</a><a href="#gambeta">Gamma &amp; Beta</a><a href="#heavy">Cauchy &amp; Lap</a><a href="#compare">Compare</a><a href="#rel">Weib, LN, t</a><a href="#practice">Practice</a><a href="#deriv">Derivations</a><a href="#formulas">Formulas</a><a href="#calc">Lab &amp; Quiz</a>
+<button id="th" title="Toggle theme" aria-label="Toggle theme">☀☾</button>
+</nav>
+<main>
+<header class="hero">
+<span class="tag">STAT 201 · Unit 3 · Specialized Families</span>
+<h1>Heavy-Tailed and Reliability Distributions</h1>
+<p class="lead">Eight continuous families handle skewed wait times, proportions, wild outliers, aging hardware, and small-sample inference. Every PDF, moment threshold, and lecture-note slip is laid out side by side.</p>
+</header>
+
+<section id="scen">
+<h2>1 · A real-life case, solved</h2>
+<div class="card">
+<p>An offshore wind-turbine engineer monitors four separate random quantities on one site: (a) main gearbox bearing lifetime \(T\) in years, modeled as \(\operatorname{Weibull}(k = 2.5, \lambda = 10)\); (b) annual revenue index \(R = e^Y\) where \(Y \sim N(0, 0.5^2)\) (Log-normal); (c) differences between consecutive vibration sensor readings (Laplace); and (d) the ratio of two zero-mean sensor errors (Cauchy). Compute the probability that a bearing survives past \(12\) years and the mean revenue index.</p>
+<div class="step"><b>Step 1 · Weibull survival past 12 years.</b> From \(P(T\gt x)=e^{-(x/\lambda)^k}\), \((12/10)^{2.5}=1.44\sqrt{1.2}\approx 1.57744\), so \(P(T\gt 12)=e^{-1.57744}\approx 0.2065\) (\(20.65\%\)). Because \(k=2.5\gt 1\), the failure rate rises with age.</div>
+<div class="step"><b>Step 2 · Log-normal mean vs. median.</b> With \(\mu=0,\sigma=0.5\), median is \(e^0=1.000\) while mean is \(e^{0+0.25/2}=e^{0.125}\approx 1.1331\) (\(13.3\%\) higher from right skew).</div>
+<div class="step"><b>Step 3 · Sensor differences and ratios.</b> Laplace keeps finite variance \(2\beta^2\); Cauchy has power-law tails with no mean or variance.</div>
+<div class="sol">Bearing survival past \(12\) years is \(20.65\%\); revenue median is \(1.000\) and mean is \(1.1331\).</div>
+</div>
+</section>
+
+<section id="def">
+<h2>2 · Definition</h2>
+<p>Classical bell curves fail when data are bounded on \([0, 1]\), skewed strictly positive, sharply peaked at zero, or prone to extreme spikes. <mark>Tail weight</mark> measures how slowly a PDF drops to zero far from the center; <mark>hazard rate</mark> measures the instantaneous failure rate of an item that has already survived to time \(x\).</p>
+<div class="box"><b class="t">Core concepts: heavy tails and failure rate</b>
+A distribution has a <strong>heavy tail</strong> if its PDF decays slower than an exponential curve (for example, power-law decay \(x^{-p}\) in Cauchy or Student's \(t\)). Heavy tails can make higher moments, variance, or even the mean diverge to infinity or fail to exist. For a positive lifetime \(T\), the hazard rate is \(h(x) = f(x)/[1 - F(x)]\): decreasing means early defects ("infant mortality"), constant means memoryless random shocks, and increasing means aging wear-out.</div>
+<div class="grid">
+<div class="card"><b>Shape parameter</b><br>Controls curve geometry (skew, peak, or failure trend) rather than just shifting or stretching the axis.</div>
+<div class="card"><b>Scale vs. rate</b><br>For rate \(\beta\), multiplying \(x\) by a unit shrinks \(\beta\). For scale \(\theta = 1/\beta\), \(\theta\) shares the units of \(x\).</div>
+<div class="card"><b>Existence thresholds</b><br>The integral \(\int |x|^r f(x)\,dx\) must be finite for the \(r\)-th moment to exist. Cauchy fails even for \(r = 1\).</div>
+</div>
+</section>
+
+<section id="concept">
+<h2>3 · The idea in plain words</h2>
+<div class="card">
+<p>Compare two pictures before memorizing formulas. Panel (a) plots three symmetric distributions centered at \(0\) with unit scale parameter: Laplace has the sharpest spike (\(0.500\)), Normal peaks in the middle (\(0.399\)), and Cauchy peaks lowest (\(0.318\)) because it pushes much more probability far out into the tails. Panel (b) plots Weibull densities for \(\lambda = 1\): changing only \(k\) bends the curve from immediate decay (\(k = 0.8\)) to a skewed hump (\(k = 1.5\)) to a near-bell wear-out curve (\(k = 3.0\)).</p>
+<svg viewBox="0 0 680 230" width="100%" role="img" aria-label="Two-panel plot comparing Normal, Laplace, and Cauchy tails on the left and Weibull shapes k=0.8, 1.5, 3.0 on the right">
+  <g transform="translate(20,16)">
+    <text x="150" y="10" text-anchor="middle" font-weight="600">(a) Tail weight: Normal vs. Laplace vs. Cauchy</text>
+    <line x1="25" y1="168" x2="295" y2="168" stroke="var(--line)" stroke-width="1.5"/>
+    <line x1="160" y1="22" x2="160" y2="168" stroke="var(--line)" stroke-width="1" stroke-dasharray="3,3"/>
+    <polyline points="25,166 52,163 79,155 106,131 133,69 160,33 187,69 214,131 241,155 268,163 295,166" fill="none" stroke="#2e7d5b" stroke-width="2.1"/>
+    <polyline points="25,168 52,168 79,167 106,153 133,103 160,60 187,103 214,153 241,167 268,168 295,168" fill="none" stroke="var(--accent2)" stroke-width="2.1" stroke-dasharray="5,3"/>
+    <polyline points="25,165 52,163 79,159 106,151 133,125 160,82 187,125 214,151 241,159 268,163 295,165" fill="none" stroke="var(--accent)" stroke-width="2.2"/>
+    <text x="160" y="184" text-anchor="middle">0</text><text x="79" y="184" text-anchor="middle">-3</text><text x="241" y="184" text-anchor="middle">+3</text>
+    <text x="166" y="34" fill="#2e7d5b">Laplace (0.500)</text><text x="180" y="60" fill="var(--accent2)">Normal (0.399)</text><text x="188" y="88" fill="var(--accent)">Cauchy (0.318)</text>
+    <text x="160" y="202" text-anchor="middle">Cauchy stays above Normal far in the tails</text>
+  </g>
+  <g transform="translate(360,16)">
+    <text x="145" y="10" text-anchor="middle" font-weight="600">(b) Weibull(k, λ = 1) failure shapes</text>
+    <line x1="28" y1="168" x2="288" y2="168" stroke="var(--line)" stroke-width="1.5"/>
+    <line x1="28" y1="22" x2="28" y2="168" stroke="var(--line)" stroke-width="1.5"/>
+    <polyline points="32,29 37,48 45,69 54,84 71,105 97,125 132,142 175,154 227,162 288,165" fill="none" stroke="var(--accent)" stroke-width="2.1"/>
+    <polyline points="28,168 37,118 54,83 70,73 89,78 115,96 149,124 193,150 245,164 288,167" fill="none" stroke="#2e7d5b" stroke-width="2.1" stroke-dasharray="5,3"/>
+    <polyline points="28,168 45,161 63,131 80,82 95,45 103,38 115,47 132,83 149,128 167,156 193,167 288,168" fill="none" stroke="var(--accent2)" stroke-width="2.2"/>
+    <text x="28" y="184" text-anchor="middle">0</text><text x="115" y="184" text-anchor="middle">1</text><text x="201" y="184" text-anchor="middle">2</text><text x="288" y="184" text-anchor="middle">3</text>
+    <text x="24" y="60" text-anchor="end">1.0</text><text x="48" y="34" fill="var(--accent)">k = 0.8</text><text x="135" y="42" fill="var(--accent2)">k = 3.0</text><text x="138" y="88" fill="#2e7d5b">k = 1.5</text>
+    <text x="155" y="202" text-anchor="middle">decreasing, skewed, and wear-out regimes</text>
+  </g>
+</svg>
+</div>
+<div class="box key"><b class="t">Big picture</b>Check tail decay and support first. A distribution on \([0, 1]\) suggests Beta; a positive lifetime with changing failure rate suggests Weibull; a sum of independent Exponential waits gives Gamma; and wild ratios of normal errors lead to Cauchy.</div>
+</section>
+
+<section id="gambeta">
+<h2>4 · Gamma and Beta distributions</h2>
+
+<h3>Gamma distribution: waiting until \(\alpha\) events occur</h3>
+<p>Models total waiting time until \(\alpha\) independent events occur in a Poisson process of rate \(\beta\gt 0\) (monthly rainfall, insurance claims, \(k\)-th customer wait, \(r\) radioactive emissions). Shape-rate parameterization (\(\alpha\gt 0,\beta\gt 0\)):</p>
+<div class="box"><b class="t">PDF and moments of \(\operatorname{Gamma}(\alpha,\text{rate }\beta)\)</b>
+\[f(x)=\frac{\beta^\alpha}{\Gamma(\alpha)}x^{\alpha-1}e^{-\beta x}\;(x\gt 0),\qquad M_X(t)=\left(\frac{\beta}{\beta-t}\right)^\alpha\;(t\lt\beta).\]
+\(E[X^n]=\frac{\Gamma(n+\alpha)}{\beta^n\Gamma(\alpha)}\), \(E[X]=\frac{\alpha}{\beta}\), \(\operatorname{Var}(X)=\frac{\alpha}{\beta^2}\), \(\gamma_1=\frac{2}{\sqrt{\alpha}}\), \(\gamma_2=\frac{6}{\alpha}\).
+</div>
+<p>Mode is \((\alpha-1)/\beta\) for \(\alpha\gt 1\) (\(1/\beta\) at \(\alpha=2\)), and strictly decreasing for \(0\lt\alpha\le 1\) (mode \(0\) at \(\alpha=1\)). Independent \(\operatorname{Gamma}(r_i,\lambda)\) variables add to \(\operatorname{Gamma}(\sum r_i,\lambda)\); \(\operatorname{Gamma}(1,\lambda)=\operatorname{Exp}(\lambda)\) and \(\operatorname{Gamma}(n/2,\text{rate }1/2)=\chi^2_n\).</p>
+<p style="font-size:13px;color:var(--muted)">Note (C1-9 p. 28): the sketched curves peak near \(x=2.5\) to \(10\), matching a <em>scale</em> plot rather than rate \(\alpha=2,\beta=3\) (true mode \(1/3\), peak \(\approx 1.1\)); restored \(0\lt\alpha\le 1\) on the decreasing mode case.</p>
+
+<h3>Beta distribution: random proportions on \([0,1]\)</h3>
+<p>Models random probabilities on \([0,1]\) (A/B conversion, click-through, defect rates, free throws, coin fairness). With \(B(\alpha,\beta)=\Gamma(\alpha)\Gamma(\beta)/\Gamma(\alpha+\beta)\) and \(\alpha,\beta\gt 0\):</p>
+<div class="box"><b class="t">PDF and moments of \(\operatorname{Beta}(\alpha,\beta)\)</b>
+\[f(x)=\frac{1}{B(\alpha,\beta)}x^{\alpha-1}(1-x)^{\beta-1}\;(0\le x\le 1),\qquad E[X]=\frac{\alpha}{\alpha+\beta},\qquad \operatorname{Var}(X)=\frac{\alpha\beta}{(\alpha+\beta)^2(\alpha+\beta+1)}.\]
+</div>
+<p>Mode is \((\alpha-1)/(\alpha+\beta-2)\) for \(\alpha,\beta\gt 1\), U-shaped for \(\alpha,\beta\lt 1\), and J/L-shaped when one parameter is \(\lt 1\) and the other \(\ge 1\). Symmetric about \(0.5\) when \(\alpha=\beta\); \(U(0,1)=\operatorname{Beta}(1,1)\).</p>
+</section>
+
+<section id="heavy">
+<h2>5 · Cauchy, Chi-square overview, and Laplace</h2>
+
+<h3>Cauchy distribution: heavy tails with no mean</h3>
+<p>Also called Lorentz or Breit-Wigner, \(C(\mu,a)\) (\(\mu\in\mathbb{R},a\gt 0\)) models resonance peaks, detector energies, sensor ratios, and lamppost shadows.</p>
+<div class="box"><b class="t">Corrected PDF, CDF, and CF of \(C(\mu,a)\)</b>
+\[f(x)=\frac{1}{\pi a\left[1+\left(\frac{x-\mu}{a}\right)^2\right]}=\frac{a}{\pi[a^2+(x-\mu)^2]},\quad F(x)=\frac{1}{2}+\frac{1}{\pi}\tan^{-1}\!\left(\frac{x-\mu}{a}\right),\quad \phi_X(t)=e^{i\mu t-a|t|}.\]
+Standard \(C(0,1)\) has \(f(x)=\frac{1}{\pi(1+x^2)}\) and \(\phi_X(t)=e^{-|t|}\).
+</div>
+<p style="font-size:13px;color:var(--muted)">Note (C1-9 pp. 31 to 32): removed extraneous \(a\) from numerator, restricted \(e^{-|t|}\) to \(C(0,1)\), and fixed \(C(\mu_2+a_2)\to C(\mu_2,a_2)\).</p>
+<p>Symmetric around \(\mu\) (median = mode = \(\mu\), inflection points \(\mu\pm a/\sqrt{3}\)), Cauchy has <strong>no mean, variance, or higher moments</strong>. Links: \(t_1=C(0,1)\), independent \(Z_1/Z_2\sim C(0,1)\), and independent \(C(\mu_1,a_1)+C(\mu_2,a_2)\sim C(\mu_1+\mu_2,a_1+a_2)\). Thus for i.i.d. \(C(\mu,a)\), \(\bar{X}_n\sim C(\mu,a)\): averaging never shrinks spread. It <em>fails the hypotheses</em> of WLLN and CLT rather than contradicting them.</p>
+
+<h3>Chi-square overview (full derivations in Guide 11)</h3>
+<p>\(\chi^2_k=\operatorname{Gamma}(k/2,\text{rate }1/2)\) on \([0,\infty)\) has \(f(x)=\frac{1}{2^{k/2}\Gamma(k/2)}x^{k/2-1}e^{-x/2}\), \(E=k\), \(\operatorname{Var}=2k\), mode \(k-2\) (\(k\ge 2\); else \(0\)), \(\gamma_1=\sqrt{8/k}\), \(\gamma_2=12/k\), and \(M_X(t)=(1-2t)^{-k/2}\) (\(t\lt 1/2\)). Independent \(\chi^2\) variables add df; \(\sum Z_i^2\sim\chi^2_k\); \(\operatorname{Exp}(\text{rate }1/2)=\chi^2_2\); and \(-2\ln U\sim\chi^2_2\) for \(U\sim U(0,1)\).</p>
+<p style="font-size:13px;color:var(--muted)">Note (C1-9 p. 33): fixed \(\sqrt{8/n},12/n\) to \(\sqrt{8/k},12/k\).</p>
+
+<h3>Laplace (double exponential) distribution</h3>
+<p>Two back-to-back exponential tails centered at \(\mu\in\mathbb{R}\) with scale \(\beta\gt 0\) (rate \(\lambda=1/\beta\)):</p>
+<div class="box"><b class="t">PDF, CDF, and moments of \(\operatorname{Laplace}(\mu,\beta)\)</b>
+\[f(x)=\frac{1}{2\beta}e^{-|x-\mu|/\beta}=\frac{\lambda}{2}e^{-\lambda|x-\mu|},\qquad F(x)=\begin{cases}\frac{1}{2}e^{(x-\mu)/\beta}, & x\lt\mu,\\ 1-\frac{1}{2}e^{-(x-\mu)/\beta}, & x\ge\mu.\end{cases}\]
+Mean = median = mode = \(\mu\); \(\operatorname{Var}=2\beta^2\); \(\sigma=\beta\sqrt{2}\); \(\gamma_1=0\); \(\gamma_2=3\); \(M_X(t)=\frac{e^{\mu t}}{1-\beta^2 t^2}\) (\(|t|\lt 1/\beta\)).
+</div>
+<p>If \(X_1,X_2\stackrel{\text{i.i.d.}}{\sim}\operatorname{Exp}(\lambda)\), then \(X_1-X_2\sim\operatorname{Laplace}(0,1/\lambda)\), modeling pixel and audio sample differences in compression.</p>
+<p style="font-size:13px;color:var(--muted)">Note (C1-9 pp. 34 to 35): peak for \(\beta=1\) is \(0.5\) (not \(0.9\)), MGF requires \(|t|\lt 1/\beta\), and the early wear-out bullet belongs to Weibull (\(k\lt 1\)).</p>
+</section>
+
+<section id="compare">
+<h2>6 · Master comparison of all eight families</h2>
+<div class="tw"><table class="l">
+<tr><th>Family</th><th>Support</th><th>Tail weight</th><th>Skewness</th><th>Closed CDF?</th><th>MGF exists?</th><th>Primary application</th></tr>
+<tr><td>Gamma(\(\alpha, \beta\))</td><td>\((0, \infty)\)</td><td>Exp-like</td><td>\(2/\sqrt{\alpha} \gt 0\)</td><td>Only integer \(\alpha\)</td><td>Yes (\(t \lt \beta\))</td><td>Total wait for \(\alpha\) events; claims</td></tr>
+<tr><td>Beta(\(\alpha, \beta\))</td><td>\([0, 1]\)</td><td>Bounded</td><td>Either sign</td><td>Special cases</td><td>Yes (all \(t\))</td><td>Proportions, conversion rates</td></tr>
+<tr><td>Cauchy(\(\mu, a\))</td><td>\((-\infty, \infty)\)</td><td>Power-law (\(x^{-2}\))</td><td>Undefined</td><td>Yes (\(\tan^{-1}\))</td><td>No</td><td>Resonance peaks; noisy ratios</td></tr>
+<tr><td>Chi-square(\(k\))</td><td>\([0, \infty)\)</td><td>Exp-like</td><td>\(\sqrt{8/k} \gt 0\)</td><td>Only even \(k\)</td><td>Yes (\(t \lt 1/2\))</td><td>Goodness of fit; variance tests</td></tr>
+<tr><td>Laplace(\(\mu, \beta\))</td><td>\((-\infty, \infty)\)</td><td>Double exp</td><td>\(0\)</td><td>Yes</td><td>Yes (\(|t| \lt 1/\beta\))</td><td>Pixel/audio differences</td></tr>
+<tr><td>Weibull(\(k, \lambda\))</td><td>\([0, \infty)\)</td><td>Varies with \(k\)</td><td>Varies</td><td>Yes</td><td>Only \(k \ge 1\)</td><td>Reliability &amp; early wear-out</td></tr>
+<tr><td>Log-normal(\(\mu, \sigma^2\))</td><td>\((0, \infty)\)</td><td>Sub-exp</td><td>Positive</td><td>Via \(\Phi(\ln x)\)</td><td>No (\(t \gt 0\) div.)</td><td>Asset prices; incubation times</td></tr>
+<tr><td>Student's \(t(\nu)\)</td><td>\((-\infty, \infty)\)</td><td>Power-law (\(x^{-\nu-1}\))</td><td>\(0\) (\(\nu \gt 3\))</td><td>Special \(\nu\)</td><td>No</td><td>Small-sample mean inference</td></tr>
+</table></div>
+</section>
+
+<section id="rel">
+<h2>7 · Weibull, Log-normal, and Student's \(t\)</h2>
+
+<h3>Weibull distribution: reliability engineering</h3>
+<p>Named after Waloddi Weibull, it models structural lifetimes, fatigue, extreme weather, and early wear-out. With shape \(k\gt 0\) and scale \(\lambda\gt 0\) (\(x\gt 0\), or \(x\ge 0\) for \(k\ge 1\)):</p>
+<div class="box"><b class="t">PDF, CDF, and moments of \(\operatorname{Weibull}(k,\lambda)\)</b>
+\[f(x)=\frac{k}{\lambda}\left(\frac{x}{\lambda}\right)^{k-1}e^{-(x/\lambda)^k},\quad F(x)=1-e^{-(x/\lambda)^k},\quad \mu'_r=\lambda^r\Gamma\!\left(1+\frac{r}{k}\right).\]
+\(E[X]=\lambda\Gamma(1+1/k)\), \(\operatorname{Var}(X)=\lambda^2[\Gamma(1+2/k)-\Gamma(1+1/k)^2]\), hazard \(h(x)=\frac{k}{\lambda}(x/\lambda)^{k-1}\) (decreasing for \(k\lt 1\), constant for \(k=1\), increasing for \(k\gt 1\)).
+</div>
+<div class="box warn"><b class="t">Corrections (C1-9 p. 36)</b>
+At \(k=1\), \(f(x)=\frac{1}{\lambda}e^{-x/\lambda}\) is \(\operatorname{Exp}(\text{scale }\lambda)=\operatorname{Exp}(\text{rate }1/\lambda)\), not rate \(\lambda\). Also, \(\ln X\) follows a reversed (minimum) <strong>Gumbel</strong> extreme-value distribution, not Gompertz (misspelled "Grompertz").</div>
+
+<h3>Log-normal distribution: products of positive factors</h3>
+<p>If \(\ln X\sim N(\mu,\sigma^2)\), then \(X\gt 0\) has \(f(x)=\frac{1}{x\sigma\sqrt{2\pi}}\exp[-(\ln x-\mu)^2/(2\sigma^2)]\), modeling asset prices, incubation times, and pollutant levels. Summaries: \(E=e^{\mu+\sigma^2/2}\), \(\operatorname{Var}=e^{2\mu+\sigma^2}(e^{\sigma^2}-1)\), median \(e^\mu\), mode \(e^{\mu-\sigma^2}\), \(E[X^r]=e^{r\mu+r^2\sigma^2/2}\). Its MGF diverges for \(t\gt 0\); independent log-normals multiply (not add) cleanly. By the multiplicative CLT, if \(\ln X_i\) satisfy CLT conditions, \(\prod X_i\) is asymptotically log-normal.</p>
+
+<h3>Student's \(t\) overview (full derivation in Guide 12)</h3>
+<p>Introduced by W. S. Gosset (Guinness Brewery) for small-sample mean inference with unknown \(\sigma\). If \(Z\sim N(0,1)\) and \(X\sim\chi^2_\nu\) are <strong>independent</strong>, \(T=Z/\sqrt{X/\nu}\sim t_\nu\) has corrected PDF \(f(x;\nu)=\frac{\Gamma((\nu+1)/2)}{\sqrt{\nu\pi}\,\Gamma(\nu/2)}(1+x^2/\nu)^{-(\nu+1)/2}\). Mean is \(0\) (\(\nu\gt 1\); undef. \(\nu\le 1\)). Variance is \(\nu/(\nu-2)\) (\(\nu\gt 2\)), \(\infty\) (\(1\lt\nu\le 2\)), and undef. (\(\nu\le 1\)). Also \(t_1=C(0,1)\), \(t_\nu\to N(0,1)\), and \(T^2\sim F(1,\nu)\).</p>
+<p style="font-size:13px;color:var(--muted)">Note (C1-9 p. 38): fixed \(\sqrt{\nu x}\to\sqrt{\nu\pi}\), added independence, and renumbered repeated `iii)` items.</p>
+</section>
+
+<section id="practice">
+<h2>8 · Solved problems</h2>
+
+<h3>Problem 1 · Gamma mode and waiting-time moments</h3>
+<div class="card">
+<p>A radioactive counter waits for \(\alpha = 4\) independent emissions arriving at rate \(\beta = 2\) per minute. Find the mean, variance, mode, skewness, and excess kurtosis of the total wait time \(X\).</p>
+<div class="step"><b>Step 1 · Mean and variance.</b> \(E[X] = \alpha/\beta = 4/2 = 2\text{ min}\); \(\operatorname{Var}(X) = \alpha/\beta^2 = 4/4 = 1\text{ min}^2\) (\(\sigma = 1\text{ min}\)).</div>
+<div class="step"><b>Step 2 · Mode.</b> Since \(\alpha = 4 \gt 1\), mode \(= (\alpha - 1)/\beta = 3/2 = 1.5\text{ min}\).</div>
+<div class="step"><b>Step 3 · Shape measures.</b> \(\gamma_1 = 2/\sqrt{4} = 1.0\) (right skewed) and \(\gamma_2 = 6/4 = 1.5\) (heavier tails than Normal).</div>
+<div class="sol">Mean \(2\text{ min}\), variance \(1\text{ min}^2\), mode \(1.5\text{ min}\), \(\gamma_1 = 1\), \(\gamma_2 = 1.5\).</div>
+</div>
+
+<h3>Problem 2 · Beta proportion summary</h3>
+<div class="card">
+<p>An A/B test models click-through rate as \(P \sim \operatorname{Beta}(2, 8)\). Find its mean, variance, and mode.</p>
+<div class="step"><b>Step 1 · Mean.</b> \(E[P] = \dfrac{2}{2 + 8} = \dfrac{2}{10} = 0.20\).</div>
+<div class="step"><b>Step 2 · Variance.</b> \(\operatorname{Var}(P) = \dfrac{2 \times 8}{10^2 \times 11} = \dfrac{16}{1100} \approx 0.01455\) (\(\sigma \approx 0.1206\)).</div>
+<div class="step"><b>Step 3 · Mode.</b> Both \(\alpha, \beta \gt 1\), so mode \(= \dfrac{2 - 1}{2 + 8 - 2} = \dfrac{1}{8} = 0.125\).</div>
+<div class="sol">Mean \(0.20\), variance \(0.01455\), and peak density at \(0.125\).</div>
+</div>
+
+<h3>Problem 3 · Cauchy tail probability</h3>
+<div class="card">
+<p>For \(X \sim C(1, 2)\), find \(P(X \gt 3)\) and explain why averaging \(n = 100\) independent draws does not improve precision around \(\mu = 1\).</p>
+<div class="step"><b>Step 1 · Evaluate CDF at \(x = 3\).</b> \(F(3) = \frac{1}{2} + \frac{1}{\pi}\tan^{-1}\!\left(\frac{3 - 1}{2}\right) = \frac{1}{2} + \frac{1}{\pi}\left(\frac{\pi}{4}\right) = \frac{3}{4}\).</div>
+<div class="step"><b>Step 2 · Take complement.</b> \(P(X \gt 3) = 1 - \frac{3}{4} = \frac{1}{4} = 0.25\).</div>
+<div class="step"><b>Step 3 · Sample mean property.</b> \(\sum_{i=1}^{100} X_i \sim C(100, 200)\), so dividing by \(100\) returns \(\bar{X}_{100} \sim C(1, 2)\).</div>
+<div class="sol">\(P(X \gt 3) = 0.25\). The sample mean of \(100\) draws has the exact same spread as a single draw.</div>
+</div>
+
+<h3>Problem 4 · Laplace probability and Student's \(t\) variance</h3>
+<div class="card">
+<p>Let \(D \sim \operatorname{Laplace}(0, \beta = 2)\). Find \(P(|D| \gt 2)\). Separately, find \(\operatorname{Var}(T)\) for \(T \sim t_\nu\) when \(\nu = 1, 2, 6\).</p>
+<div class="step"><b>Step 1 · Laplace tail.</b> By symmetry, \(P(|D| \gt 2) = 2P(D \gt 2) = 2\left[\frac{1}{2}e^{-2/2}\right] = e^{-1} \approx 0.3679\).</div>
+<div class="step"><b>Step 2 · Student's \(t\) variance thresholds.</b> At \(\nu = 1\), variance is undefined. At \(\nu = 2\), variance is \(+\infty\). At \(\nu = 6 \gt 2\), \(\operatorname{Var}(T) = 6/(6 - 2) = 1.5\).</div>
+<div class="sol">\(P(|D| \gt 2) = e^{-1} \approx 36.79\%\); \(\operatorname{Var}(t_1)\) is undefined, \(\operatorname{Var}(t_2) = \infty\), and \(\operatorname{Var}(t_6) = 1.5\).</div>
+</div>
+</section>
+
+<section id="deriv">
+<h2>9 · Derivations</h2>
+<details open><summary>D1 · Why the Cauchy mean fails to exist</summary>
+<p>For the standard Cauchy PDF \(f(x) = \frac{1}{\pi(1+x^2)}\), a mean exists only if \(\int_{-\infty}^\infty |x| f(x)\,dx \lt \infty\). Using symmetry and the substitution \(u = 1 + x^2\), \(du = 2x\,dx\):</p>
+\[
+\int_0^M \frac{x}{\pi(1+x^2)}\,dx = \frac{1}{2\pi}\int_1^{1+M^2} \frac{du}{u} = \frac{1}{2\pi}\ln(1 + M^2) \xrightarrow{M \to \infty} +\infty.
+\]
+<p>Because both the positive and negative halves diverge to \(+\infty\), the integral is undefined (you cannot cancel \(\infty - \infty\)), so \(E[X]\) does not exist.</p>
+</details>
+<details><summary>D2 · Weibull raw moment \(\mu'_r = \lambda^r \Gamma(1 + r/k)\)</summary>
+<p>Substitute \(u = (x/\lambda)^k\), so \(x = \lambda u^{1/k}\) and \(du = \frac{k}{\lambda}(x/\lambda)^{k-1}\,dx\):</p>
+\[
+E[X^r] = \int_0^\infty x^r \frac{k}{\lambda}\left(\frac{x}{\lambda}\right)^{k-1} e^{-(x/\lambda)^k}\,dx = \lambda^r \int_0^\infty u^{r/k} e^{-u}\,du = \lambda^r\,\Gamma\!\left(1 + \frac{r}{k}\right).
+\]
+</details>
+<details><summary>D3 · Laplace variance and MGF</summary>
+<p>For \(X \sim \operatorname{Laplace}(0, \beta)\), set \(u = x/\beta\) for \(x \ge 0\):</p>
+\[
+\operatorname{Var}(X) = E[X^2] = 2\int_0^\infty x^2 \frac{1}{2\beta}e^{-x/\beta}\,dx = \beta^2 \int_0^\infty u^2 e^{-u}\,du = \beta^2 \Gamma(3) = 2\beta^2.
+\]
+<p>For the MGF, split at \(0\): \(M_X(t) = \frac{1}{2\beta}\int_{-\infty}^0 e^{(t+1/\beta)x}\,dx + \frac{1}{2\beta}\int_0^\infty e^{(t-1/\beta)x}\,dx = \frac{1}{2\beta}\left[\frac{1}{1/\beta + t} + \frac{1}{1/\beta - t}\right] = \frac{1}{1 - \beta^2 t^2}\), valid strictly for \(|t| \lt 1/\beta\).</p>
+</details>
+</section>
+
+<section id="formulas">
+<h2>10 · Formula sheet</h2>
+<div class="tw"><table class="l">
+<tr><th>Quantity</th><th>Formula</th><th>Conditions / symbols</th></tr>
+<tr><td>Gamma PDF &amp; MGF</td><td>\(\frac{\beta^\alpha}{\Gamma(\alpha)}x^{\alpha-1}e^{-\beta x}\); \(\left(\frac{\beta}{\beta-t}\right)^\alpha\)</td><td>Rate \(\beta \gt 0\), \(\alpha \gt 0\), \(x \gt 0\), \(t \lt \beta\)</td></tr>
+<tr><td>Gamma shape</td><td>\(\gamma_1 = 2/\sqrt{\alpha}\), \(\gamma_2 = 6/\alpha\)</td><td>Mode \((\alpha-1)/\beta\) for \(\alpha \gt 1\)</td></tr>
+<tr><td>Beta PDF &amp; moments</td><td>\(\frac{1}{B(\alpha,\beta)}x^{\alpha-1}(1-x)^{\beta-1}\); \(E=\frac{\alpha}{\alpha+\beta}\)</td><td>\(0 \le x \le 1\); \(\operatorname{Var}=\frac{\alpha\beta}{(\alpha+\beta)^2(\alpha+\beta+1)}\)</td></tr>
+<tr><td>Cauchy PDF, CDF, CF</td><td>\(\frac{a}{\pi[a^2+(x-\mu)^2]}\); \(\frac{1}{2}+\frac{1}{\pi}\tan^{-1}\frac{x-\mu}{a}\); \(e^{i\mu t - a|t|}\)</td><td>\(a \gt 0\); no mean or variance</td></tr>
+<tr><td>Chi-square summary</td><td>\(\operatorname{Gamma}(k/2, \text{rate } 1/2)\); \(E=k\), \(\operatorname{Var}=2k\)</td><td>\(\gamma_1=\sqrt{8/k}\), \(\gamma_2=12/k\), \(t \lt 1/2\)</td></tr>
+<tr><td>Laplace PDF &amp; MGF</td><td>\(\frac{1}{2\beta}e^{-|x-\mu|/\beta}\); \(\frac{e^{\mu t}}{1-\beta^2 t^2}\)</td><td>\(\beta \gt 0\), \(|t| \lt 1/\beta\); \(\operatorname{Var}=2\beta^2\), \(\gamma_2=3\)</td></tr>
+<tr><td>Weibull PDF &amp; CDF</td><td>\(\frac{k}{\lambda}(x/\lambda)^{k-1}e^{-(x/\lambda)^k}\); \(1 - e^{-(x/\lambda)^k}\)</td><td>\(k, \lambda \gt 0\); \(\mu'_r = \lambda^r\Gamma(1+r/k)\)</td></tr>
+<tr><td>Log-normal moments</td><td>\(E=e^{\mu+\sigma^2/2}\), \(\operatorname{Var}=e^{2\mu+\sigma^2}(e^{\sigma^2}-1)\)</td><td>Median \(e^\mu\), mode \(e^{\mu-\sigma^2}\)</td></tr>
+<tr><td>Student's \(t\) PDF</td><td>\(\frac{\Gamma((\nu+1)/2)}{\sqrt{\nu\pi}\,\Gamma(\nu/2)}(1+x^2/\nu)^{-(\nu+1)/2}\)</td><td>\(\nu \gt 0\); \(E=0\) (\(\nu \gt 1\)), \(\operatorname{Var}=\frac{\nu}{\nu-2}\) (\(\nu \gt 2\))</td></tr>
+</table></div>
+</section>
+
+<section id="calc">
+<h2>11 · Interactive lab and self-check</h2>
+<div class="card calc">
+<h3 style="margin-top:0">Shape-and-tail explorer</h3>
+<div class="row">
+<label>Family
+<select id="h_sel">
+<option value="weib">Weibull (k, λ)</option>
+<option value="gam">Gamma (α, rate β)</option>
+<option value="beta">Beta (α, β)</option>
+<option value="lap">Laplace (μ, β)</option>
+<option value="cauchy">Cauchy (μ, a)</option>
+<option value="ln">Log-normal (μ, σ)</option>
+</select></label>
+<label id="hl_1">Shape k<input id="h_p1" type="number" value="2.5" step="0.1"></label>
+<label id="hl_2">Scale λ<input id="h_p2" type="number" value="1" step="0.1"></label>
+</div>
+<div class="row" id="h_kpis"></div>
+<div id="h_svg"></div>
+</div>
+
+<h3>Quick self-check</h3>
+<div class="card q">
+<p><b>Q1.</b> Which pair gives the corrected Cauchy PDF and general characteristic function for \(C(\mu, a)\)?</p>
+<button class="opt" type="button" data-ok="0" data-fb="The extraneous a in the numerator leaves 1/pi times the bracket, which does not integrate to 1.">\(\frac{a}{\pi a[1+((x-\mu)/a)^2]}\) and \(e^{-|t|}\)</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. Removing the extra a makes the PDF integrate to 1, and general CF includes both location i*mu*t and scale -a|t|.">\(\frac{1}{\pi a[1+((x-\mu)/a)^2]}\) and \(e^{i\mu t - a|t|}\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="e^(-|t|) holds only for the standard Cauchy C(0, 1).">\(\frac{1}{\pi a[1+((x-\mu)/a)^2]}\) and \(e^{-|t|}\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="The scale parameter a belongs in the denominator when the inner term is divided by a.">\(\frac{a}{\pi[1+((x-\mu)/a)^2]}\) and \(e^{i\mu t - a|t|}\)</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+<div class="card q">
+<p><b>Q2.</b> Setting \(k = 1\) in \(\operatorname{Weibull}(k, \lambda)\) with PDF \(\frac{k}{\lambda}(x/\lambda)^{k-1}e^{-(x/\lambda)^k}\) produces which Exponential distribution?</p>
+<button class="opt" type="button" data-ok="0" data-fb="Rate lambda would put lambda in front and -lambda*x in the exponent.">Exponential with rate \(\lambda\)</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. Substituting k = 1 gives (1/lambda) e^(-x/lambda), which has scale (mean) lambda and rate 1/lambda.">Exponential with scale \(\lambda\) (rate \(1/\lambda\))</button>
+<button class="opt" type="button" data-ok="0" data-fb="That only matches when lambda = 1.">Standard Exponential with rate \(1\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="At k = 1 the failure rate is constant, so it is exactly Exponential.">A shifted Exponential with no constant rate</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+<div class="card q">
+<p><b>Q3.</b> Which statement accurately gives the mean and variance of Student's \(t_\nu\) at \(\nu = 1, 2, 5\)?</p>
+<button class="opt" type="button" data-ok="0" data-fb="At nu = 1 (Cauchy), neither mean nor variance exists.">\(E[t_1] = 0\), \(\operatorname{Var}(t_2) = 2\), \(\operatorname{Var}(t_5) = 5/3\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="At nu = 2, the mean exists and equals 0, while variance is infinite (not undefined).">\(E[t_1]\) undef., \(\operatorname{Var}(t_2) = 0\), \(\operatorname{Var}(t_5) = 5/3\)</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. Mean exists for nu > 1 and variance is finite for nu > 2, giving 5/(5 - 2) = 5/3 at nu = 5.">\(E[t_1]\) undef., \(\operatorname{Var}(t_2) = \infty\), \(\operatorname{Var}(t_5) = 5/3\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="Check the denominator: nu / (nu - 2) = 5 / 3, not 5 / 7.">\(E[t_1]\) undef., \(\operatorname{Var}(t_2) = \infty\), \(\operatorname{Var}(t_5) = 5/7\)</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+<div class="card q">
+<p><b>Q4.</b> Which pair correctly matches real-world behavior to the distribution that models it?</p>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. Weibull with k < 1 models decreasing hazard (early wear-out), while Laplace models sharply peaked pixel or audio differences.">Early wear-out (\(k \lt 1\)): Weibull; pixel differences: Laplace</button>
+<button class="opt" type="button" data-ok="0" data-fb="That swaps the two models; the lecture notes accidentally placed the early wear-out bullet under Laplace.">Early wear-out: Laplace; pixel differences: Weibull</button>
+<button class="opt" type="button" data-ok="0" data-fb="Beta is restricted to [0, 1], so it cannot directly model unbounded lifetimes.">Early wear-out: Beta; pixel differences: Cauchy</button>
+<button class="opt" type="button" data-ok="0" data-fb="Log-normal is strictly positive and cannot represent signed differences between neighboring pixels.">Early wear-out: Weibull; pixel differences: Log-normal</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+</section>
+
+<footer>
+<p style="margin:0 0 8px">
+<a href="04_discrete_and_classical_continuous_distributions.html" style="color:var(--accent2);text-decoration:none">&larr; Previous: Discrete &amp; Classical Continuous</a>
+ &nbsp;&middot;&nbsp;
+<a href="06_transformations_1d_change_of_variable.html" style="color:var(--accent2);text-decoration:none">Next: 1D Change of Variable &rarr;</a>
+</p>
+Study guide for STAT 201 &middot; Heavy-tailed, skewed, and reliability distributions.
+</footer>
+</main>
+<script>
+/* theme */
+(function(){var r=document.documentElement,s=null;try{s=localStorage.getItem('th')}catch(e){}
+if(!s)s=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';r.dataset.theme=s;
+document.getElementById('th').onclick=function(){var t=r.dataset.theme==='dark'?'light':'dark';r.dataset.theme=t;try{localStorage.setItem('th',t)}catch(e){}}})();
+/* scrollspy */
+var links=[].slice.call(document.querySelectorAll('nav a'));
+var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+var lastC=-1;
+function spy(){var y=scrollY+120,c=0;secs.forEach(function(s,k){if(s&&s.getBoundingClientRect().top+scrollY<=y)c=k});links.forEach(function(a,k){a.classList.toggle('on',k===c)});
+if(c!==lastC){lastC=c;var n=document.getElementById('nav'),a=links[c];if(a)n.scrollTo({left:a.offsetLeft-n.clientWidth/2+a.offsetWidth/2,behavior:'smooth'})}}
+addEventListener('scroll',spy);spy();
+/* quiz */
+document.querySelectorAll('.card.q').forEach(function(card){
+var opts=[].slice.call(card.querySelectorAll('.opt')),fb=card.querySelector('.fb');
+opts.forEach(function(btn){
+btn.addEventListener('click',function(){
+opts.forEach(function(o){o.classList.remove('right','wrong')});
+var ok=btn.dataset.ok==='1'||btn.dataset.ok==='true';
+btn.classList.add(ok?'right':'wrong');
+if(fb){
+fb.textContent=btn.dataset.fb||(ok?'Correct.':'Not quite. Check the definition and try another option.');
+fb.style.color=ok?'#2e9e57':'var(--accent)';
+if(window.MathJax&&MathJax.typesetPromise)MathJax.typesetPromise([fb]);
+}
+});
+});
+});
+/* shape-and-tail explorer lab */
+(function(){
+var sel=document.getElementById('h_sel'),p1=document.getElementById('h_p1'),p2=document.getElementById('h_p2'),
+l1=document.getElementById('hl_1'),l2=document.getElementById('hl_2'),kpis=document.getElementById('h_kpis'),svgBox=document.getElementById('h_svg');
+function logG(z){var c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.001208650973866179,-0.000005395239384953];
+var x=z,y=z,t=x+5.5;t-=(x+0.5)*Math.log(t);var s=1.000000000190015;for(var j=0;j<6;j++)s+=c[j]/++y;return -t+Math.log(2.5066282746310005*s/x);}
+function gam(z){return Math.exp(logG(z));}
+function setLabels(){
+var m=sel.value;
+if(m==='weib'){l1.firstChild.textContent='Shape k';p1.value=2.5;l2.firstChild.textContent='Scale λ';p2.value=1;}
+else if(m==='gam'){l1.firstChild.textContent='Shape α';p1.value=4;l2.firstChild.textContent='Rate β';p2.value=2;}
+else if(m==='beta'){l1.firstChild.textContent='Shape α';p1.value=2;l2.firstChild.textContent='Shape β';p2.value=5;}
+else if(m==='lap'){l1.firstChild.textContent='Location μ';p1.value=0;l2.firstChild.textContent='Scale β';p2.value=1;}
+else if(m==='cauchy'){l1.firstChild.textContent='Location μ';p1.value=0;l2.firstChild.textContent='Scale a';p2.value=1;}
+else{l1.firstChild.textContent='Log-mean μ';p1.value=0;l2.firstChild.textContent='Log-sd σ';p2.value=0.6;}
+draw();
+}
+function kpiHtml(arr){return arr.map(function(o){return '<div class="kpi"><small>'+o[0]+'</small><b>'+o[1]+'</b></div>';}).join('');}
+function draw(){
+var m=sel.value,a=parseFloat(p1.value),b=parseFloat(p2.value);
+if(isNaN(a)||isNaN(b))return;
+var xmin,xmax,fn,meanTxt,modeTxt,skTxt,ktTxt,meanNum=null,modeNum=null;
+if(m==='weib'){
+a=Math.max(0.4,Math.min(8,a));b=Math.max(0.1,Math.min(10,b));
+var g1=gam(1+1/a),g2=gam(1+2/a),g3=gam(1+3/a),g4=gam(1+4/a);
+var mu=b*g1,vr=b*b*(g2-g1*g1),sd=Math.sqrt(vr);
+var m3=Math.pow(b,3)*(g3-3*g1*g2+2*Math.pow(g1,3));
+var m4=Math.pow(b,4)*(g4-4*g1*g3+6*g1*g1*g2-3*Math.pow(g1,4));
+meanNum=mu;modeNum=a>1?b*Math.pow((a-1)/a,1/a):0;
+meanTxt=mu.toFixed(3);modeTxt=modeNum.toFixed(3);
+skTxt=(m3/Math.pow(sd,3)).toFixed(3);ktTxt=(m4/Math.pow(vr,2)-3).toFixed(3);
+xmin=0.005*b;xmax=Math.max(b*2.6,mu+3.2*sd);
+fn=function(x){return x<=0?0:(a/b)*Math.pow(x/b,a-1)*Math.exp(-Math.pow(x/b,a));};
+}else if(m==='gam'){
+a=Math.max(0.5,Math.min(12,a));b=Math.max(0.1,Math.min(10,b));
+meanNum=a/b;modeNum=a>1?(a-1)/b:0;
+meanTxt=meanNum.toFixed(3);modeTxt=modeNum.toFixed(3);
+skTxt=(2/Math.sqrt(a)).toFixed(3);ktTxt=(6/a).toFixed(3);
+xmin=0.01;xmax=meanNum+4*Math.sqrt(a)/b;var lc=a*Math.log(b)-logG(a);
+fn=function(x){return x<=0?0:Math.exp(lc+(a-1)*Math.log(x)-b*x);};
+}else if(m==='beta'){
+a=Math.max(0.3,Math.min(12,a));b=Math.max(0.3,Math.min(12,b));
+meanNum=a/(a+b);meanTxt=meanNum.toFixed(3);
+if(a>1&&b>1){modeNum=(a-1)/(a+b-2);modeTxt=modeNum.toFixed(3);}else if(a<1&&b<1){modeTxt='0 and 1 (U)';}else{modeTxt=a<=1?'0':'1';}
+skTxt=((2*(b-a)*Math.sqrt(a+b+1))/((a+b+2)*Math.sqrt(a*b))).toFixed(3);
+var ktop=6*(Math.pow(a-b,2)*(a+b+1)-a*b*(a+b+2));ktTxt=(ktop/(a*b*(a+b+2)*(a+b+3))).toFixed(3);
+xmin=0.005;xmax=0.995;var lb=logG(a+b)-logG(a)-logG(b);
+fn=function(x){return(x<=0||x>=1)?0:Math.exp(lb+(a-1)*Math.log(x)+(b-1)*Math.log(1-x));};
+}else if(m==='lap'){
+b=Math.max(0.1,Math.min(10,b));meanNum=a;modeNum=a;
+meanTxt=a.toFixed(3);modeTxt=a.toFixed(3);skTxt='0.000';ktTxt='3.000';
+xmin=a-5*b;xmax=a+5*b;fn=function(x){return Math.exp(-Math.abs(x-a)/b)/(2*b);};
+}else if(m==='cauchy'){
+b=Math.max(0.1,Math.min(10,b));modeNum=a;
+meanTxt='does not exist';modeTxt=a.toFixed(3);skTxt='does not exist';ktTxt='does not exist';
+xmin=a-6*b;xmax=a+6*b;fn=function(x){return b/(Math.PI*(b*b+Math.pow(x-a,2)));};
+}else{
+b=Math.max(0.1,Math.min(1.5,b));var es=Math.exp(b*b);
+meanNum=Math.exp(a+b*b/2);modeNum=Math.exp(a-b*b);
+meanTxt=meanNum.toFixed(3);modeTxt=modeNum.toFixed(3);
+skTxt=((es+2)*Math.sqrt(es-1)).toFixed(3);ktTxt=(Math.pow(es,4)+2*Math.pow(es,3)+3*es*es-6).toFixed(3);
+xmin=0.005*Math.exp(a);xmax=Math.exp(a+2.6*b);
+fn=function(x){return x<=0?0:Math.exp(-Math.pow(Math.log(x)-a,2)/(2*b*b))/(x*b*Math.sqrt(2*Math.PI));};
+}
+var W=640,H=210,pl=46,pr=18,pt=20,pb=30,pw=W-pl-pr,ph=H-pt-pb,N=180,pts=[],ymax=0;
+for(var i=0;i<=N;i++){var t=xmin+(xmax-xmin)*i/N,y=fn(t);if(!isFinite(y))y=0;pts.push([t,y]);if(y>ymax)ymax=y;}
+if(ymax<=0)ymax=1;
+var sx=function(t){return pl+(t-xmin)/(xmax-xmin)*pw;};
+var sy=function(y){return pt+ph-Math.min(y,ymax*1.1)/(ymax*1.1)*ph;};
+var path='',area='M'+sx(xmin).toFixed(1)+','+(pt+ph);
+for(var i=0;i<=N;i++){var px=sx(pts[i][0]).toFixed(1),py=sy(pts[i][1]).toFixed(1);path+=(i===0?'M':'L')+px+','+py;area+='L'+px+','+py;}
+area+='L'+sx(xmax).toFixed(1)+','+(pt+ph)+'Z';
+var svg='<path d="'+area+'" fill="var(--accent2)" fill-opacity="0.16"/><path d="'+path+'" fill="none" stroke="var(--accent2)" stroke-width="2.2"/>';
+if(modeNum!==null&&modeNum>=xmin&&modeNum<=xmax){var mx=sx(modeNum).toFixed(1);svg+='<line x1="'+mx+'" y1="'+pt+'" x2="'+mx+'" y2="'+(pt+ph)+'" stroke="#2e7d5b" stroke-dasharray="4,3" stroke-width="1.6"/><text x="'+mx+'" y="'+(pt-4)+'" text-anchor="middle" fill="#2e7d5b">mode</text>';}
+if(meanNum!==null&&meanNum>=xmin&&meanNum<=xmax){var ux=sx(meanNum).toFixed(1);svg+='<line x1="'+ux+'" y1="'+pt+'" x2="'+ux+'" y2="'+(pt+ph)+'" stroke="var(--accent)" stroke-dasharray="3,3" stroke-width="1.6"/><text x="'+ux+'" y="'+(pt+12)+'" text-anchor="middle" fill="var(--accent)">mean</text>';}
+svg+='<line x1="'+pl+'" y1="'+(pt+ph)+'" x2="'+(W-pr)+'" y2="'+(pt+ph)+'" stroke="var(--line)" stroke-width="1.5"/>';
+svg+='<line x1="'+pl+'" y1="'+pt+'" x2="'+pl+'" y2="'+(pt+ph)+'" stroke="var(--line)" stroke-width="1.5"/>';
+for(var t=0;t<=4;t++){var xv=xmin+(xmax-xmin)*t/4;svg+='<text x="'+sx(xv).toFixed(1)+'" y="'+(H-10)+'" text-anchor="middle">'+xv.toFixed(2)+'</text>';}
+svg+='<text x="'+(pl-6)+'" y="'+(pt+10)+'" text-anchor="end">'+ymax.toFixed(2)+'</text>';
+kpis.innerHTML=kpiHtml([['Mean E[X]',meanTxt],['Mode',modeTxt],['Skewness γ₁',skTxt],['Excess kurt. γ₂',ktTxt]]);
+svgBox.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Interactive PDF plot with mean and mode markers">'+svg+'</svg>';
+}
+sel.addEventListener('change',setLabels);
+[p1,p2].forEach(function(el){el.addEventListener('input',draw);});
+draw();
+})();
+</script>
+</body>
+</html>

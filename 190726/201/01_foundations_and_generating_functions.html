@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Foundations and Generating Functions – Study Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet">
+<script>
+window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea']}};
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+:root{--bg:#fbfaf7;--card:#fff;--ink:#1d2433;--muted:#5d6678;--line:#e3e0d8;--accent:#8b1a1a;--accent2:#1f3a8a;--soft:#f4efe9;--def:#eef3ff;--key:#fff6e0;--ok:#e8f6ec;--bad:#fdeaea;--nav:#fffffff2;--shadow:0 1px 3px rgba(20,25,40,.08)}
+:root[data-theme=dark]{--bg:#12151c;--card:#1a1f2b;--ink:#e8eaf0;--muted:#9aa3b5;--line:#2c3446;--accent:#ff8a80;--accent2:#8fb0ff;--soft:#222839;--def:#1b2540;--key:#2e2915;--ok:#16301f;--bad:#3a1b1b;--nav:#12151cf2;--shadow:none}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Inter,system-ui,sans-serif}
+nav{position:sticky;top:0;z-index:50;background:var(--nav);backdrop-filter:blur(8px);border-bottom:2px solid var(--accent);display:flex;align-items:center;gap:4px;padding:8px 16px;overflow-x:auto;white-space:nowrap}
+nav a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;padding:6px 11px;border-radius:7px}
+nav a:hover{background:var(--soft);color:var(--ink)}nav a.on{background:var(--accent);color:#fff}
+nav button{margin-left:auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:5px 10px;cursor:pointer;font-size:15px}
+main{max-width:920px;margin:0 auto;padding:0 18px 80px}
+header.hero{padding:44px 0 10px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.tag{display:inline-block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1,h2,h3{font-family:'Source Serif 4',Georgia,serif;line-height:1.25}
+h1{font-size:2.3rem;margin:.2em 0}h2{font-size:1.65rem;margin:2.4em 0 .5em;padding-bottom:.25em;border-bottom:2px solid var(--accent)}h3{font-size:1.2rem;margin:1.6em 0 .4em;color:var(--accent2)}
+p{margin:.6em 0}.lead{color:var(--muted);font-size:1.05rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:16px 0;box-shadow:var(--shadow)}
+.box{border-left:4px solid var(--accent2);background:var(--def);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.box.key{border-color:#d49a00;background:var(--key)}.box.warn{border-color:var(--accent);background:var(--bad)}.box b.t{display:block;font-size:12px;letter-spacing:.07em;text-transform:uppercase;margin-bottom:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.step{margin:10px 0;padding-left:14px;border-left:3px solid var(--line)}.step>b:first-child{color:var(--accent2)}
+.sol{background:var(--ok);border-radius:10px;padding:10px 16px;margin:12px 0;font-weight:500}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:12px 0}th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right}th{background:var(--soft);font-weight:600}td:first-child,th:first-child{text-align:center}
+.tw{overflow-x:auto}table.l td,table.l th{text-align:left}
+mark{background:#ffe27a66;color:inherit;padding:0 3px;border-radius:3px;font-weight:600}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin:10px 0;background:var(--card)}summary{cursor:pointer;font-weight:600;color:var(--accent2)}
+.mjx-chtml{outline:0}mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;margin:.9em 0!important}
+.calc label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:3px}.calc input,.calc select{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin:10px 0}
+button.b{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font:inherit;font-weight:600;margin:4px 6px 4px 0}button.b.alt{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.kpi{background:var(--soft);border-radius:10px;padding:10px 12px}.kpi small{display:block;color:var(--muted);font-size:12px}.kpi b{font-size:1.15rem}
+.opt{display:block;width:100%;text-align:left;margin:5px 0;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer;font:inherit}.opt:hover{background:var(--soft)}.opt.right{background:var(--ok);border-color:#2e9e57}.opt.wrong{background:var(--bad);border-color:var(--accent)}
+.q p.fb{font-weight:600}svg text{fill:var(--muted);font-size:11px}
+footer{color:var(--muted);font-size:13px;text-align:center;padding:30px 0}
+@media(max-width:600px){h1{font-size:1.7rem}h2{font-size:1.35rem}.card{padding:14px}}
+/* ===== polish: overflow, spacing, consistency ===== */
+html{-webkit-text-size-adjust:100%}
+body{overflow-x:hidden}
+p,li,td,th,summary,h1,h2,h3{overflow-wrap:break-word}
+main>section,header.hero{min-width:0}
+h2{margin:2.4em 0 .6em}
+h3{margin:1.7em 0 .5em}h2+h3,section>h3:first-child{margin-top:1em}
+h3+.card,h3+.box,h3+.tw{margin-top:8px}
+.card>:first-child,.box>:first-child,.sol>:first-child{margin-top:0}
+.card>:last-child,.box>:last-child,.sol>:last-child,details>p:last-child{margin-bottom:0}
+nav{scrollbar-width:thin;gap:2px}
+nav a{flex:0 0 auto}
+nav button{position:sticky;right:0;flex:0 0 auto;box-shadow:-10px 0 8px -4px var(--nav)}
+.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.grid>.card{margin:0;overflow-x:auto;overflow-y:hidden}
+.grid>.card mjx-container:not([display=true]){display:inline-block;max-width:none}
+.step,.sol,.box{overflow-x:auto;overflow-y:hidden}
+.step mjx-container:not([display=true]),.sol mjx-container:not([display=true]){max-width:none}
+.card,.box,.step,.sol,details{min-width:0}
+.step{margin:12px 0}
+.sol{line-height:1.6}
+mjx-container,mjx-container *{overflow-wrap:normal!important;word-break:normal!important;white-space:nowrap}
+mjx-container:not([display=true]){display:inline-block;max-width:none;vertical-align:baseline}
+mjx-container[display=true]{display:block;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:.2em 0;margin:.8em 0!important}
+.tw{-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;margin:12px 0}
+.tw table{margin:0;min-width:520px}
+.tw table.l{min-width:640px}
+.tw tr:last-child td{border-bottom:0}
+table.l td,table.l th{vertical-align:top;text-align:left}
+table.l td:first-child{font-weight:600;min-width:130px}
+td,th{overflow-wrap:normal}
+details>summary{outline:0}details[open]>summary{margin-bottom:6px}
+.calc input,.calc select{width:100%;min-width:0;font-size:16px}
+.calc .row{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
+.calc h3{margin-bottom:.6em}
+.row>*{min-width:0}
+.kpi b{overflow-wrap:anywhere;display:block}
+button.b{min-height:40px}
+svg{max-width:100%;height:auto;display:block}
+footer{border-top:1px solid var(--line);margin-top:48px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(max-width:600px){main{padding:0 14px 60px}header.hero{padding-top:28px}nav{padding:6px 10px}table{font-size:13.5px}th,td{padding:6px 8px}button.b{width:100%;margin:4px 0}.card{padding:14px 14px}}
+@media print{nav{display:none}.card,.box,details{break-inside:avoid;box-shadow:none}}
+</style>
+</head>
+<body>
+<nav id="nav">
+<a href="#scen">Scenario</a><a href="#def">Definition</a><a href="#concept">Concept</a><a href="#moments">Moments</a><a href="#mgf">MGF &amp; CGF</a><a href="#cf">PGF &amp; CF</a><a href="#compare">Compare</a><a href="#practice">Practice</a><a href="#deriv">Derivations</a><a href="#formulas">Formulas</a><a href="#calc">Lab &amp; Quiz</a>
+<button id="th" title="Toggle theme" aria-label="Toggle theme">☀☾</button>
+</nav>
+<main>
+<header class="hero">
+<span class="tag">STAT 201 · Unit 1 · Foundations</span>
+<h1>Foundations and Generating Functions</h1>
+<p class="lead">This guide reviews random variables, probability distributions, and sampling distributions, then introduces raw moments, central moments, and the four generating functions (MGF, CGF, PGF, and CF) with a complete Gamma characteristic function derivation.</p>
+</header>
+
+<section id="scen">
+<h2>1 · A real-life case, solved</h2>
+<div class="card">
+<p>A weather analyst tracks daily rainfall \(X\) (mm) using a Gamma distribution with shape \(\alpha=2\) and scale \(\beta=5\) mm, density \(f(x)=\frac{1}{25}xe^{-x/5}\) (\(x \ge 0\)). Compare one day \(X\) with the 30-day average \(\bar{X}_{30}\) of independent days, and pack every moment into one formula.</p>
+<div class="step"><b>Step 1 · One day.</b> For Gamma(\(\alpha\), scale \(\beta\)), \(E[X]=\alpha\beta=2(5)=10\) mm, \(\operatorname{Var}(X)=\alpha\beta^2=2(25)=50\) mm\(^2\), and \(\operatorname{SD}(X)=\sqrt{50}\approx 7.071\) mm.</div>
+<div class="step"><b>Step 2 · 30-day average.</b> By linearity and independence across \(n=30\) days, \(E[\bar{X}_{30}]=10\) mm and \(\operatorname{Var}(\bar{X}_{30})=\frac{50}{30}=\frac{5}{3}\approx 1.667\) mm\(^2\), so \(\operatorname{SD}(\bar{X}_{30})=\sqrt{5/3}\approx 1.291\) mm.</div>
+<div class="step"><b>Step 3 · One generating formula.</b> Section 8 proves \(\phi_X(t)=(1-5it)^{-2}\). Expanding in powers of \(it\) returns \(E[X]=10\), \(E[X^2]=2(3)(25)=150\), \(E[X^3]=2(3)(4)(125)=3000\), giving \(\mu_3=500\) mm\(^3\) and skewness \(\gamma_1=500/50^{3/2}=\sqrt{2}\approx 1.414\).</div>
+<div class="sol">Daily rainfall averages \(10\) mm (\(\operatorname{SD}\approx 7.071\) mm, right skew \(\approx 1.414\)); the 30-day mean stays at \(10\) mm with \(\operatorname{SD}\approx 1.291\) mm.</div>
+</div>
+</section>
+
+<section id="def">
+<h2>2 · Definition</h2>
+<p>A <b>variable</b> changes across people, times, or places and can be counted or measured. A <mark>random variable</mark> (RV) maps every outcome of a random experiment to a real number: discrete RVs take countable values; continuous RVs take interval values.</p>
+<div class="box"><b class="t">Core definitions</b>A <mark>probability distribution</mark> assigns probabilities between \(0\) and \(1\) to the values of \(X\). A <mark>sampling distribution</mark> is the distribution of a statistic (\(\bar{X}\), \(\hat{p}\), or \(S^2\)) across all samples of fixed size \(n\) from a population.</div>
+<div class="grid">
+<div class="card"><b>Discrete PMF axioms</b><br>For ordered pairs \((x,p(x))\): 1. \(p(x)\ge 0\); 2. \(\sum_x p(x)=1\); 3. \(p(x)=P(X=x)\).</div>
+<div class="card"><b>Continuous PDF</b><br>Probabilities integrate a density \(f(x)\ge 0\) with \(\int_{-\infty}^{\infty}f(x)\,dx=1\); single points satisfy \(P(X=x)=0\).</div>
+<div class="card"><b>Sample size effect</b><br>\(X\) models one observation; \(\bar{X}_{30}\) depends on both the population and \(n=30\), driving inference.</div>
+</div>
+</section>
+
+<section id="concept">
+<h2>3 · The idea in plain words</h2>
+<div class="card">
+<p>Computing \(E[X]\), \(E[X^2]\), \(E[X^3]\), and higher expectations one by one requires a new sum or integral every time. A <b>generating function</b> packs the entire probability distribution into a single smooth function of a dummy variable \(t\) (a real number used only to hold place while differentiating or expanding). Once you compute that one function, derivatives at \(t = 0\) unpack the moments on demand, and sums of independent random variables turn into ordinary products or sums.</p>
+<p>There are four standard generating functions in STAT 201. Each one replaces \(x\) inside an expectation with a slightly different test function of \(t\), which controls when the expectation converges and what it unpacks.</p>
+<svg viewBox="0 0 680 235" width="100%" role="img" aria-label="Diagram showing how a distribution p(x) or f(x) branches into four generating functions: MGF, CGF, PGF, and CF">
+  <rect x="16" y="84" width="132" height="66" rx="10" fill="none" stroke="var(--accent2)" stroke-width="2"/>
+  <text x="82" y="109" text-anchor="middle" style="fill:var(--ink);font-weight:700;font-size:13px">Distribution</text>
+  <text x="82" y="128" text-anchor="middle">p(x) or f(x)</text>
+
+  <path d="M148 100 C205 100, 195 38, 250 38" fill="none" stroke="var(--muted)" stroke-width="1.8"/>
+  <path d="M148 117 C205 117, 195 117, 250 117" fill="none" stroke="var(--muted)" stroke-width="1.8"/>
+  <path d="M148 134 C205 134, 195 196, 250 196" fill="none" stroke="var(--muted)" stroke-width="1.8"/>
+  <path d="M446 38 L488 38" fill="none" stroke="#d49a00" stroke-width="2"/>
+  <polygon points="488,33 498,38 488,43" fill="#d49a00"/>
+
+  <rect x="250" y="10" width="196" height="56" rx="9" fill="none" stroke="var(--accent)" stroke-width="2"/>
+  <text x="348" y="31" text-anchor="middle" style="fill:var(--ink);font-weight:700;font-size:12.5px">MGF: M_X(t) = E[e^(tX)]</text>
+  <text x="348" y="50" text-anchor="middle">Real t near 0; raw moments</text>
+
+  <rect x="498" y="10" width="166" height="56" rx="9" fill="none" stroke="#d49a00" stroke-width="2"/>
+  <text x="581" y="31" text-anchor="middle" style="fill:var(--ink);font-weight:700;font-size:12.5px">CGF: K_X(t) = ln M_X(t)</text>
+  <text x="581" y="50" text-anchor="middle">Cumulants; adds sums</text>
+
+  <rect x="250" y="89" width="230" height="56" rx="9" fill="none" stroke="#2e7d5b" stroke-width="2"/>
+  <text x="365" y="110" text-anchor="middle" style="fill:var(--ink);font-weight:700;font-size:12.5px">PGF: P_X(t) = E[t^X]</text>
+  <text x="365" y="129" text-anchor="middle">Discrete integer X &gt;= 0 only</text>
+
+  <rect x="250" y="168" width="278" height="56" rx="9" fill="none" stroke="var(--accent2)" stroke-width="2"/>
+  <text x="389" y="189" text-anchor="middle" style="fill:var(--ink);font-weight:700;font-size:12.5px">CF: phi_X(t) = E[e^(itX)]</text>
+  <text x="389" y="208" text-anchor="middle">Always exists for every RV (|e^(itX)| = 1)</text>
+</svg>
+</div>
+<div class="box key"><b class="t">Big picture</b>The MGF and PGF are fast algebraic tools when their sums or integrals converge. The CGF is the logarithm of the MGF and makes independent sums additive. The characteristic function (CF) trades real exponentials for complex waves, so it exists even for heavy-tailed distributions whose MGF blows up.</div>
+</section>
+
+<section id="moments">
+<h2>4 · Raw moments and central moments</h2>
+<p>A <b>moment</b> measures shape: location, spread, asymmetry, and tail weight. For integer \(r\ge 0\) (assuming absolute convergence):</p>
+<div class="box"><b class="t">Moment definitions</b>\(\mu_r'=E[X^r]\) is the <b>\(r\)-th raw moment</b> (about \(0\)), and \(\mu_r=E[(X-\mu)^r]\) is the <b>\(r\)-th central moment</b> (about \(\mu=E[X]\)).</div>
+<div class="tw"><table class="l">
+<tr><th>Order</th><th>Raw \(\mu_r'\)</th><th>Central \(\mu_r\)</th><th>Meaning</th></tr>
+<tr><td>\(r=0\)</td><td>\(1\)</td><td>\(1\)</td><td>Total probability check</td></tr>
+<tr><td>\(r=1\)</td><td>\(\mu\)</td><td>\(0\)</td><td>Location (mean)</td></tr>
+<tr><td>\(r=2\)</td><td>\(E[X^2]\)</td><td>\(\sigma^2=\mu_2'-(\mu_1')^2\)</td><td>Spread (variance)</td></tr>
+<tr><td>\(r=3\)</td><td>\(E[X^3]\)</td><td>\(E[(X-\mu)^3]\)</td><td>Asymmetry; skewness \(\gamma_1=\mu_3/\sigma^3\)</td></tr>
+<tr><td>\(r=4\)</td><td>\(E[X^4]\)</td><td>\(E[(X-\mu)^4]\)</td><td>Tail weight; excess kurtosis \(\gamma_2=\mu_4/\sigma^4-3\)</td></tr>
+</table></div>
+<p style="font-size:13px;color:var(--muted)">Note (p. 3): handwritten exponent \(r\) slightly resembles \(n\), but the text explicitly defines the \(r\)-th raw and central moments.</p>
+</section>
+
+<section id="mgf">
+<h2>5 · MGF, uniqueness, exponential limit, and CGF</h2>
+<p>The <b>moment generating function</b> (MGF) of a random variable \(X\) about the origin evaluates the expectation of \(e^{tX}\) for real \(t\):</p>
+\[
+M_X(t) = E\!\left[e^{tX}\right] = \begin{cases} \displaystyle\int_{-\infty}^{\infty} e^{tx} f(x)\,dx, & X \text{ continuous}, \\[10pt] \displaystyle\sum_x e^{tx} p(x), & X \text{ discrete}. \end{cases}
+\]
+<p>Whenever \(M_X(t)\) is finite on an open interval containing \(0\), you can differentiate inside the expectation and evaluate at \(t = 0\). Because \(\frac{d^r}{dt^r} e^{tX} = X^r e^{tX}\) and \(e^{0} = 1\), the \(r\)-th derivative at \(t = 0\) yields the \(r\)-th raw moment:</p>
+\[
+M_X'(0) = E[X], \qquad M_X''(0) = E[X^2], \qquad M_X^{(r)}(0) = E[X^r].
+\]
+<p style="font-size:13px;color:var(--muted)">Note on lecture handwriting: page 4 of the notes writes \(M_X''(0) = E(X^r)\) in the second bullet (two primes on the left, \(r\) on the right). The matching pair is \(M_X''(0) = E[X^2]\) and \(M_X^{(r)}(0) = E[X^r]\).</p>
+
+<div class="box key"><b class="t">Uniqueness theorem</b>
+Let \(F_X\) and \(F_Y\) be two cumulative distribution functions (CDFs, defined by \(F_X(u) = P(X \le u)\)) for which all moments exist:
+<ol style="margin:.4em 0 .2em 1.2em;padding:0">
+<li>If \(X\) and \(Y\) have bounded support (they stay inside a finite interval \([a, b]\)), then \(F_X(u) = F_Y(u)\) for all \(u\) if and only if \(E[X^r] = E[Y^r]\) for every integer \(r = 0, 1, 2, \dots\).</li>
+<li>If the MGFs of \(X\) and \(Y\) exist and \(M_X(t) = M_Y(t)\) for all \(t\) in some open neighborhood of \(0\), then \(F_X(u) = F_Y(u)\) for all \(u\).</li>
+</ol>
+</div>
+<p style="font-size:13px;color:var(--muted)">Note on lecture handwriting: in part (1) on page 4, the equals sign and \(E\) in \(E(X^r) = E(Y^r)\) are faint, and \(F_X, F_Y\) look partly lowercase; the theorem explicitly compares the two CDFs \(F_X\) and \(F_Y\).</p>
+
+<p>The <b>exponential limit lemma</b> is used later in limit proofs such as the Poisson limit of the Binomial distribution and the Central Limit Theorem. If \(a_1, a_2, \dots\) is a sequence of real (or complex) numbers with \(\lim_{n\to\infty} a_n = a\), then:</p>
+\[
+\lim_{n\to\infty} \left(1 + \frac{a_n}{n}\right)^n = e^a.
+\]
+
+<h3>Cumulant generating function (CGF)</h3>
+<p>The <b>cumulant generating function</b> is the natural logarithm of the MGF: \(K_X(t) = \ln M_X(t)\). Its derivatives at \(t = 0\) are called <b>cumulants</b>, written \(\kappa_r = K_X^{(r)}(0)\). Cumulants simplify the algebra of central moments and sums of independent variables:</p>
+\[
+\kappa_1 = \mu, \qquad \kappa_2 = \sigma^2, \qquad \kappa_3 = \mu_3, \qquad \kappa_4 = \mu_4 - 3\sigma^4.
+\]
+<p>Notice that \(\kappa_4\) measures the exact numerator of excess kurtosis: dividing \(\kappa_4\) by \(\sigma^4\) gives \(\gamma_2 = \mu_4/\sigma^4 - 3\). When \(X\) and \(Y\) are independent, \(M_{X+Y}(t) = E[e^{tX}e^{tY}] = M_X(t)M_Y(t)\), so taking the logarithm converts the product into a sum:</p>
+\[
+K_{X+Y}(t) = \ln\!\bigl(M_X(t)M_Y(t)\bigr) = K_X(t) + K_Y(t).
+\]
+<p style="font-size:13px;color:var(--muted)">Note on lecture handwriting: in the overview list on page 4, item (ii) visually resembles "OGF", while page 5 confirms the course defines item (ii) as <b>CGF</b> (cumulant generating function).</p>
+</section>
+
+<section id="cf">
+<h2>6 · Probability generating function (PGF) and characteristic function (CF)</h2>
+<p>The <b>probability generating function</b> (PGF) is used only for discrete random variables taking non-negative integer values \(0, 1, 2, \dots\). It replaces \(e^{tx}\) with \(t^x\):</p>
+\[
+P_X(t) = E[t^X] = \sum_{x=0}^{\infty} t^x p(x).
+\]
+<p>Setting \(s = \ln t\) gives \(P_X(e^s) = M_X(s)\). Differentiating \(P_X(t)\) \(r\) times at \(t = 1\) extracts the <b>factorial moment</b> \(E[X(X - 1)\cdots(X - r + 1)]\) rather than the raw moment.</p>
+
+<h3>Characteristic function (CF)</h3>
+<p>Some distributions (like Cauchy or Log-normal) have heavy tails that cause \(E[e^{tX}]\) to diverge for positive \(t\). The <b>characteristic function</b> fixes this by multiplying \(tX\) by the imaginary unit \(i\) (where \(i^2 = -1\)) and applying Euler's identity \(e^{i\theta} = \cos\theta + i\sin\theta\):</p>
+\[
+\phi_X(t) = E\!\left[e^{itX}\right] = \int_{-\infty}^{\infty} e^{itx}\,dF_X(x) = E[\cos(tX)] + i\,E[\sin(tX)].
+\]
+<p>Because \(|e^{itx}| = \sqrt{\cos^2(tx) + \sin^2(tx)} = 1\) for every real \(t\) and \(x\), the integral \(\int |e^{itx}|\,dF_X(x) = \int 1\,dF_X(x) = 1\) always converges. Thus \(\phi_X(t)\) exists for every random variable without exception. When \(E[|X|^r] \lt \infty\), raw moments come from dividing the \(r\)-th derivative at \(0\) by \(i^r\):</p>
+\[
+E[X^r] = \left.\frac{1}{i^r}\frac{d^r}{dt^r}\phi_X(t)\right|_{t=0}.
+\]
+<div class="box warn"><b class="t">Correction to lecture notes (page 6)</b>
+Page 6 of the handwritten notes writes \(\phi_{X+Y}(t) = \phi_X(t) + \phi_Y(t)\) for independent \(X\) and \(Y\). That plus sign is an error. Because \(e^{it(X+Y)} = e^{itX}e^{itY}\) and expectations of products of independent random variables factor, the true identity is the <b>product</b>:
+\[
+\phi_{X+Y}(t) = E\!\left[e^{itX}e^{itY}\right] = E\!\left[e^{itX}\right] E\!\left[e^{itY}\right] = \phi_X(t)\,\phi_Y(t).
+\]</div>
+</section>
+
+<section id="compare">
+<h2>7 · Key comparisons</h2>
+<p>The first table contrasts probability distributions with sampling distributions directly across seven features (matching page 3 of the course notes).</p>
+<div class="tw"><table class="l">
+<tr><th>Feature</th><th>Probability distribution</th><th>Sampling distribution</th></tr>
+<tr><td>Definition</td><td>Distribution of a random variable</td><td>Distribution of a sample statistic</td></tr>
+<tr><td>Describes</td><td>Individual observations</td><td>Sample statistics</td></tr>
+<tr><td>Unit</td><td>One individual outcome</td><td>One sample of size \(n\)</td></tr>
+<tr><td>Variable</td><td>Random variable \(X\)</td><td>Statistic such as \(\bar{X}\), \(\hat{p}\), or \(S^2\)</td></tr>
+<tr><td>Depends on</td><td>Population only</td><td>Population and sample size \(n\)</td></tr>
+<tr><td>Purpose</td><td>Describes uncertainty of observations</td><td>Supports statistical inference about population parameters</td></tr>
+<tr><td>Example</td><td>Distribution of daily rainfall</td><td>Distribution of sample mean rainfall from 30-day samples</td></tr>
+</table></div>
+
+<p>The second table compares the four generating functions side by side so you can pick the right tool on an exam.</p>
+<div class="tw"><table class="l">
+<tr><th>Tool</th><th>Definition</th><th>When it exists</th><th>Independent sum rule</th></tr>
+<tr><td>MGF</td><td>\(M_X(t) = E[e^{tX}]\)</td><td>Only if finite on an open interval around \(0\)</td><td>\(M_{X+Y}(t) = M_X(t)M_Y(t)\)</td></tr>
+<tr><td>CGF</td><td>\(K_X(t) = \ln M_X(t)\)</td><td>Same neighborhood around \(0\) as MGF</td><td>\(K_{X+Y}(t) = K_X(t) + K_Y(t)\)</td></tr>
+<tr><td>PGF</td><td>\(P_X(t) = E[t^X]\)</td><td>Always for \(|t| \le 1\) (integer \(X \ge 0\) only)</td><td>\(P_{X+Y}(t) = P_X(t)P_Y(t)\)</td></tr>
+<tr><td>CF</td><td>\(\phi_X(t) = E[e^{itX}]\)</td><td>Always exists for every real \(t\) and every RV</td><td>\(\phi_{X+Y}(t) = \phi_X(t)\phi_Y(t)\)</td></tr>
+</table></div>
+</section>
+
+<section id="practice">
+<h2>8 · Solved problems</h2>
+
+<h3>Problem 1 · Characteristic function and first four moments of Gamma(\(\alpha\), scale \(\beta\))</h3>
+<div class="card">
+<p>Suppose \(X\) has the Gamma PDF \(f(x \mid \alpha, \beta) = \frac{1}{\beta^\alpha \Gamma(\alpha)} x^{\alpha - 1} e^{-x/\beta}\) for \(x \ge 0\), where \(\alpha \gt 0\) is the shape parameter and \(\beta \gt 0\) is the <b>scale</b> parameter. Find \(\phi_X(t)\), then extract the first four raw moments and the general formula for \(E[X^n]\).</p>
+<div class="step"><b>Step 1 · Write the CF integral.</b> \(\phi_X(t)=\frac{1}{\beta^\alpha\Gamma(\alpha)}\int_0^\infty x^{\alpha-1}e^{-x(1/\beta-it)}\,dx\).</div>
+<div class="step"><b>Step 2 · Apply \(\int_0^\infty x^{\alpha-1}e^{-cx}\,dx=\Gamma(\alpha)/c^\alpha\) for \(\operatorname{Re}(c)\gt 0\).</b> With \(c=\frac{1}{\beta}-it\) (\(\operatorname{Re}(c)=\frac{1}{\beta}\gt 0\)):
+\[\phi_X(t)=\frac{1}{\beta^\alpha\Gamma(\alpha)}\cdot\frac{\Gamma(\alpha)}{(1/\beta-it)^\alpha}=(1-i\beta t)^{-\alpha}.\]</div>
+<div class="step"><b>Step 3 · Binomial series (\(|t|\lt 1/\beta\)).</b> Expand \((1-u)^{-\alpha}\) at \(u=i\beta t\):
+\[\phi_X(t)=1+\alpha\beta(it)+\frac{\alpha(\alpha+1)\beta^2}{2!}(it)^2+\frac{\alpha(\alpha+1)(\alpha+2)\beta^3}{3!}(it)^3+\frac{\alpha(\alpha+1)(\alpha+2)(\alpha+3)\beta^4}{4!}(it)^4+\cdots.\]</div>
+<div class="step"><b>Step 4 · Match Taylor coefficients of \((it)^r/r!\).</b> \(E[X]=\alpha\beta\), \(E[X^2]=\alpha(\alpha+1)\beta^2\), \(E[X^3]=\alpha(\alpha+1)(\alpha+2)\beta^3\), \(E[X^4]=\alpha(\alpha+1)(\alpha+2)(\alpha+3)\beta^4\), and for integer \(n\ge 0\), \(E[X^n]=\beta^n\Gamma(\alpha+n)/\Gamma(\alpha)\).</div>
+<div class="sol">\(\phi_X(t)=(1-i\beta t)^{-\alpha}\); \(E[X^n]=\beta^n\Gamma(\alpha+n)/\Gamma(\alpha)\) for integer \(n\ge 0\).</div>
+<p style="font-size:13px;color:var(--muted)">Notes (pp. 6 to 7): \(\beta\) is a <b>scale</b> parameter (mean \(\alpha\beta\)); complex \(c=1/\beta-it\) needs \(\operatorname{Re}(c)\gt 0\), not \(c\gt 0\); \(n\) and \(r\) are equivalent integers \(\ge 0\).</p>
+</div>
+
+<h3>Problem 2 · Gamma(\(\alpha=3\), scale \(\beta=2\)) moments and cumulants</h3>
+<div class="card">
+<div class="step"><b>Raw moments.</b> \(E[X]=3(2)=6\), \(E[X^2]=3(4)(4)=48\), \(E[X^3]=3(4)(5)(8)=480\), \(E[X^4]=3(4)(5)(6)(16)=5760\).</div>
+<div class="step"><b>Central moments.</b> \(\mu_2=48-36=12\); \(\mu_3=480-3(6)(48)+2(216)=48\); \(\mu_4=5760-4(6)(480)+6(36)(48)-3(1296)=720\).</div>
+<div class="step"><b>Cumulants.</b> \(\kappa_1=6\), \(\kappa_2=12\), \(\kappa_3=48\), \(\kappa_4=720-3(12^2)=288\).</div>
+<div class="sol">Mean \(6\), variance \(12\), \(\mu_3=48\), \(\mu_4=720\), cumulants \((6,12,48,288)\).</div>
+</div>
+
+<h3>Problem 3 · Sum of independent Gamma RVs via CF</h3>
+<div class="card">
+<p>If \(X_1\sim\operatorname{Gamma}(\alpha_1,\beta)\) and \(X_2\sim\operatorname{Gamma}(\alpha_2,\beta)\) are independent (common scale \(\beta\)), then by the product rule \(\phi_{X_1+X_2}(t)=(1-i\beta t)^{-\alpha_1}(1-i\beta t)^{-\alpha_2}=(1-i\beta t)^{-(\alpha_1+\alpha_2)}\). (Adding CFs gives \(2\ne 1\) at \(t=0\).)</p>
+<div class="sol">\(X_1+X_2\sim\operatorname{Gamma}(\alpha_1+\alpha_2,\text{scale }\beta)\).</div>
+</div>
+</section>
+
+<section id="deriv">
+<h2>9 · Derivations</h2>
+<details open><summary>D1 · Deriving cumulants \(\kappa_1\) to \(\kappa_4\) from \(K_X(t)=\ln M_X(t)\)</summary>
+<p>With \(M(0)=1\) and \(M^{(r)}(0)=\mu_r'\): \(K'=M'/M \implies \kappa_1=\mu\). \(K''=M''/M-(M'/M)^2 \implies \kappa_2=\mu_2'-\mu^2=\sigma^2\). \(K'''=M'''/M-3M'M''/M^2+2(M'/M)^3 \implies \kappa_3=\mu_3'-3\mu\mu_2'+2\mu^3=\mu_3\). Differentiating once more at \(0\) yields \(\kappa_4=\mu_4'-4\mu\mu_3'-3(\mu_2')^2+12\mu^2\mu_2'-6\mu^4\), which matches \(\mu_4-3\sigma^4\) term by term.</p>
+</details>
+<details><summary>D2 · Product rule for independent sums</summary>
+<p>Independence gives \(E[g(X)h(Y)]=E[g(X)]E[h(Y)]\). Setting \(g(x)=e^{itx}, h(y)=e^{ity}\) yields \(\phi_{X+Y}(t)=E[e^{itX}e^{itY}]=\phi_X(t)\phi_Y(t)\). Replacing \(it\) with \(t\) gives \(M_{X+Y}(t)=M_X(t)M_Y(t)\), and taking \(\ln\) gives \(K_{X+Y}(t)=K_X(t)+K_Y(t)\).</p>
+</details>
+<details><summary>D3 · Exponential limit lemma proof sketch</summary>
+<p>For large \(n\), \(\ln(1+a_n/n)^n = n[a_n/n - a_n^2/(2n^2) + O(n^{-3})] = a_n - a_n^2/(2n) + O(n^{-2})\). Since \(a_n\to a\) is bounded, \(a_n^2/(2n)\to 0\), so exponentiating yields \((1+a_n/n)^n \to e^a\).</p>
+</details>
+</section>
+
+<section id="formulas">
+<h2>10 · Formula sheet</h2>
+<div class="tw"><table class="l">
+<tr><th>Quantity</th><th>Formula</th><th>Conditions / symbols</th></tr>
+<tr><td>PMF axioms</td><td>\(p(x) \ge 0,\; \sum_x p(x) = 1,\; p(x) = P(X = x)\)</td><td>Discrete RV \(X\)</td></tr>
+<tr><td>Raw moment</td><td>\(\mu_r' = E[X^r]\)</td><td>Integer \(r \ge 0\), assuming finite expectation</td></tr>
+<tr><td>Central moment</td><td>\(\mu_r = E[(X - \mu)^r]\)</td><td>\(\mu = E[X]\); \(\mu_1 = 0\), \(\mu_2 = \sigma^2\)</td></tr>
+<tr><td>MGF</td><td>\(M_X(t) = E[e^{tX}]\); \(M_X^{(r)}(0) = E[X^r]\)</td><td>Finite on an open interval around \(0\)</td></tr>
+<tr><td>CGF &amp; cumulants</td><td>\(K_X(t) = \ln M_X(t)\); \(\kappa_1 = \mu,\; \kappa_2 = \sigma^2,\; \kappa_3 = \mu_3,\; \kappa_4 = \mu_4 - 3\sigma^4\)</td><td>\(K_{X+Y}(t) = K_X(t) + K_Y(t)\) if \(X \perp Y\)</td></tr>
+<tr><td>PGF</td><td>\(P_X(t) = E[t^X] = \sum_{x=0}^\infty t^x p(x)\)</td><td>Non-negative integer discrete RVs; \(|t| \le 1\)</td></tr>
+<tr><td>CF</td><td>\(\phi_X(t) = E[e^{itX}] = E[\cos(tX)] + iE[\sin(tX)]\)</td><td>Always exists for all real \(t\)</td></tr>
+<tr><td>CF moments &amp; sum</td><td>\(E[X^r] = i^{-r}\phi_X^{(r)}(0)\); \(\phi_{X+Y}(t) = \phi_X(t)\phi_Y(t)\)</td><td>Product holds when \(X, Y\) are independent</td></tr>
+<tr><td>Exp. limit lemma</td><td>\(\lim_{n\to\infty}(1 + a_n/n)^n = e^a\)</td><td>When \(\lim_{n\to\infty} a_n = a\)</td></tr>
+<tr><td>Gamma(\(\alpha\), scale \(\beta\))</td><td>\(\phi_X(t) = (1 - i\beta t)^{-\alpha}\); \(E[X^n] = \beta^n \Gamma(\alpha + n)/\Gamma(\alpha)\)</td><td>\(\alpha \gt 0\), scale \(\beta \gt 0\), integer \(n \ge 0\)</td></tr>
+</table></div>
+</section>
+
+<section id="calc">
+<h2>11 · Interactive lab and self-check</h2>
+<div class="card calc">
+<h3 style="margin-top:0">Gamma(\(\alpha\), scale \(\beta\)) moment and cumulant explorer</h3>
+<div class="row">
+<label>Shape \(\alpha\) (\(\gt 0\))<input id="g_a" type="number" value="2" min="0.5" max="20" step="0.5"></label>
+<label>Scale \(\beta\) (\(\gt 0\))<input id="g_b" type="number" value="5" min="0.2" max="20" step="0.2"></label>
+</div>
+<div>
+<button class="b alt" type="button" data-ga="2" data-gb="5">Rainfall (2, 5)</button>
+<button class="b alt" type="button" data-ga="3" data-gb="2">Problem 2 (3, 2)</button>
+<button class="b alt" type="button" data-ga="1" data-gb="4">Exponential (1, 4)</button>
+</div>
+<div class="row" id="g_kpis"></div>
+<div class="row" id="g_kpis2"></div>
+<div id="g_svg"></div>
+</div>
+
+<h3>Quick self-check</h3>
+<div class="card q">
+<p><b>Q1.</b> Which statement correctly separates a probability distribution from a sampling distribution?</p>
+<button class="opt" type="button" data-ok="0" data-fb="A probability distribution describes individual observations, not averages of samples.">A probability distribution depends on sample size \(n\), while a sampling distribution does not.</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. A sampling distribution describes a statistic such as \(\bar{X}\), \(\hat{p}\), or \(S^2\) across samples of fixed size \(n\).">A probability distribution describes a random variable \(X\), while a sampling distribution describes a sample statistic and depends on \(n\).</button>
+<button class="opt" type="button" data-ok="0" data-fb="Both continuous and discrete variables can have probability distributions and sampling distributions.">Probability distributions apply only to discrete data, while sampling distributions apply only to continuous data.</button>
+<button class="opt" type="button" data-ok="0" data-fb="They usually share the same mean for \(\bar{X}\), but the variance of \(\bar{X}\) shrinks by \(1/n\).">The sampling distribution of \(\bar{X}\) always has the exact same variance as \(X\).</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+
+<div class="card q">
+<p><b>Q2.</b> If \(X\) and \(Y\) are independent random variables, what is the characteristic function of \(X + Y\)?</p>
+<button class="opt" type="button" data-ok="0" data-fb="That is the slip on page 6 of the handwritten notes. Adding CFs fails even at \(t = 0\), giving \(1 + 1 = 2\).">\(\phi_{X+Y}(t) = \phi_X(t) + \phi_Y(t)\)</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. Since \(e^{it(X+Y)} = e^{itX}e^{itY}\) and \(X, Y\) are independent, the expectation factors into \(\phi_X(t)\phi_Y(t)\).">\(\phi_{X+Y}(t) = \phi_X(t)\,\phi_Y(t)\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="Logs turn products into sums, which gives the CGF rule, not the CF rule.">\(\phi_{X+Y}(t) = \ln(\phi_X(t)) + \ln(\phi_Y(t))\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="Division does not match the exponent rule for sums of random variables.">\(\phi_{X+Y}(t) = \phi_X(t) / \phi_Y(t)\)</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+
+<div class="card q">
+<p><b>Q3.</b> Why is the fourth cumulant \(\kappa_4 = \mu_4 - 3\sigma^4\) useful when studying tail weight?</p>
+<button class="opt" type="button" data-ok="0" data-fb="Skewness uses \(\kappa_3 = \mu_3\), not \(\kappa_4\).">It equals zero whenever a distribution is skewed to the right.</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. A Normal distribution has \(\mu_4 = 3\sigma^4\) so \(\kappa_4 = 0\); heavier tails produce \(\kappa_4 \gt 0\).">It compares \(\mu_4\) to the Normal benchmark \(3\sigma^4\), giving \(0\) for a Normal distribution and positive values for heavier tails.</button>
+<button class="opt" type="button" data-ok="0" data-fb="The fourth cumulant has units of \(X^4\), not \(X\), and can be negative for flat-topped distributions.">It always equals the standard deviation \(\sigma\).</button>
+<button class="opt" type="button" data-ok="0" data-fb="The variance is \(\kappa_2\), not \(\kappa_4\).">It is another symbol for the variance of \(X\).</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+
+<div class="card q">
+<p><b>Q4.</b> Suppose \(X\) has characteristic function \(\phi_X(t) = (1 - 2it)^{-3}\). What are \(E[X]\) and \(E[X^2]\)?</p>
+<button class="opt" type="button" data-ok="0" data-fb="Here \(\alpha = 3\) and scale \(\beta = 2\), so \(E[X] = \alpha\beta = 6\), not \(1.5\).">\(E[X] = 1.5\) and \(E[X^2] = 3\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="\(36\) is \((E[X])^2\), missing the variance \(12\). Recall \(E[X^2] = \alpha(\alpha + 1)\beta^2\).">\(E[X] = 6\) and \(E[X^2] = 36\)</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. With \(\alpha = 3\) and scale \(\beta = 2\), \(E[X] = 3(2) = 6\) and \(E[X^2] = 3(4)(2^2) = 48\).">\(E[X] = 6\) and \(E[X^2] = 48\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="That swaps \(\alpha = 3\) and \(\beta = 2\): \(2(3)(9) = 54\).">\(E[X] = 6\) and \(E[X^2] = 54\)</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+</section>
+
+<footer>
+<p style="margin:0 0 8px">
+<a href="02_mgf_derivations_discrete_and_uniform.html" style="color:var(--accent2);text-decoration:none">Next: MGF Derivations (Discrete &amp; Uniform) &rarr;</a>
+</p>
+Study guide for STAT 201 &middot; Foundations and Generating Functions (C1-9 pp. 1 to 7).
+</footer>
+</main>
+<script>
+/* theme */
+(function(){var r=document.documentElement,s=null;try{s=localStorage.getItem('th')}catch(e){}
+if(!s)s=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';r.dataset.theme=s;
+document.getElementById('th').onclick=function(){var t=r.dataset.theme==='dark'?'light':'dark';r.dataset.theme=t;try{localStorage.setItem('th',t)}catch(e){}}})();
+/* scrollspy */
+var links=[].slice.call(document.querySelectorAll('nav a'));
+var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+var lastC=-1;
+function spy(){var y=scrollY+120,c=0;secs.forEach(function(s,k){if(s&&s.getBoundingClientRect().top+scrollY<=y)c=k});links.forEach(function(a,k){a.classList.toggle('on',k===c)});
+if(c!==lastC){lastC=c;var n=document.getElementById('nav'),a=links[c];if(a)n.scrollTo({left:a.offsetLeft-n.clientWidth/2+a.offsetWidth/2,behavior:'smooth'})}}
+addEventListener('scroll',spy);spy();
+/* quiz */
+document.querySelectorAll('.card.q').forEach(function(card){
+var opts=[].slice.call(card.querySelectorAll('.opt')),fb=card.querySelector('.fb');
+opts.forEach(function(btn){
+btn.addEventListener('click',function(){
+opts.forEach(function(o){o.classList.remove('right','wrong')});
+var ok=btn.dataset.ok==='1'||btn.dataset.ok==='true';
+btn.classList.add(ok?'right':'wrong');
+if(fb){
+fb.textContent=btn.dataset.fb||(ok?'Correct.':'Not quite. Check the definition and try another option.');
+fb.style.color=ok?'#2e9e57':'var(--accent)';
+if(window.MathJax&&MathJax.typesetPromise)MathJax.typesetPromise([fb]);
+}
+});
+});
+});
+/* gamma moment and cumulant lab */
+(function(){
+function lgamma(z){
+var c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.001208650973866179,-0.000005395239384953];
+var x=z,y=z,tmp=x+5.5;tmp-=(x+0.5)*Math.log(tmp);var ser=1.000000000190015;
+for(var j=0;j<6;j++){y+=1;ser+=c[j]/y;}
+return -tmp+Math.log(2.5066282746310005*ser/x);
+}
+function gpdf(x,a,b){
+if(x<=0)return a<1?Infinity:(a===1?1/b:0);
+return Math.exp((a-1)*Math.log(x)-x/b-a*Math.log(b)-lgamma(a));
+}
+function fmt(v){
+if(!isFinite(v))return 'n/a';
+if(Math.abs(v)>=10000)return v.toExponential(2);
+return Number(v.toFixed(3)).toString();
+}
+var ia=document.getElementById('g_a'),ib=document.getElementById('g_b');
+var k1=document.getElementById('g_kpis'),k2=document.getElementById('g_kpis2'),box=document.getElementById('g_svg');
+function render(){
+var a=Math.max(0.2,parseFloat(ia.value)||2),b=Math.max(0.1,parseFloat(ib.value)||5);
+var m1=a*b,m2=a*(a+1)*b*b,m3=a*(a+1)*(a+2)*Math.pow(b,3),m4=a*(a+1)*(a+2)*(a+3)*Math.pow(b,4);
+var v=a*b*b,sd=Math.sqrt(v),kap3=2*a*Math.pow(b,3),kap4=6*a*Math.pow(b,4);
+var sk=2/Math.sqrt(a),ek=6/a;
+k1.innerHTML='<div class="kpi"><small>E[X] = kappa 1</small><b>'+fmt(m1)+'</b></div>'+
+'<div class="kpi"><small>Var(X) = kappa 2</small><b>'+fmt(v)+'</b></div>'+
+'<div class="kpi"><small>E[X^2]</small><b>'+fmt(m2)+'</b></div>'+
+'<div class="kpi"><small>E[X^3]</small><b>'+fmt(m3)+'</b></div>'+
+'<div class="kpi"><small>E[X^4]</small><b>'+fmt(m4)+'</b></div>';
+k2.innerHTML='<div class="kpi"><small>SD(X)</small><b>'+fmt(sd)+'</b></div>'+
+'<div class="kpi"><small>kappa 3 (mu 3)</small><b>'+fmt(kap3)+'</b></div>'+
+'<div class="kpi"><small>kappa 4 (mu 4 - 3*Var^2)</small><b>'+fmt(kap4)+'</b></div>'+
+'<div class="kpi"><small>Skewness 2/sqrt(a)</small><b>'+fmt(sk)+'</b></div>'+
+'<div class="kpi"><small>Excess kurtosis 6/a</small><b>'+fmt(ek)+'</b></div>';
+var W=640,H=210,pl=48,pr=18,pt=18,pb=34,pw=W-pl-pr,ph=H-pt-pb;
+var xmax=Math.max(m1+4*sd,b*4);
+var N=160,pts=[],ymax=0;
+for(var i=1;i<=N;i++){
+var xv=xmax*i/N,yv=gpdf(xv,a,b);
+if(isFinite(yv)&&yv>ymax)ymax=yv;
+pts.push([xv,yv]);
+}
+if(ymax<=0)ymax=1;ymax*=1.12;
+function sx(x){return pl+pw*(x/xmax);}
+function sy(y){return pt+ph*(1-y/ymax);}
+var d='M '+sx(0).toFixed(1)+' '+sy(a===1?1/b:(a<1?ymax:0)).toFixed(1);
+for(var j=0;j<pts.length;j++){
+var yy=Math.min(ymax,pts[j][1]);
+d+=' L '+sx(pts[j][0]).toFixed(1)+' '+sy(yy).toFixed(1);
+}
+var area=d+' L '+sx(xmax).toFixed(1)+' '+sy(0).toFixed(1)+' L '+sx(0).toFixed(1)+' '+sy(0).toFixed(1)+' Z';
+var lo=Math.max(0,m1-sd),hi=Math.min(xmax,m1+sd);
+var s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Gamma PDF plot with mean and one standard deviation band">';
+s+='<rect x="'+sx(lo).toFixed(1)+'" y="'+pt+'" width="'+(sx(hi)-sx(lo)).toFixed(1)+'" height="'+ph+'" fill="var(--accent2)" opacity="0.10"/>';
+s+='<line x1="'+pl+'" y1="'+(pt+ph)+'" x2="'+(W-pr)+'" y2="'+(pt+ph)+'" stroke="var(--line)" stroke-width="1.5"/>';
+s+='<line x1="'+pl+'" y1="'+pt+'" x2="'+pl+'" y2="'+(pt+ph)+'" stroke="var(--line)" stroke-width="1.5"/>';
+s+='<path d="'+area+'" fill="var(--accent2)" opacity="0.12"/>';
+s+='<path d="'+d+'" fill="none" stroke="var(--accent2)" stroke-width="2.4"/>';
+s+='<line x1="'+sx(m1).toFixed(1)+'" y1="'+pt+'" x2="'+sx(m1).toFixed(1)+'" y2="'+(pt+ph)+'" stroke="var(--accent)" stroke-width="2" stroke-dasharray="5,4"/>';
+s+='<text x="'+sx(m1).toFixed(1)+'" y="'+(pt+12)+'" text-anchor="middle" style="fill:var(--accent);font-weight:700">mean = '+fmt(m1)+'</text>';
+s+='<text x="'+(sx(lo)+sx(hi))/2+'" y="'+(H-6)+'" text-anchor="middle">shaded band: mean +/- 1 SD</text>';
+s+='<text x="'+pl+'" y="'+(H-18)+'" text-anchor="middle">0</text>';
+s+='<text x="'+(pl+pw/2)+'" y="'+(H-18)+'" text-anchor="middle">'+fmt(xmax/2)+'</text>';
+s+='<text x="'+(W-pr)+'" y="'+(H-18)+'" text-anchor="end">'+fmt(xmax)+'</text>';
+s+='<text x="'+(pl-6)+'" y="'+(pt+10)+'" text-anchor="end">'+fmt(ymax)+'</text>';
+s+='<text x="'+(pl-6)+'" y="'+(pt+ph)+'" text-anchor="end">0</text>';
+s+='</svg>';
+box.innerHTML=s;
+}
+ia.addEventListener('input',render);ib.addEventListener('input',render);
+document.querySelectorAll('[data-ga]').forEach(function(btn){
+btn.addEventListener('click',function(){ia.value=btn.dataset.ga;ib.value=btn.dataset.gb;render();});
+});
+render();
+})();
+</script>
+</body>
+</html>

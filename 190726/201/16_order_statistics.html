@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Order Statistics – Study Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet">
+<script>
+window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea']}};
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+:root{--bg:#fbfaf7;--card:#fff;--ink:#1d2433;--muted:#5d6678;--line:#e3e0d8;--accent:#8b1a1a;--accent2:#1f3a8a;--soft:#f4efe9;--def:#eef3ff;--key:#fff6e0;--ok:#e8f6ec;--bad:#fdeaea;--nav:#fffffff2;--shadow:0 1px 3px rgba(20,25,40,.08)}
+:root[data-theme=dark]{--bg:#12151c;--card:#1a1f2b;--ink:#e8eaf0;--muted:#9aa3b5;--line:#2c3446;--accent:#ff8a80;--accent2:#8fb0ff;--soft:#222839;--def:#1b2540;--key:#2e2915;--ok:#16301f;--bad:#3a1b1b;--nav:#12151cf2;--shadow:none}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Inter,system-ui,sans-serif}
+nav{position:sticky;top:0;z-index:50;background:var(--nav);backdrop-filter:blur(8px);border-bottom:2px solid var(--accent);display:flex;align-items:center;gap:4px;padding:8px 16px;overflow-x:auto;white-space:nowrap}
+nav a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;padding:6px 11px;border-radius:7px}
+nav a:hover{background:var(--soft);color:var(--ink)}nav a.on{background:var(--accent);color:#fff}
+nav button{margin-left:auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:5px 10px;cursor:pointer;font-size:15px}
+main{max-width:920px;margin:0 auto;padding:0 18px 80px}
+header.hero{padding:44px 0 10px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.tag{display:inline-block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1,h2,h3{font-family:'Source Serif 4',Georgia,serif;line-height:1.25}
+h1{font-size:2.3rem;margin:.2em 0}h2{font-size:1.65rem;margin:2.4em 0 .5em;padding-bottom:.25em;border-bottom:2px solid var(--accent)}h3{font-size:1.2rem;margin:1.6em 0 .4em;color:var(--accent2)}
+p{margin:.6em 0}.lead{color:var(--muted);font-size:1.05rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:16px 0;box-shadow:var(--shadow)}
+.box{border-left:4px solid var(--accent2);background:var(--def);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.box.key{border-color:#d49a00;background:var(--key)}.box.warn{border-color:var(--accent);background:var(--bad)}.box b.t{display:block;font-size:12px;letter-spacing:.07em;text-transform:uppercase;margin-bottom:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.step{margin:10px 0;padding-left:14px;border-left:3px solid var(--line)}.step>b:first-child{color:var(--accent2)}
+.sol{background:var(--ok);border-radius:10px;padding:10px 16px;margin:12px 0;font-weight:500}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:12px 0}th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right}th{background:var(--soft);font-weight:600}td:first-child,th:first-child{text-align:center}
+.tw{overflow-x:auto}table.l td,table.l th{text-align:left}
+mark{background:#ffe27a66;color:inherit;padding:0 3px;border-radius:3px;font-weight:600}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin:10px 0;background:var(--card)}summary{cursor:pointer;font-weight:600;color:var(--accent2)}
+.mjx-chtml{outline:0}mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;margin:.9em 0!important}
+.calc label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:3px}.calc input,.calc select{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin:10px 0}
+button.b{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font:inherit;font-weight:600;margin:4px 6px 4px 0}button.b.alt{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.kpi{background:var(--soft);border-radius:10px;padding:10px 12px}.kpi small{display:block;color:var(--muted);font-size:12px}.kpi b{font-size:1.15rem}
+.opt{display:block;width:100%;text-align:left;margin:5px 0;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer;font:inherit}.opt:hover{background:var(--soft)}.opt.right{background:var(--ok);border-color:#2e9e57}.opt.wrong{background:var(--bad);border-color:var(--accent)}
+.q p.fb{font-weight:600}svg text{fill:var(--muted);font-size:11px}
+footer{color:var(--muted);font-size:13px;text-align:center;padding:30px 0}
+@media(max-width:600px){h1{font-size:1.7rem}h2{font-size:1.35rem}.card{padding:14px}}
+/* ===== polish: overflow, spacing, consistency ===== */
+html{-webkit-text-size-adjust:100%}
+body{overflow-x:hidden}
+p,li,td,th,summary,h1,h2,h3{overflow-wrap:break-word}
+main>section,header.hero{min-width:0}
+h2{margin:2.4em 0 .6em}
+h3{margin:1.7em 0 .5em}h2+h3,section>h3:first-child{margin-top:1em}
+h3+.card,h3+.box,h3+.tw{margin-top:8px}
+.card>:first-child,.box>:first-child,.sol>:first-child{margin-top:0}
+.card>:last-child,.box>:last-child,.sol>:last-child,details>p:last-child{margin-bottom:0}
+nav{scrollbar-width:thin;gap:2px}
+nav a{flex:0 0 auto}
+nav button{position:sticky;right:0;flex:0 0 auto;box-shadow:-10px 0 8px -4px var(--nav)}
+.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.grid>.card{margin:0;overflow-x:auto;overflow-y:hidden}
+.grid>.card mjx-container:not([display=true]){display:inline-block;max-width:none}
+.step,.sol,.box{overflow-x:auto;overflow-y:hidden}
+.step mjx-container:not([display=true]),.sol mjx-container:not([display=true]){max-width:none}
+.card,.box,.step,.sol,details{min-width:0}
+.step{margin:12px 0}
+.sol{line-height:1.6}
+mjx-container,mjx-container *{overflow-wrap:normal!important;word-break:normal!important;white-space:nowrap}
+mjx-container:not([display=true]){display:inline-block;max-width:none;vertical-align:baseline}
+mjx-container[display=true]{display:block;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:.2em 0;margin:.8em 0!important}
+.tw{-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;margin:12px 0}
+.tw table{margin:0;min-width:520px}
+.tw table.l{min-width:640px}
+.tw tr:last-child td{border-bottom:0}
+table.l td,table.l th{vertical-align:top;text-align:left}
+table.l td:first-child{font-weight:600;min-width:130px}
+td,th{overflow-wrap:normal}
+details>summary{outline:0}details[open]>summary{margin-bottom:6px}
+.calc input,.calc select{width:100%;min-width:0;font-size:16px}
+.calc .row{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
+.calc h3{margin-bottom:.6em}
+.row>*{min-width:0}
+.kpi b{overflow-wrap:anywhere;display:block}
+button.b{min-height:40px}
+svg{max-width:100%;height:auto;display:block}
+footer{border-top:1px solid var(--line);margin-top:48px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(max-width:600px){main{padding:0 14px 60px}header.hero{padding-top:28px}nav{padding:6px 10px}table{font-size:13.5px}th,td{padding:6px 8px}button.b{width:100%;margin:4px 0}.card{padding:14px 14px}}
+@media print{nav{display:none}.card,.box,details{break-inside:avoid;box-shadow:none}}
+</style>
+</head>
+<body>
+<nav id="nav">
+<a href="#scen">Scenario</a><a href="#def">Definition</a><a href="#concept">Concept</a><a href="#cdfs">CDFs</a><a href="#pdfs">Single PDF</a><a href="#joint">Joint PDFs</a><a href="#pitfalls">Notes</a><a href="#practice">Practice</a><a href="#deriv">Derivations</a><a href="#formulas">Formulas</a><a href="#calc">Lab &amp; Quiz</a>
+<button id="th" title="Toggle theme" aria-label="Toggle theme">☀☾</button>
+</nav>
+<main>
+<header class="hero">
+<span class="tag">STAT 201 · Unit 7 · Order Statistics</span>
+<h1>Order Statistics</h1>
+<p class="lead">Sorting a random sample turns independent draws into dependent ranked values. This guide derives exact CDFs, marginal PDFs, and joint PDFs for single, pair, and \(k\)-tuple order statistics.</p>
+</header>
+
+<section id="scen">
+<h2>1 · A real-life case, solved</h2>
+<div class="card">
+<p>Ten runners finish at i.i.d. (independent and identically distributed) \(\text{Uniform}(0, 1)\) times. Find the PDF of the third-fastest time \(X_{(3)}\) and evaluate at \(x = 0.3\).</p>
+<div class="step"><b>Step 1 · Parent law.</b> On \(0 \lt x \lt 1\), \(F(x) = x\) and \(f(x) = 1\).</div>
+<div class="step"><b>Step 2 · Apply the PDF formula (\(n = 10, r = 3\)).</b>
+\[f_3(x) = \frac{10!}{2!\,7!} x^2 (1 - x)^7 \cdot 1 = 360 x^2(1 - x)^7, \qquad 0 \lt x \lt 1.\]</div>
+<div class="step"><b>Step 3 · Evaluate at \(x = 0.3\).</b>
+\[f_3(0.3) = 360(0.09)(0.0823543) = 2.668279 \approx 2.67.\]</div>
+<div class="sol">\(f_3(x) = 360 x^2 (1 - x)^7\) on \(0 \lt x \lt 1\) (peaks at \(2/9 \approx 0.222\)), with \(f_3(0.3) \approx 2.67\).</div>
+</div>
+</section>
+
+<section id="def">
+<h2>2 · Definition</h2>
+<p>Given a random sample \(X_1, X_2, \dots, X_n\), sorting the observations from smallest to largest produces the <mark>order statistics</mark>. Even when the original observations are independent, sorting introduces inequality constraints that make the ranked values <mark>dependent</mark>. The two <mark>boundary cases</mark> are the sample minimum and sample maximum.</p>
+<div class="box"><b class="t">Core definition</b>
+Arrange a sample \(X_1, X_2, \dots, X_n\) in nondecreasing order:
+\[X_{(1)} \le X_{(2)} \le \cdots \le X_{(n)}.\]
+The \(r\)-th smallest value \(X_{(r)}\) (also written \(X_{r:n}\)), for \(r = 1, 2, \dots, n\), is the <b>\(r\)-th order statistic</b>, with \(X_{(1)} = \min(X_1, \dots, X_n)\) and \(X_{(n)} = \max(X_1, \dots, X_n)\).</div>
+<div class="grid">
+<div class="card"><b>General remark</b><br>Sorting does not require independence, identical laws, or continuity. Classical formulas assume i.i.d. draws from a continuous CDF \(F(x)\).</div>
+<div class="card"><b>No ties almost surely</b><br>When \(F\) is continuous, \(P(X_i = X_j) = 0\) for \(i \neq j\), so \(X_{(1)} \lt X_{(2)} \lt \cdots \lt X_{(n)}\) holds with probability \(1\).</div>
+<div class="card"><b>Built-in dependence</b><br>Knowing \(X_{(1)} = 0.8\) forces every other \(X_{(r)}\) to be at least \(0.8\), so order statistics are never independent.</div>
+</div>
+</section>
+
+<section id="concept">
+<h2>3 · The idea in plain words</h2>
+<div class="card">
+<p>Slice \(\mathbb{R}\) into alternating gap and target windows: \(5\) intervals for a pair \((X_{(r)}, X_{(s)})\), or \(2k + 1\) for \(k\) order statistics. Count draws in each slice with the multinomial law (the multi-category binomial).</p>
+<svg viewBox="0 0 640 225" width="100%" role="img" aria-label="Left panel: 5-interval number line partition for two order statistics. Right panel: all five order statistic PDFs for n equals 5 Uniform(0,1).">
+  <text x="165" y="20" text-anchor="middle" style="fill:currentColor;font-weight:600">(a) 5-interval partition for (X₍ᵣ₎, X₍ₛ₎)</text>
+  <line x1="20" y1="92" x2="310" y2="92" stroke="var(--line)" stroke-width="2"/>
+  <rect x="20" y="80" width="72" height="24" fill="var(--soft)"/>
+  <rect x="92" y="76" width="16" height="32" fill="var(--accent2)" fill-opacity="0.35" stroke="var(--accent2)"/>
+  <rect x="108" y="80" width="90" height="24" fill="var(--soft)"/>
+  <rect x="198" y="76" width="16" height="32" fill="var(--accent)" fill-opacity="0.35" stroke="var(--accent)"/>
+  <rect x="214" y="80" width="96" height="24" fill="var(--soft)"/>
+  <text x="56" y="71" text-anchor="middle" style="font-weight:600">r−1</text>
+  <text x="100" y="66" text-anchor="middle" style="fill:var(--accent2);font-weight:700">1</text>
+  <text x="153" y="71" text-anchor="middle" style="font-weight:600">s−r−1</text>
+  <text x="206" y="66" text-anchor="middle" style="fill:var(--accent);font-weight:700">1</text>
+  <text x="262" y="71" text-anchor="middle" style="font-weight:600">n−s</text>
+  <text x="92" y="124" text-anchor="middle">x</text>
+  <text x="115" y="138" text-anchor="middle">x+δx</text>
+  <text x="198" y="124" text-anchor="middle">y</text>
+  <text x="220" y="138" text-anchor="middle">y+δy</text>
+  <text x="165" y="164" text-anchor="middle">Counts sum to: (r−1)+1+(s−r−1)+1+(n−s) = n</text>
+  <text x="165" y="182" text-anchor="middle">General k order stats: k target + (k+1) gaps = 2k+1</text>
+
+  <text x="485" y="20" text-anchor="middle" style="fill:currentColor;font-weight:600">(b) All 5 PDFs for n = 5, U(0,1)</text>
+  <line x1="350" y1="185" x2="620" y2="185" stroke="var(--line)" stroke-width="1.4"/>
+  <line x1="350" y1="28" x2="350" y2="185" stroke="var(--line)" stroke-width="1.4"/>
+  <polyline fill="none" stroke="var(--accent)" stroke-width="2" points="350.0,34.0 356.8,48.6 363.5,62.0 370.2,74.5 377.0,86.0 383.8,96.5 390.5,106.2 397.2,115.1 404.0,123.2 410.8,130.5 417.5,137.2 424.2,143.3 431.0,148.8 437.8,153.7 444.5,158.1 451.2,162.0 458.0,165.4 464.8,168.5 471.5,171.2 478.2,173.5 485.0,175.6 491.8,177.3 498.5,178.8 505.2,180.1 512.0,181.1 518.8,182.0 525.5,182.7 532.2,183.3 539.0,183.8 545.8,184.1 552.5,184.4 559.2,184.6 566.0,184.8 572.8,184.9 579.5,184.9 586.2,185.0 593.0,185.0 599.8,185.0 606.5,185.0 613.2,185.0 620.0,185.0"/>
+  <polyline fill="none" stroke="#d49a00" stroke-width="1.9" points="350.0,185.0 356.8,171.0 363.5,159.1 370.2,149.2 377.0,141.0 383.8,134.4 390.5,129.4 397.2,125.7 404.0,123.2 410.8,121.8 417.5,121.3 424.2,121.7 431.0,122.9 437.8,124.6 444.5,127.0 451.2,129.7 458.0,132.8 464.8,136.2 471.5,139.8 478.2,143.5 485.0,147.3 491.8,151.0 498.5,154.7 505.2,158.3 512.0,161.8 518.8,165.1 525.5,168.2 532.2,171.0 539.0,173.6 545.8,175.9 552.5,177.9 559.2,179.7 566.0,181.1 572.8,182.3 579.5,183.3 586.2,184.0 593.0,184.5 599.8,184.8 606.5,184.9 613.2,185.0 620.0,185.0"/>
+  <polyline fill="none" stroke="#2e7d5b" stroke-width="2" points="350.0,185.0 356.8,184.5 363.5,183.0 370.2,180.6 377.0,177.7 383.8,174.2 390.5,170.3 397.2,166.1 404.0,161.8 410.8,157.5 417.5,153.2 424.2,149.0 431.0,145.1 437.8,141.4 444.5,138.1 451.2,135.2 458.0,132.8 464.8,130.9 471.5,129.5 478.2,128.7 485.0,128.4 491.8,128.7 498.5,129.5 505.2,130.9 512.0,132.8 518.8,135.2 525.5,138.1 532.2,141.4 539.0,145.1 545.8,149.0 552.5,153.2 559.2,157.5 566.0,161.8 572.8,166.1 579.5,170.3 586.2,174.2 593.0,177.7 599.8,180.6 606.5,183.0 613.2,184.5 620.0,185.0"/>
+  <polyline fill="none" stroke="var(--accent2)" stroke-width="1.9" points="350.0,185.0 356.8,185.0 363.5,184.9 370.2,184.8 377.0,184.5 383.8,184.0 390.5,183.3 397.2,182.3 404.0,181.1 410.8,179.7 417.5,177.9 424.2,175.9 431.0,173.6 437.8,171.0 444.5,168.2 451.2,165.1 458.0,161.8 464.8,158.3 471.5,154.7 478.2,151.0 485.0,147.3 491.8,143.5 498.5,139.8 505.2,136.2 512.0,132.8 518.8,129.7 525.5,127.0 532.2,124.6 539.0,122.9 545.8,121.7 552.5,121.3 559.2,121.8 566.0,123.2 572.8,125.7 579.5,129.4 586.2,134.4 593.0,141.0 599.8,149.2 606.5,159.1 613.2,171.0 620.0,185.0"/>
+  <polyline fill="none" stroke="var(--muted)" stroke-width="2" points="350.0,185.0 356.8,185.0 363.5,185.0 370.2,185.0 377.0,185.0 383.8,185.0 390.5,184.9 397.2,184.9 404.0,184.8 410.8,184.6 417.5,184.4 424.2,184.1 431.0,183.8 437.8,183.3 444.5,182.7 451.2,182.0 458.0,181.1 464.8,180.1 471.5,178.8 478.2,177.3 485.0,175.6 491.8,173.5 498.5,171.2 505.2,168.5 512.0,165.4 518.8,162.0 525.5,158.1 532.2,153.7 539.0,148.8 545.8,143.3 552.5,137.2 559.2,130.5 566.0,123.2 572.8,115.1 579.5,106.2 586.2,96.5 593.0,86.0 599.8,74.5 606.5,62.0 613.2,48.6 620.0,34.0"/>
+  <text x="364" y="42" style="fill:var(--accent);font-weight:600">r=1</text>
+  <text x="417" y="114" style="fill:#d49a00;font-weight:600">r=2</text>
+  <text x="485" y="121" style="fill:#2e7d5b;font-weight:600">r=3</text>
+  <text x="552" y="114" style="fill:var(--accent2);font-weight:600">r=4</text>
+  <text x="605" y="42" style="fill:var(--muted);font-weight:600">r=5</text>
+  <text x="350" y="201" text-anchor="middle">0</text><text x="485" y="201" text-anchor="middle">0.5</text><text x="620" y="201" text-anchor="middle">1</text>
+</svg>
+</div>
+<div class="box key"><b class="t">Big picture</b>Every \(r\)-th order statistic from \(\text{Uniform}(0, 1)\) follows a \(\text{Beta}(r, n - r + 1)\) distribution, which is why the curves in panel (b) peak at \(x = (r - 1)/(n - 1)\) and have exact mean \(E[X_{(r)}] = r/(n + 1)\).</div>
+</section>
+
+<section id="cdfs">
+<h2>4 · Exact CDFs of order statistics</h2>
+<p>Suppose \(X_1, \dots, X_n\) are i.i.d. with CDF \(F(x)\). Three exact CDFs follow straight from counting how many observations lie at or below \(x\).</p>
+<div class="grid">
+<div class="card"><b>Largest: \(X_{(n)}\)</b><br>All \(n\) observations must be \(\le x\):
+\[F_n(x) = [F(x)]^n\]</div>
+<div class="card"><b>Smallest: \(X_{(1)}\)</b><br>Use the complement (all \(n\) exceed \(x\)):
+\[F_1(x) = 1 - [1 - F(x)]^n\]</div>
+<div class="card"><b>General: \(X_{(r)}\)</b><br>At least \(r\) of the \(n\) draws are \(\le x\):
+\[F_r(x) = \sum_{j=r}^{n} \binom{n}{j}[F(x)]^j[1 - F(x)]^{n-j}\]</div>
+</div>
+<p>In the general formula, treat each observation as a Bernoulli trial where "success" means \(\{X_i \le x\}\) with success probability \(p = F(x)\). The event \(\{X_{(r)} \le x\}\) occurs exactly when at least \(r\) of the \(n\) trials succeed.</p>
+<div class="box"><b class="t">Incomplete Beta function representation</b>
+For \(0 \le p \le 1\) and parameters \(a, b \gt 0\), the regularized incomplete Beta function is
+\[I_p(a, b) = \frac{1}{B(a, b)} \int_0^p t^{a-1}(1 - t)^{b-1}\,dt, \qquad B(a, b) = \frac{\Gamma(a)\Gamma(b)}{\Gamma(a + b)}.\]
+For positive integers \(a, b\), \(B(a, b) = (a-1)!(b-1)! / (a+b-1)!\). Thus the CDF of \(X_{(r)}\) equals
+\[F_r(x) = I_{F(x)}(r, n - r + 1).\]</div>
+<p style="font-size:13px;color:var(--muted)">Lecture note fix: the final line of page 12 in C23-24 looks like \(F_q(x) = I_{f(x)}(r, n-r+1)\). The subscript is \(r\) (not \(q\)), and the argument is the uppercase CDF \(F(x)\) (not lowercase \(f(x)\)).</p>
+</section>
+
+<section id="pdfs">
+<h2>5 · Marginal PDF of a single order statistic</h2>
+<p>For an i.i.d. sample from a continuous distribution with PDF \(f(x)\) and CDF \(F(x)\), differentiating \(F_r(x)\) (Method 1, Derivation D2) or taking a multinomial limit (Method 2, Derivation D3) gives the marginal PDF of \(X_{(r)}\):</p>
+\[
+f_r(x) = \frac{n!}{(r - 1)!\,(n - r)!}\,[F(x)]^{r-1}[1 - F(x)]^{n-r} f(x), \qquad -\infty \lt x \lt \infty.
+\]
+<p>Setting \(r = n\) and \(r = 1\) gives the extremes (using \(0! = 1\)):</p>
+<div class="grid">
+<div class="card"><b>Sample maximum \(X_{(n)}\)</b><br>\[f_n(x) = n[F(x)]^{n-1} f(x)\]</div>
+<div class="card"><b>Sample minimum \(X_{(1)}\)</b><br>\[f_1(x) = n[1 - F(x)]^{n-1} f(x)\]</div>
+</div>
+<p>Three parts match the intuition: \(r - 1\) draws below \(x\), one draw at \(x\), and \(n - r\) draws above \(x\), times the multinomial count.</p>
+</section>
+
+<section id="joint">
+<h2>6 · Joint PDFs of two and \(k\) order statistics</h2>
+<p>The multinomial argument extends cleanly from one ranked value to any subset of ranked values.</p>
+<h3>Pair of order statistics \((X_{(r)}, X_{(s)})\) with \(1 \le r \lt s \le n\)</h3>
+<p>For \(x \lt y\), partition \(\mathbb{R}\) into \(5\) disjoint intervals: \((-\infty, x]\), \((x, x + \delta x]\), \((x + \delta x, y]\), \((y, y + \delta y]\), and \((y + \delta y, \infty)\). The counts are \(r - 1\), \(1\), \(s - r - 1\), \(1\), and \(n - s\). Dividing by \(\delta x\,\delta y\) and letting \(\delta x, \delta y \to 0\) gives:</p>
+\[
+f_{rs}(x, y) = \begin{cases}
+\dfrac{n!}{(r - 1)!\,(s - r - 1)!\,(n - s)!}\,[F(x)]^{r-1}[F(y) - F(x)]^{s-r-1}[1 - F(y)]^{n-s}\,f(x)f(y), & x \lt y, \\[0.9em]
+0, & \text{otherwise.}
+\end{cases}
+\]
+<div class="tw"><table class="l">
+<tr><th>Interval</th><th>Condition on \(X_i\)</th><th>Count</th><th>Cell probability \(p_m\)</th></tr>
+<tr><td>\((-\infty, x]\)</td><td>\(X_i \le x\)</td><td>\(r - 1\)</td><td>\(F(x)\)</td></tr>
+<tr><td>\((x, x + \delta x]\)</td><td>\(x \lt X_i \le x + \delta x\)</td><td>\(1\)</td><td>\(F(x + \delta x) - F(x)\)</td></tr>
+<tr><td>\((x + \delta x, y]\)</td><td>\(x + \delta x \lt X_i \le y\)</td><td>\(s - r - 1\)</td><td>\(F(y) - F(x + \delta x)\)</td></tr>
+<tr><td>\((y, y + \delta y]\)</td><td>\(y \lt X_i \le y + \delta y\)</td><td>\(1\)</td><td>\(F(y + \delta y) - F(y)\)</td></tr>
+<tr><td>\((y + \delta y, \infty)\)</td><td>\(X_i \gt y + \delta y\)</td><td>\(n - s\)</td><td>\(1 - F(y + \delta y)\)</td></tr>
+</table></div>
+<h3>General subset of \(k\) order statistics</h3>
+<p>Select \(1 \le r_1 \lt r_2 \lt \cdots \lt r_k \le n\). For strictly ordered \(x_1 \lt x_2 \lt \cdots \lt x_k\), there are \(2k + 1\) intervals (\(k\) target windows and \(k + 1\) gaps). Taking \(\delta x_i \to 0\) yields:</p>
+\[
+f_{r_1,\dots,r_k}(x_1,\dots,x_k) = \frac{n!}{(r_1-1)!(r_2-r_1-1)!\cdots(n-r_k)!}\,[F(x_1)]^{r_1-1} \left[\prod_{i=2}^{k}[F(x_i) - F(x_{i-1})]^{r_i-r_{i-1}-1}\right] [1-F(x_k)]^{n-r_k} \prod_{i=1}^{k} f(x_i),
+\]
+<p>for \(x_1 \lt x_2 \lt \cdots \lt x_k\), and \(0\) otherwise. When \(k = n\) and \(r_i = i\), every gap count equals \(0\), giving the joint PDF of the entire sorted sample: \(f_{1,\dots,n}(x_1,\dots,x_n) = n!\prod_{i=1}^n f(x_i)\) for \(x_1 \lt \cdots \lt x_n\).</p>
+</section>
+
+<section id="pitfalls">
+<h2>7 · Key technical notes and lecture slips corrected</h2>
+<div class="box warn"><b class="t">Do not skip the boundary condition in D1</b>
+Showing that two functions of \(p\) have the exact same derivative only proves they differ by a constant \(C\). You must check one point, such as \(p = 0\), to confirm \(\text{LHS}(0) = 0 = \text{RHS}(0)\), which forces \(C = 0\).</div>
+<div class="tw"><table class="l">
+<tr><th>Source</th><th>Handwritten slip</th><th>Corrected version</th></tr>
+<tr><td>C23-24, p. 10-11</td><td>Missing \(\binom{n}{j}\), leading \(n\), and \(+\) sign</td><td>Restored in Derivation D1</td></tr>
+<tr><td>C23-24, p. 15-16</td><td>\([-\infty, x]\) and side note \(1 - F'(x)\)</td><td>\((-\infty, x]\) and \(1 - F(x)\)</td></tr>
+<tr><td>C25-26, p. 2-3</td><td>Missing support; \(y + \delta y \gt X_i\)</td><td>\(0 \lt x \lt 1\); \(X_i \gt y + \delta y\)</td></tr>
+<tr><td>C25-26, p. 5</td><td>\(x_{j+1}\) and \((x_1, x_1 + \delta x]\)</td><td>\(x_{i+1}\) and \((x_1, x_1 + \delta x_1]\)</td></tr>
+</table></div>
+<p>The probability of two or more observations landing in one target window is \(O((\delta x)^2)\) (or \(O(\delta x^2 + \delta y^2 + \delta x\,\delta y)\) in 2D). Dividing by the window width leaves terms that vanish as the widths go to \(0\), provided \(F\) is differentiable.</p>
+</section>
+
+<section id="practice">
+<h2>8 · Solved problems</h2>
+<h3>Problem 1 · Minimum of four independent exponential lifetimes</h3>
+<div class="card">
+<p>A server uses \(n = 4\) components in series (the server fails as soon as the first component fails). Lifetimes \(X_1, \dots, X_4\) are i.i.d. \(\text{Exp}(\lambda)\) with \(f(x) = \lambda e^{-\lambda x}\) and \(F(x) = 1 - e^{-\lambda x}\) for \(x \gt 0\). Find the CDF and PDF of the system lifetime \(X_{(1)}\).</p>
+<div class="step"><b>Step 1 · Compute \(1 - F(x)\).</b> For \(x \gt 0\), \(1 - F(x) = 1 - (1 - e^{-\lambda x}) = e^{-\lambda x}\).</div>
+<div class="step"><b>Step 2 · Apply the minimum CDF.</b>
+\[F_1(x) = 1 - [1 - F(x)]^4 = 1 - (e^{-\lambda x})^4 = 1 - e^{-4\lambda x}, \qquad x \gt 0.\]</div>
+<div class="step"><b>Step 3 · Apply the minimum PDF (or differentiate \(F_1\)).</b>
+\[f_1(x) = 4[1 - F(x)]^3 f(x) = 4(e^{-\lambda x})^3(\lambda e^{-\lambda x}) = 4\lambda e^{-4\lambda x}, \qquad x \gt 0.\]</div>
+<div class="sol">\(X_{(1)} \sim \text{Exp}(4\lambda)\). The first failure arrives four times faster on average (\(E[X_{(1)}] = 1/(4\lambda)\)) than any single component.</div>
+</div>
+
+<h3>Problem 2 · Joint density of two order statistics for \(n = 5, U(0, 1)\)</h3>
+<div class="card">
+<p>Let \(X_1, \dots, X_5\) be i.i.d. \(U(0, 1)\). Find the joint PDF \(f_{2,4}(x, y)\) of \((X_{(2)}, X_{(4)})\) and evaluate it at \((x, y) = (0.2, 0.7)\).</p>
+<div class="step"><b>Step 1 · Identify the counts.</b> With \(n = 5, r = 2, s = 4\): \(r - 1 = 1\), \(s - r - 1 = 4 - 2 - 1 = 1\), and \(n - s = 1\).</div>
+<div class="step"><b>Step 2 · Substitute \(F(u) = u\) and \(f(u) = 1\) for \(0 \lt x \lt y \lt 1\).</b>
+\[f_{2,4}(x, y) = \frac{5!}{1!\,1!\,1!}\,x^1 (y - x)^1 (1 - y)^1 \cdot 1 \cdot 1 = 120\,x(y - x)(1 - y), \qquad 0 \lt x \lt y \lt 1.\]</div>
+<div class="step"><b>Step 3 · Evaluate at \((0.2, 0.7)\).</b>
+\[f_{2,4}(0.2, 0.7) = 120(0.2)(0.7 - 0.2)(1 - 0.7) = 120(0.2)(0.5)(0.3) = 3.6.\]</div>
+<div class="sol">\(f_{2,4}(x, y) = 120\,x(y - x)(1 - y)\) for \(0 \lt x \lt y \lt 1\), and \(f_{2,4}(0.2, 0.7) = 3.6\).</div>
+</div>
+
+<h3>Problem 3 · Maximum of \(n\) uniform draws</h3>
+<div class="card">
+<p>Let \(X_1, \dots, X_n\) be i.i.d. \(U(0, \theta)\) with \(\theta \gt 0\). Find \(F_n(x)\), \(f_n(x)\), and \(E[X_{(n)}]\).</p>
+<div class="step"><b>Step 1 · Parent functions.</b> For \(0 \lt x \lt \theta\), \(F(x) = x/\theta\) and \(f(x) = 1/\theta\).</div>
+<div class="step"><b>Step 2 · Maximum CDF and PDF.</b>
+\[F_n(x) = \left(\frac{x}{\theta}\right)^n, \qquad f_n(x) = n\left(\frac{x}{\theta}\right)^{n-1}\frac{1}{\theta} = \frac{n x^{n-1}}{\theta^n}, \qquad 0 \lt x \lt \theta.\]</div>
+<div class="step"><b>Step 3 · Integrate for the mean.</b>
+\[E[X_{(n)}] = \int_0^\theta x \cdot \frac{n x^{n-1}}{\theta^n}\,dx = \frac{n}{\theta^n}\left[\frac{x^{n+1}}{n + 1}\right]_0^\theta = \frac{n}{n + 1}\theta.\]</div>
+<div class="sol">\(E[X_{(n)}] = \frac{n}{n+1}\theta\), which slightly underestimates \(\theta\) for finite \(n\) and approaches \(\theta\) as \(n\) grows.</div>
+</div>
+</section>
+
+<section id="deriv">
+<h2>9 · Derivations</h2>
+<details open><summary>D1 · Complete proof of the Incomplete Beta representation \(F_r(x) = I_{F(x)}(r, n - r + 1)\)</summary>
+<p>For \(0 \le p \le 1\) and integer \(1 \le r \le n\), we want to prove</p>
+\[\sum_{j=r}^n \binom{n}{j} p^j (1 - p)^{n-j} = \frac{1}{B(r, n - r + 1)} \int_0^p t^{r-1}(1 - t)^{n-r}\,dt.\]
+<p>Differentiate the left-hand side with respect to \(p\) using the product rule (noting the \(j = n\) term of the second sum is \(0\)):</p>
+\[\frac{d}{dp}(\text{LHS}) = \sum_{j=r}^n \binom{n}{j} j p^{j-1}(1 - p)^{n-j} - \sum_{j=r}^{n-1} \binom{n}{j}(n - j) p^j (1 - p)^{n-j-1}.\]
+<p>Apply the two combinatorial identities \(\binom{n}{j} j = n\binom{n-1}{j-1}\) (valid for \(1 \le j \le n\)) and \(\binom{n}{j}(n - j) = n\binom{n-1}{j}\) (valid for \(0 \le j \le n - 1\)):</p>
+\[\frac{d}{dp}(\text{LHS}) = n\sum_{j=r}^n \binom{n-1}{j-1} p^{j-1}(1 - p)^{n-j} - n\sum_{j=r}^{n-1} \binom{n-1}{j} p^j (1 - p)^{n-j-1}.\]
+<p>In the second sum, shift index by setting \(k = j + 1\) (so \(j = k - 1\), running from \(k = r + 1\) to \(n\)), then rename the dummy index \(k\) back to \(j\):</p>
+\[n\sum_{k=r+1}^n \binom{n-1}{k-1} p^{k-1}(1 - p)^{n-k} = n\sum_{j=r+1}^n \binom{n-1}{j-1} p^{j-1}(1 - p)^{n-j}.\]
+<p>Pull the \(j = r\) term out of the first sum. Every term from \(j = r + 1\) to \(n\) cancels identically:</p>
+\[\frac{d}{dp}(\text{LHS}) = n\binom{n-1}{r-1} p^{r-1}(1 - p)^{n-r} = \frac{n!}{(r - 1)!\,(n - r)!}\,p^{r-1}(1 - p)^{n-r}.\]
+<p>Now differentiate the right-hand side by the Fundamental Theorem of Calculus:</p>
+\[\frac{d}{dp}(\text{RHS}) = \frac{1}{B(r, n - r + 1)}\,p^{r-1}(1 - p)^{n-r} = \frac{n!}{(r - 1)!\,(n - r)!}\,p^{r-1}(1 - p)^{n-r}.\]
+<p>Both derivatives match for all \(p \in [0, 1]\), so \(\text{LHS}(p) - \text{RHS}(p)\) is constant. Checking the boundary point \(p = 0\) (since \(r \ge 1\)) gives \(\text{LHS}(0) = 0\) and \(\text{RHS}(0) = 0\), so the constant is \(0\). Substituting \(p = F(x)\) establishes \(F_r(x) = I_{F(x)}(r, n - r + 1)\).</p>
+</details>
+
+<details><summary>D2 · Single PDF \(f_r(x)\) via Method 1 (Leibniz integral rule)</summary>
+<p>Let \(c = 1 / B(r, n - r + 1) = n! / [(r-1)!(n-r)!]\) and \(g(t) = t^{r-1}(1 - t)^{n-r}\). Define \(G(u) = \int_0^u g(t)\,dt\), so \(G'(u) = g(u)\). Differentiating \(F_r(x) = c\,G(F(x))\) by the chain rule (equivalently the Leibniz integral rule) gives:</p>
+\[f_r(x) = \frac{d}{dx} F_r(x) = c\,G'(F(x))\,F'(x) = \frac{n!}{(r - 1)!\,(n - r)!}\,[F(x)]^{r-1}[1 - F(x)]^{n-r} f(x).\]
+</details>
+
+<details><summary>D3 · Single PDF \(f_r(x)\) via Method 2 (first-principles multinomial limit)</summary>
+<p>Start from \(f_r(x) = \lim_{\delta x \to 0} P(x \lt X_{(r)} \le x + \delta x)/\delta x\). Partition \(\mathbb{R}\) into \((-\infty, x]\) (count \(r - 1\), probability \(F(x)\)), \((x, x + \delta x]\) (count \(1\), probability \(F(x + \delta x) - F(x)\)), and \((x + \delta x, \infty)\) (count \(n - r\), probability \(1 - F(x + \delta x)\)). By the multinomial law:</p>
+\[P(x \lt X_{(r)} \le x + \delta x) = \frac{n!}{(r - 1)!\,1!\,(n - r)!}\,[F(x)]^{r-1}[F(x + \delta x) - F(x)][1 - F(x + \delta x)]^{n-r} + O((\delta x)^2).\]
+<p>Divide by \(\delta x\) and let \(\delta x \to 0\). The remainder \(O((\delta x)^2)/\delta x = O(\delta x) \to 0\), the difference quotient \([F(x + \delta x) - F(x)]/\delta x \to f(x)\) where \(F\) is differentiable, and \([1 - F(x + \delta x)]^{n-r} \to [1 - F(x)]^{n-r}\) by continuity of \(F\):</p>
+\[f_r(x) = \frac{n!}{(r - 1)!\,(n - r)!}\,[F(x)]^{r-1}[1 - F(x)]^{n-r} f(x).\]
+</details>
+
+<details><summary>D4 · Joint PDF \(f_{rs}(x, y)\) limit step</summary>
+<p>Using the 5-interval table in Section 6 for \(x \lt y\) and small non-overlapping \(\delta x, \delta y \gt 0\), the multinomial law gives the leading term:</p>
+\[\frac{n!}{(r-1)!(s-r-1)!(n-s)!}\,[F(x)]^{r-1}[F(x+\delta x)-F(x)][F(y)-F(x+\delta x)]^{s-r-1}[F(y+\delta y)-F(y)][1-F(y+\delta y)]^{n-s}.\]
+<p>Divide by \(\delta x\,\delta y\), attach \(\delta x\) to \(F(x+\delta x)-F(x)\) and \(\delta y\) to \(F(y+\delta y)-F(y)\), and send \(\delta x \to 0\) and \(\delta y \to 0\). Multiple-occupancy terms vanish, yielding \(f_{rs}(x, y)\).</p>
+</details>
+</section>
+
+<section id="formulas">
+<h2>10 · Formula sheet</h2>
+<div class="tw"><table class="l">
+<tr><th>Quantity</th><th>Formula</th><th>Conditions / symbols</th></tr>
+<tr><td>Max CDF / PDF</td><td>\(F_n(x) = [F(x)]^n\); \(f_n(x) = n[F(x)]^{n-1}f(x)\)</td><td>i.i.d. continuous sample of size \(n\)</td></tr>
+<tr><td>Min CDF / PDF</td><td>\(F_1(x) = 1 - [1 - F(x)]^n\); \(f_1(x) = n[1 - F(x)]^{n-1}f(x)\)</td><td>i.i.d. continuous sample of size \(n\)</td></tr>
+<tr><td>\(r\)-th CDF (binomial)</td><td>\(\sum_{j=r}^n \binom{n}{j}[F(x)]^j[1-F(x)]^{n-j}\)</td><td>\(1 \le r \le n\)</td></tr>
+<tr><td>\(r\)-th CDF (Beta)</td><td>\(F_r(x) = I_{F(x)}(r, n - r + 1)\)</td><td>Regularized incomplete Beta</td></tr>
+<tr><td>\(r\)-th marginal PDF</td><td>\(\frac{n!}{(r-1)!(n-r)!}[F(x)]^{r-1}[1-F(x)]^{n-r}f(x)\)</td><td>\(-\infty \lt x \lt \infty\)</td></tr>
+<tr><td>Joint PDF (2 stats)</td><td>\(\frac{n!}{(r-1)!(s-r-1)!(n-s)!}F(x)^{r-1}[F(y)-F(x)]^{s-r-1}[1-F(y)]^{n-s}f(x)f(y)\)</td><td>\(1 \le r \lt s \le n\), \(x \lt y\)</td></tr>
+<tr><td>Full sorted sample</td><td>\(f_{1,\dots,n}(x_1,\dots,x_n) = n!\prod_{i=1}^n f(x_i)\)</td><td>\(x_1 \lt x_2 \lt \cdots \lt x_n\)</td></tr>
+</table></div>
+</section>
+
+<section id="calc">
+<h2>11 · Interactive lab and self-check</h2>
+<div class="card calc">
+<h3 style="margin-top:0">Order statistic PDF and CDF explorer</h3>
+<p style="font-size:14px;color:var(--muted)">Choose a parent distribution, sample size \(n\), rank \(r\), and evaluation point \(x\) to inspect the exact marginal density \(f_r(x)\), CDF \(F_r(x)\), and mean \(E[X_{(r)}]\).</p>
+<div class="row">
+<label>Parent law<select id="os_dist"><option value="unif">Uniform(0, 1)</option><option value="exp">Exponential(rate 1)</option></select></label>
+<label>Sample size \(n\)<input id="os_n" type="number" value="10" min="2" max="15" step="1"></label>
+<label>Rank \(r\)<input id="os_r" type="number" value="3" min="1" max="15" step="1"></label>
+<label>Point \(x\)<input id="os_x" type="number" value="0.3" step="0.05"></label>
+</div>
+<div class="row" id="os_kpis"></div>
+<div id="os_svg"></div>
+</div>
+
+<h3>Quick self-check</h3>
+<div class="card q">
+<p><b>Q1.</b> If \(X_1, \dots, X_n\) are i.i.d. continuous random variables, are their order statistics \(X_{(1)}, \dots, X_{(n)}\) independent?</p>
+<button class="opt" type="button" data-ok="0" data-fb="Sorting ties their values together through strict ordering inequalities.">Yes, because the original \(X_i\) are independent</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. The constraint X_(1) &lt; X_(2) &lt; ... &lt; X_(n) couples their supports and creates dependence.">No, because the ordering constraints \(X_{(1)} \lt X_{(2)} \lt \cdots \lt X_{(n)}\) force dependence</button>
+<button class="opt" type="button" data-ok="0" data-fb="Only the joint density changes by n!; marginal dependence still holds.">Only when \(n\) is even</button>
+<button class="opt" type="button" data-ok="0" data-fb="The minimum and maximum remain strongly dependent for Uniform(0,1).">Only \(X_{(1)}\) and \(X_{(n)}\) are independent</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+
+<div class="card q">
+<p><b>Q2.</b> In the 5-interval multinomial derivation of \(f_{rs}(x, y)\) for \(1 \le r \lt s \le n\), how many observations fall strictly in the middle gap \((x + \delta x, y]\)?</p>
+<button class="opt" type="button" data-ok="0" data-fb="That would include X_(s) itself inside the gap.">\(s - r\)</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. Check the sum: (r - 1) + 1 + (s - r - 1) + 1 + (n - s) = n.">\(s - r - 1\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="That counts one observation too many.">\(s - r + 1\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="The gap sits between rank r and rank s, not past rank s.">\(n - s\)</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+
+<div class="card q">
+<p><b>Q3.</b> In the proof of \(F_r(x) = I_{F(x)}(r, n - r + 1)\), why is checking \(p = 0\) required after proving \(\frac{d}{dp}\text{LHS} = \frac{d}{dp}\text{RHS}\)?</p>
+<button class="opt" type="button" data-ok="0" data-fb="Both sides are already defined and smooth at p = 0 and p = 1.">Because the derivative fails to exist at \(p = 0\)</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. Equal derivatives only guarantee equality up to an additive constant C; LHS(0) = RHS(0) = 0 sets C = 0.">Because equal derivatives only prove the two sides differ by a constant; verifying \(p = 0\) sets that constant to \(0\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="The binomial identity holds for every integer 1 &lt;= r &lt;= n.">To prove that \(r\) is a positive integer</button>
+<button class="opt" type="button" data-ok="0" data-fb="Setting p = F(x) handles continuity separately.">To ensure \(F(x)\) has no jumps</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+
+<div class="card q">
+<p><b>Q4.</b> Suppose \(X_1, X_2, X_3, X_4\) are i.i.d. \(\text{Exp}(\lambda)\). What is the PDF \(f_1(x)\) of the minimum \(X_{(1)}\) for \(x \gt 0\)?</p>
+<button class="opt" type="button" data-ok="0" data-fb="That is a single Exp(lambda) PDF, not the minimum of four.">\(\lambda e^{-\lambda x}\)</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. f_1(x) = 4[1 - F(x)]^3 f(x) = 4(e^{-lambda x})^3 (lambda e^{-lambda x}) = 4 lambda e^{-4 lambda x}.">\(4\lambda e^{-4\lambda x}\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="That uses F(x) instead of 1 - F(x), which describes the maximum X_(4).">\(4\lambda (1 - e^{-\lambda x})^3 e^{-\lambda x}\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="The minimum has rate 4 lambda, not lambda / 4.">\(\frac{\lambda}{4} e^{-\lambda x / 4}\)</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+</section>
+
+<footer>
+<p style="margin:0 0 8px">
+<a href="15_f_distribution_derivations.html" style="color:var(--accent2);text-decoration:none">&larr; Previous: F Distribution Derivations</a>
+ &nbsp;&middot;&nbsp;
+<a href="17_truncated_distributions.html" style="color:var(--accent2);text-decoration:none">Next: Truncated Distributions &rarr;</a>
+</p>
+Study guide for STAT 201 &middot; Order statistics CDFs, marginal PDFs, and joint PDFs.
+</footer>
+</main>
+<script>
+/* theme */
+(function(){var r=document.documentElement,s=null;try{s=localStorage.getItem('th')}catch(e){}
+if(!s)s=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';r.dataset.theme=s;
+document.getElementById('th').onclick=function(){var t=r.dataset.theme==='dark'?'light':'dark';r.dataset.theme=t;try{localStorage.setItem('th',t)}catch(e){}}})();
+/* scrollspy */
+var links=[].slice.call(document.querySelectorAll('nav a'));
+var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+var lastC=-1;
+function spy(){var y=scrollY+120,c=0;secs.forEach(function(s,k){if(s&&s.getBoundingClientRect().top+scrollY<=y)c=k});links.forEach(function(a,k){a.classList.toggle('on',k===c)});
+if(c!==lastC){lastC=c;var n=document.getElementById('nav'),a=links[c];if(a)n.scrollTo({left:a.offsetLeft-n.clientWidth/2+a.offsetWidth/2,behavior:'smooth'})}}
+addEventListener('scroll',spy);spy();
+/* quiz */
+document.querySelectorAll('.card.q').forEach(function(card){
+var opts=[].slice.call(card.querySelectorAll('.opt')),fb=card.querySelector('.fb');
+opts.forEach(function(btn){
+btn.addEventListener('click',function(){
+opts.forEach(function(o){o.classList.remove('right','wrong')});
+var ok=btn.dataset.ok==='1'||btn.dataset.ok==='true';
+btn.classList.add(ok?'right':'wrong');
+if(fb){
+fb.textContent=btn.dataset.fb||(ok?'Correct.':'Not quite. Check the definition and try another option.');
+fb.style.color=ok?'#2e9e57':'var(--accent)';
+if(window.MathJax&&MathJax.typesetPromise)MathJax.typesetPromise([fb]);
+}
+});
+});
+});
+/* order statistics lab */
+(function(){
+function fact(k){var v=1;for(var i=2;i<=k;i++)v*=i;return v;}
+function comb(n,k){return fact(n)/(fact(k)*fact(n-k));}
+function draw(){
+var dist=document.getElementById('os_dist').value;
+var n=Math.max(2,Math.min(15,parseInt(document.getElementById('os_n').value,10)||10));
+var rEl=document.getElementById('os_r');rEl.max=n;
+var r=Math.max(1,Math.min(n,parseInt(rEl.value,10)||1));rEl.value=r;
+var x=parseFloat(document.getElementById('os_x').value);if(isNaN(x))x=0.3;
+var xMax=dist==='unif'?1:Math.max(3.5,Math.log(n+1)+2.2);
+function F(u){if(u<=0)return 0;if(dist==='unif')return u>=1?1:u;return 1-Math.exp(-u);}
+function f(u){if(u<=0)return 0;if(dist==='unif')return u>=1?0:1;return Math.exp(-u);}
+var coef=fact(n)/(fact(r-1)*fact(n-r));
+function pdfR(u){var fu=F(u),du=f(u);if(du===0)return 0;return coef*Math.pow(fu,r-1)*Math.pow(1-fu,n-r)*du;}
+function cdfR(u){var p=F(u),s=0;for(var j=r;j<=n;j++){s+=comb(n,j)*Math.pow(p,j)*Math.pow(1-p,n-j);}return s;}
+var mean=0;if(dist==='unif'){mean=r/(n+1);}else{for(var k=1;k<=r;k++)mean+=1/(n-k+1);}
+var fv=pdfR(x),cv=cdfR(x);
+document.getElementById('os_kpis').innerHTML=
+'<div class="kpi"><small>PDF f_'+r+'(x)</small><b>'+fv.toFixed(4)+'</b></div>'+
+'<div class="kpi"><small>CDF P(X_('+r+') &le; x)</small><b>'+cv.toFixed(4)+'</b></div>'+
+'<div class="kpi"><small>Exact mean E[X_('+r+')]</small><b>'+mean.toFixed(4)+'</b></div>'+
+'<div class="kpi"><small>Support</small><b>'+(dist==='unif'?'(0, 1)':'(0, &infin;)')+'</b></div>';
+var steps=90,pts=[],yMax=0.05;
+for(var i=0;i<=steps;i++){var u=i/steps*xMax;var y=pdfR(u);pts.push([u,y]);if(y>yMax)yMax=y;}
+yMax*=1.15;
+function mx(u){return 46+(u/xMax)*566;}
+function my(y){return 182-(y/yMax)*158;}
+var poly=pts.map(function(p){return mx(p[0]).toFixed(1)+','+my(p[1]).toFixed(1);}).join(' ');
+var cx=Math.max(0,Math.min(xMax,x));
+var sh=mx(0).toFixed(1)+',182.0 ';
+for(var j=0;j<pts.length;j++){if(pts[j][0]<=cx)sh+=mx(pts[j][0]).toFixed(1)+','+my(pts[j][1]).toFixed(1)+' ';}
+sh+=mx(cx).toFixed(1)+','+my(pdfR(cx)).toFixed(1)+' '+mx(cx).toFixed(1)+',182.0';
+var ticks='';for(var t=0;t<=4;t++){var xv=xMax*t/4;ticks+='<text x="'+mx(xv).toFixed(1)+'" y="198" text-anchor="middle">'+xv.toFixed(dist==='unif'?2:1)+'</text>';}
+document.getElementById('os_svg').innerHTML=
+'<svg viewBox="0 0 640 214" width="100%" role="img" aria-label="Interactive order statistic PDF plot">'+
+'<line x1="46" y1="182" x2="612" y2="182" stroke="var(--line)" stroke-width="1.4"/>'+
+'<line x1="46" y1="22" x2="46" y2="182" stroke="var(--line)" stroke-width="1.4"/>'+
+'<polygon points="'+sh+'" fill="var(--accent2)" fill-opacity="0.24"/>'+
+'<polyline fill="none" stroke="var(--accent2)" stroke-width="2.4" points="'+poly+'"/>'+
+'<line x1="'+mx(cx).toFixed(1)+'" y1="24" x2="'+mx(cx).toFixed(1)+'" y2="182" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="5,4"/>'+
+'<circle cx="'+mx(cx).toFixed(1)+'" cy="'+my(pdfR(cx)).toFixed(1)+'" r="4" fill="var(--accent)"/>'+
+'<text x="'+mx(cx).toFixed(1)+'" y="17" text-anchor="middle" style="fill:var(--accent);font-weight:600">x = '+x.toFixed(2)+'</text>'+
+ticks+'<text x="329" y="211" text-anchor="middle">Order statistic value x (n = '+n+', r = '+r+')</text></svg>';
+}
+['os_dist','os_n','os_r','os_x'].forEach(function(id){document.getElementById(id).addEventListener('input',draw);});
+draw();
+})();
+</script>
+</body>
+</html>

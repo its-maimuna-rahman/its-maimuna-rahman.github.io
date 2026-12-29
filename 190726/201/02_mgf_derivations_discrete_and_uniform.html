@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MGF Derivations: Discrete and Uniform – Study Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet">
+<script>
+window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea']}};
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+:root{--bg:#fbfaf7;--card:#fff;--ink:#1d2433;--muted:#5d6678;--line:#e3e0d8;--accent:#8b1a1a;--accent2:#1f3a8a;--soft:#f4efe9;--def:#eef3ff;--key:#fff6e0;--ok:#e8f6ec;--bad:#fdeaea;--nav:#fffffff2;--shadow:0 1px 3px rgba(20,25,40,.08)}
+:root[data-theme=dark]{--bg:#12151c;--card:#1a1f2b;--ink:#e8eaf0;--muted:#9aa3b5;--line:#2c3446;--accent:#ff8a80;--accent2:#8fb0ff;--soft:#222839;--def:#1b2540;--key:#2e2915;--ok:#16301f;--bad:#3a1b1b;--nav:#12151cf2;--shadow:none}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Inter,system-ui,sans-serif}
+nav{position:sticky;top:0;z-index:50;background:var(--nav);backdrop-filter:blur(8px);border-bottom:2px solid var(--accent);display:flex;align-items:center;gap:4px;padding:8px 16px;overflow-x:auto;white-space:nowrap}
+nav a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;padding:6px 11px;border-radius:7px}
+nav a:hover{background:var(--soft);color:var(--ink)}nav a.on{background:var(--accent);color:#fff}
+nav button{margin-left:auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:5px 10px;cursor:pointer;font-size:15px}
+main{max-width:920px;margin:0 auto;padding:0 18px 80px}
+header.hero{padding:44px 0 10px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.tag{display:inline-block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1,h2,h3{font-family:'Source Serif 4',Georgia,serif;line-height:1.25}
+h1{font-size:2.3rem;margin:.2em 0}h2{font-size:1.65rem;margin:2.4em 0 .5em;padding-bottom:.25em;border-bottom:2px solid var(--accent)}h3{font-size:1.2rem;margin:1.6em 0 .4em;color:var(--accent2)}
+p{margin:.6em 0}.lead{color:var(--muted);font-size:1.05rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:16px 0;box-shadow:var(--shadow)}
+.box{border-left:4px solid var(--accent2);background:var(--def);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.box.key{border-color:#d49a00;background:var(--key)}.box.warn{border-color:var(--accent);background:var(--bad)}.box b.t{display:block;font-size:12px;letter-spacing:.07em;text-transform:uppercase;margin-bottom:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.step{margin:10px 0;padding-left:14px;border-left:3px solid var(--line)}.step>b:first-child{color:var(--accent2)}
+.sol{background:var(--ok);border-radius:10px;padding:10px 16px;margin:12px 0;font-weight:500}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:12px 0}th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right}th{background:var(--soft);font-weight:600}td:first-child,th:first-child{text-align:center}
+.tw{overflow-x:auto}table.l td,table.l th{text-align:left}
+mark{background:#ffe27a66;color:inherit;padding:0 3px;border-radius:3px;font-weight:600}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin:10px 0;background:var(--card)}summary{cursor:pointer;font-weight:600;color:var(--accent2)}
+.mjx-chtml{outline:0}mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;margin:.9em 0!important}
+.calc label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:3px}.calc input,.calc select{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin:10px 0}
+button.b{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font:inherit;font-weight:600;margin:4px 6px 4px 0}button.b.alt{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.kpi{background:var(--soft);border-radius:10px;padding:10px 12px}.kpi small{display:block;color:var(--muted);font-size:12px}.kpi b{font-size:1.15rem}
+.opt{display:block;width:100%;text-align:left;margin:5px 0;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer;font:inherit}.opt:hover{background:var(--soft)}.opt.right{background:var(--ok);border-color:#2e9e57}.opt.wrong{background:var(--bad);border-color:var(--accent)}
+.q p.fb{font-weight:600}svg text{fill:var(--muted);font-size:11px}
+footer{color:var(--muted);font-size:13px;text-align:center;padding:30px 0}
+@media(max-width:600px){h1{font-size:1.7rem}h2{font-size:1.35rem}.card{padding:14px}}
+/* ===== polish: overflow, spacing, consistency ===== */
+html{-webkit-text-size-adjust:100%}
+body{overflow-x:hidden}
+p,li,td,th,summary,h1,h2,h3{overflow-wrap:break-word}
+main>section,header.hero{min-width:0}
+h2{margin:2.4em 0 .6em}
+h3{margin:1.7em 0 .5em}h2+h3,section>h3:first-child{margin-top:1em}
+h3+.card,h3+.box,h3+.tw{margin-top:8px}
+.card>:first-child,.box>:first-child,.sol>:first-child{margin-top:0}
+.card>:last-child,.box>:last-child,.sol>:last-child,details>p:last-child{margin-bottom:0}
+nav{scrollbar-width:thin;gap:2px}
+nav a{flex:0 0 auto}
+nav button{position:sticky;right:0;flex:0 0 auto;box-shadow:-10px 0 8px -4px var(--nav)}
+.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.grid>.card{margin:0;overflow-x:auto;overflow-y:hidden}
+.grid>.card mjx-container:not([display=true]){display:inline-block;max-width:none}
+.step,.sol,.box{overflow-x:auto;overflow-y:hidden}
+.step mjx-container:not([display=true]),.sol mjx-container:not([display=true]){max-width:none}
+.card,.box,.step,.sol,details{min-width:0}
+.step{margin:12px 0}
+.sol{line-height:1.6}
+mjx-container,mjx-container *{overflow-wrap:normal!important;word-break:normal!important;white-space:nowrap}
+mjx-container:not([display=true]){display:inline-block;max-width:none;vertical-align:baseline}
+mjx-container[display=true]{display:block;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:.2em 0;margin:.8em 0!important}
+.tw{-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;margin:12px 0}
+.tw table{margin:0;min-width:520px}
+.tw table.l{min-width:640px}
+.tw tr:last-child td{border-bottom:0}
+table.l td,table.l th{vertical-align:top;text-align:left}
+table.l td:first-child{font-weight:600;min-width:130px}
+td,th{overflow-wrap:normal}
+details>summary{outline:0}details[open]>summary{margin-bottom:6px}
+.calc input,.calc select{width:100%;min-width:0;font-size:16px}
+.calc .row{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
+.calc h3{margin-bottom:.6em}
+.row>*{min-width:0}
+.kpi b{overflow-wrap:anywhere;display:block}
+button.b{min-height:40px}
+svg{max-width:100%;height:auto;display:block}
+footer{border-top:1px solid var(--line);margin-top:48px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(max-width:600px){main{padding:0 14px 60px}header.hero{padding-top:28px}nav{padding:6px 10px}table{font-size:13.5px}th,td{padding:6px 8px}button.b{width:100%;margin:4px 0}.card{padding:14px 14px}}
+@media print{nav{display:none}.card,.box,details{break-inside:avoid;box-shadow:none}}
+</style>
+</head>
+<body>
+<nav id="nav">
+<a href="#scen">Scenario</a><a href="#def">Method</a><a href="#concept">Concept</a><a href="#trials">Trials</a><a href="#counts">Counts</a><a href="#uniform">Uniform</a><a href="#summary">Summary</a><a href="#practice">Practice</a><a href="#deriv">Derivations</a><a href="#formulas">Formulas</a><a href="#calc">Lab &amp; Quiz</a>
+<button id="th" title="Toggle theme" aria-label="Toggle theme">☀☾</button>
+</nav>
+<main>
+<header class="hero">
+<span class="tag">STAT 201 · Unit 2 · Moment Generating Functions</span>
+<h1>MGF Derivations: Discrete and Uniform</h1>
+<p class="lead">Step-by-step derivations of the moment generating function, convergence domain, mean, and variance for six discrete families (Bernoulli, Binomial, Geometric, Negative Binomial, Poisson, Discrete Uniform) and the Continuous Uniform distribution.</p>
+</header>
+
+<section id="scen">
+<h2>1 · A real-life case, solved</h2>
+<div class="card">
+<p>A customer support center receives an average of \(\lambda = 4\) incoming calls per minute (modeled as a Poisson random variable \(N\)). Each call is escalated to a supervisor independently with probability \(p = 0.25\), so the number of calls \(W\) checked until the first escalation follows a Geometric distribution on \(\{1, 2, 3, \dots\}\). Instead of running separate summation tricks for each distribution, the analyst computes each MGF once and extracts both the mean and variance by differentiation at \(t = 0\).</p>
+<div class="step"><b>Step 1 · Calls per minute (Poisson).</b> With \(M_N(t)=e^{4(e^t-1)}\) (all real \(t\)), \(M_N'(t)=4e^te^{4(e^t-1)}\implies E[N]=4\); \(M_N''(t)=(4e^t)^2e^{4(e^t-1)}+4e^te^{4(e^t-1)}\implies M_N''(0)=20\), so \(\operatorname{Var}(N)=20-4^2=4\).</div>
+<div class="step"><b>Step 2 · Calls until first escalation (Geometric).</b> With \(p=0.25, q=0.75\), \(M_W(t)=\frac{0.25e^t}{1-0.75e^t}\) converges for \(0.75e^t\lt 1\), i.e. \(t\lt -\ln(0.75)\approx 0.2877\). From Section 5, \(E[W]=\frac{1}{0.25}=4\) calls and \(\operatorname{Var}(W)=\frac{0.75}{0.0625}=12\).</div>
+<div class="sol">Both \(N\) and \(W\) have mean \(4\), yet their variances differ sharply: \(4\) calls squared for \(N\) versus \(12\) calls squared for \(W\). The MGF gives both moments and flags that \(M_W(t)\) blows up at \(t \approx 0.2877\).</div>
+</div>
+</section>
+
+<section id="def">
+<h2>2 · The derivation playbook</h2>
+<p>Every MGF derivation in this guide follows three fixed steps: compute <mark>\(M_X(t) = E[e^{tX}]\)</mark>, record the <mark>domain of convergence</mark> around \(t = 0\), and evaluate \(M_X'(0) = E[X]\) and \(M_X''(0) = E[X^2]\) to obtain \(\operatorname{Var}(X) = M_X''(0) - [M_X'(0)]^2\).</p>
+<div class="box"><b class="t">Handling removable \(0/0\) forms</b>
+When a closed-form MGF contains \(t\) or \((1 - e^t)\) in the denominator (as in Discrete and Continuous Uniform), plugging in \(t = 0\) produces \(0/0\). Always define <mark>\(M_X(0) = 1\)</mark> separately, and find \(M_X'(0)\) and \(M_X''(0)\) by expanding the exponentials into Taylor series before taking \(\lim_{t\to 0}\).</div>
+<div class="grid">
+<div class="card"><b>Finite sums</b><br>Bernoulli and Binomial have finite sums that converge for every real \(t \in (-\infty, \infty)\). The binomial theorem finishes Binomial in two lines.</div>
+<div class="card"><b>Infinite series</b><br>Geometric uses a geometric series, requiring \(|qe^t| \lt 1\). Poisson uses the exponential series \(e^u = \sum_{x=0}^\infty u^x/x!\), converging for all real \(t\).</div>
+<div class="card"><b>Sum of i.i.d. copies</b><br>If \(X = Y_1 + \cdots + Y_r\) for independent, identically distributed (i.i.d.) terms, then \(M_X(t) = [M_Y(t)]^r\). This handles Binomial and Negative Binomial cleanly.</div>
+</div>
+</section>
+
+<section id="concept">
+<h2>3 · The idea in plain words</h2>
+<div class="card">
+<p>Every valid MGF passes through the point \((0, 1)\) because \(M_X(0) = E[e^0] = 1\). The steepness of the curve right as it crosses \((0, 1)\) equals the mean \(E[X]\), and the upward bend (curvature) at \(t = 0\) determines \(E[X^2]\). The chart below plots two MGFs with the same mean \(E[X] = 2\): \(\operatorname{Poisson}(\lambda = 2)\) stays smooth everywhere, while \(\operatorname{Geometric}(p = 0.5)\) hits a vertical asymptote at \(t = -\ln(0.5) = \ln 2 \approx 0.693\).</p>
+<svg viewBox="0 0 640 245" width="100%" role="img" aria-label="Comparison of Poisson(2) MGF and Geometric(0.5) MGF passing through (0,1) with common tangent slope 2">
+  <line x1="60" y1="205" x2="610" y2="205" stroke="var(--line)" stroke-width="1.5"/>
+  <line x1="250" y1="20" x2="250" y2="205" stroke="var(--line)" stroke-width="1.5"/>
+  <!-- vertical asymptote t = ln 2 = 0.693 -->
+  <line x1="471.8" y1="20" x2="471.8" y2="205" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5,4"/>
+  <text x="477" y="34" style="fill:var(--accent);font-weight:700">asymptote t = ln 2</text>
+  <text x="477" y="48" style="fill:var(--accent)">(0.693)</text>
+  <!-- tangent line y = 1 + 2t at t=0; x = 250 + 320*t, y = 205 - 30*val -->
+  <line x1="122" y1="199" x2="410" y2="145" stroke="#2e7d5b" stroke-width="1.8" stroke-dasharray="4,4"/>
+  <text x="414" y="158" style="fill:#2e7d5b;font-weight:600">slope = E[X] = 2</text>
+  <!-- Poisson(2): exp(2(exp(t)-1)), x=250+320*t, y=205-30*val -->
+  <path d="M 74.0 192.1 L 90.0 191.3 L 106.0 190.5 L 122.0 189.5 L 138.0 188.4 L 154.0 187.1 L 170.0 185.7 L 186.0 184.1 L 202.0 182.3 L 218.0 180.2 L 234.0 177.8 L 250.0 175.0 L 266.0 171.8 L 282.0 168.0 L 298.0 163.5 L 314.0 158.3 L 330.0 152.1 L 346.0 144.6 L 362.0 135.6 L 378.0 124.8 L 394.0 111.5 L 410.0 95.2 L 426.0 75.0 L 442.0 49.7" fill="none" stroke="var(--accent2)" stroke-width="2.5"/>
+  <!-- Geometric(0.5): 0.5 exp(t)/(1-0.5 exp(t)) -->
+  <path d="M 74.0 192.8 L 86.8 192.1 L 99.6 191.4 L 112.4 190.5 L 125.2 189.6 L 138.0 188.7 L 150.8 187.6 L 163.6 186.5 L 176.4 185.2 L 189.2 183.9 L 202.0 182.3 L 214.8 180.7 L 227.6 178.8 L 240.4 176.7 L 250.0 175.0 L 266.0 171.8 L 278.8 168.8 L 291.6 165.3 L 304.4 161.4 L 317.2 156.7 L 330.0 151.2 L 342.8 144.6 L 355.6 136.5 L 368.4 126.4 L 381.2 113.3 L 394.0 96.0 L 406.8 71.8 L 419.6 35.7" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+  <circle cx="250" cy="175" r="5" fill="#d49a00" stroke="var(--card)" stroke-width="1.5"/>
+  <text x="236" y="166" text-anchor="end" style="fill:var(--ink);font-weight:700">(0, 1)</text>
+  <!-- Legend -->
+  <line x1="76" y1="36" x2="104" y2="36" stroke="var(--accent2)" stroke-width="2.5"/>
+  <text x="110" y="40" style="fill:var(--ink)">Poisson(2): finite for all t</text>
+  <line x1="76" y1="56" x2="104" y2="56" stroke="var(--accent)" stroke-width="2.5"/>
+  <text x="110" y="60" style="fill:var(--ink)">Geometric(0.5): t &lt; ln 2</text>
+  <!-- Axis labels -->
+  <text x="90" y="224" text-anchor="middle">-0.5</text>
+  <text x="250" y="224" text-anchor="middle">0</text>
+  <text x="410" y="224" text-anchor="middle">0.5</text>
+  <text x="570" y="224" text-anchor="middle">1.0</text>
+  <text x="335" y="241" text-anchor="middle">Dummy variable t</text>
+  <text x="242" y="179" text-anchor="end">1</text>
+  <text x="242" y="115" text-anchor="end">3</text>
+  <text x="242" y="55" text-anchor="end">5</text>
+</svg>
+</div>
+<div class="box key"><b class="t">Big picture</b>Both curves share the anchor \((0,1)\), tangent slope \(2\) (mean), and curvature at \(0\) (since both have \(\operatorname{Var}=2\) and \(E[X^2]=6\)). Geometric rises faster for \(t \gt 0\) because its third moment is larger (\(26\) vs \(22\)), and its tail forces \(M_X(t)\to\infty\) at \(t=\ln 2\).</div>
+</section>
+
+<section id="trials">
+<h2>4 · Bernoulli and Binomial</h2>
+
+<h3>1. Bernoulli(\(p\))</h3>
+<div class="card">
+<p>PMF: \(p(x) = p^x (1 - p)^{1 - x}\) for \(x \in \{0, 1\}\), where \(0 \lt p \lt 1\) and \(q = 1 - p\). (A single trial: \(1\) is success, \(0\) is failure.)</p>
+<div class="step"><b>Step 1 · MGF.</b> Evaluate \(E[e^{tX}]\) over the two outcomes \(x = 0\) and \(x = 1\): \(M_X(t) = e^0 (1 - p) + e^t p = q + pe^t\), converging for every real \(t \in (-\infty, \infty)\) because the sum has only two terms.</div>
+<div class="step"><b>Step 2 · Moments.</b> Because the derivative of \(q + pe^t\) repeats itself, \(M_X'(t) = pe^t \implies E[X] = p\) and \(M_X''(t) = pe^t \implies E[X^2] = p\). Subtracting gives \(\operatorname{Var}(X) = E[X^2] - (E[X])^2 = p - p^2 = p(1 - p) = pq\).</div>
+<p style="font-size:13px;color:var(--muted)">Note on lecture handwriting (page 8): the notes write \(p^2 - p = p(1 - p)\); the true subtraction order is \(p - p^2 = pq\).</p>
+</div>
+
+<h3>2. Binomial(\(n, p\))</h3>
+<div class="card">
+<p>PMF: \(p(x) = \binom{n}{x} p^x (1 - p)^{n - x}\) for \(x = 0, 1, \dots, n\), counting successes in \(n\) i.i.d. Bernoulli(\(p\)) trials.</p>
+<div class="step"><b>Step 1 · MGF.</b> Combine \(e^{tx} p^x = (pe^t)^x\) and apply the binomial theorem: \(M_X(t) = \sum_{x=0}^n \binom{n}{x} e^{tx} p^x (1 - p)^{n - x} = \sum_{x=0}^n \binom{n}{x} (pe^t)^x (1 - p)^{n - x} = (q + pe^t)^n\) for all real \(t\). By independence, this equals \([M_{\text{Bern}}(t)]^n\).</div>
+<div class="step"><b>Step 2 · Derivatives and variance.</b> Setting \(g(t) = q + pe^t\) (so \(g(0) = 1\) and \(g'(t) = pe^t\)), the chain rule gives \(M_X'(t) = n[g(t)]^{n - 1} pe^t \implies E[X] = np\). The product rule yields \(M_X''(t) = n(n - 1)[g(t)]^{n - 2} (pe^t)^2 + n[g(t)]^{n - 1} pe^t \implies M_X''(0) = n(n - 1)p^2 + np\). Therefore \(\operatorname{Var}(X) = (n^2 p^2 - np^2 + np) - n^2 p^2 = np(1 - p) = npq\).</div>
+<p style="font-size:13px;color:var(--muted)">Note on lecture handwriting (page 8): \(\binom{n}{x}\) was dropped in the first two sum lines; both lines above restore it.</p>
+</div>
+</section>
+
+<section id="counts">
+<h2>5 · Geometric, Negative Binomial, and Poisson</h2>
+
+<h3>3. Geometric(\(p\)) on \(\{1, 2, 3, \dots\}\)</h3>
+<div class="card">
+<p>PMF: \(p(x) = (1 - p)^{x - 1} p = q^{x - 1} p\) for \(x = 1, 2, \dots\), counting trials needed to reach the first success (\(0 \lt p \lt 1\), \(q = 1 - p\)).</p>
+<div class="step"><b>Step 1 · MGF.</b> Pull out \(p/q\) so the sum becomes a pure geometric series in \(qe^t\): \(M_X(t) = \frac{p}{q} \sum_{x=1}^\infty (qe^t)^x = \frac{p}{q} \cdot \frac{qe^t}{1 - qe^t} = \frac{pe^t}{1 - qe^t}\). Convergence requires \(|qe^t| \lt 1\), which reduces to \(t \lt -\ln(1 - p)\).</div>
+<div class="step"><b>Step 2 · Derivatives and variance.</b> Applying the quotient rule gives \(M_X'(t) = \frac{(1 - qe^t) pe^t + pqe^{2t}}{(1 - qe^t)^2} = \frac{pe^t}{(1 - qe^t)^2}\). At \(t = 0\), \(1 - q = p\), so \(E[X] = \frac{p}{p^2} = \frac{1}{p}\). Differentiating a second time gives \(M_X''(t) = \frac{(1 - qe^t) pe^t + 2pqe^{2t}}{(1 - qe^t)^3} = \frac{pe^t (1 + qe^t)}{(1 - qe^t)^3}\), so \(E[X^2] = \frac{p(2 - p)}{p^3} = \frac{2 - p}{p^2}\). Subtracting \((1/p)^2\) leaves \(\operatorname{Var}(X) = \frac{2 - p}{p^2} - \frac{1}{p^2} = \frac{q}{p^2}\).</div>
+</div>
+
+<h3>4. Negative Binomial(\(r, p\))</h3>
+<div class="card">
+<p>Count trials until the \(r\)-th success by writing \(X = Y_1 + \cdots + Y_r\) for i.i.d. \(Y_j \sim \operatorname{Geom}(p)\) on \(\{1, 2, \dots\}\):</p>
+<div class="step"><b>Step 1 · MGF.</b> By independence, raise the Geometric MGF to the \(r\)-th power: \(M_X(t) = [M_Y(t)]^r = \left(\frac{pe^t}{1 - qe^t}\right)^r\), valid on the same interval \(t \lt -\ln(1 - p)\).</div>
+<div class="step"><b>Step 2 · Derivatives and variance.</b> Using the chain rule, \(M_X'(t) = r \left(\frac{pe^t}{1 - qe^t}\right)^{r - 1} \frac{pe^t}{(1 - qe^t)^2} = \frac{r}{1 - qe^t} \left(\frac{pe^t}{1 - qe^t}\right)^r\), so \(E[X] = \frac{r}{p}\). Differentiating again with the product rule gives \(M_X''(t) = \left(\frac{r}{1 - qe^t}\right)^2 \left(\frac{pe^t}{1 - qe^t}\right)^r + \left(\frac{pe^t}{1 - qe^t}\right)^r \frac{rqe^t}{(1 - qe^t)^2}\), so \(M_X''(0) = \frac{r^2}{p^2} + \frac{rq}{p^2}\) and \(\operatorname{Var}(X) = \frac{r(1 - p)}{p^2}\).</div>
+<p style="font-size:13px;color:var(--muted)">Note on lecture handwriting (page 11): the first term of \(M_X''(t)\) writes exponent \(r + 1\) instead of \(r\); at \(t = 0\) the base equals \(1\), so \(M_X''(0)\) is unaffected.</p>
+</div>
+
+<h3>5. Poisson(\(\lambda\)) on \(\{0, 1, 2, \dots\}\)</h3>
+<div class="card">
+<p>PMF: \(p(x) = e^{-\lambda} \lambda^x / x!\) for \(x = 0, 1, 2, \dots\), where \(\lambda \gt 0\) is the mean count per interval.</p>
+<div class="step"><b>Step 1 · MGF and moments.</b> Recognizing the exponential series \(\sum_{x=0}^\infty u^x / x! = e^u\) gives \(M_X(t) = e^{-\lambda} \sum_{x=0}^\infty \frac{(\lambda e^t)^x}{x!} = e^{-\lambda} e^{\lambda e^t} = e^{\lambda(e^t - 1)}\) for all real \(t\). Then \(M_X'(t) = \lambda e^t e^{\lambda(e^t - 1)} \implies E[X] = \lambda\), and \(M_X''(t) = (\lambda e^t)^2 e^{\lambda(e^t - 1)} + \lambda e^t e^{\lambda(e^t - 1)} \implies M_X''(0) = \lambda^2 + \lambda\), giving \(\operatorname{Var}(X) = (\lambda^2 + \lambda) - \lambda^2 = \lambda\).</div>
+<p style="font-size:13px;color:var(--muted)">Note on lecture handwriting (page 11): the second term of \(M_X''(t)\) drops \(e^t\); since \(e^0 = 1\), \(M_X''(0) = \lambda^2 + \lambda\) stays exact.</p>
+</div>
+</section>
+
+<section id="uniform">
+<h2>6 · Discrete Uniform and Continuous Uniform</h2>
+
+<h3>6. Discrete Uniform on \(\{1, 2, \dots, n\}\)</h3>
+<div class="card">
+<p>PMF: \(p(x) = \frac{1}{n}\) for \(x = 1, 2, \dots, n\), where \(n\) is a positive integer.</p>
+<div class="step"><b>Step 1 · MGF.</b> For \(t \ne 0\), the geometric series gives \(M_X(t) = \frac{1}{n} (e^t + \cdots + e^{nt}) = \frac{e^t - e^{(n + 1)t}}{n (1 - e^t)}\); define \(M_X(0) = 1\) separately so the function is continuous at \(0\).</div>
+<div class="step"><b>Step 2 · Taylor ratio.</b> Expanding \(e^{at} = 1 + at + \frac{a^2 t^2}{2} + \frac{a^3 t^3}{6} + O(t^4)\) on top and bottom yields \(e^t - e^{(n + 1)t} = -nt - \frac{n(n + 2)}{2} t^2 - \frac{n(n^2 + 3n + 3)}{6} t^3 + O(t^4)\) and \(n(1 - e^t) = -nt - \frac{n}{2} t^2 - \frac{n}{6} t^3 + O(t^4)\). Canceling \(-nt\) leaves:
+\[M_X(t) = \frac{1 + \frac{n + 2}{2} t + \frac{n^2 + 3n + 3}{6} t^2 + O(t^3)}{1 + \frac{1}{2} t + \frac{1}{6} t^2 + O(t^3)}.\]</div>
+<div class="step"><b>Step 3 · Reciprocal and product.</b> Using \((1 + u)^{-1} = 1 - u + u^2 + O(u^3)\) gives \((1 + \frac{1}{2} t + \frac{1}{6} t^2)^{-1} = 1 - \frac{1}{2} t + \frac{1}{12} t^2 + O(t^3)\). Multiplying out collects \(M_X(t) = 1 + \frac{n + 1}{2} t + \frac{2n^2 + 3n + 1}{12} t^2 + O(t^3)\).</div>
+<div class="step"><b>Step 4 · Moments.</b> Matching \(1 + E[X] t + \frac{E[X^2]}{2!} t^2 + O(t^3)\) yields \(E[X] = \frac{n + 1}{2}\) and \(E[X^2] = \frac{2n^2 + 3n + 1}{6} = \frac{(2n + 1)(n + 1)}{6}\). Therefore \(\operatorname{Var}(X) = \frac{2(2n + 1)(n + 1) - 3(n + 1)^2}{12} = \frac{(n + 1)(4n + 2 - 3n - 3)}{12} = \frac{n^2 - 1}{12}\).</div>
+<p style="font-size:13px;color:var(--muted)">Note (p. 13): line 1 of \(\operatorname{Var}(X)\) writes \(12\) instead of \(6\) and \(2\), and line 3 drops \(2\) before \((2n+1)(n+1)\); the final \((n^2-1)/12\) is exact.</p>
+</div>
+
+<h3>7. Continuous Uniform(\(a, b\))</h3>
+<div class="box warn"><b class="t">Correction to lecture notes (page 14)</b>
+Page 14 writes \(M_X(t) = \frac{e^{t(b - a)}}{t(b - a)}\), which is wrong (it drops the lower limit \(a\)). Evaluating \(\left[\frac{e^{tx}}{t(b - a)}\right]_a^b\) gives the true piecewise MGF:
+\[
+M_X(t) = \begin{cases} \dfrac{e^{bt} - e^{at}}{t(b - a)}, & t \ne 0, \\[10pt] 1, & t = 0. \end{cases}
+\]</div>
+<div class="card">
+<p>PDF: \(f(x) = \frac{1}{b - a}\) for \(a \le x \le b\) (with \(a \lt b\)). Using the quotient rule on the corrected MGF gives \(M_X'(t) = \frac{N(t)}{(b - a)t^2}\), where \(N(t) = t(be^{bt} - ae^{at}) - (e^{bt} - e^{at})\).</p>
+<div class="step"><b>Step 1 · Limit for \(M_X'(0)\).</b> Expand \(N(t)=[(b-a)t+(b^2-a^2)t^2+O(t^3)]-[(b-a)t+\frac{b^2-a^2}{2}t^2+O(t^3)]=\frac{t^2}{2}(b^2-a^2)+O(t^3)\). Dividing by \((b-a)t^2\) gives \(E[X]=\lim_{t\to 0}\left[\frac{b^2-a^2}{2(b-a)}+O(t)\right]=\frac{a+b}{2}\).</div>
+<div class="step"><b>Step 2 · Limit for \(M_X''(0)\).</b> Since \(N'(t)=t(b^2e^{bt}-a^2e^{at})\), canceling one \(t\) gives \(M_X''(t)=\frac{t^2(b^2e^{bt}-a^2e^{at})-2t(be^{bt}-ae^{at})+2(e^{bt}-e^{at})}{(b-a)t^3}\). Expanding through \(t^3\) gives numerator \((b^2-a^2)(1-2+1)t^2+(b^3-a^3)(1-1+\frac{1}{3})t^3+O(t^4)=\frac{1}{3}(b^3-a^3)t^3+O(t^4)\). Dividing by \((b-a)t^3\) leaves \(\frac{b^3-a^3}{3(b-a)}+O(t)\implies E[X^2]=\lim_{t\to 0}M_X''(t)=\frac{a^2+ab+b^2}{3}\).</div>
+<div class="step"><b>Step 3 · Variance.</b> \(\operatorname{Var}(X)=\frac{a^2+ab+b^2}{3}-\frac{a^2+2ab+b^2}{4}=\frac{a^2-2ab+b^2}{12}=\frac{(b-a)^2}{12}\).</div>
+<p style="font-size:13px;color:var(--muted)">Notes (pp. 14 to 16): we keep explicit \(O(t^3)\) and \(O(t)\) remainders (p. 16 writes \(O(t^4)\) after dividing by \(t^3\)), restore the minus sign in \((b^4-a^4)\), and write \(\lim_{t\to 0}\) explicitly.</p>
+</div>
+</section>
+
+<section id="summary">
+<h2>7 · Comparison of all seven MGFs</h2>
+<div class="tw"><table class="l">
+<tr><th>Distribution</th><th>Support</th><th>MGF \(M_X(t)\)</th><th>Valid \(t\)</th><th>\(E[X]\), \(\operatorname{Var}(X)\)</th></tr>
+<tr><td>Bernoulli(\(p\))</td><td>\(\{0, 1\}\)</td><td>\(q + pe^t\)</td><td>All \(t\)</td><td>\(p,\; pq\)</td></tr>
+<tr><td>Binomial(\(n, p\))</td><td>\(\{0, \dots, n\}\)</td><td>\((q + pe^t)^n\)</td><td>All \(t\)</td><td>\(np,\; npq\)</td></tr>
+<tr><td>Geometric(\(p\))</td><td>\(\{1, 2, \dots\}\)</td><td>\(\dfrac{pe^t}{1 - qe^t}\)</td><td>\(t \lt -\ln q\)</td><td>\(\dfrac{1}{p},\; \dfrac{q}{p^2}\)</td></tr>
+<tr><td>Neg. Binomial(\(r, p\))</td><td>\(\{r, r+1, \dots\}\)</td><td>\(\left(\dfrac{pe^t}{1 - qe^t}\right)^r\)</td><td>\(t \lt -\ln q\)</td><td>\(\dfrac{r}{p},\; \dfrac{rq}{p^2}\)</td></tr>
+<tr><td>Poisson(\(\lambda\))</td><td>\(\{0, 1, 2, \dots\}\)</td><td>\(e^{\lambda(e^t - 1)}\)</td><td>All \(t\)</td><td>\(\lambda,\; \lambda\)</td></tr>
+<tr><td>Discrete Uniform(\(n\))</td><td>\(\{1, \dots, n\}\)</td><td>\(\dfrac{e^t - e^{(n+1)t}}{n(1 - e^t)}\) (\(1\) at \(0\))</td><td>All \(t\)</td><td>\(\dfrac{n+1}{2},\; \dfrac{n^2 - 1}{12}\)</td></tr>
+<tr><td>Continuous Uniform(\(a, b\))</td><td>\([a, b]\)</td><td>\(\dfrac{e^{bt} - e^{at}}{t(b - a)}\) (\(1\) at \(0\))</td><td>All \(t\)</td><td>\(\dfrac{a+b}{2},\; \dfrac{(b-a)^2}{12}\)</td></tr>
+</table></div>
+</section>
+
+<section id="practice">
+<h2>8 · Solved problems</h2>
+
+<h3>Problem 1 · Fair six-sided die (Discrete Uniform, \(n = 6\))</h3>
+<div class="card">
+<p>A fair die has \(p(x) = 1/6\) for \(x \in \{1, 2, 3, 4, 5, 6\}\). Find \(E[X]\), \(\operatorname{Var}(X)\), and \(M_X(0.1)\).</p>
+<div class="step"><b>Step 1 · Mean and variance.</b> With \(n=6\), \(E[X]=\frac{6+1}{2}=3.5\) and \(\operatorname{Var}(X)=\frac{6^2-1}{12}=\frac{35}{12}\approx 2.9167\).</div>
+<div class="step"><b>Step 2 · Evaluate \(M_X(0.1)\).</b> With \(e^{0.1}\approx 1.105171\) and \(e^{0.7}\approx 2.013753\), \(M_X(0.1)=\frac{e^{0.1}-e^{0.7}}{6(1-e^{0.1})}\approx\frac{-0.908582}{-0.631026}\approx 1.4398\).</div>
+<div class="sol">\(E[X] = 3.5\), \(\operatorname{Var}(X) = 35/12 \approx 2.9167\), and \(M_X(0.1) \approx 1.440\).</div>
+</div>
+
+<h3>Problem 2 · Convergence bound for Negative Binomial(\(r = 3, p = 0.25\))</h3>
+<div class="card">
+<p>Suppose \(X\) counts calls until the \(3\)rd escalation when \(p = 0.25\). Find the largest interval of \(t\) where \(M_X(t)\) converges, plus \(E[X]\) and \(\operatorname{Var}(X)\).</p>
+<div class="step"><b>Step 1 · Convergence bound.</b> Requiring \(0.75e^t\lt 1\) gives \(e^t\lt 4/3\), so \(t\lt \ln(4/3)\approx 0.2877\).</div>
+<div class="step"><b>Step 2 · Mean and variance.</b> \(E[X]=\frac{3}{0.25}=12\) and \(\operatorname{Var}(X)=\frac{3(0.75)}{0.0625}=36\).</div>
+<div class="sol">Valid for \(t \lt \ln(4/3) \approx 0.2877\); \(E[X] = 12\) and \(\operatorname{Var}(X) = 36\).</div>
+</div>
+
+<h3>Problem 3 · Comparing Binomial(\(10, 0.3\)) and Poisson(\(3\))</h3>
+<div class="card">
+<p>Compare the MGF value at \(t = 0.5\) and the variance for \(X \sim \operatorname{Binomial}(10, 0.3)\) and \(Y \sim \operatorname{Poisson}(3)\), which share the same mean \(3\).</p>
+<div class="step"><b>Step 1 · Binomial(\(10, 0.3\)).</b> \(M_X(0.5)=(0.7+0.3e^{0.5})^{10}\approx(1.19462)^{10}\approx 5.920\). Variance: \(10(0.3)(0.7)=2.1\).</div>
+<div class="step"><b>Step 2 · Poisson(\(3\)).</b> \(M_Y(0.5)=e^{3(e^{0.5}-1)}\approx e^{1.94616}\approx 7.002\). Variance: \(\lambda=3\).</div>
+<div class="sol">Poisson(\(3\)) has larger variance (\(3\) vs \(2.1\)) and larger MGF at \(t=0.5\) (\(7.002\) vs \(5.920\)) because its count has no upper cap at \(10\).</div>
+</div>
+</section>
+
+<section id="deriv">
+<h2>9 · Derivations</h2>
+<details open><summary>D1 · Faster Taylor shortcut for Continuous Uniform(\(a, b\))</summary>
+<p>Expanding both exponentials in \(M_X(t)=(e^{bt}-e^{at})/[t(b-a)]\) gives \(M_X(t)=\frac{1}{t(b-a)}\sum_{k=1}^\infty \frac{(b^k-a^k)t^k}{k!}=\sum_{m=0}^\infty \frac{b^{m+1}-a^{m+1}}{(m+1)(b-a)}\frac{t^m}{m!}\), so \(E[X^m]=\frac{b^{m+1}-a^{m+1}}{(m+1)(b-a)}\) for every integer \(m\ge 0\). At \(m=1\) this yields \((a+b)/2\); at \(m=2\) it yields \((a^2+ab+b^2)/3\).</p>
+</details>
+<details><summary>D2 · Why \(M_X(t)\) diverges at \(t=-\ln(1-p)\) for Geometric(\(p\))</summary>
+<p>At \(t=-\ln q\), \(qe^t=1\), so \(M_X(-\ln q)=\frac{p}{q}\sum_{x=1}^\infty 1^x=+\infty\). For \(t\gt -\ln q\), \(qe^t\gt 1\) and the terms grow exponentially.</p>
+</details>
+<details><summary>D3 · Verifying \((1+\frac{1}{2}t+\frac{1}{6}t^2)^{-1}\)</summary>
+<p>Multiplying \((1+\frac{1}{2}t+\frac{1}{6}t^2)(1-\frac{1}{2}t+\frac{1}{12}t^2)\) yields \(1+(\frac{1}{2}-\frac{1}{2})t+(\frac{1}{6}-\frac{1}{4}+\frac{1}{12})t^2+O(t^3)=1+O(t^3)\), confirming the Discrete Uniform reciprocal.</p>
+</details>
+</section>
+
+<section id="formulas">
+<h2>10 · Formula sheet</h2>
+<div class="tw"><table class="l">
+<tr><th>Quantity</th><th>Formula</th><th>Conditions / notes</th></tr>
+<tr><td>Bernoulli(\(p\))</td><td>\(M(t) = q + pe^t\); \(E = p,\; \operatorname{Var} = pq\)</td><td>\(q = 1 - p\), all real \(t\)</td></tr>
+<tr><td>Binomial(\(n, p\))</td><td>\(M(t) = (q + pe^t)^n\); \(E = np,\; \operatorname{Var} = npq\)</td><td>Sum of \(n\) i.i.d. Bernoulli(\(p\))</td></tr>
+<tr><td>Geometric(\(p\))</td><td>\(M(t) = \frac{pe^t}{1 - qe^t}\); \(E = \frac{1}{p},\; \operatorname{Var} = \frac{q}{p^2}\)</td><td>Support \(\{1, 2, \dots\}\); \(t \lt -\ln q\)</td></tr>
+<tr><td>Neg. Binomial(\(r, p\))</td><td>\(M(t) = \left(\frac{pe^t}{1 - qe^t}\right)^r\); \(E = \frac{r}{p},\; \operatorname{Var} = \frac{rq}{p^2}\)</td><td>Support \(\{r, r+1, \dots\}\); \(t \lt -\ln q\)</td></tr>
+<tr><td>Poisson(\(\lambda\))</td><td>\(M(t) = e^{\lambda(e^t - 1)}\); \(E = \lambda,\; \operatorname{Var} = \lambda\)</td><td>\(\lambda \gt 0\), all real \(t\)</td></tr>
+<tr><td>Discrete Uniform(\(n\))</td><td>\(M(t) = \frac{e^t - e^{(n+1)t}}{n(1 - e^t)}\); \(E = \frac{n+1}{2},\; \operatorname{Var} = \frac{n^2-1}{12}\)</td><td>\(t \ne 0\); \(M(0) = 1\)</td></tr>
+<tr><td>Uniform(\(a, b\))</td><td>\(M(t) = \frac{e^{bt} - e^{at}}{t(b - a)}\); \(E = \frac{a+b}{2},\; \operatorname{Var} = \frac{(b-a)^2}{12}\)</td><td>\(t \ne 0\); \(M(0) = 1\); \(E[X^m] = \frac{b^{m+1}-a^{m+1}}{(m+1)(b-a)}\)</td></tr>
+</table></div>
+</section>
+
+<section id="calc">
+<h2>11 · Interactive lab and self-check</h2>
+<div class="card calc">
+<h3 style="margin-top:0">Discrete and Uniform MGF evaluator</h3>
+<div class="row">
+<label>Distribution
+<select id="d_dist">
+<option value="bern">Bernoulli(p)</option>
+<option value="bin">Binomial(n, p)</option>
+<option value="geom" selected>Geometric(p) on {1,2,...}</option>
+<option value="nb">Negative Binomial(r, p)</option>
+<option value="pois">Poisson(lambda)</option>
+<option value="duni">Discrete Uniform {1..n}</option>
+<option value="cuni">Continuous Uniform (a, b)</option>
+</select></label>
+<label id="lbl_p1">p (0 to 1)<input id="d_p1" type="number" value="0.25" step="any"></label>
+<label id="lbl_p2">n / r / b<input id="d_p2" type="number" value="4" step="any"></label>
+<label>Evaluate at t<input id="d_t" type="number" value="0.15" step="0.05"></label>
+</div>
+<div class="row" id="d_kpis"></div>
+<div id="d_svg"></div>
+</div>
+
+<h3>Quick self-check</h3>
+<div class="card q">
+<p><b>Q1.</b> For \(X \sim \operatorname{Geometric}(p = 0.2)\) on \(\{1, 2, \dots\}\), for which values of \(t\) does \(M_X(t)\) converge?</p>
+<button class="opt" type="button" data-ok="0" data-fb="That uses p instead of q = 1 - p = 0.8.">\(t \lt -\ln(0.2)\)</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. Convergence requires \(0.8 e^t \lt 1\), so \(t \lt -\ln(0.8) \approx 0.2231\).">\(t \lt -\ln(0.8) \approx 0.2231\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="Geometric has a heavy exponential tail, so its MGF blows up past \(-\ln q\).">All real \(t \in (-\infty, \infty)\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="Positive \(t\) values below \(-\ln(0.8)\) still converge.">Only \(t \le 0\)</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+
+<div class="card q">
+<p><b>Q2.</b> Which fix corrects the Bernoulli variance slip on page 8 of the handwritten notes?</p>
+<button class="opt" type="button" data-ok="0" data-fb="For Bernoulli, \(M_X''(0) = p\), not \(p^2\).">\(\operatorname{Var}(X) = p^2 - p = -pq\)</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. Because \(E[X^2] = p\) and \((E[X])^2 = p^2\), \(\operatorname{Var}(X) = p - p^2 = pq\).">\(\operatorname{Var}(X) = E[X^2] - (E[X])^2 = p - p^2 = pq\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="Variance is non-negative and cannot exceed \(1/4\) for Bernoulli.">\(\operatorname{Var}(X) = p + p^2 = p(1 + p)\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="\(p^2\) is \((E[X])^2\), missing \(E[X^2] = p\).">\(\operatorname{Var}(X) = p^2\)</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+
+<div class="card q">
+<p><b>Q3.</b> Why must the Continuous Uniform MGF \(M_X(t) = \frac{e^{bt} - e^{at}}{t(b - a)}\) specify \(M_X(0) = 1\) separately?</p>
+<button class="opt" type="button" data-ok="0" data-fb="The Uniform distribution has bounded support, so its MGF exists for every real \(t\).">Because the integral diverges at \(t = 0\).</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. At \(t = 0\), both numerator and denominator equal \(0\), whereas the integral \(\int_a^b \frac{1}{b-a}dx\) equals \(1\).">Because plugging \(t = 0\) into the formula gives the indeterminate form \(0/0\), while the true value is \(1\).</button>
+<button class="opt" type="button" data-ok="0" data-fb="Mean is \(M_X'(0) = (a + b)/2\), not \(M_X(0)\).">Because \(M_X(0)\) equals the mean \((a + b)/2\).</button>
+<button class="opt" type="button" data-ok="0" data-fb="The formula is valid for all \(t \ne 0\), both positive and negative.">Because the formula works only for \(t \gt 0\).</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+
+<div class="card q">
+<p><b>Q4.</b> For a fair die modeled as Discrete Uniform on \(\{1, 2, 3, 4, 5, 6\}\), what are \(E[X]\) and \(\operatorname{Var}(X)\)?</p>
+<button class="opt" type="button" data-ok="0" data-fb="Check \(E[X] = (n + 1)/2 = 7/2 = 3.5\), not \(3\).">\(E[X] = 3\) and \(\operatorname{Var}(X) = 3\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="Denominator is \(12\), not \(6\): \((36 - 1)/12 = 35/12\).">\(E[X] = 3.5\) and \(\operatorname{Var}(X) = 35/6\)</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. \((6 + 1)/2 = 3.5\) and \((6^2 - 1)/12 = 35/12 \approx 2.917\).">\(E[X] = 3.5\) and \(\operatorname{Var}(X) = 35/12\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="Use \(n^2 - 1\) in the numerator, not \(n^2\).">\(E[X] = 3.5\) and \(\operatorname{Var}(X) = 36/12 = 3\)</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+</section>
+
+<footer>
+<p style="margin:0 0 8px">
+<a href="01_foundations_and_generating_functions.html" style="color:var(--accent2);text-decoration:none">&larr; Previous: Foundations &amp; Generating Functions</a>
+ &nbsp;&middot;&nbsp;
+<a href="03_mgf_derivations_continuous_and_applications.html" style="color:var(--accent2);text-decoration:none">Next: MGF Derivations (Continuous &amp; Apps) &rarr;</a>
+</p>
+Study guide for STAT 201 &middot; Discrete and Uniform MGF Derivations (C1-9 pp. 8 to 17 top).
+</footer>
+</main>
+<script>
+/* theme */
+(function(){var r=document.documentElement,s=null;try{s=localStorage.getItem('th')}catch(e){}
+if(!s)s=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';r.dataset.theme=s;
+document.getElementById('th').onclick=function(){var t=r.dataset.theme==='dark'?'light':'dark';r.dataset.theme=t;try{localStorage.setItem('th',t)}catch(e){}}})();
+/* scrollspy */
+var links=[].slice.call(document.querySelectorAll('nav a'));
+var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+var lastC=-1;
+function spy(){var y=scrollY+120,c=0;secs.forEach(function(s,k){if(s&&s.getBoundingClientRect().top+scrollY<=y)c=k});links.forEach(function(a,k){a.classList.toggle('on',k===c)});
+if(c!==lastC){lastC=c;var n=document.getElementById('nav'),a=links[c];if(a)n.scrollTo({left:a.offsetLeft-n.clientWidth/2+a.offsetWidth/2,behavior:'smooth'})}}
+addEventListener('scroll',spy);spy();
+/* quiz */
+document.querySelectorAll('.card.q').forEach(function(card){
+var opts=[].slice.call(card.querySelectorAll('.opt')),fb=card.querySelector('.fb');
+opts.forEach(function(btn){
+btn.addEventListener('click',function(){
+opts.forEach(function(o){o.classList.remove('right','wrong')});
+var ok=btn.dataset.ok==='1'||btn.dataset.ok==='true';
+btn.classList.add(ok?'right':'wrong');
+if(fb){
+fb.textContent=btn.dataset.fb||(ok?'Correct.':'Not quite. Check the definition and try another option.');
+fb.style.color=ok?'#2e9e57':'var(--accent)';
+if(window.MathJax&&MathJax.typesetPromise)MathJax.typesetPromise([fb]);
+}
+});
+});
+});
+/* discrete and uniform MGF lab */
+(function(){
+var sel=document.getElementById('d_dist'),i1=document.getElementById('d_p1'),i2=document.getElementById('d_p2'),it=document.getElementById('d_t');
+var l1=document.getElementById('lbl_p1').childNodes[0],l2=document.getElementById('lbl_p2').childNodes[0],l2w=document.getElementById('lbl_p2');
+var kp=document.getElementById('d_kpis'),box=document.getElementById('d_svg');
+function fmt(v){if(!isFinite(v))return 'diverges';if(Math.abs(v)>=10000)return v.toExponential(2);return Number(v.toFixed(4)).toString();}
+function configure(){
+var d=sel.value;
+if(d==='bern'){l1.nodeValue='p (0 to 1)';i1.value=0.3;l2w.style.display='none';}
+else if(d==='bin'){l1.nodeValue='p (0 to 1)';i1.value=0.3;l2w.style.display='';l2.nodeValue='n (integer)';i2.value=10;}
+else if(d==='geom'){l1.nodeValue='p (0 to 1)';i1.value=0.25;l2w.style.display='none';}
+else if(d==='nb'){l1.nodeValue='p (0 to 1)';i1.value=0.25;l2w.style.display='';l2.nodeValue='r (integer)';i2.value=3;}
+else if(d==='pois'){l1.nodeValue='lambda (> 0)';i1.value=4;l2w.style.display='none';}
+else if(d==='duni'){l1.nodeValue='n (integer)';i1.value=6;l2w.style.display='none';}
+else if(d==='cuni'){l1.nodeValue='a (lower)';i1.value=0;l2w.style.display='';l2.nodeValue='b (upper)';i2.value=2;}
+render();
+}
+function mgfVal(d,p1,p2,t){
+if(d==='bern'){return (1-p1)+p1*Math.exp(t);}
+if(d==='bin'){return Math.pow((1-p1)+p1*Math.exp(t),p2);}
+if(d==='geom'){var qe=(1-p1)*Math.exp(t);return qe>=1?Infinity:(p1*Math.exp(t))/(1-qe);}
+if(d==='nb'){var qe2=(1-p1)*Math.exp(t);return qe2>=1?Infinity:Math.pow((p1*Math.exp(t))/(1-qe2),p2);}
+if(d==='pois'){return Math.exp(p1*(Math.exp(t)-1));}
+if(d==='duni'){if(Math.abs(t)<1e-6)return 1+((p1+1)/2)*t;return (Math.exp(t)-Math.exp((p1+1)*t))/(p1*(1-Math.exp(t)));}
+if(d==='cuni'){if(Math.abs(t)<1e-6)return 1+((p1+p2)/2)*t;return (Math.exp(p2*t)-Math.exp(p1*t))/(t*(p2-p1));}
+return 1;
+}
+function render(){
+var d=sel.value,p1=parseFloat(i1.value),p2=parseFloat(i2.value),tv=parseFloat(it.value);
+if(isNaN(tv))tv=0;
+var mean=0,vr=0,dom='All real t',asym=null;
+if(d==='bern'){p1=Math.min(0.999,Math.max(0.001,isNaN(p1)?0.3:p1));mean=p1;vr=p1*(1-p1);}
+else if(d==='bin'){p1=Math.min(0.999,Math.max(0.001,isNaN(p1)?0.3:p1));p2=Math.max(1,Math.round(isNaN(p2)?10:p2));mean=p2*p1;vr=p2*p1*(1-p1);}
+else if(d==='geom'){p1=Math.min(0.999,Math.max(0.01,isNaN(p1)?0.25:p1));mean=1/p1;vr=(1-p1)/(p1*p1);asym=-Math.log(1-p1);dom='t &lt; '+fmt(asym);}
+else if(d==='nb'){p1=Math.min(0.999,Math.max(0.01,isNaN(p1)?0.25:p1));p2=Math.max(1,Math.round(isNaN(p2)?3:p2));mean=p2/p1;vr=p2*(1-p1)/(p1*p1);asym=-Math.log(1-p1);dom='t &lt; '+fmt(asym);}
+else if(d==='pois'){p1=Math.max(0.05,isNaN(p1)?4:p1);mean=p1;vr=p1;}
+else if(d==='duni'){p1=Math.max(1,Math.round(isNaN(p1)?6:p1));mean=(p1+1)/2;vr=(p1*p1-1)/12;}
+else if(d==='cuni'){if(isNaN(p1))p1=0;if(isNaN(p2)||p2<=p1)p2=p1+2;mean=(p1+p2)/2;vr=(p2-p1)*(p2-p1)/12;}
+var mv=mgfVal(d,p1,p2,tv);
+var ok=isFinite(mv);
+kp.innerHTML='<div class="kpi"><small>M_X('+fmt(tv)+')</small><b>'+fmt(mv)+'</b></div>'+
+'<div class="kpi"><small>Status</small><b>'+(ok?'Converges':'Diverges')+'</b></div>'+
+'<div class="kpi"><small>Domain</small><b>'+dom+'</b></div>'+
+'<div class="kpi"><small>E[X] (slope at 0)</small><b>'+fmt(mean)+'</b></div>'+
+'<div class="kpi"><small>Var(X)</small><b>'+fmt(vr)+'</b></div>';
+var tmin=-0.45,tmax=asym!==null?Math.min(0.55,Math.max(0.15,asym+0.12)):0.45;
+var W=640,H=210,pl=48,pr=18,pt=18,pb=32,pw=W-pl-pr,ph=H-pt-pb;
+var N=120,pts=[],ymax=2.5;
+for(var i=0;i<=N;i++){
+var tx=tmin+(tmax-tmin)*i/N,yv=mgfVal(d,p1,p2,tx);
+if(isFinite(yv)&&yv>0&&yv<25){pts.push([tx,yv]);if(yv>ymax)ymax=yv;}
+else pts.push([tx,null]);
+}
+ymax=Math.min(ymax*1.12,20);
+function sx(x){return pl+pw*(x-tmin)/(tmax-tmin);}
+function sy(y){return pt+ph*(1-y/ymax);}
+var path='',open=false;
+for(var j=0;j<pts.length;j++){
+if(pts[j][1]===null||pts[j][1]>ymax){open=false;continue;}
+path+=(open?' L ':' M ')+sx(pts[j][0]).toFixed(1)+' '+sy(pts[j][1]).toFixed(1);open=true;
+}
+var s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Live MGF curve near t = 0 with tangent line">';
+s+='<line x1="'+pl+'" y1="'+(pt+ph)+'" x2="'+(W-pr)+'" y2="'+(pt+ph)+'" stroke="var(--line)" stroke-width="1.5"/>';
+s+='<line x1="'+sx(0).toFixed(1)+'" y1="'+pt+'" x2="'+sx(0).toFixed(1)+'" y2="'+(pt+ph)+'" stroke="var(--line)" stroke-width="1.5"/>';
+if(asym!==null&&asym>=tmin&&asym<=tmax){
+s+='<line x1="'+sx(asym).toFixed(1)+'" y1="'+pt+'" x2="'+sx(asym).toFixed(1)+'" y2="'+(pt+ph)+'" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5,4"/>';
+s+='<text x="'+(sx(asym)-4).toFixed(1)+'" y="'+(pt+12)+'" text-anchor="end" style="fill:var(--accent)">t = '+fmt(asym)+'</text>';
+}
+var ty1=Math.max(0,1+mean*tmin),ty2=Math.min(ymax,1+mean*tmax);
+var tx1=tmin,tx2=tmax;
+if(mean>0&&1+mean*tmin<0)tx1=-1/mean;
+if(mean>0&&1+mean*tmax>ymax)tx2=(ymax-1)/mean;
+s+='<line x1="'+sx(tx1).toFixed(1)+'" y1="'+sy(1+mean*tx1).toFixed(1)+'" x2="'+sx(tx2).toFixed(1)+'" y2="'+sy(1+mean*tx2).toFixed(1)+'" stroke="#2e7d5b" stroke-width="1.6" stroke-dasharray="4,4"/>';
+s+='<path d="'+path+'" fill="none" stroke="var(--accent2)" stroke-width="2.5"/>';
+s+='<circle cx="'+sx(0).toFixed(1)+'" cy="'+sy(1).toFixed(1)+'" r="4.5" fill="#d49a00"/>';
+if(ok&&tv>=tmin&&tv<=tmax&&mv<=ymax){
+s+='<circle cx="'+sx(tv).toFixed(1)+'" cy="'+sy(mv).toFixed(1)+'" r="4.5" fill="var(--accent)"/>';
+}
+s+='<text x="'+pl+'" y="'+(H-12)+'" text-anchor="middle">'+fmt(tmin)+'</text>';
+s+='<text x="'+sx(0).toFixed(1)+'" y="'+(H-12)+'" text-anchor="middle">0</text>';
+s+='<text x="'+(W-pr)+'" y="'+(H-12)+'" text-anchor="end">'+fmt(tmax)+'</text>';
+s+='<text x="'+(pl-6)+'" y="'+(pt+10)+'" text-anchor="end">'+fmt(ymax)+'</text>';
+s+='<text x="'+(pl-6)+'" y="'+(pt+ph)+'" text-anchor="end">0</text>';
+s+='<text x="'+(pl+8)+'" y="'+(pt+12)+'" style="fill:#2e7d5b">dashed: tangent slope E[X]</text>';
+s+='</svg>';
+box.innerHTML=s;
+}
+sel.addEventListener('change',configure);
+i1.addEventListener('input',render);i2.addEventListener('input',render);it.addEventListener('input',render);
+configure();
+})();
+</script>
+</body>
+</html>

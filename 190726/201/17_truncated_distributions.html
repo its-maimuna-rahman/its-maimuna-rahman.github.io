@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Truncated Distributions – Study Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet">
+<script>
+window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea']}};
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+:root{--bg:#fbfaf7;--card:#fff;--ink:#1d2433;--muted:#5d6678;--line:#e3e0d8;--accent:#8b1a1a;--accent2:#1f3a8a;--soft:#f4efe9;--def:#eef3ff;--key:#fff6e0;--ok:#e8f6ec;--bad:#fdeaea;--nav:#fffffff2;--shadow:0 1px 3px rgba(20,25,40,.08)}
+:root[data-theme=dark]{--bg:#12151c;--card:#1a1f2b;--ink:#e8eaf0;--muted:#9aa3b5;--line:#2c3446;--accent:#ff8a80;--accent2:#8fb0ff;--soft:#222839;--def:#1b2540;--key:#2e2915;--ok:#16301f;--bad:#3a1b1b;--nav:#12151cf2;--shadow:none}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Inter,system-ui,sans-serif}
+nav{position:sticky;top:0;z-index:50;background:var(--nav);backdrop-filter:blur(8px);border-bottom:2px solid var(--accent);display:flex;align-items:center;gap:4px;padding:8px 16px;overflow-x:auto;white-space:nowrap}
+nav a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;padding:6px 11px;border-radius:7px}
+nav a:hover{background:var(--soft);color:var(--ink)}nav a.on{background:var(--accent);color:#fff}
+nav button{margin-left:auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:5px 10px;cursor:pointer;font-size:15px}
+main{max-width:920px;margin:0 auto;padding:0 18px 80px}
+header.hero{padding:44px 0 10px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.tag{display:inline-block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1,h2,h3{font-family:'Source Serif 4',Georgia,serif;line-height:1.25}
+h1{font-size:2.3rem;margin:.2em 0}h2{font-size:1.65rem;margin:2.4em 0 .5em;padding-bottom:.25em;border-bottom:2px solid var(--accent)}h3{font-size:1.2rem;margin:1.6em 0 .4em;color:var(--accent2)}
+p{margin:.6em 0}.lead{color:var(--muted);font-size:1.05rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:16px 0;box-shadow:var(--shadow)}
+.box{border-left:4px solid var(--accent2);background:var(--def);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.box.key{border-color:#d49a00;background:var(--key)}.box.warn{border-color:var(--accent);background:var(--bad)}.box b.t{display:block;font-size:12px;letter-spacing:.07em;text-transform:uppercase;margin-bottom:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.step{margin:10px 0;padding-left:14px;border-left:3px solid var(--line)}.step>b:first-child{color:var(--accent2)}
+.sol{background:var(--ok);border-radius:10px;padding:10px 16px;margin:12px 0;font-weight:500}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:12px 0}th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right}th{background:var(--soft);font-weight:600}td:first-child,th:first-child{text-align:center}
+.tw{overflow-x:auto}table.l td,table.l th{text-align:left}
+mark{background:#ffe27a66;color:inherit;padding:0 3px;border-radius:3px;font-weight:600}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin:10px 0;background:var(--card)}summary{cursor:pointer;font-weight:600;color:var(--accent2)}
+.mjx-chtml{outline:0}mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;margin:.9em 0!important}
+.calc label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:3px}.calc input,.calc select{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin:10px 0}
+button.b{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font:inherit;font-weight:600;margin:4px 6px 4px 0}button.b.alt{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.kpi{background:var(--soft);border-radius:10px;padding:10px 12px}.kpi small{display:block;color:var(--muted);font-size:12px}.kpi b{font-size:1.15rem}
+.opt{display:block;width:100%;text-align:left;margin:5px 0;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer;font:inherit}.opt:hover{background:var(--soft)}.opt.right{background:var(--ok);border-color:#2e9e57}.opt.wrong{background:var(--bad);border-color:var(--accent)}
+.q p.fb{font-weight:600}svg text{fill:var(--muted);font-size:11px}
+footer{color:var(--muted);font-size:13px;text-align:center;padding:30px 0}
+@media(max-width:600px){h1{font-size:1.7rem}h2{font-size:1.35rem}.card{padding:14px}}
+/* ===== polish: overflow, spacing, consistency ===== */
+html{-webkit-text-size-adjust:100%}
+body{overflow-x:hidden}
+p,li,td,th,summary,h1,h2,h3{overflow-wrap:break-word}
+main>section,header.hero{min-width:0}
+h2{margin:2.4em 0 .6em}
+h3{margin:1.7em 0 .5em}h2+h3,section>h3:first-child{margin-top:1em}
+h3+.card,h3+.box,h3+.tw{margin-top:8px}
+.card>:first-child,.box>:first-child,.sol>:first-child{margin-top:0}
+.card>:last-child,.box>:last-child,.sol>:last-child,details>p:last-child{margin-bottom:0}
+nav{scrollbar-width:thin;gap:2px}
+nav a{flex:0 0 auto}
+nav button{position:sticky;right:0;flex:0 0 auto;box-shadow:-10px 0 8px -4px var(--nav)}
+.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.grid>.card{margin:0;overflow-x:auto;overflow-y:hidden}
+.grid>.card mjx-container:not([display=true]){display:inline-block;max-width:none}
+.step,.sol,.box{overflow-x:auto;overflow-y:hidden}
+.step mjx-container:not([display=true]),.sol mjx-container:not([display=true]){max-width:none}
+.card,.box,.step,.sol,details{min-width:0}
+.step{margin:12px 0}
+.sol{line-height:1.6}
+mjx-container,mjx-container *{overflow-wrap:normal!important;word-break:normal!important;white-space:nowrap}
+mjx-container:not([display=true]){display:inline-block;max-width:none;vertical-align:baseline}
+mjx-container[display=true]{display:block;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:.2em 0;margin:.8em 0!important}
+.tw{-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;margin:12px 0}
+.tw table{margin:0;min-width:520px}
+.tw table.l{min-width:640px}
+.tw tr:last-child td{border-bottom:0}
+table.l td,table.l th{vertical-align:top;text-align:left}
+table.l td:first-child{font-weight:600;min-width:130px}
+td,th{overflow-wrap:normal}
+details>summary{outline:0}details[open]>summary{margin-bottom:6px}
+.calc input,.calc select{width:100%;min-width:0;font-size:16px}
+.calc .row{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
+.calc h3{margin-bottom:.6em}
+.row>*{min-width:0}
+.kpi b{overflow-wrap:anywhere;display:block}
+button.b{min-height:40px}
+svg{max-width:100%;height:auto;display:block}
+footer{border-top:1px solid var(--line);margin-top:48px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(max-width:600px){main{padding:0 14px 60px}header.hero{padding-top:28px}nav{padding:6px 10px}table{font-size:13.5px}th,td{padding:6px 8px}button.b{width:100%;margin:4px 0}.card{padding:14px 14px}}
+@media print{nav{display:none}.card,.box,details{break-inside:avoid;box-shadow:none}}
+</style>
+</head>
+<body>
+<nav id="nav">
+<a href="#scen">Scenario</a><a href="#def">Definition</a><a href="#concept">Concept</a><a href="#discrete">Discrete</a><a href="#exp">Exponential</a><a href="#normal">Normal</a><a href="#pitfalls">Notes</a><a href="#practice">Practice</a><a href="#deriv">Derivations</a><a href="#formulas">Formulas</a><a href="#calc">Lab &amp; Quiz</a>
+<button id="th" title="Toggle theme" aria-label="Toggle theme">☀☾</button>
+</nav>
+<main>
+<header class="hero">
+<span class="tag">STAT 201 · Unit 8 · Conditional Distributions</span>
+<h1>Truncated Distributions</h1>
+<p class="lead">When values outside a cutoff are discarded and never observed, the remaining density must be stretched upward so its total probability returns to \(1\). This guide derives truncated Binomial, Poisson, Exponential, and Normal distributions.</p>
+</header>
+
+<section id="scen">
+<h2>1 · A real-life case, solved</h2>
+<div class="card">
+<p>A factory produces resistors whose resistance \(X\) follows \(N(10, 4)\) ohms (so mean \(\mu = 10\), variance \(\sigma^2 = 4\), and standard deviation \(\sigma = 2\)). Quality control rejects every resistor at or below \(8\) ohms, keeping only \(Y = (X \mid X \gt 8)\). What are the new mean and variance of the resistors shipped to customers?</p>
+<div class="step"><b>Step 1 · Standardize the truncation bounds.</b> Here \(a = 8\) and \(b = +\infty\), so
+\[\alpha = \frac{8 - 10}{2} = -1, \qquad \beta = +\infty.\]</div>
+<div class="step"><b>Step 2 · Compute the surviving area \(C\).</b> Using standard normal density \(\psi(u) = \frac{1}{\sqrt{2\pi}} e^{-u^2/2}\) and CDF \(\Phi(u)\):
+\[\psi(-1) = \frac{e^{-1/2}}{\sqrt{2\pi}} = 0.24197, \qquad \psi(\infty) = 0, \qquad C = \Phi(\infty) - \Phi(-1) = 1 - 0.15866 = 0.84134.\]</div>
+<div class="step"><b>Step 3 · Apply the truncated normal mean and variance formulas.</b>
+\[E[Y] = 10 + 2\left(\frac{0.24197 - 0}{0.84134}\right) = 10.5752 \approx 10.575\text{ ohms},\]
+\[\operatorname{Var}(Y) = 4\left[1 + \frac{(-1)(0.24197) - 0}{0.84134} - \left(\frac{0.24197}{0.84134}\right)^2\right] = 4(1 - 0.28760 - 0.08271) = 2.5188 \approx 2.519\text{ ohms}^2.\]</div>
+<div class="sol">Screening out resistors below \(8\) ohms raises the mean from \(10\) to \(10.575\) ohms and cuts the variance from \(4\) down to \(2.519\) ohms\(^2\) because the low tail is gone.</div>
+</div>
+</section>
+
+<section id="def">
+<h2>2 · Definition</h2>
+<p>A <mark>truncated distribution</mark> is a conditional distribution obtained by restricting a random variable \(X\) to a <mark>surviving region</mark> \(A\). Any outcome outside \(A\) is discarded and never enters the dataset. Dividing the original density or mass function by \(P(X \in A)\) performs the <mark>rescaling rule</mark> that forces total probability back to \(1\).</p>
+<div class="box"><b class="t">Core definition</b>
+Let \(X\) have PDF (or PMF) \(f(x)\) and CDF \(F(x)\). Let \(A\) be the surviving region with \(P(X \in A) \gt 0\). The truncated random variable \(X_T = (X \mid X \in A)\) has density (or mass function)
+\[g(x) = \begin{cases} \dfrac{f(x)}{P(X \in A)}, & x \in A, \\[0.8em] 0, & x \notin A, \end{cases}\]
+where \(P(X \in A) = \int_A f(u)\,du\) for continuous \(X\), and \(P(X \in A) = \sum_{u \in A} p(u)\) with \(p(u) = P(X = u)\) for discrete \(X\).</div>
+<div class="tw"><table class="l">
+<tr><th>Type</th><th>Region retained</th><th>\(g(x)\)</th><th>CDF \(G(x)\) on retained region</th></tr>
+<tr><td>Left truncation</td><td>\(X \gt a\)</td><td>\(f(x) / [1 - F(a)]\)</td><td>\([F(x) - F(a)] / [1 - F(a)]\)</td></tr>
+<tr><td>Right truncation</td><td>\(X \le b\)</td><td>\(f(x) / F(b)\)</td><td>\(F(x) / F(b)\)</td></tr>
+<tr><td>Double truncation</td><td>\(a \lt X \le b\)</td><td>\(f(x) / [F(b) - F(a)]\)</td><td>\([F(x) - F(a)] / [F(b) - F(a)]\)</td></tr>
+</table></div>
+<p style="font-size:13px;color:var(--muted)">Endpoint note: for continuous \(X\), strict and non-strict inequalities (\(X \gt a\) vs \(X \ge a\)) have identical probability. For discrete \(X\), be precise: \(X \gt a\) uses denominator \(1 - F(a)\), whereas \(X \ge a\) keeps \(x = a\) and uses \(1 - F(a^-)\).</p>
+</section>
+
+<section id="concept">
+<h2>3 · The idea in plain words</h2>
+<div class="card">
+<p>Cutting off a tail removes probability area, leaving less than \(1\) under the surviving piece of the curve. Dividing by the surviving area \(C = P(X \in A)\) multiplies every surviving height by \(1/C\), keeping the shape identical on \(A\) while restoring total area to \(1\).</p>
+<svg viewBox="0 0 640 222" width="100%" role="img" aria-label="N(10,4) truncated below at x equals 8, showing discarded left tail 0.1587, surviving area 0.8413, and rescaled conditional PDF with mean 10.575">
+  <line x1="48" y1="185" x2="610" y2="185" stroke="var(--line)" stroke-width="1.5"/>
+  <line x1="48" y1="20" x2="48" y2="185" stroke="var(--line)" stroke-width="1.5"/>
+  <polygon points="48.0,185.0 48.0,183.6 59.7,183.0 71.4,182.1 83.1,181.0 94.8,179.5 106.5,177.5 118.2,175.1 130.0,171.9 141.7,168.1 153.4,163.4 165.1,158.0 176.8,151.6 188.5,144.4 200.2,136.4 211.9,127.7 223.6,118.6 235.3,109.2 235.3,185.0" fill="var(--accent)" fill-opacity="0.22"/>
+  <polygon points="235.3,185.0 235.3,109.2 247.0,99.7 258.8,90.6 270.5,82.1 282.2,74.6 293.9,68.4 305.6,63.8 317.3,60.9 329.0,59.9 340.7,60.9 352.4,63.8 364.1,68.4 375.8,74.6 387.5,82.1 399.2,90.6 411.0,99.7 422.7,109.2 434.4,118.6 446.1,127.7 457.8,136.4 469.5,144.4 481.2,151.6 492.9,158.0 504.6,163.4 516.3,168.1 528.0,171.9 539.8,175.1 551.5,177.5 563.2,179.5 574.9,181.0 586.6,182.1 598.3,183.0 610.0,183.6 610.0,185.0" fill="var(--accent2)" fill-opacity="0.16"/>
+  <polyline fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6,4" points="48.0,183.6 59.7,183.0 71.4,182.1 83.1,181.0 94.8,179.5 106.5,177.5 118.2,175.1 130.0,171.9 141.7,168.1 153.4,163.4 165.1,158.0 176.8,151.6 188.5,144.4 200.2,136.4 211.9,127.7 223.6,118.6 235.3,109.2 247.0,99.7 258.8,90.6 270.5,82.1 282.2,74.6 293.9,68.4 305.6,63.8 317.3,60.9 329.0,59.9 340.7,60.9 352.4,63.8 364.1,68.4 375.8,74.6 387.5,82.1 399.2,90.6 411.0,99.7 422.7,109.2 434.4,118.6 446.1,127.7 457.8,136.4 469.5,144.4 481.2,151.6 492.9,158.0 504.6,163.4 516.3,168.1 528.0,171.9 539.8,175.1 551.5,177.5 563.2,179.5 574.9,181.0 586.6,182.1 598.3,183.0 610.0,183.6"/>
+  <polyline fill="none" stroke="var(--accent2)" stroke-width="2.6" points="235.3,94.8 247.0,83.6 258.8,72.8 270.5,62.7 282.2,53.8 293.9,46.5 305.6,40.9 317.3,37.5 329.0,36.4 340.7,37.5 352.4,40.9 364.1,46.5 375.8,53.8 387.5,62.7 399.2,72.8 411.0,83.6 422.7,94.8 434.4,106.1 446.1,117.0 457.8,127.2 469.5,136.7 481.2,145.3 492.9,152.9 504.6,159.4 516.3,164.9 528.0,169.5 539.8,173.2 551.5,176.1 563.2,178.5 574.9,180.3 586.6,181.6 598.3,182.6 610.0,183.3"/>
+  <line x1="235.3" y1="22" x2="235.3" y2="185" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <line x1="329.0" y1="59.9" x2="329.0" y2="185" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="3,3"/>
+  <line x1="355.9" y1="39" x2="355.9" y2="185" stroke="#2e7d5b" stroke-width="1.6"/>
+  <text x="160" y="176" text-anchor="middle" style="fill:var(--accent);font-weight:600">Discarded: 0.1587</text>
+  <text x="329" y="29" text-anchor="middle" style="fill:var(--accent2);font-weight:600">Rescaled f_Y(x) = f(x) / 0.8413</text>
+  <text x="455" y="156" text-anchor="middle" style="fill:var(--accent2)">C = 0.8413</text>
+  <text x="235.3" y="16" text-anchor="middle" style="fill:var(--accent);font-weight:600">a = 8</text>
+  <text x="320" y="199" text-anchor="middle">10</text>
+  <text x="380" y="199" text-anchor="middle" style="fill:#2e7d5b;font-weight:600">E[Y]=10.575</text>
+  <text x="48" y="200" text-anchor="middle">4</text><text x="141.7" y="200" text-anchor="middle">6</text><text x="235.3" y="200" text-anchor="middle">8</text><text x="422.7" y="200" text-anchor="middle">12</text><text x="516.3" y="200" text-anchor="middle">14</text><text x="610" y="200" text-anchor="middle">16</text>
+</svg>
+</div>
+<div class="box key"><b class="t">Big picture</b>For any raw moment of a continuous distribution truncated to \([a, b]\), the formula is \(\mu'_r = E[X^r \mid a \le X \le b] = \frac{1}{F(b)-F(a)} \int_a^b x^r f(x)\,dx\). In discrete families, zero-truncation is especially clean because the \(x = 0\) term contributes \(0\) to \(\sum x^r f(x)\).</div>
+</section>
+
+<section id="discrete">
+<h2>4 · Discrete truncated distributions</h2>
+<h3>Zero-truncated Binomial(\(n, p\))</h3>
+<p>With \(q = 1 - p\), the probability of zero is \(f(0) = \binom{n}{0}p^0 q^n = q^n\), so the surviving probability is \(P(X \gt 0) = 1 - q^n\):</p>
+\[g(x) = \frac{1}{1 - q^n}\binom{n}{x} p^x q^{n-x}, \qquad x = 1, 2, \dots, n.\]
+<p>Because the \(x = 0\) term contributes zero to raw moments, \(E_T[X] = \frac{np}{1 - q^n}\) and \(E_T[X^2] = \frac{npq + n^2p^2}{1 - q^n}\), which gives</p>
+\[\operatorname{Var}_T(X) = \frac{npq + n^2p^2}{1 - q^n} - \frac{n^2p^2}{(1 - q^n)^2} = \frac{np(q - q^{n+1} - npq^n)}{(1 - q^n)^2}.\]
+<p style="font-size:13px;color:var(--muted)">Algebra note: combining over \((1 - q^n)^2\) gives \(npq(1 - q^n) - n^2p^2q^n = np(q - q^{n+1} - npq^n)\). (An earlier summary line wrote \(q - q^n\), missing the \(+1\) exponent on \(q^{n+1}\); checking \(n = 5, p = 0.4\) confirms \(0.9355\).)</p>
+
+<h3>Doubly truncated Binomial(\(n, p\)) on \(0 \lt X \lt n\)</h3>
+<p>Excluding both \(0\) and \(n\) (requiring \(n \ge 2\) and \(0 \lt p \lt 1\)) gives surviving probability \(P(0 \lt X \lt n) = F(n - 1) - F(0) = F(n) - f(n) - F(0) = 1 - p^n - q^n\):</p>
+\[g(x) = \frac{\binom{n}{x}p^x q^{n-x}}{1 - p^n - q^n}, \qquad x = 1, 2, \dots, n - 1, \qquad E[X \mid 0 \lt X \lt n] = \frac{np(1 - p^{n-1})}{1 - p^n - (1 - p)^n}.\]
+
+<h3>Zero-truncated Poisson(\(\lambda\))</h3>
+<p>Since \(f(0) = e^{-\lambda}\), the surviving probability is \(1 - e^{-\lambda}\). Multiplying numerator and denominator by \(e^\lambda\) gives the standard form:</p>
+\[g(x) = \frac{\lambda^x}{x!\,(e^\lambda - 1)}, \qquad x = 1, 2, 3, \dots, \qquad E_T[X] = \frac{\lambda}{1 - e^{-\lambda}} = \frac{\lambda e^\lambda}{e^\lambda - 1}, \qquad V_T(X) = \frac{\lambda[1 - (\lambda + 1)e^{-\lambda}]}{(1 - e^{-\lambda})^2}.\]
+</section>
+
+<section id="exp">
+<h2>5 · Truncated exponential distributions</h2>
+<p>For \(X \sim \text{Exp}(\lambda)\) (\(\lambda \gt 0\)), \(f(x) = \lambda e^{-\lambda x}\) and \(F(x) = 1 - e^{-\lambda x}\) for \(x \gt 0\). Left and right truncation produce completely different behavior.</p>
+<div class="grid">
+<div class="card"><b>Left-truncated at \(c \gt 0\)</b><br>\[g(x) = \lambda e^{-\lambda(x - c)}, \quad x \gt c\]
+By memorylessness, \((X \mid X \gt c) \stackrel{d}{=} Y + c\) where \(Y \sim \text{Exp}(\lambda)\). Hence \(E[X_T] = \frac{1}{\lambda} + c\) and \(\operatorname{Var}(X_T) = \frac{1}{\lambda^2}\) (unchanged!).</div>
+<div class="card"><b>Right-truncated on \((0, T)\)</b><br>\[f_Y(x) = \frac{\lambda e^{-\lambda x}}{1 - e^{-\lambda T}}, \quad 0 \lt x \lt T\]
+\(E[Y] = \frac{1}{\lambda} - \frac{Te^{-\lambda T}}{1 - e^{-\lambda T}}\), \(\operatorname{Var}(Y) = \frac{1}{\lambda^2} - \frac{T^2 e^{-\lambda T}}{(1 - e^{-\lambda T})^2}\). Since \(\frac{Te^{-\lambda T}}{1 - e^{-\lambda T}} \gt 0\), \(E[Y] \lt \frac{1}{\lambda}\) always.</div>
+</div>
+<p>The CDF and median \(m\) of the right-truncated exponential satisfy \(F_Y(x) = \frac{1 - e^{-\lambda x}}{1 - e^{-\lambda T}}\) for \(0 \lt x \lt T\), and setting \(F_Y(m) = \frac{1}{2}\) yields</p>
+\[e^{-\lambda m} = 1 - \frac{1 - e^{-\lambda T}}{2} = \frac{1 + e^{-\lambda T}}{2} \implies m = -\frac{1}{\lambda}\ln\!\left[\frac{1 + e^{-\lambda T}}{2}\right].\]
+</section>
+
+<section id="normal">
+<h2>6 · Doubly truncated normal framework</h2>
+<p>Let \(X \sim N(\mu, \sigma^2)\) (\(\sigma \gt 0\)) be restricted to \((a, b)\) with \(-\infty \le a \lt b \le +\infty\), and define \(Y \stackrel{d}{=} (X \mid a \lt X \lt b)\). To avoid overloading the letter \(Z\), denote the surviving probability by \(C\):</p>
+\[\alpha = \frac{a - \mu}{\sigma}, \qquad \beta = \frac{b - \mu}{\sigma}, \qquad C = \Phi(\beta) - \Phi(\alpha), \qquad \psi(u) = \frac{1}{\sqrt{2\pi}} e^{-u^2/2}.\]
+<p>The truncated PDF is \(f_Y(x) = \frac{1}{\sigma C}\,\psi\!\bigl(\frac{x - \mu}{\sigma}\bigr)\) for \(a \lt x \lt b\). Standardizing via \(W = (Y - \mu)/\sigma \stackrel{d}{=} (Z \mid \alpha \lt Z \lt \beta)\) yields the exact mean and variance (derived in Section 9):</p>
+\[E[Y] = \mu + \sigma\left[\frac{\psi(\alpha) - \psi(\beta)}{C}\right], \qquad \operatorname{Var}(Y) = \sigma^2\left[1 + \frac{\alpha\psi(\alpha) - \beta\psi(\beta)}{C} - \left(\frac{\psi(\alpha) - \psi(\beta)}{C}\right)^2\right].\]
+<div class="tw"><table class="l">
+<tr><th>Truncation limit</th><th>\(\psi\) limit</th><th>\(u\,\psi(u)\) limit</th><th>\(\Phi\) limit</th></tr>
+<tr><td>One-sided left (\(a \to -\infty\), \(\alpha \to -\infty\))</td><td>\(\psi(\alpha) \to 0\)</td><td>\(\alpha\psi(\alpha) \to 0\)</td><td>\(\Phi(\alpha) \to 0\)</td></tr>
+<tr><td>One-sided right (\(b \to +\infty\), \(\beta \to +\infty\))</td><td>\(\psi(\beta) \to 0\)</td><td>\(\beta\psi(\beta) \to 0\)</td><td>\(\Phi(\beta) \to 1\)</td></tr>
+</table></div>
+</section>
+
+<section id="pitfalls">
+<h2>7 · Lecture note corrections and symbol safety</h2>
+<div class="box warn"><b class="t">Avoid overloading \(Z\)</b>
+The handwritten notes define \(Z = \Phi(\beta) - \Phi(\alpha)\) and later define \(Z = (X - \mu)/\sigma\) on the same page. As the margin note recommends, this guide always writes \(C = \Phi(\beta) - \Phi(\alpha)\) for the normalizing constant and reserves \(Z\) for the standard normal variable.</div>
+<div class="tw"><table class="l">
+<tr><th>Source page</th><th>Slip in handwritten notes</th><th>Corrected expression</th></tr>
+<tr><td>C25-26, p. 7</td><td>Writes \(p(u) = P(X = x)\) and omits positivity</td><td>\(p(u) = P(X = u)\) and require \(P(X \in A) \gt 0\)</td></tr>
+<tr><td>C25-26, p. 8</td><td>Dummy variable clash \(\int_A f(a)\,da\)</td><td>Use fresh dummy variable \(\int_A f(u)\,du\)</td></tr>
+<tr><td>C25-26, p. 11</td><td>\(F(0) = q^n\) looks like \(a^n\); \(0 \lt X \lt n\)</td><td>Use \(q^n\) and denominator \(F(n-1) - F(0)\)</td></tr>
+<tr><td>C27-28, p. 4</td><td>Extra \(\lambda\) in \(E[Y^2]\) line 1 integrand</td><td>\(\frac{1}{1-e^{-\lambda T}} x^2 \lambda e^{-\lambda x}\,dx\)</td></tr>
+<tr><td>C27-28, p. 5</td><td>Line 4 writes \(T + r = Te^{-\lambda T}/(1 - e^{-\lambda T})\)</td><td>True sum is \(T / (1 - e^{-\lambda T})\) (no \(e^{-\lambda T}\) on top)</td></tr>
+<tr><td>C27-28, p. 7</td><td>Writes \(\Phi(u) = \frac{1}{\sqrt{2\pi}}e^{-u^2/2}\) and \((Z \mid a \lt Z \lt \beta)\)</td><td>PDF is \(\psi(u)\); event is \((Z \mid \alpha \lt Z \lt \beta)\)</td></tr>
+<tr><td>C27-28, p. 13</td><td>Handwritten \(4\) in \(0.3774\) looks like \(9\)</td><td>Exact \(\psi(1/3) = 0.3773832 \approx 0.3774\)</td></tr>
+</table></div>
+</section>
+
+<section id="practice">
+<h2>8 · Solved problems</h2>
+<h3>Problem 1 · Zero-truncated Binomial(\(5, 0.4\))</h3>
+<div class="card">
+<p>Let \(X \sim B(5, 0.4)\) and define \(Y = (X \mid X \gt 0)\). Compute \(P(Y = 1)\), \(E[Y]\), and \(\operatorname{Var}(Y)\).</p>
+<div class="step"><b>Step 1 · Surviving probability.</b> \(q = 0.6\), so \(1 - q^5 = 1 - 0.07776 = 0.92224.\)</div>
+<div class="step"><b>Step 2 · Compute \(P(Y = 1)\) and \(E[Y]\).</b>
+\[P(Y = 1) = \frac{\binom{5}{1}(0.4)(0.6)^4}{0.92224} = \frac{0.2592}{0.92224} \approx 0.2811, \qquad E[Y] = \frac{5(0.4)}{0.92224} = \frac{2}{0.92224} \approx 2.1686.\]</div>
+<div class="step"><b>Step 3 · Compute \(\operatorname{Var}(Y)\).</b> Since \(npq = 5(0.4)(0.6) = 1.2\) and \(n^2p^2 = 4\):
+\[\operatorname{Var}(Y) = \frac{1.2 + 4}{0.92224} - \left(\frac{2}{0.92224}\right)^2 = 5.63845 - 4.70297 = 0.93548 \approx 0.935.\]</div>
+<div class="sol">\(P(Y = 1) \approx 0.281\), \(E[Y] \approx 2.17\), and \(\operatorname{Var}(Y) \approx 0.935\).</div>
+</div>
+
+<h3>Problem 2 · Left- and right-truncated Exponential examples</h3>
+<div class="card">
+<p>(a) Left-truncate \(X \sim \text{Exp}(0.5)\) at \(c = 3\). (b) Right-truncate \(X \sim \text{Exp}(1)\) on \((0, 2)\), and find its mean, variance, and median.</p>
+<div class="step"><b>Step 1 · Part (a).</b> \(g(x) = 0.5 e^{-0.5(x - 3)}\) for \(x \gt 3\), with \(E[X_T] = \frac{1}{0.5} + 3 = 5\) and \(\operatorname{Var}(X_T) = \frac{1}{0.5^2} = 4\).</div>
+<div class="step"><b>Step 2 · Part (b) mean and variance.</b> With \(e^{-2} \approx 0.135335\) and \(1 - e^{-2} \approx 0.864665\):
+\[E[Y] = 1 - \frac{2e^{-2}}{1 - e^{-2}} = 1 - 0.313035 = 0.686965 \approx 0.6870, \qquad \operatorname{Var}(Y) = 1 - \frac{4e^{-2}}{(1 - e^{-2})^2} = 1 - 0.724062 = 0.275938 \approx 0.2759.\]</div>
+<div class="step"><b>Step 3 · Part (b) median.</b>
+\[m = -\ln\!\left(\frac{1 + e^{-2}}{2}\right) = -\ln(0.567668) = 0.566219 \approx 0.5662.\]</div>
+<div class="sol">Part (a): \(E = 5,\ \operatorname{Var} = 4\). Part (b): \(E \approx 0.6870,\ \operatorname{Var} \approx 0.2759,\ m \approx 0.5662\).</div>
+<p style="font-size:13px;color:var(--muted)">Lecture note fix: the handwritten page truncates \(0.686965\) to \(0.6869\); rounded to four decimals it is \(0.6870\).</p>
+</div>
+
+<h3>Problem 3 · Standard half-normal \(N(0, 1)\) with \(X \gt 0\)</h3>
+<div class="card">
+<p>Let \(X \sim N(0, 1)\) and keep only \(Y = (X \mid X \gt 0)\). Find the exact mean and variance.</p>
+<div class="step"><b>Step 1 · Bounds and constants.</b> \(\alpha = 0, \beta = +\infty\), \(\psi(0) = 1/\sqrt{2\pi}\), \(\psi(\infty) = 0\), and \(C = 1 - 0.5 = 1/2\).</div>
+<div class="step"><b>Step 2 · Mean and variance.</b>
+\[E[Y] = 0 + 1 \cdot \frac{1/\sqrt{2\pi}}{1/2} = \sqrt{\frac{2}{\pi}} \approx 0.7979, \qquad \operatorname{Var}(Y) = 1 + 0 - \left(\sqrt{\frac{2}{\pi}}\right)^2 = 1 - \frac{2}{\pi} \approx 0.3634.\]</div>
+<div class="sol">The standard half-normal distribution has \(E[Y] = \sqrt{2/\pi} \approx 0.7979\) and \(\operatorname{Var}(Y) = 1 - 2/\pi \approx 0.3634\).</div>
+</div>
+
+<h3>Problem 4 · Symmetric \((-1 \lt X \lt 1)\) and right-truncated \((X \lt 6)\) Normals</h3>
+<div class="card">
+<p>(a) \(X \sim N(0, 1)\) kept on \((-1, 1)\). (b) \(X \sim N(5, 9)\) kept on \((-\infty, 6)\) (given \(\Phi(1/3) = 0.63056\)).</p>
+<div class="step"><b>Step 1 · Part (a).</b> \(\alpha = -1, \beta = 1\), \(\psi(-1) = \psi(1) = 0.24197\), and \(C = 0.84134 - 0.15866 = 0.68268\). By symmetry, \(E[Y] = 0\). For variance:
+\[\operatorname{Var}(Y) = 1^2\left[1 + \frac{(-1)(0.24197) - (1)(0.24197)}{0.68268} - 0^2\right] = 1 - \frac{0.48394}{0.68268} = 0.29112 \approx 0.2911.\]</div>
+<div class="step"><b>Step 2 · Part (b).</b> Here \(\mu = 5, \sigma = 3\), so \(\alpha = -\infty, \beta = 1/3\), \(C = 0.63056\), and \(\psi(1/3) = e^{-1/18}/\sqrt{2\pi} \approx 0.3774\):
+\[E[Y] = 5 + 3\left(\frac{-0.3774}{0.63056}\right) \approx 3.2045, \qquad \operatorname{Var}(Y) = 9\left[1 + \frac{-(1/3)(0.3774)}{0.63056} - \left(\frac{-0.3774}{0.63056}\right)^2\right] \approx 3.9805.\]</div>
+<div class="sol">Part (a): \(E = 0,\ \operatorname{Var} \approx 0.2911\). Part (b): \(E \approx 3.2045,\ \operatorname{Var} \approx 3.9805\) (using unrounded \(\psi(1/3) = 0.3773832\) and \(\Phi(1/3) = 0.6305587\) gives \(3.9808\)).</div>
+</div>
+</section>
+
+<section id="deriv">
+<h2>9 · Derivations</h2>
+<details open><summary>D1 · Mean and variance of the doubly truncated normal distribution</summary>
+<p>First differentiate the standard normal PDF: \(\psi'(w) = \frac{1}{\sqrt{2\pi}} e^{-w^2/2}(-w) = -w\psi(w)\), so \(w\psi(w) = -\psi'(w)\). For \(W = (Y - \mu)/\sigma\) with density \(f_W(w) = \psi(w)/C\) on \((\alpha, \beta)\):</p>
+\[E[W] = \frac{1}{C} \int_\alpha^\beta w\psi(w)\,dw = \frac{1}{C} \int_\alpha^\beta -\psi'(w)\,dw = \frac{[-\psi(w)]_\alpha^\beta}{C} = \frac{\psi(\alpha) - \psi(\beta)}{C}.\]
+<p>For \(E[W^2]\), write \(w^2\psi(w) = w\bigl(-\psi'(w)\bigr)\) and integrate by parts with \(u = w\), \(dv = -\psi'(w)\,dw\), so \(du = dw\) and \(v = -\psi(w)\):</p>
+\[E[W^2] = \frac{1}{C}\left[\bigl[-w\psi(w)\bigr]_\alpha^\beta + \int_\alpha^\beta \psi(w)\,dw\right] = \frac{\alpha\psi(\alpha) - \beta\psi(\beta) + [\Phi(\beta) - \Phi(\alpha)]}{C} = 1 + \frac{\alpha\psi(\alpha) - \beta\psi(\beta)}{C}.\]
+<p>Subtract \((E[W])^2\) to get \(\operatorname{Var}(W)\), then transform back via \(Y = \mu + \sigma W\) to obtain \(E[Y] = \mu + \sigma E[W]\) and \(\operatorname{Var}(Y) = \sigma^2 \operatorname{Var}(W)\).</p>
+</details>
+
+<details><summary>D2 · Right-truncated Exponential(\(\lambda\)) variance via DI integration</summary>
+<p>Using tabular integration for \(\int_0^T x e^{-\lambda x}\,dx = \bigl[-\frac{xe^{-\lambda x}}{\lambda} - \frac{e^{-\lambda x}}{\lambda^2}\bigr]_0^T\) gives \(E[Y] = \frac{1}{\lambda} - r\), where \(r = \frac{Te^{-\lambda T}}{1 - e^{-\lambda T}}\). For \(E[Y^2]\), tabular integration yields:</p>
+\[E[Y^2] = \frac{\lambda}{1 - e^{-\lambda T}} \left[-\frac{x^2 e^{-\lambda x}}{\lambda} - \frac{2x e^{-\lambda x}}{\lambda^2} - \frac{2e^{-\lambda x}}{\lambda^3}\right]_0^T = \frac{2}{\lambda^2} - Tr - \frac{2}{\lambda}r.\]
+<p>Now expand \(\operatorname{Var}(Y) = E[Y^2] - (E[Y])^2\):</p>
+\[\operatorname{Var}(Y) = \left(\frac{2}{\lambda^2} - Tr - \frac{2}{\lambda}r\right) - \left(\frac{1}{\lambda^2} - \frac{2}{\lambda}r + r^2\right) = \frac{1}{\lambda^2} - r(T + r).\]
+<p>Simplify \(T + r\) using a common denominator (fixing the handwritten slip on C27-28, p. 5):</p>
+\[T + r = T + \frac{Te^{-\lambda T}}{1 - e^{-\lambda T}} = \frac{T(1 - e^{-\lambda T}) + Te^{-\lambda T}}{1 - e^{-\lambda T}} = \frac{T}{1 - e^{-\lambda T}} \implies r(T + r) = \frac{T^2 e^{-\lambda T}}{(1 - e^{-\lambda T})^2}.\]
+<p>Thus \(\operatorname{Var}(Y) = \frac{1}{\lambda^2} - \frac{T^2 e^{-\lambda T}}{(1 - e^{-\lambda T})^2}\).</p>
+</details>
+
+<details><summary>D3 · Zero-truncated Poisson(\(\lambda\)) variance</summary>
+<p>Since \(E_{\text{untrunc}}[X^2] = \lambda + \lambda^2\) and the \(x = 0\) term vanishes, \(E_T[X^2] = \frac{\lambda^2 + \lambda}{1 - e^{-\lambda}}\). Subtracting \((E_T[X])^2 = \frac{\lambda^2}{(1 - e^{-\lambda})^2}\):</p>
+\[V_T(X) = \frac{(\lambda^2 + \lambda)(1 - e^{-\lambda}) - \lambda^2}{(1 - e^{-\lambda})^2} = \frac{\lambda - \lambda e^{-\lambda} - \lambda^2 e^{-\lambda}}{(1 - e^{-\lambda})^2} = \frac{\lambda[1 - (\lambda + 1)e^{-\lambda}]}{(1 - e^{-\lambda})^2}.\]
+</details>
+</section>
+
+<section id="formulas">
+<h2>10 · Formula sheet</h2>
+<div class="tw"><table class="l">
+<tr><th>Distribution</th><th>Mean / Variance</th><th>Support &amp; key term</th></tr>
+<tr><td>General truncated</td><td>\(\mu'_r = \int_A x^r f(x)\,dx / P(X \in A)\)</td><td>\(P(X \in A) \gt 0\)</td></tr>
+<tr><td>Zero-trunc. Binomial</td><td>\(E = \frac{np}{1-q^n}\), \(V = \frac{np(q - q^{n+1} - npq^n)}{(1-q^n)^2}\)</td><td>\(x = 1, \dots, n\); \(q = 1 - p\)</td></tr>
+<tr><td>Doubly-trunc. Binomial</td><td>\(E = \frac{np(1-p^{n-1})}{1 - p^n - (1-p)^n}\)</td><td>\(x = 1, \dots, n-1\); \(n \ge 2\)</td></tr>
+<tr><td>Zero-trunc. Poisson</td><td>\(E = \frac{\lambda}{1 - e^{-\lambda}}\), \(V = \frac{\lambda[1-(\lambda+1)e^{-\lambda}]}{(1-e^{-\lambda})^2}\)</td><td>\(x = 1, 2, 3, \dots\)</td></tr>
+<tr><td>Left-trunc. Exp(\(\lambda\))</td><td>\(E = \frac{1}{\lambda} + c\), \(V = \frac{1}{\lambda^2}\)</td><td>\(x \gt c\) (shifted Exp)</td></tr>
+<tr><td>Right-trunc. Exp(\(\lambda\))</td><td>\(E = \frac{1}{\lambda} - \frac{Te^{-\lambda T}}{1-e^{-\lambda T}}\), \(V = \frac{1}{\lambda^2} - \frac{T^2 e^{-\lambda T}}{(1-e^{-\lambda T})^2}\)</td><td>\(0 \lt x \lt T\); median \(-\frac{1}{\lambda}\ln\frac{1+e^{-\lambda T}}{2}\)</td></tr>
+<tr><td>Doubly-trunc. Normal</td><td>\(E = \mu + \sigma\frac{\psi(\alpha)-\psi(\beta)}{C}\), \(V = \sigma^2\!\left[1 + \frac{\alpha\psi(\alpha)-\beta\psi(\beta)}{C} - \left(\frac{\psi(\alpha)-\psi(\beta)}{C}\right)^2\right]\)</td><td>\(a \lt x \lt b\); \(C = \Phi(\beta)-\Phi(\alpha)\)</td></tr>
+</table></div>
+</section>
+
+<section id="calc">
+<h2>11 · Interactive lab and self-check</h2>
+<div class="card calc">
+<h3 style="margin-top:0">Truncated Normal and Exponential calculator</h3>
+<p style="font-size:14px;color:var(--muted)">For Truncated Normal, leave Lower or Upper blank for \(-\infty\) or \(+\infty\). Compare the dashed original density with the solid rescaled conditional density.</p>
+<div class="row">
+<label>Family<select id="tr_fam"><option value="norm">Truncated Normal</option><option value="exp">Right-Truncated Exp</option></select></label>
+<label id="tr_l1">Mean \(\mu\)<input id="tr_p1" type="number" value="10" step="0.5"></label>
+<label id="tr_l2">SD \(\sigma\)<input id="tr_p2" type="number" value="2" min="0.1" step="0.5"></label>
+<label id="tr_l3">Lower \(a\) (blank = \(-\infty\))<input id="tr_a" type="text" value="8"></label>
+<label id="tr_l4">Upper \(b\) (blank = \(+\infty\))<input id="tr_b" type="text" value=""></label>
+</div>
+<div class="row" id="tr_kpis"></div>
+<div id="tr_svg"></div>
+</div>
+
+<h3>Quick self-check</h3>
+<div class="card q">
+<p><b>Q1.</b> Why does left-truncating \(X \sim \text{Exp}(\lambda)\) at \(c \gt 0\) leave the variance unchanged at \(1/\lambda^2\)?</p>
+<button class="opt" type="button" data-ok="0" data-fb="The surviving area e^{-lambda c} is less than 1, so rescaling definitely occurs.">Because the surviving probability equals \(1\)</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. By memorylessness, (X | X &gt; c) has the same shape as Y + c, and adding a constant c shifts the mean without changing variance.">Because \((X \mid X \gt c)\) is a shifted copy \(Y + c\) of \(\text{Exp}(\lambda)\), and adding a constant leaves variance unchanged</button>
+<button class="opt" type="button" data-ok="0" data-fb="Right truncation lowers variance, whereas left truncation preserves it.">Because every truncation leaves variance unchanged</button>
+<button class="opt" type="button" data-ok="0" data-fb="The density changes support to x &gt; c and increases the mean by c.">Because the mean stays equal to \(1/\lambda\)</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+
+<div class="card q">
+<p><b>Q2.</b> How does the mean of a zero-truncated \(\text{Poisson}(\lambda)\) compare to the untruncated mean \(\lambda\)?</p>
+<button class="opt" type="button" data-ok="0" data-fb="Dividing lambda by 1 - e^{-lambda} divides by a number strictly between 0 and 1.">It equals \(\lambda\) exactly</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. Since 0 &lt; 1 - e^{-lambda} &lt; 1, E_T[X] = lambda / (1 - e^{-lambda}) is always strictly greater than lambda.">It is strictly greater than \(\lambda\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="Removing the zero outcomes raises the average of the remaining counts.">It is strictly smaller than \(\lambda\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="The inequality holds for every positive lambda.">It is larger only when \(\lambda \lt 1\)</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+
+<div class="card q">
+<p><b>Q3.</b> What are the exact mean and variance of the standard half-normal distribution \((Z \mid Z \gt 0)\) where \(Z \sim N(0, 1)\)?</p>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. With alpha = 0, beta = inf, psi(0) = 1/sqrt(2 pi), and C = 1/2, E = sqrt(2/pi) and Var = 1 - 2/pi.">Mean \(\sqrt{2/\pi}\), variance \(1 - 2/\pi\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="Remember to divide psi(0) by C = 1/2, giving 2/sqrt(2 pi) = sqrt(2/pi).">Mean \(1/\sqrt{2\pi}\), variance \(1 - 1/(2\pi)\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="Only positive values survive, so the mean cannot remain 0.">Mean \(0\), variance \(1/2\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="The variance must be strictly less than 1 because the negative half is removed.">Mean \(\sqrt{2/\pi}\), variance \(1\)</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+
+<div class="card q">
+<p><b>Q4.</b> Why is the mean of a right-truncated \(\text{Exp}(\lambda)\) on \((0, T)\) always strictly less than \(1/\lambda\)?</p>
+<button class="opt" type="button" data-ok="0" data-fb="The subtracted term is T e^{-lambda T} / (1 - e^{-lambda T}), which is strictly positive for all lambda, T &gt; 0.">Because the subtracted term is negative</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. Removing the upper tail (X &gt;= T) discards the largest outcomes and subtracts the positive amount T e^{-lambda T} / (1 - e^{-lambda T}).">Because removing the upper tail discards the largest outcomes, subtracting a strictly positive term</button>
+<button class="opt" type="button" data-ok="0" data-fb="Right truncation breaks memorylessness rather than using it.">Because of the memoryless property</button>
+<button class="opt" type="button" data-ok="0" data-fb="This inequality holds for every finite T &gt; 0, no matter how large.">Only when \(T \lt 1/\lambda\)</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+</section>
+
+<footer>
+<p style="margin:0 0 8px">
+<a href="16_order_statistics.html" style="color:var(--accent2);text-decoration:none">&larr; Previous: Order Statistics</a>
+</p>
+Study guide for STAT 201 &middot; Truncated discrete and continuous distributions.
+</footer>
+</main>
+<script>
+/* theme */
+(function(){var r=document.documentElement,s=null;try{s=localStorage.getItem('th')}catch(e){}
+if(!s)s=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';r.dataset.theme=s;
+document.getElementById('th').onclick=function(){var t=r.dataset.theme==='dark'?'light':'dark';r.dataset.theme=t;try{localStorage.setItem('th',t)}catch(e){}}})();
+/* scrollspy */
+var links=[].slice.call(document.querySelectorAll('nav a'));
+var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+var lastC=-1;
+function spy(){var y=scrollY+120,c=0;secs.forEach(function(s,k){if(s&&s.getBoundingClientRect().top+scrollY<=y)c=k});links.forEach(function(a,k){a.classList.toggle('on',k===c)});
+if(c!==lastC){lastC=c;var n=document.getElementById('nav'),a=links[c];if(a)n.scrollTo({left:a.offsetLeft-n.clientWidth/2+a.offsetWidth/2,behavior:'smooth'})}}
+addEventListener('scroll',spy);spy();
+/* quiz */
+document.querySelectorAll('.card.q').forEach(function(card){
+var opts=[].slice.call(card.querySelectorAll('.opt')),fb=card.querySelector('.fb');
+opts.forEach(function(btn){
+btn.addEventListener('click',function(){
+opts.forEach(function(o){o.classList.remove('right','wrong')});
+var ok=btn.dataset.ok==='1'||btn.dataset.ok==='true';
+btn.classList.add(ok?'right':'wrong');
+if(fb){
+fb.textContent=btn.dataset.fb||(ok?'Correct.':'Not quite. Check the definition and try another option.');
+fb.style.color=ok?'#2e9e57':'var(--accent)';
+if(window.MathJax&&MathJax.typesetPromise)MathJax.typesetPromise([fb]);
+}
+});
+});
+});
+/* truncated distribution lab */
+(function(){
+function erf(x){var s=x<0?-1:1;x=Math.abs(x);var t=1/(1+0.3275911*x);var y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);return s*y;}
+function phi(z){if(!isFinite(z))return 0;return Math.exp(-0.5*z*z)/Math.sqrt(2*Math.PI);}
+function Phi(z){if(z===-Infinity)return 0;if(z===Infinity)return 1;return 0.5*(1+erf(z/Math.SQRT2));}
+function syncLabels(){
+var fam=document.getElementById('tr_fam').value;
+var isExp=fam==='exp';
+document.getElementById('tr_l1').childNodes[0].textContent=isExp?'Rate lambda ':'Mean μ ';
+document.getElementById('tr_l2').childNodes[0].textContent=isExp?'Upper cutoff T ':'SD σ ';
+document.getElementById('tr_l3').style.display=isExp?'none':'flex';
+document.getElementById('tr_l4').style.display=isExp?'none':'flex';
+if(isExp){document.getElementById('tr_p1').value='1';document.getElementById('tr_p2').value='2';}
+else{document.getElementById('tr_p1').value='10';document.getElementById('tr_p2').value='2';document.getElementById('tr_a').value='8';document.getElementById('tr_b').value='';}
+draw();
+}
+function draw(){
+var fam=document.getElementById('tr_fam').value;
+var p1=parseFloat(document.getElementById('tr_p1').value);
+var p2=parseFloat(document.getElementById('tr_p2').value);
+if(fam==='exp'){
+var lam=Math.max(0.05,isNaN(p1)?1:p1),T=Math.max(0.1,isNaN(p2)?2:p2);
+var eT=Math.exp(-lam*T),C=1-eT;
+var mn=1/lam-(T*eT)/C,vr=1/(lam*lam)-(T*T*eT)/(C*C),med=-(1/lam)*Math.log((1+eT)/2);
+document.getElementById('tr_kpis').innerHTML=
+'<div class="kpi"><small>Surviving area C</small><b>'+C.toFixed(4)+'</b></div>'+
+'<div class="kpi"><small>Mean E[Y] (orig '+(1/lam).toFixed(3)+')</small><b>'+mn.toFixed(4)+'</b></div>'+
+'<div class="kpi"><small>Variance Var(Y)</small><b>'+vr.toFixed(4)+'</b></div>'+
+'<div class="kpi"><small>Median m</small><b>'+med.toFixed(4)+'</b></div>';
+var xMax=Math.max(T*1.6,3/lam),steps=80,yMax=Math.max(lam/C*1.12,0.1);
+function mx(x){return 46+(x/xMax)*566;}
+function my(y){return 182-(y/yMax)*158;}
+var oPts=[],tPts=[];
+for(var i=0;i<=steps;i++){var x=i/steps*xMax;oPts.push(mx(x).toFixed(1)+','+my(lam*Math.exp(-lam*x)).toFixed(1));}
+for(var j=0;j<=steps;j++){var x2=j/steps*T;tPts.push(mx(x2).toFixed(1)+','+my(lam*Math.exp(-lam*x2)/C).toFixed(1));}
+var ticks='';for(var k=0;k<=4;k++){var xv=xMax*k/4;ticks+='<text x="'+mx(xv).toFixed(1)+'" y="198" text-anchor="middle">'+xv.toFixed(1)+'</text>';}
+document.getElementById('tr_svg').innerHTML=
+'<svg viewBox="0 0 640 214" width="100%" role="img" aria-label="Right-truncated exponential PDF plot">'+
+'<line x1="46" y1="182" x2="612" y2="182" stroke="var(--line)" stroke-width="1.4"/>'+
+'<line x1="46" y1="22" x2="46" y2="182" stroke="var(--line)" stroke-width="1.4"/>'+
+'<polyline fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6,4" points="'+oPts.join(' ')+'"/>'+
+'<polyline fill="none" stroke="var(--accent2)" stroke-width="2.5" points="'+tPts.join(' ')+'"/>'+
+'<line x1="'+mx(T).toFixed(1)+'" y1="24" x2="'+mx(T).toFixed(1)+'" y2="182" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="4,3"/>'+
+'<text x="'+mx(T).toFixed(1)+'" y="17" text-anchor="middle" style="fill:var(--accent);font-weight:600">T = '+T.toFixed(2)+'</text>'+
+ticks+'<text x="329" y="211" text-anchor="middle">x</text></svg>';
+return;
+}
+var mu=isNaN(p1)?10:p1,sd=Math.max(0.1,isNaN(p2)?2:p2);
+var aStr=document.getElementById('tr_a').value.trim(),bStr=document.getElementById('tr_b').value.trim();
+var a=aStr===''?-Infinity:parseFloat(aStr),b=bStr===''?Infinity:parseFloat(bStr);
+if(isNaN(a))a=-Infinity;if(isNaN(b))b=Infinity;
+if(a>=b){document.getElementById('tr_kpis').innerHTML='<div class="kpi"><small>Error</small><b>Require a &lt; b</b></div>';document.getElementById('tr_svg').innerHTML='';return;}
+var al=(a-mu)/sd,be=(b-mu)/sd,C2=Phi(be)-Phi(al);
+if(C2<1e-9){document.getElementById('tr_kpis').innerHTML='<div class="kpi"><small>Surviving area</small><b>Too small</b></div>';document.getElementById('tr_svg').innerHTML='';return;}
+var pA=phi(al),pB=phi(be),apA=isFinite(al)?al*pA:0,bpB=isFinite(be)?be*pB:0;
+var d=(pA-pB)/C2,mean2=mu+sd*d,var2=sd*sd*(1+(apA-bpB)/C2-d*d);
+document.getElementById('tr_kpis').innerHTML=
+'<div class="kpi"><small>Surviving area C</small><b>'+C2.toFixed(4)+'</b></div>'+
+'<div class="kpi"><small>Mean E[Y] (orig '+mu.toFixed(2)+')</small><b>'+mean2.toFixed(4)+'</b></div>'+
+'<div class="kpi"><small>Variance Var(Y) (orig '+(sd*sd).toFixed(2)+')</small><b>'+var2.toFixed(4)+'</b></div>'+
+'<div class="kpi"><small>Std. bounds (&alpha;, &beta;)</small><b>'+(isFinite(al)?al.toFixed(2):'-&infin;')+', '+(isFinite(be)?be.toFixed(2):'+&infin;')+'</b></div>';
+var lo=mu-3.2*sd,hi=mu+3.2*sd,steps2=90;
+if(isFinite(a))lo=Math.min(lo,a-0.4*sd);if(isFinite(b))hi=Math.max(hi,b+0.4*sd);
+if(isFinite(a)&&a>mu+2*sd)hi=Math.max(hi,a+3.0*sd);
+if(isFinite(b)&&b<mu-2*sd)lo=Math.min(lo,b-3.0*sd);
+var origData=[],truncData=[],yMax2=0;
+for(var m=0;m<=steps2;m++){
+var xm=lo+(m/steps2)*(hi-lo),yo=phi((xm-mu)/sd)/sd;
+origData.push([xm,yo]);if(yo>yMax2)yMax2=yo;
+if(xm>=a&&xm<=b){var yt=yo/C2;truncData.push([xm,yt]);if(yt>yMax2)yMax2=yt;}
+}
+yMax2=Math.max(yMax2*1.12,1e-9);
+function mx2(x){return 46+((x-lo)/(hi-lo))*566;}
+function my2(y){return 182-(y/yMax2)*158;}
+var orig=origData.map(function(p){return mx2(p[0]).toFixed(1)+','+my2(p[1]).toFixed(1);});
+var trunc=truncData.map(function(p){return mx2(p[0]).toFixed(1)+','+my2(p[1]).toFixed(1);});
+var ticks2='';for(var q=0;q<=4;q++){var xv2=lo+(hi-lo)*q/4;ticks2+='<text x="'+mx2(xv2).toFixed(1)+'" y="198" text-anchor="middle">'+xv2.toFixed(1)+'</text>';}
+var cuts='';
+if(isFinite(a))cuts+='<line x1="'+mx2(a).toFixed(1)+'" y1="24" x2="'+mx2(a).toFixed(1)+'" y2="182" stroke="var(--accent)" stroke-width="1.3" stroke-dasharray="4,3"/>';
+if(isFinite(b))cuts+='<line x1="'+mx2(b).toFixed(1)+'" y1="24" x2="'+mx2(b).toFixed(1)+'" y2="182" stroke="var(--accent)" stroke-width="1.3" stroke-dasharray="4,3"/>';
+document.getElementById('tr_svg').innerHTML=
+'<svg viewBox="0 0 640 214" width="100%" role="img" aria-label="Truncated normal PDF comparison plot">'+
+'<line x1="46" y1="182" x2="612" y2="182" stroke="var(--line)" stroke-width="1.4"/>'+
+'<line x1="46" y1="22" x2="46" y2="182" stroke="var(--line)" stroke-width="1.4"/>'+
+'<polyline fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6,4" points="'+orig.join(' ')+'"/>'+
+'<polyline fill="none" stroke="var(--accent2)" stroke-width="2.5" points="'+trunc.join(' ')+'"/>'+cuts+
+'<text x="58" y="34" style="fill:var(--accent2);font-weight:600">Rescaled f_Y(x)</text>'+
+'<text x="58" y="50" style="fill:var(--muted)">Original N('+mu.toFixed(1)+', '+(sd*sd).toFixed(1)+')</text>'+
+ticks2+'<text x="329" y="211" text-anchor="middle">x</text></svg>';
+}
+document.getElementById('tr_fam').addEventListener('change',syncLabels);
+['tr_p1','tr_p2','tr_a','tr_b'].forEach(function(id){document.getElementById(id).addEventListener('input',draw);});
+draw();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>1D Change-of-Variable Transformations – Study Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet">
+<script>
+window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea']}};
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+:root{--bg:#fbfaf7;--card:#fff;--ink:#1d2433;--muted:#5d6678;--line:#e3e0d8;--accent:#8b1a1a;--accent2:#1f3a8a;--soft:#f4efe9;--def:#eef3ff;--key:#fff6e0;--ok:#e8f6ec;--bad:#fdeaea;--nav:#fffffff2;--shadow:0 1px 3px rgba(20,25,40,.08)}
+:root[data-theme=dark]{--bg:#12151c;--card:#1a1f2b;--ink:#e8eaf0;--muted:#9aa3b5;--line:#2c3446;--accent:#ff8a80;--accent2:#8fb0ff;--soft:#222839;--def:#1b2540;--key:#2e2915;--ok:#16301f;--bad:#3a1b1b;--nav:#12151cf2;--shadow:none}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Inter,system-ui,sans-serif}
+nav{position:sticky;top:0;z-index:50;background:var(--nav);backdrop-filter:blur(8px);border-bottom:2px solid var(--accent);display:flex;align-items:center;gap:4px;padding:8px 16px;overflow-x:auto;white-space:nowrap}
+nav a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;padding:6px 11px;border-radius:7px}
+nav a:hover{background:var(--soft);color:var(--ink)}nav a.on{background:var(--accent);color:#fff}
+nav button{margin-left:auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:5px 10px;cursor:pointer;font-size:15px}
+main{max-width:920px;margin:0 auto;padding:0 18px 80px}
+header.hero{padding:44px 0 10px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.tag{display:inline-block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1,h2,h3{font-family:'Source Serif 4',Georgia,serif;line-height:1.25}
+h1{font-size:2.3rem;margin:.2em 0}h2{font-size:1.65rem;margin:2.4em 0 .5em;padding-bottom:.25em;border-bottom:2px solid var(--accent)}h3{font-size:1.2rem;margin:1.6em 0 .4em;color:var(--accent2)}
+p{margin:.6em 0}.lead{color:var(--muted);font-size:1.05rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:16px 0;box-shadow:var(--shadow)}
+.box{border-left:4px solid var(--accent2);background:var(--def);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.box.key{border-color:#d49a00;background:var(--key)}.box.warn{border-color:var(--accent);background:var(--bad)}.box b.t{display:block;font-size:12px;letter-spacing:.07em;text-transform:uppercase;margin-bottom:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.step{margin:10px 0;padding-left:14px;border-left:3px solid var(--line)}.step>b:first-child{color:var(--accent2)}
+.sol{background:var(--ok);border-radius:10px;padding:10px 16px;margin:12px 0;font-weight:500}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:12px 0}th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right}th{background:var(--soft);font-weight:600}td:first-child,th:first-child{text-align:center}
+.tw{overflow-x:auto}table.l td,table.l th{text-align:left}
+mark{background:#ffe27a66;color:inherit;padding:0 3px;border-radius:3px;font-weight:600}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin:10px 0;background:var(--card)}summary{cursor:pointer;font-weight:600;color:var(--accent2)}
+.mjx-chtml{outline:0}mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;margin:.9em 0!important}
+.calc label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:3px}.calc input,.calc select{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin:10px 0}
+button.b{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font:inherit;font-weight:600;margin:4px 6px 4px 0}button.b.alt{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.kpi{background:var(--soft);border-radius:10px;padding:10px 12px}.kpi small{display:block;color:var(--muted);font-size:12px}.kpi b{font-size:1.15rem}
+.opt{display:block;width:100%;text-align:left;margin:5px 0;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer;font:inherit}.opt:hover{background:var(--soft)}.opt.right{background:var(--ok);border-color:#2e9e57}.opt.wrong{background:var(--bad);border-color:var(--accent)}
+.q p.fb{font-weight:600}svg text{fill:var(--muted);font-size:11px}
+footer{color:var(--muted);font-size:13px;text-align:center;padding:30px 0}
+@media(max-width:600px){h1{font-size:1.7rem}h2{font-size:1.35rem}.card{padding:14px}}
+/* ===== polish: overflow, spacing, consistency ===== */
+html{-webkit-text-size-adjust:100%}
+body{overflow-x:hidden}
+p,li,td,th,summary,h1,h2,h3{overflow-wrap:break-word}
+main>section,header.hero{min-width:0}
+h2{margin:2.4em 0 .6em}
+h3{margin:1.7em 0 .5em}h2+h3,section>h3:first-child{margin-top:1em}
+h3+.card,h3+.box,h3+.tw{margin-top:8px}
+.card>:first-child,.box>:first-child,.sol>:first-child{margin-top:0}
+.card>:last-child,.box>:last-child,.sol>:last-child,details>p:last-child{margin-bottom:0}
+nav{scrollbar-width:thin;gap:2px}
+nav a{flex:0 0 auto}
+nav button{position:sticky;right:0;flex:0 0 auto;box-shadow:-10px 0 8px -4px var(--nav)}
+.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.grid>.card{margin:0;overflow-x:auto;overflow-y:hidden}
+.grid>.card mjx-container:not([display=true]){display:inline-block;max-width:none}
+.step,.sol,.box{overflow-x:auto;overflow-y:hidden}
+.step mjx-container:not([display=true]),.sol mjx-container:not([display=true]){max-width:none}
+.card,.box,.step,.sol,details{min-width:0}
+.step{margin:12px 0}
+.sol{line-height:1.6}
+mjx-container,mjx-container *{overflow-wrap:normal!important;word-break:normal!important;white-space:nowrap}
+mjx-container:not([display=true]){display:inline-block;max-width:none;vertical-align:baseline}
+mjx-container[display=true]{display:block;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:.2em 0;margin:.8em 0!important}
+.tw{-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;margin:12px 0}
+.tw table{margin:0;min-width:520px}
+.tw table.l{min-width:640px}
+.tw tr:last-child td{border-bottom:0}
+table.l td,table.l th{vertical-align:top;text-align:left}
+table.l td:first-child{font-weight:600;min-width:130px}
+td,th{overflow-wrap:normal}
+details>summary{outline:0}details[open]>summary{margin-bottom:6px}
+.calc input,.calc select{width:100%;min-width:0;font-size:16px}
+.calc .row{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
+.calc h3{margin-bottom:.6em}
+.row>*{min-width:0}
+.kpi b{overflow-wrap:anywhere;display:block}
+button.b{min-height:40px}
+svg{max-width:100%;height:auto;display:block}
+footer{border-top:1px solid var(--line);margin-top:48px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(max-width:600px){main{padding:0 14px 60px}header.hero{padding-top:28px}nav{padding:6px 10px}table{font-size:13.5px}th,td{padding:6px 8px}button.b{width:100%;margin:4px 0}.card{padding:14px 14px}}
+@media print{nav{display:none}.card,.box,details{break-inside:avoid;box-shadow:none}}
+</style>
+</head>
+<body>
+<nav id="nav">
+<a href="#scen">Scenario</a><a href="#def">Definition</a><a href="#concept">Visuals</a><a href="#theorem">Theorem</a><a href="#many">Many-to-One</a><a href="#compare">Methods</a><a href="#discrete">Discrete</a><a href="#practice">Practice</a><a href="#deriv">Derivations</a><a href="#formulas">Formulas</a><a href="#calc">Lab &amp; Quiz</a>
+<button id="th" title="Toggle theme" aria-label="Toggle theme">☀☾</button>
+</nav>
+<main>
+<header class="hero">
+<span class="tag">STAT 201 · Unit 4 · Transformations</span>
+<h1>1D Change-of-Variable Method</h1>
+<p class="lead">When you transform a random variable \(X\) into \(Y = g(X)\), simply plugging \(x = g^{-1}(y)\) into \(f_X\) breaks conservation of probability. This guide derives the Jacobian stretch factor, covers two-to-one folds, and works through every course example.</p>
+</header>
+
+<section id="scen">
+<h2>1 · A real-life case, solved</h2>
+<div class="card">
+<p>A chemical reaction time follows \(X \sim \operatorname{Exp}(1)\) with PDF \(f_X(x) = e^{-x}\) for \(x \gt 0\). Suppose a lab score converts time into \(Y = X^2\) (or into a decay survival fraction \(W = e^{-X}\)). Find the true PDF of \(Y\) and check why naive substitution fails.</p>
+<div class="step"><b>Step 1 · Try naive substitution.</b> Since \(x=\sqrt{y}\), writing \(e^{-\sqrt{y}}\) alone fails to normalize (let \(u=\sqrt{y},dy=2u\,du\)): \(\int_0^\infty e^{-\sqrt{y}}\,dy=\int_0^\infty 2u e^{-u}\,du=2\,\Gamma(2)=2\neq 1\).</div>
+<div class="step"><b>Step 2 · Apply the Jacobian stretch factor.</b> With \(dx/dy=\frac{1}{2\sqrt{y}}\) (\(y\gt 0\)): \(h_Y(y)=f_X(\sqrt{y})\left|\frac{dx}{dy}\right|=\frac{1}{2}y^{-1/2}e^{-\sqrt{y}}\).</div>
+<div class="step"><b>Step 3 · Verify area and identify family.</b> Setting \(u=\sqrt{y}\) gives \(\int_0^\infty h_Y(y)\,dy=\int_0^\infty e^{-u}\,du=1\), which matches \(\operatorname{Weibull}(\text{shape }1/2,\text{scale }1)\).</div>
+<div class="sol">\(h_Y(y) = \frac{1}{2}y^{-1/2}e^{-\sqrt{y}}\) for \(y \gt 0\). The factor \(|dx/dy|\) keeps probability area equal to \(1\).</div>
+</div>
+</section>
+
+<section id="def">
+<h2>2 · Definition</h2>
+<p>Given a random variable \(X\) on sample space \(S\) and a measurable function \(g\), we form the new random variable \(Y = g(X)\). A <mark>monotone transformation</mark> either strictly increases or strictly decreases across the support of \(X\), so every \(y\) comes from exactly one \(x\). When \(y = g(x)\) folds back on itself, it is <mark>many-to-one</mark>, and every branch pointing to \(y\) contributes probability.</p>
+<div class="box"><b class="t">Core idea: probability conservation</b>
+For an infinitesimal strip \([x, x + dx]\) mapped onto \([y, y + dy]\), probability inside the strip cannot be created or destroyed: \(h_Y(y)\,dy = f_X(x)\,|dx|\). Dividing both sides by \(dy\) produces the 1D <mark>Jacobian factor</mark> \(\left|\dfrac{dx}{dy}\right|\).</div>
+<div class="grid">
+<div class="card"><b>Inverse map \(x = g^{-1}(y)\)</b><br>Express every \(x\) in terms of \(y\) so the final density \(h_Y(y)\) contains only the variable \(y\).</div>
+<div class="card"><b>Absolute value bars</b><br>When \(g\) is decreasing, \(dx/dy \lt 0\). Taking \(|dx/dy|\) guarantees a non-negative PDF.</div>
+<div class="card"><b>Transformed support</b><br>Always map the exact domain of \(X\) through \(g\) to get the true domain of \(Y\).</div>
+</div>
+</section>
+
+<section id="concept">
+<h2>3 · The idea in plain words</h2>
+<div class="card">
+<p>Imagine painting \(1\) liter of probability evenly along a rubber band representing the \(x\)-axis. If you stretch a segment to twice its length, the paint there becomes half as thick; if you compress it to half its length, the paint becomes twice as thick. That thickness ratio is \(|dx/dy|\). Panel (b) shows what happens when you fold the rubber band on itself (as with \(y = x^2\) on \((-1, 2)\)): for \(0 \lt y \lt 1\), two pieces overlap on top of each other, so their densities add.</p>
+<svg viewBox="0 0 680 220" width="100%" role="img" aria-label="Two-panel diagram showing Jacobian area conservation under a monotone map on the left and a two-to-one fold y equals x squared on (-1, 2) on the right">
+  <!-- Panel A: Area conservation -->
+  <g transform="translate(20,16)">
+    <text x="150" y="10" text-anchor="middle" font-weight="600">(a) Monotone stretch: f(x) dx = h(y) dy</text>
+    <!-- X density box -->
+    <rect x="20" y="100" width="110" height="60" fill="var(--accent2)" fill-opacity="0.12" stroke="var(--accent2)" stroke-width="1.6"/>
+    <rect x="52" y="100" width="20" height="60" fill="var(--accent)" fill-opacity="0.5" stroke="var(--accent)" stroke-width="1.4"/>
+    <text x="75" y="177" text-anchor="middle">x-axis (width dx)</text>
+    <text x="75" y="92" text-anchor="middle" fill="var(--accent2)">f_X(x)</text>
+    <!-- Arrow -->
+    <line x1="142" y1="130" x2="180" y2="130" stroke="var(--muted)" stroke-width="1.8"/>
+    <polygon points="180,126 189,130 180,134" fill="var(--muted)"/>
+    <text x="164" y="120" text-anchor="middle">y = 2x</text>
+    <!-- Y density box (wider, half tall) -->
+    <rect x="198" y="130" width="118" height="30" fill="var(--accent2)" fill-opacity="0.12" stroke="var(--accent2)" stroke-width="1.6"/>
+    <rect x="232" y="130" width="40" height="30" fill="var(--accent)" fill-opacity="0.5" stroke="var(--accent)" stroke-width="1.4"/>
+    <text x="257" y="177" text-anchor="middle">y-axis (width dy = 2dx)</text>
+    <text x="257" y="122" text-anchor="middle" fill="var(--accent2)">h_Y(y) = f_X(y/2) · (1/2)</text>
+    <text x="165" y="198" text-anchor="middle">Shaded areas are identical: 20 × 60 = 40 × 30</text>
+  </g>
+  <!-- Panel B: Two-to-one fold y = x^2 on (-1, 2) -->
+  <g transform="translate(380,16)">
+    <text x="140" y="10" text-anchor="middle" font-weight="600">(b) Two-to-one fold: y = x² on (−1, 2)</text>
+    <line x1="20" y1="158" x2="265" y2="158" stroke="var(--line)" stroke-width="1.5"/>
+    <line x1="95" y1="26" x2="95" y2="165" stroke="var(--line)" stroke-width="1.5"/>
+    <!-- x=-1..2 -> 40..205 (55px per unit); y=0..4 -> 158..34 (31px per unit) -->
+    <path d="M40,127 Q67.5,158 95,158 Q122.5,158 150,127 Q177.5,96 205,34" fill="none" stroke="var(--accent2)" stroke-width="2.4"/>
+    <!-- horizontal line at y=0.6 -> y=139.4 -->
+    <line x1="40" y1="139" x2="152" y2="139" stroke="var(--accent)" stroke-dasharray="4,3" stroke-width="1.6"/>
+    <circle cx="52" cy="139" r="3.5" fill="var(--accent)"/>
+    <circle cx="138" cy="139" r="3.5" fill="var(--accent)"/>
+    <!-- horizontal line at y=2.5 -> y=80.5 -->
+    <line x1="95" y1="81" x2="182" y2="81" stroke="#2e7d5b" stroke-dasharray="4,3" stroke-width="1.6"/>
+    <circle cx="182" cy="81" r="3.5" fill="#2e7d5b"/>
+    <text x="40" y="174" text-anchor="middle">-1</text>
+    <text x="95" y="174" text-anchor="middle">0</text>
+    <text x="150" y="174" text-anchor="middle">1</text>
+    <text x="205" y="174" text-anchor="middle">2</text>
+    <text x="148" y="135" fill="var(--accent)"> 2 roots (0 &lt; y &lt; 1)</text>
+    <text x="188" y="84" fill="#2e7d5b"> 1 root (1 ≤ y &lt; 4)</text>
+    <text x="140" y="198" text-anchor="middle">Add contributions of all inverse roots</text>
+  </g>
+</svg>
+</div>
+<div class="box key"><b class="t">Big picture</b>Never skip the support sketch. One quick sketch of \(y = g(x)\) over the support of \(X\) tells you immediately whether the map is one-to-one or splits into pieces with different numbers of roots.</div>
+</section>
+
+<section id="theorem">
+<h2>4 · Strictly monotone 1D theorem and proof</h2>
+<div class="box"><b class="t">Theorem (1D change of variable)</b>
+Let \(X\) be a continuous random variable with PDF \(f_X(x)\). Suppose \(y = g(x)\) is strictly monotonic (increasing or decreasing) and differentiable on the support of \(X\), with \(g'(x) \neq 0\) on the support (or almost everywhere). Then \(x = g^{-1}(y)\) exists uniquely, is differentiable with \(dx/dy = 1/g'(x)\), and the PDF of \(Y = g(X)\) is
+\[
+h_Y(y) = f_X\!\left(g^{-1}(y)\right)\left|\frac{dx}{dy}\right|
+\]
+for \(y\) in the image of the support of \(X\), and \(0\) otherwise.
+</div>
+<p style="font-size:13px;color:var(--muted)">Lecture note check (C1-9 p. 44): the notes require \(g\) to be differentiable but omit \(g'(x) \neq 0\). Without \(g'(x) \neq 0\), the derivative \(dx/dy = 1/g'(x)\) can blow up at stationary points (as happens at \(y = 0\) for \(y = x^2\)).</p>
+
+<h3>Complete two-case proof</h3>
+<div class="step"><b>Case I · Strictly increasing \(g\).</b> Because \(g\) preserves inequalities, \(g(X) \le y \iff X \le g^{-1}(y)\): \[H_Y(y) = P(Y \le y) = P(X \le g^{-1}(y)) = F_X(g^{-1}(y)) = F_X(x).\] Differentiate via the chain rule; since \(dx/dy \gt 0\): \[h_Y(y) = \frac{d}{dy}F_X(x) = \frac{dF_X}{dx}\cdot\frac{dx}{dy} = f_X(x)\frac{dx}{dy} = f_X(x)\left|\frac{dx}{dy}\right|.\]</div>
+<div class="step"><b>Case II · Strictly decreasing \(g\).</b> Because \(g\) reverses inequalities, \(g(X) \le y \iff X \ge g^{-1}(y)\). By continuity, \(P(X = g^{-1}(y)) = 0\), so \(P(X \ge g^{-1}(y)) = 1 - F_X(g^{-1}(y)) = 1 - F_X(x)\). Differentiate via the chain rule; since \(dx/dy \lt 0\), \(-dx/dy = |dx/dy|\): \[h_Y(y) = \frac{d}{dy}\left[1 - F_X(x)\right] = -f_X(x)\frac{dx}{dy} = f_X(x)\left|\frac{dx}{dy}\right|.\]</div>
+<p>Both cases collapse into the single formula \(h_Y(y) = f_X(x)\left|\dfrac{dx}{dy}\right|\).</p>
+</section>
+
+<section id="many">
+<h2>5 · Many-to-one (piecewise monotone) extension</h2>
+<p>If \(y = g(x)\) is not globally monotone, partition the support of \(X\) into intervals \(A_1, A_2, \dots, A_m\) on each of which \(g\) is strictly monotone and differentiable with \(g'(x) \neq 0\). For a fixed \(y\), let \(x_1, x_2, \dots\) denote every root of \(g(x) = y\) that lands inside the support of \(X\). Then each branch contributes independently to the density at \(y\):</p>
+\[
+h_Y(y) = \sum_{i} f_X(x_i)\left|\frac{dx_i}{dy}\right|.
+\]
+<div class="box warn"><b class="t">Critical correction (C12-15 p. 2): missing factor of 2</b>
+Let \(X \sim \operatorname{Cauchy}(0, 1)\) with \(f_X(x) = \frac{1}{\pi(1+x^2)}\) on \((-\infty, \infty)\), and let \(Y = 1 - X^2\). For every \(y \lt 1\), there are <strong>two</strong> inverse roots: \(x_1 = +\sqrt{1 - y}\) and \(x_2 = -\sqrt{1 - y}\), both giving \(|dx_i/dy| = \frac{1}{2\sqrt{1 - y}}\). The lecture notes keep only the positive root and obtain \(\frac{1}{2\pi(2-y)\sqrt{1-y}}\) for \(y \le 1\). Adding both symmetric branches doubles the answer and requires strict \(y \lt 1\):
+\[
+h_Y(y) = 2 \cdot \frac{1}{\pi(1 + (1 - y))}\cdot\frac{1}{2\sqrt{1 - y}} = \frac{1}{\pi(2 - y)\sqrt{1 - y}}, \qquad y \lt 1.
+\]
+</div>
+<p>Always verify by integration when a transform folds the axis: substituting \(t = \sqrt{1 - y}\) (\(y = 1 - t^2\), \(dy = -2t\,dt\)) turns \(\int_{-\infty}^1 \frac{dy}{\pi(2-y)\sqrt{1-y}}\) into \(\int_0^\infty \frac{2\,dt}{\pi(1+t^2)} = \frac{2}{\pi}\cdot\frac{\pi}{2} = 1\).</p>
+</section>
+
+<section id="compare">
+<h2>6 · Comparing the four 1D transformation methods</h2>
+<div class="tw"><table class="l">
+<tr><th>Method</th><th>Best used when</th><th>Key step</th><th>Covered in</th></tr>
+<tr><td>I · Change of variable</td><td>\(g\) is smooth and monotone (or piecewise monotone)</td><td>Multiply \(f_X(x_i)\) by \(|dx_i/dy|\) and sum over roots</td><td>Guide 06 (this page)</td></tr>
+<tr><td>II · CDF technique</td><td>\(g\) has kinks, flat spots, min/max, or \(|X|\)</td><td>Compute \(P(g(X) \le y)\), then differentiate</td><td>Guide 07</td></tr>
+<tr><td>III · MGF technique</td><td>Sums or affine shifts of known families</td><td>Match \(M_Y(t)\) using uniqueness theorem</td><td>Guide 07</td></tr>
+<tr><td>IV · PIT</td><td>Simulating from \(F_X\) using \(U(0, 1)\)</td><td>Set \(U = F_X(X)\) or \(X = F_X^{-1}(U)\)</td><td>Guide 07</td></tr>
+</table></div>
+</section>
+
+<section id="discrete">
+<h2>7 · Discrete transformations and common support traps</h2>
+<p>For discrete random variables, there is <strong>no Jacobian factor</strong> because probabilities sit on isolated points rather than intervals. Simply collect all \(x\)-values that map to a given \(y\) and add their probabilities: \(P(Y = y) = \sum_{\{x:\,g(x) = y\}} P(X = x)\).</p>
+<div class="card">
+<p><b>Discrete Ex A (C1-9 p. 47).</b> Let \(X \in \{0, 1, 2, 3, 4\}\) with probabilities \(p_1, p_2, p_3, p_4, p_5\), and let \(Y = (X - 2)^2\).</p>
+<div class="tw"><table>
+<tr><th>\(x\)</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
+<tr><th>\(P(X = x)\)</th><td>\(p_1\)</td><td>\(p_2\)</td><td>\(p_3\)</td><td>\(p_4\)</td><td>\(p_5\)</td></tr>
+<tr><th>\(y = (x - 2)^2\)</th><td>4</td><td>1</td><td>0</td><td>1</td><td>4</td></tr>
+</table></div>
+<p>Grouping identical \(y\)-values yields \(P(Y = 0) = p_3\), \(P(Y = 1) = p_2 + p_4\), \(P(Y = 4) = p_1 + p_5\), and \(0\) otherwise.</p>
+<p><b>Discrete Ex B (C1-9 p. 48).</b> Let \(X \sim \operatorname{Poisson}(\mu)\) and \(Y = 4X\). Because the map is one-to-one, \(x = y/4\) gives \(P(Y = y) = \frac{\mu^{y/4}e^{-\mu}}{(y/4)!}\) for \(y = 0, 4, 8, \dots\), and \(0\) otherwise.</p>
+<p style="font-size:13px;color:var(--muted)">Lecture note check (C1-9 pp. 47 to 48): both examples loosely label the discrete PMF as \(h_Y(y)\). Use \(P(Y = y)\) for discrete variables, and list \(y = 0, 4, 8, \dots\) explicitly for \(4X\).</p>
+</div>
+<div class="box warn"><b class="t">Support error to catch (C1-9 p. 51, Ex 8)</b>
+The problem states \(f_X(x) = 2x\) for \(x \gt 0\) and asks for \(Y = 3X + 1\). Because \(\int_0^\infty 2x\,dx = \infty\), \(f_X(x) = 2x\) is only a valid PDF on \(0 \lt x \lt 1\) (where \(\int_0^1 2x\,dx = 1\)). Thus \(Y = 3X + 1\) has support \(1 \lt y \lt 4\) (not \(y \gt 1\)), with \(h_Y(y) = \frac{2}{9}(y - 1)\) on \(1 \lt y \lt 4\). Checking \(\int_1^4 \frac{2}{9}(y-1)\,dy = \frac{1}{9}[(3)^2 - 0] = 1\) confirms it.
+</div>
+</section>
+
+<section id="practice">
+<h2>8 · Solved problems (full course set)</h2>
+
+<h3>Problem 1 · Monotone power and log transforms (C1-9 pp. 46 to 47)</h3>
+<div class="card">
+<p><b>(a)</b> \(f_X(x) = 2x^3 e^{-x^2}\), \(x \ge 0\), \(Y = X^2\). <b>(b)</b> \(X \sim U(0, 1)\), \(Y = -2\ln X\).</p>
+<div class="step"><b>Part (a).</b> On \(x \gt 0\), \(x = \sqrt{y}\), \(dx/dy = \frac{1}{2\sqrt{y}}\) (\(y \gt 0\)): \[h_Y(y) = 2(\sqrt{y})^3 e^{-y}\cdot\frac{1}{2\sqrt{y}} = y e^{-y}, \quad y \gt 0 \;\sim\; \operatorname{Gamma}(2, \text{rate } 1).\]</div>
+<div class="step"><b>Part (b).</b> On \(0 \lt x \lt 1\), \(y = -2\ln x\) decreases onto \(y \gt 0\); \(x = e^{-y/2}\), \(dx/dy = -\frac{1}{2}e^{-y/2}\): \[h_Y(y) = 1 \cdot \left|-\frac{1}{2}e^{-y/2}\right| = \frac{1}{2}e^{-y/2}, \quad y \gt 0 \;\sim\; \operatorname{Exp}(1/2) = \chi^2_2.\]</div>
+<div class="sol">(a) \(y e^{-y}\) (\(y \gt 0\)), Gamma\((2, 1)\). (b) \(\frac{1}{2}e^{-y/2}\) (\(y \gt 0\)), Exp\((1/2) = \chi^2_2\).</div>
+</div>
+
+<h3>Problem 2 · Quick linear, square, and reciprocal catalog (C1-9 pp. 48 to 51)</h3>
+<div class="card">
+<div class="step"><b>Ex 1 · \(U(0,1)\), \(Y = 3X + 2\).</b> \(x = (y-2)/3\), \(|dx/dy| = 1/3 \implies h_Y(y) = 1/3\) on \(2 \lt y \lt 5\), i.e. \(U(2, 5)\).</div>
+<div class="step"><b>Ex 2 · \(f_X(x) = 2x\) on \((0,1)\), \(Y = X^2\).</b> \(x = \sqrt{y}\), \(|dx/dy| = \frac{1}{2\sqrt{y}} \implies h_Y(y) = 2\sqrt{y}\cdot\frac{1}{2\sqrt{y}} = 1\) on \(0 \lt y \lt 1\), i.e. \(U(0, 1)\).</div>
+<div class="step"><b>Ex 4 · \(\operatorname{Exp}(1)\), \(Y = 3X + 5\).</b> \(x = (y-5)/3\), \(|dx/dy| = 1/3 \implies h_Y(y) = \frac{1}{3}e^{-(y-5)/3}\) on \(y \gt 5\) (shifted Exp).</div>
+<div class="step"><b>Ex 5 · \(U(0,1)\), \(Y = 1/X\).</b> \(x = 1/y\), \(dx/dy = -1/y^2\), support \(y \gt 1 \implies h_Y(y) = 1/y^2\) on \(y \gt 1\), Pareto\((\alpha = 1, y_m = 1)\).</div>
+<div class="step"><b>Ex 7 · \(\operatorname{Exp}(1)\), \(Y = 2X\).</b> \(x = y/2\), \(|dx/dy| = 1/2 \implies h_Y(y) = \frac{1}{2}e^{-y/2}\) on \(y \gt 0\), \(\operatorname{Exp}(1/2)\).</div>
+<div class="sol">Every single line uses the exact same recipe: invert, differentiate, take absolute value, and map the endpoints.</div>
+</div>
+
+<h3>Problem 3 · Two-to-one piecewise density (C1-9 pp. 50 to 51, Ex 6)</h3>
+<div class="card">
+<p>Let \(f_X(x) = \frac{2}{9}(x + 1)\) on \(-1 \lt x \lt 2\). Find the PDF of \(Y = X^2\).</p>
+<div class="step"><b>Step 1 · Split the range of \(y\).</b> As \(x\) moves from \(-1\) to \(2\), \(y = x^2\) drops from \(1\) down to \(0\) and then climbs to \(4\). So \(0 \lt y \lt 1\) has two roots (\(x_1 = +\sqrt{y}\), \(x_2 = -\sqrt{y}\)), while \(1 \le y \lt 4\) has only one root (\(x_1 = +\sqrt{y}\)). Both give \(|dx_i/dy| = \frac{1}{2\sqrt{y}}\).</div>
+<div class="step"><b>Step 2 · Case I (\(0 \lt y \lt 1\)).</b> Add both roots: \[h_Y(y) = \frac{2}{9}(\sqrt{y}+1)\frac{1}{2\sqrt{y}} + \frac{2}{9}(-\sqrt{y}+1)\frac{1}{2\sqrt{y}} = \frac{1}{9\sqrt{y}}\left[(\sqrt{y}+1) + (-\sqrt{y}+1)\right] = \frac{2}{9\sqrt{y}}.\]</div>
+<div class="step"><b>Step 3 · Case II (\(1 \le y \lt 4\)).</b> Only \(x_1 = \sqrt{y}\) lies in \((-1, 2)\): \[h_Y(y) = \frac{2}{9}(\sqrt{y}+1)\frac{1}{2\sqrt{y}} = \frac{\sqrt{y}+1}{9\sqrt{y}}.\]</div>
+<div class="sol">Verification: \(\int_0^1 \frac{2}{9\sqrt{y}}\,dy + \int_1^4 \left(\frac{1}{9} + \frac{1}{9\sqrt{y}}\right)dy = \left[\frac{4\sqrt{y}}{9}\right]_0^1 + \left[\frac{y}{9} + \frac{2\sqrt{y}}{9}\right]_1^4 = \frac{4}{9} + \frac{5}{9} = 1\).</div>
+<p style="font-size:13px;color:var(--muted)">Lecture note check (C1-9 p. 50): the denominators write \(dy_1\) and \(dy_2\) instead of \(dy\). Both derivatives are taken with respect to \(y\).</p>
+</div>
+
+<h3>Problem 4 · Exponential transforms and rational reciprocal (C12-15 pp. 1 to 2)</h3>
+<div class="card">
+<p><b>(a)</b> \(X \sim \operatorname{Exp}(\lambda)\), \(Y = e^{-X}\). <b>(b)</b> Show mean \(\neq\) median for \(\operatorname{Exp}(\lambda)\). <b>(c)</b> \(f_X(x) = \frac{300x}{(x+2)^6}\) (\(x \gt 0\)), \(Y = 1/X\).</p>
+<div class="step"><b>Part (a).</b> Inverting \(y = e^{-x}\) gives \(x = -\ln y\), \(|dx/dy| = 1/y\), and \(0 \lt y \lt 1\): \[h_Y(y) = \lambda e^{-\lambda(-\ln y)}\cdot\frac{1}{y} = \lambda y^\lambda\cdot\frac{1}{y} = \lambda y^{\lambda-1} = \frac{\Gamma(\lambda+1)}{\Gamma(\lambda)\Gamma(1)} y^{\lambda-1}(1-y)^{1-1} \;\sim\; \operatorname{Beta}(\lambda, 1).\]</div>
+<div class="step"><b>Part (b).</b> \(E[X] = 1/\lambda\). For median \(m\), \(1 - e^{-\lambda m} = 0.5 \implies e^{-\lambda m} = 0.5 \implies m = \frac{\ln 2}{\lambda} \approx \frac{0.6931}{\lambda} \lt \frac{1}{\lambda}\). They never coincide.</div>
+<div class="step"><b>Part (c).</b> Set \(x = 1/y\), \(|dx/dy| = 1/y^2\), \(y \gt 0\): \[h_Y(y) = \frac{300(1/y)}{(1/y + 2)^6}\cdot\frac{1}{y^2} = \frac{300/y^3}{(1 + 2y)^6 / y^6} = \frac{300y^3}{(1 + 2y)^6}, \quad y \gt 0.\]</div>
+<div class="sol">(a) \(\operatorname{Beta}(\lambda, 1)\). (b) Median \(\ln(2)/\lambda \neq 1/\lambda\). (c) \(h_Y(y) = 300y^3/(1+2y)^6\) for \(y \gt 0\).</div>
+<p style="font-size:13px;color:var(--muted)">Lecture note check (C12-15 p. 1): writing \(\lambda!/(\lambda-1)! = \lambda\) works only for positive integers; the Gamma identity \(\Gamma(\lambda+1)/\Gamma(\lambda) = \lambda\) holds for all \(\lambda \gt 0\).</p>
+</div>
+</section>
+
+<section id="deriv">
+<h2>9 · Derivations</h2>
+<details open><summary>D1 · Normalization check for \(\frac{300x}{(x+2)^6}\) and its reciprocal PDF</summary>
+<p>Substitute \(u=x+2\) (\(x=u-2,dx=du\)) from \(2\) to \(\infty\):</p>
+\[\int_2^\infty 300(u^{-5}-2u^{-6})\,du=300\left[-\frac{u^{-4}}{4}+\frac{2u^{-5}}{5}\right]_2^\infty=300\left(\frac{1}{64}-\frac{1}{80}\right)=300\left(\frac{1}{320}\right)=\frac{15}{16}.\]
+<p>The constant \(300\) produces total mass \(15/16\) (using \(320\) would normalize strictly to \(1\)). The change-of-variable algebra is identical, so \(h_Y(y)=\frac{300y^3}{(1+2y)^6}\) preserves the exact same total mass \(15/16\).</p>
+</details>
+<details><summary>D2 · Why the Beta density identity matches \(\lambda y^{\lambda-1}\)</summary>
+<p>Using \(\Gamma(z + 1) = z\,\Gamma(z)\) for all \(z \gt 0\) and \(\Gamma(1) = 1\):</p>
+\[
+\frac{1}{B(\lambda, 1)} = \frac{\Gamma(\lambda + 1)}{\Gamma(\lambda)\Gamma(1)} = \frac{\lambda\,\Gamma(\lambda)}{\Gamma(\lambda)\cdot 1} = \lambda.
+\]
+</details>
+<details><summary>D3 · Two-root proof for symmetric \(Y = g(X)\)</summary>
+<p>When \(g(x) = g(-x)\) is strictly decreasing on \((-\infty, 0)\) and strictly increasing on \((0, \infty)\) with inverse \(x = \pm g_+^{-1}(y)\), write the CDF directly:</p>
+\[
+H_Y(y) = P(-g_+^{-1}(y) \le X \le g_+^{-1}(y)) = F_X(g_+^{-1}(y)) - F_X(-g_+^{-1}(y)).
+\]
+<p>Differentiating with respect to \(y\) gives \(h_Y(y) = \left[f_X(g_+^{-1}(y)) + f_X(-g_+^{-1}(y))\right]\frac{d}{dy}g_+^{-1}(y)\). If \(f_X\) is also symmetric, this doubles to \(2 f_X(g_+^{-1}(y))\left|\frac{dx}{dy}\right|\).</p>
+</details>
+</section>
+
+<section id="formulas">
+<h2>10 · Formula sheet</h2>
+<div class="tw"><table class="l">
+<tr><th>Quantity</th><th>Formula</th><th>Conditions / symbols</th></tr>
+<tr><td>1D monotone PDF</td><td>\(h_Y(y) = f_X(g^{-1}(y))\left|\frac{dx}{dy}\right|\)</td><td>Strictly monotone, \(g'(x) \neq 0\)</td></tr>
+<tr><td>Inverse derivative</td><td>\(\frac{dx}{dy} = \frac{1}{g'(g^{-1}(y))}\)</td><td>Use when inverting \(g\) is hard</td></tr>
+<tr><td>Many-to-one PDF</td><td>\(h_Y(y) = \sum_i f_X(x_i)\left|\frac{dx_i}{dy}\right|\)</td><td>Sum over all roots \(x_i\) in support</td></tr>
+<tr><td>Discrete transform</td><td>\(P(Y = y) = \sum_{g(x)=y} P(X = x)\)</td><td>No Jacobian factor</td></tr>
+<tr><td>Affine map \(aX + b\)</td><td>\(h_Y(y) = \frac{1}{|a|}f_X\!\left(\frac{y-b}{a}\right)\)</td><td>\(a \neq 0\)</td></tr>
+<tr><td>Square map \(X^2\) (\(X \gt 0\))</td><td>\(h_Y(y) = \frac{1}{2\sqrt{y}}f_X(\sqrt{y})\)</td><td>\(y \gt 0\)</td></tr>
+<tr><td>Reciprocal map \(1/X\)</td><td>\(h_Y(y) = \frac{1}{y^2}f_X(1/y)\)</td><td>Preserve sign of support</td></tr>
+<tr><td>Exp survival map \(e^{-X}\)</td><td>\(h_Y(y) = \lambda y^{\lambda-1} \sim \operatorname{Beta}(\lambda, 1)\)</td><td>\(X \sim \operatorname{Exp}(\lambda)\), \(0 \lt y \lt 1\)</td></tr>
+<tr><td>Cauchy \(1 - X^2\)</td><td>\(h_Y(y) = \frac{1}{\pi(2-y)\sqrt{1-y}}\)</td><td>\(y \lt 1\) (two roots)</td></tr>
+</table></div>
+</section>
+
+<section id="calc">
+<h2>11 · Interactive lab and self-check</h2>
+<div class="card calc">
+<h3 style="margin-top:0">1D transformation visualizer</h3>
+<div class="row">
+<label>Transformation
+<select id="t_sel">
+<option value="fold">Y = X² on (−1, 2), f(x) = (2/9)(x+1)</option>
+<option value="exp_sq">Y = X² on Exp(λ)</option>
+<option value="neg2ln">Y = −2 ln X on U(0, 1)</option>
+<option value="emx">Y = e^(−X) on Exp(λ)</option>
+<option value="recip">Y = 1/X on U(0, 1) (Pareto)</option>
+<option value="affine">Y = aX + 1 on f(x) = 2x, (0, 1)</option>
+</select></label>
+<label id="tl_p">Parameter<input id="t_p" type="number" value="1" step="0.1"></label>
+</div>
+<div class="row" id="t_kpis"></div>
+<div id="t_svg"></div>
+</div>
+
+<h3>Quick self-check</h3>
+<div class="card q">
+<p><b>Q1.</b> Why does \(Y = 1 - X^2\) for \(X \sim \operatorname{Cauchy}(0, 1)\) have PDF \(\frac{1}{\pi(2-y)\sqrt{1-y}}\) instead of \(\frac{1}{2\pi(2-y)\sqrt{1-y}}\)?</p>
+<button class="opt" type="button" data-ok="0" data-fb="The derivative of sqrt(1 - y) is -1/(2 sqrt(1 - y)); the 2 in the denominator is exact.">Because \(dx/dy\) has no factor of \(1/2\)</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. Both +sqrt(1 - y) and -sqrt(1 - y) map to y < 1, so summing both equal branches multiplies by 2 and cancels the 1/2.">Because both \(+\sqrt{1-y}\) and \(-\sqrt{1-y}\) map to each \(y \lt 1\), adding two equal terms</button>
+<button class="opt" type="button" data-ok="0" data-fb="Cauchy(0, 1) already integrates to 1 over (-infinity, +infinity).">Because the Cauchy PDF integrates to \(1/2\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="The Jacobian always carries absolute value bars, so the sign is positive.">Because \(dx/dy\) is positive when \(g\) decreases</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+<div class="card q">
+<p><b>Q2.</b> Let \(f_X(x) = 2x\) on \((0, 1)\) and \(Y = 3X + 1\). What is the exact support of \(Y\)?</p>
+<button class="opt" type="button" data-ok="0" data-fb="That leaves off the upper bound x < 1 required for f_X(x) = 2x to integrate to 1.">\(y \gt 1\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="Plug in both endpoints: at x = 0, y = 1; at x = 1, y = 3(1) + 1 = 4.">\(0 \lt y \lt 3\)</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. 0 < x < 1 maps to 1 < y < 4, and the integral of (2/9)(y - 1) on (1, 4) equals 1.">\(1 \lt y \lt 4\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="Since a = 3 is positive, the map is strictly increasing onto (1, 4).">\(1 \lt y \lt 3\)</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+<div class="card q">
+<p><b>Q3.</b> What is the Jacobian factor \(|dx/dy|\) for \(Y = -2\ln X\) with \(X \sim U(0, 1)\)?</p>
+<button class="opt" type="button" data-ok="0" data-fb="Watch the sign: absolute value bars remove the minus sign.">\(-\frac{1}{2}e^{-y/2}\)</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. Inverting gives x = e^(-y/2), derivative (-1/2)e^(-y/2), and taking the absolute value yields (1/2)e^(-y/2) for y > 0.">\(\frac{1}{2}e^{-y/2}\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="That is the derivative of y with respect to x, not x with respect to y.">\(\frac{2}{y}\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="Factoring out -2 in the exponent produces e^(-y/2), not e^(-2y).">\(2e^{-2y}\)</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+<div class="card q">
+<p><b>Q4.</b> Why do the mean and median of \(\operatorname{Exp}(\lambda)\) never coincide?</p>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. Median is ln(2)/lambda (~0.693/lambda), which is strictly less than the mean 1/lambda for every lambda > 0 because of right skew.">Because \(\frac{\ln 2}{\lambda} \lt \frac{1}{\lambda}\) for every \(\lambda \gt 0\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="The Exponential mean is 1/lambda, which is finite for every lambda > 0.">Because the mean does not exist</button>
+<button class="opt" type="button" data-ok="0" data-fb="The median is ln(2)/lambda, which is always smaller than the mean 1/lambda.">Because the median is always larger than \(1/\lambda\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="Setting lambda = 1 gives mean 1 and median ln(2) ~ 0.693, still unequal.">They coincide whenever \(\lambda = 1\)</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+</section>
+
+<footer>
+<p style="margin:0 0 8px">
+<a href="05_heavy_tailed_and_reliability_distributions.html" style="color:var(--accent2);text-decoration:none">&larr; Previous: Heavy-Tailed &amp; Reliability Distributions</a>
+ &nbsp;&middot;&nbsp;
+<a href="07_transformations_1d_cdf_mgf_pit.html" style="color:var(--accent2);text-decoration:none">Next: CDF, MGF &amp; PIT Methods &rarr;</a>
+</p>
+Study guide for STAT 201 &middot; 1D change-of-variable transformations.
+</footer>
+</main>
+<script>
+/* theme */
+(function(){var r=document.documentElement,s=null;try{s=localStorage.getItem('th')}catch(e){}
+if(!s)s=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';r.dataset.theme=s;
+document.getElementById('th').onclick=function(){var t=r.dataset.theme==='dark'?'light':'dark';r.dataset.theme=t;try{localStorage.setItem('th',t)}catch(e){}}})();
+/* scrollspy */
+var links=[].slice.call(document.querySelectorAll('nav a'));
+var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+var lastC=-1;
+function spy(){var y=scrollY+120,c=0;secs.forEach(function(s,k){if(s&&s.getBoundingClientRect().top+scrollY<=y)c=k});links.forEach(function(a,k){a.classList.toggle('on',k===c)});
+if(c!==lastC){lastC=c;var n=document.getElementById('nav'),a=links[c];if(a)n.scrollTo({left:a.offsetLeft-n.clientWidth/2+a.offsetWidth/2,behavior:'smooth'})}}
+addEventListener('scroll',spy);spy();
+/* quiz */
+document.querySelectorAll('.card.q').forEach(function(card){
+var opts=[].slice.call(card.querySelectorAll('.opt')),fb=card.querySelector('.fb');
+opts.forEach(function(btn){
+btn.addEventListener('click',function(){
+opts.forEach(function(o){o.classList.remove('right','wrong')});
+var ok=btn.dataset.ok==='1'||btn.dataset.ok==='true';
+btn.classList.add(ok?'right':'wrong');
+if(fb){
+fb.textContent=btn.dataset.fb||(ok?'Correct.':'Not quite. Check the definition and try another option.');
+fb.style.color=ok?'#2e9e57':'var(--accent)';
+if(window.MathJax&&MathJax.typesetPromise)MathJax.typesetPromise([fb]);
+}
+});
+});
+});
+/* 1D transformation visualizer */
+(function(){
+var sel=document.getElementById('t_sel'),pin=document.getElementById('t_p'),lp=document.getElementById('tl_p'),
+kpis=document.getElementById('t_kpis'),svgBox=document.getElementById('t_svg');
+function setP(){
+var m=sel.value;
+if(m==='exp_sq'||m==='emx'){lp.style.display='flex';lp.firstChild.textContent='Rate λ';pin.value=m==='emx'?2:1;}
+else if(m==='affine'){lp.style.display='flex';lp.firstChild.textContent='Slope a';pin.value=3;}
+else{lp.style.display='none';}
+draw();
+}
+function integrate(fn,a,b,n){var h=(b-a)/n,s=0.5*(fn(a)+fn(b));for(var i=1;i<n;i++)s+=fn(a+i*h);return s*h;}
+function plotPanel(x0,w,title,fn,xmin,xmax,col){
+var pt=28,ph=150,pl=34,pr=12,pw=w-pl-pr,N=140,pts=[],ymax=0;
+for(var i=0;i<=N;i++){var t=xmin+(xmax-xmin)*i/N,y=fn(t);if(!isFinite(y))y=0;pts.push([t,y]);if(y>ymax)ymax=y;}
+if(ymax<=0)ymax=1;
+var sx=function(t){return x0+pl+(t-xmin)/(xmax-xmin)*pw;};
+var sy=function(y){return pt+ph-Math.min(y,ymax*1.08)/(ymax*1.08)*ph;};
+var path='',area='M'+sx(xmin).toFixed(1)+','+(pt+ph);
+for(var i=0;i<=N;i++){var px=sx(pts[i][0]).toFixed(1),py=sy(pts[i][1]).toFixed(1);path+=(i===0?'M':'L')+px+','+py;area+='L'+px+','+py;}
+area+='L'+sx(xmax).toFixed(1)+','+(pt+ph)+'Z';
+var s='<text x="'+(x0+w/2)+'" y="14" text-anchor="middle" font-weight="600">'+title+'</text>';
+s+='<path d="'+area+'" fill="'+col+'" fill-opacity="0.18"/><path d="'+path+'" fill="none" stroke="'+col+'" stroke-width="2.1"/>';
+s+='<line x1="'+(x0+pl)+'" y1="'+(pt+ph)+'" x2="'+(x0+w-pr)+'" y2="'+(pt+ph)+'" stroke="var(--line)" stroke-width="1.4"/>';
+s+='<line x1="'+(x0+pl)+'" y1="'+pt+'" x2="'+(x0+pl)+'" y2="'+(pt+ph)+'" stroke="var(--line)" stroke-width="1.4"/>';
+s+='<text x="'+(x0+pl)+'" y="'+(pt+ph+16)+'" text-anchor="middle">'+xmin.toFixed(1)+'</text>';
+s+='<text x="'+(x0+pl+pw/2)+'" y="'+(pt+ph+16)+'" text-anchor="middle">'+((xmin+xmax)/2).toFixed(1)+'</text>';
+s+='<text x="'+(x0+w-pr)+'" y="'+(pt+ph+16)+'" text-anchor="middle">'+xmax.toFixed(1)+'</text>';
+s+='<text x="'+(x0+pl-5)+'" y="'+(pt+10)+'" text-anchor="end">'+ymax.toFixed(2)+'</text>';
+return s;
+}
+function draw(){
+var m=sel.value,p=parseFloat(pin.value);if(isNaN(p))p=1;
+var fx,fy,xa,xb,ya,yb,jac,areaTxt,supTxt;
+if(m==='fold'){
+fx=function(x){return(x>-1&&x<2)?(2/9)*(x+1):0;};
+fy=function(y){if(y<=0||y>=4)return 0;return y<1?2/(9*Math.sqrt(y)):(Math.sqrt(y)+1)/(9*Math.sqrt(y));};
+xa=-1;xb=2;ya=0.04;yb=4;jac='1 / (2√y)';supTxt='(0, 4)';areaTxt='1.0000 (4/9 + 5/9)';
+}else if(m==='exp_sq'){
+p=Math.max(0.2,Math.min(5,p));
+fx=function(x){return x<0?0:p*Math.exp(-p*x);};
+fy=function(y){return y<=0?0:p*Math.exp(-p*Math.sqrt(y))/(2*Math.sqrt(y));};
+xa=0;xb=5/p;ya=0.05;yb=Math.pow(4/p,2);jac='1 / (2√y)';supTxt='y > 0';
+areaTxt=integrate(fy,0.0005,yb*4,600).toFixed(3)+' (exact 1)';
+}else if(m==='neg2ln'){
+fx=function(x){return(x>=0&&x<=1)?1:0;};
+fy=function(y){return y<0?0:0.5*Math.exp(-y/2);};
+xa=0;xb=1;ya=0;yb=10;jac='(1/2)e^(−y/2)';supTxt='y > 0';
+areaTxt=integrate(fy,0,24,400).toFixed(4);
+}else if(m==='emx'){
+p=Math.max(0.2,Math.min(6,p));
+fx=function(x){return x<0?0:p*Math.exp(-p*x);};
+fy=function(y){return(y<=0||y>=1)?0:p*Math.pow(y,p-1);};
+xa=0;xb=5/p;ya=0.01;yb=0.99;jac='1 / y';supTxt='(0, 1)';
+areaTxt='1.0000 (Beta('+p.toFixed(1)+', 1))';
+}else if(m==='recip'){
+fx=function(x){return(x>=0&&x<=1)?1:0;};
+fy=function(y){return y<1?0:1/(y*y);};
+xa=0;xb=1;ya=1;yb=8;jac='1 / y²';supTxt='y > 1';
+areaTxt='1.0000 (tail 1/y)';
+}else{
+if(Math.abs(p)<0.2)p=p<0?-0.2:0.2;
+fx=function(x){return(x>=0&&x<=1)?2*x:0;};
+fy=function(y){var x=(y-1)/p;return(x>=0&&x<=1)?(2*x)/Math.abs(p):0;};
+xa=0;xb=1;ya=Math.min(1,1+p);yb=Math.max(1,1+p);jac='1 / |'+p.toFixed(1)+'|';
+supTxt='('+ya.toFixed(1)+', '+yb.toFixed(1)+')';
+areaTxt=integrate(fy,ya,yb,200).toFixed(4);
+}
+var svg=plotPanel(8,310,'Source f_X(x)',fx,xa,xb,'var(--accent2)')+plotPanel(334,310,'Transformed h_Y(y)',fy,ya,yb,'var(--accent)');
+kpis.innerHTML='<div class="kpi"><small>Jacobian |dx/dy|</small><b>'+jac+'</b></div>'+
+'<div class="kpi"><small>Support of Y</small><b>'+supTxt+'</b></div>'+
+'<div class="kpi"><small>Integral ∫h_Y(y)dy</small><b>'+areaTxt+'</b></div>';
+svgBox.innerHTML='<svg viewBox="0 0 656 205" width="100%" role="img" aria-label="Side-by-side plots of source density f_X and transformed density h_Y">'+svg+'</svg>';
+}
+sel.addEventListener('change',setP);pin.addEventListener('input',draw);setP();
+})();
+</script>
+</body>
+</html>

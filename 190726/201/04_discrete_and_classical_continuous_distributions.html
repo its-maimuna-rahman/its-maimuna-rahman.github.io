@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Discrete and Classical Continuous Distributions – Study Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet">
+<script>
+window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea']}};
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+:root{--bg:#fbfaf7;--card:#fff;--ink:#1d2433;--muted:#5d6678;--line:#e3e0d8;--accent:#8b1a1a;--accent2:#1f3a8a;--soft:#f4efe9;--def:#eef3ff;--key:#fff6e0;--ok:#e8f6ec;--bad:#fdeaea;--nav:#fffffff2;--shadow:0 1px 3px rgba(20,25,40,.08)}
+:root[data-theme=dark]{--bg:#12151c;--card:#1a1f2b;--ink:#e8eaf0;--muted:#9aa3b5;--line:#2c3446;--accent:#ff8a80;--accent2:#8fb0ff;--soft:#222839;--def:#1b2540;--key:#2e2915;--ok:#16301f;--bad:#3a1b1b;--nav:#12151cf2;--shadow:none}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Inter,system-ui,sans-serif}
+nav{position:sticky;top:0;z-index:50;background:var(--nav);backdrop-filter:blur(8px);border-bottom:2px solid var(--accent);display:flex;align-items:center;gap:4px;padding:8px 16px;overflow-x:auto;white-space:nowrap}
+nav a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;padding:6px 11px;border-radius:7px}
+nav a:hover{background:var(--soft);color:var(--ink)}nav a.on{background:var(--accent);color:#fff}
+nav button{margin-left:auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:5px 10px;cursor:pointer;font-size:15px}
+main{max-width:920px;margin:0 auto;padding:0 18px 80px}
+header.hero{padding:44px 0 10px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.tag{display:inline-block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1,h2,h3{font-family:'Source Serif 4',Georgia,serif;line-height:1.25}
+h1{font-size:2.3rem;margin:.2em 0}h2{font-size:1.65rem;margin:2.4em 0 .5em;padding-bottom:.25em;border-bottom:2px solid var(--accent)}h3{font-size:1.2rem;margin:1.6em 0 .4em;color:var(--accent2)}
+p{margin:.6em 0}.lead{color:var(--muted);font-size:1.05rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:16px 0;box-shadow:var(--shadow)}
+.box{border-left:4px solid var(--accent2);background:var(--def);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.box.key{border-color:#d49a00;background:var(--key)}.box.warn{border-color:var(--accent);background:var(--bad)}.box b.t{display:block;font-size:12px;letter-spacing:.07em;text-transform:uppercase;margin-bottom:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.step{margin:10px 0;padding-left:14px;border-left:3px solid var(--line)}.step>b:first-child{color:var(--accent2)}
+.sol{background:var(--ok);border-radius:10px;padding:10px 16px;margin:12px 0;font-weight:500}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:12px 0}th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right}th{background:var(--soft);font-weight:600}td:first-child,th:first-child{text-align:center}
+.tw{overflow-x:auto}table.l td,table.l th{text-align:left}
+mark{background:#ffe27a66;color:inherit;padding:0 3px;border-radius:3px;font-weight:600}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin:10px 0;background:var(--card)}summary{cursor:pointer;font-weight:600;color:var(--accent2)}
+.mjx-chtml{outline:0}mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;margin:.9em 0!important}
+.calc label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:3px}.calc input,.calc select{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin:10px 0}
+button.b{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font:inherit;font-weight:600;margin:4px 6px 4px 0}button.b.alt{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.kpi{background:var(--soft);border-radius:10px;padding:10px 12px}.kpi small{display:block;color:var(--muted);font-size:12px}.kpi b{font-size:1.15rem}
+.opt{display:block;width:100%;text-align:left;margin:5px 0;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer;font:inherit}.opt:hover{background:var(--soft)}.opt.right{background:var(--ok);border-color:#2e9e57}.opt.wrong{background:var(--bad);border-color:var(--accent)}
+.q p.fb{font-weight:600}svg text{fill:var(--muted);font-size:11px}
+footer{color:var(--muted);font-size:13px;text-align:center;padding:30px 0}
+@media(max-width:600px){h1{font-size:1.7rem}h2{font-size:1.35rem}.card{padding:14px}}
+/* ===== polish: overflow, spacing, consistency ===== */
+html{-webkit-text-size-adjust:100%}
+body{overflow-x:hidden}
+p,li,td,th,summary,h1,h2,h3{overflow-wrap:break-word}
+main>section,header.hero{min-width:0}
+h2{margin:2.4em 0 .6em}
+h3{margin:1.7em 0 .5em}h2+h3,section>h3:first-child{margin-top:1em}
+h3+.card,h3+.box,h3+.tw{margin-top:8px}
+.card>:first-child,.box>:first-child,.sol>:first-child{margin-top:0}
+.card>:last-child,.box>:last-child,.sol>:last-child,details>p:last-child{margin-bottom:0}
+nav{scrollbar-width:thin;gap:2px}
+nav a{flex:0 0 auto}
+nav button{position:sticky;right:0;flex:0 0 auto;box-shadow:-10px 0 8px -4px var(--nav)}
+.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.grid>.card{margin:0;overflow-x:auto;overflow-y:hidden}
+.grid>.card mjx-container:not([display=true]){display:inline-block;max-width:none}
+.step,.sol,.box{overflow-x:auto;overflow-y:hidden}
+.step mjx-container:not([display=true]),.sol mjx-container:not([display=true]){max-width:none}
+.card,.box,.step,.sol,details{min-width:0}
+.step{margin:12px 0}
+.sol{line-height:1.6}
+mjx-container,mjx-container *{overflow-wrap:normal!important;word-break:normal!important;white-space:nowrap}
+mjx-container:not([display=true]){display:inline-block;max-width:none;vertical-align:baseline}
+mjx-container[display=true]{display:block;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:.2em 0;margin:.8em 0!important}
+.tw{-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;margin:12px 0}
+.tw table{margin:0;min-width:520px}
+.tw table.l{min-width:640px}
+.tw tr:last-child td{border-bottom:0}
+table.l td,table.l th{vertical-align:top;text-align:left}
+table.l td:first-child{font-weight:600;min-width:130px}
+td,th{overflow-wrap:normal}
+details>summary{outline:0}details[open]>summary{margin-bottom:6px}
+.calc input,.calc select{width:100%;min-width:0;font-size:16px}
+.calc .row{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
+.calc h3{margin-bottom:.6em}
+.row>*{min-width:0}
+.kpi b{overflow-wrap:anywhere;display:block}
+button.b{min-height:40px}
+svg{max-width:100%;height:auto;display:block}
+footer{border-top:1px solid var(--line);margin-top:48px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(max-width:600px){main{padding:0 14px 60px}header.hero{padding-top:28px}nav{padding:6px 10px}table{font-size:13.5px}th,td{padding:6px 8px}button.b{width:100%;margin:4px 0}.card{padding:14px 14px}}
+@media print{nav{display:none}.card,.box,details{break-inside:avoid;box-shadow:none}}
+</style>
+</head>
+<body>
+<nav id="nav">
+<a href="#scen">Scenario</a><a href="#def">Definition</a><a href="#concept">Visuals</a><a href="#discrete">Discrete</a><a href="#normal">Normal</a><a href="#compare">Compare</a><a href="#expunif">Exp &amp; Unif</a><a href="#practice">Practice</a><a href="#deriv">Derivations</a><a href="#formulas">Formulas</a><a href="#calc">Lab &amp; Quiz</a>
+<button id="th" title="Toggle theme" aria-label="Toggle theme">☀☾</button>
+</nav>
+<main>
+<header class="hero">
+<span class="tag">STAT 201 · Unit 3 · Distribution Families</span>
+<h1>Discrete and Classical Continuous Distributions</h1>
+<p class="lead">One hospital triage desk shows how Poisson counts, Binomial successes, Exponential waits, Uniform spreads, and Normal errors fit together, with complete formulas, corrected lecture notes, and an interactive calculator.</p>
+</header>
+
+<section id="scen">
+<h2>1 · A real-life case, solved</h2>
+<div class="card">
+<p>At a hospital triage desk, patients arrive independently at an average rate of \(\lambda = 6\) per hour. Each arriving patient is independently classified as urgent with probability \(p = 0.3\). A digital thermometer adds a symmetric measurement error with mean \(0^\circ\text{C}\) and standard deviation \(\sigma = 0.2^\circ\text{C}\). Answer four questions for a single hour:</p>
+<div class="step"><b>Step 1 · Hourly count (Poisson).</b> With \(X\sim\operatorname{Poisson}(6)\), \(P(X=4)=\frac{e^{-6}\cdot 6^4}{4!}=\frac{0.00247875\times 1296}{24}=0.00247875\times 54\approx 0.1339\) (\(13.39\%\)).</div>
+<div class="step"><b>Step 2 · Waiting gap (Exponential).</b> With \(T\sim\operatorname{Exp}(\lambda=6\text{ hr}^{-1})\), the mean wait is \(1/6\text{ hr}=10\text{ min}\). For \(15\text{ min}=0.25\text{ hr}\), \(P(T\gt 0.25)=e^{-6(0.25)}=e^{-1.5}\approx 0.2231\) (\(22.31\%\)).</div>
+<div class="step"><b>Step 3 · Urgent count (Binomial).</b> For \(U\sim\operatorname{Bin}(20,0.3)\), mean \(np=6\), variance \(np(1-p)=20(0.3)(0.7)=4.2\), and SD \(\sqrt{4.2}\approx 2.049\).</div>
+<div class="step"><b>Step 4 · Thermometer error (Normal).</b> For \(E\sim N(0,0.2^2)\), an error within \(\pm 0.4^\circ\text{C}\) (\(\pm 2\sigma\)) happens about \(95\%\) of the time (exact: \(95.45\%\)).</div>
+<div class="sol">Poisson counts arrivals, Exponential times gaps, Binomial counts urgent cases in a fixed batch, and Normal models small additive errors.</div>
+</div>
+</section>
+
+<section id="def">
+<h2>2 · Definition</h2>
+<p>A <mark>probability distribution</mark> assigns probabilities to outcomes, splitting into <mark>discrete counts</mark> and <mark>continuous measurements</mark>.</p>
+<div class="box"><b class="t">PMF vs. PDF</b>
+For discrete \(X\), the probability mass function (PMF) \(p(x)=P(X=x)\) has \(p(x)\ge 0\) and \(\sum_x p(x)=1\). For continuous \(X\), the probability density function (PDF) \(f(x)\) gives \(P(a\le X\le b)=\int_a^b f(x)\,dx\), with \(P(X=x)=0\) at any point.</div>
+<div class="grid">
+<div class="card"><b>Support</b><br>Set where \(p(x)\gt 0\) or \(f(x)\gt 0\).</div>
+<div class="card"><b>CDF \(F(x)\)</b><br>\(F(x)=P(X\le x)\), unifying discrete and continuous cases.</div>
+<div class="card"><b>Shape</b><br><mark>Skewness</mark> \(\gamma_1=\mu_3/\sigma^3\); <mark>excess kurtosis</mark> \(\gamma_2=\mu_4/\sigma^4-3\).</div>
+</div>
+<p style="font-size:13px;color:var(--muted)">Scan order note (<code>201_C1-9.pdf</code> pp. 40 to 43): read p. 42 then p. 41 for Poisson, and p. 40 then p. 43 for Binomial.</p>
+</section>
+
+<section id="concept">
+<h2>3 · The idea in plain words</h2>
+<div class="card">
+<p>Think of each family as the answer to one plain question. <em>How many events happen in a fixed window?</em> Poisson. <em>How many successes in \(n\) trials?</em> Binomial. <em>How long until the next event?</em> Exponential. <em>What if every value in \([a, b]\) is equally likely?</em> Uniform. <em>What if many tiny independent errors add up?</em> Normal.</p>
+<svg viewBox="0 0 690 220" width="100%" role="img" aria-label="Three-panel sketch comparing discrete Poisson sticks, Exponential and Uniform densities, and the Normal empirical rule">
+  <g transform="translate(20,16)">
+    <text x="95" y="10" text-anchor="middle" font-weight="600">(a) Discrete: Poisson(4)</text>
+    <line x1="20" y1="160" x2="195" y2="160" stroke="var(--line)" stroke-width="1.5"/>
+    <line x1="20" y1="25" x2="20" y2="160" stroke="var(--line)" stroke-width="1.5"/>
+    <g stroke="var(--accent2)" stroke-width="4" stroke-linecap="round">
+      <line x1="32" y1="160" x2="32" y2="149"/><line x1="49" y1="160" x2="49" y2="117"/><line x1="66" y1="160" x2="66" y2="74"/><line x1="83" y1="160" x2="83" y2="45"/><line x1="100" y1="160" x2="100" y2="45"/>
+      <line x1="117" y1="160" x2="117" y2="68"/><line x1="134" y1="160" x2="134" y2="99"/><line x1="151" y1="160" x2="151" y2="125"/><line x1="168" y1="160" x2="168" y2="142"/><line x1="185" y1="160" x2="185" y2="152"/>
+    </g>
+    <text x="32" y="176" text-anchor="middle">0</text><text x="100" y="176" text-anchor="middle">4</text><text x="168" y="176" text-anchor="middle">8</text><text x="105" y="194" text-anchor="middle">modes at 3 and 4</text>
+  </g>
+  <g transform="translate(245,16)">
+    <text x="100" y="10" text-anchor="middle" font-weight="600">(b) Exp &amp; U(1, 3)</text>
+    <line x1="20" y1="160" x2="200" y2="160" stroke="var(--line)" stroke-width="1.5"/>
+    <line x1="20" y1="25" x2="20" y2="160" stroke="var(--line)" stroke-width="1.5"/>
+    <path d="M20,36 C32,85 52,135 80,151 C110,158 145,159.5 180,160" fill="none" stroke="var(--accent)" stroke-width="2.2"/>
+    <path d="M20,129 C50,141 95,151 140,156 C158,157.5 170,158.2 180,158.6" fill="none" stroke="#2e7d5b" stroke-width="2.2" stroke-dasharray="5,3"/>
+    <rect x="60" y="129" width="80" height="31" fill="var(--accent2)" fill-opacity="0.18" stroke="var(--accent2)" stroke-width="2"/>
+    <text x="16" y="40" text-anchor="end">2</text><text x="16" y="133" text-anchor="end">0.5</text><text x="60" y="176" text-anchor="middle">1</text><text x="140" y="176" text-anchor="middle">3</text>
+    <text x="115" y="45" fill="var(--accent)">Exp(2)</text><text x="115" y="61" fill="#2e7d5b">Exp(0.5)</text><text x="100" y="123" text-anchor="middle" fill="var(--accent2)">U(1, 3): h = 0.5</text><text x="105" y="194" text-anchor="middle">area of U(1,3) = 2 x 0.5 = 1</text>
+  </g>
+  <g transform="translate(475,16)">
+    <text x="100" y="10" text-anchor="middle" font-weight="600">(c) Normal 68-95-99.7</text>
+    <line x1="15" y1="160" x2="190" y2="160" stroke="var(--line)" stroke-width="1.5"/>
+    <path d="M77,160 L77,89 C87,64 95,38 102,38 C109,38 117,64 127,89 L127,160 Z" fill="var(--accent2)" fill-opacity="0.22"/>
+    <path d="M18,159 C36,158 48,154 58,140 C68,123 76,92 84,65 C91,44 96,38 102,38 C108,38 113,44 120,65 C128,92 136,123 146,140 C156,154 168,158 186,159" fill="none" stroke="var(--accent)" stroke-width="2.2"/>
+    <line x1="102" y1="38" x2="102" y2="160" stroke="var(--muted)" stroke-dasharray="3,3" stroke-width="1"/>
+    <text x="102" y="114" text-anchor="middle" font-weight="600">68%</text>
+    <text x="77" y="176" text-anchor="middle">-1σ</text><text x="102" y="176" text-anchor="middle">μ</text><text x="127" y="176" text-anchor="middle">+1σ</text>
+    <text x="52" y="176" text-anchor="middle">-2σ</text><text x="152" y="176" text-anchor="middle">+2σ</text><text x="102" y="194" text-anchor="middle">95% in ±2σ, 99.7% in ±3σ</text>
+  </g>
+</svg>
+</div>
+<div class="box key"><b class="t">Big picture</b>The Poisson and Binomial distributions live on integers; the Exponential, Uniform, and Normal distributions live on intervals or all real numbers. Notice how the same Poisson rate \(\lambda\) appears in both the hourly count (Poisson) and the waiting gap (Exponential).</div>
+</section>
+
+<section id="discrete">
+<h2>4 · Discrete families: Poisson and Binomial</h2>
+
+<h3>Poisson distribution: counting events over a fixed interval</h3>
+<p>First derived by Abraham de Moivre and generalized by Siméon Denis Poisson, the <strong>Poisson distribution</strong> counts independent events occurring at constant rate \(\lambda\gt 0\) per fixed interval (radioactive emissions, calls, emails, typos, or defects).</p>
+<div class="box"><b class="t">PMF and CDF of \(X\sim\operatorname{Poisson}(\lambda)\)</b>
+\[P(X=x)=\frac{e^{-\lambda}\lambda^x}{x!},\quad x=0,1,2,\dots\qquad F(x)=P(X\le x)=e^{-\lambda}\sum_{n=0}^{\lfloor x\rfloor}\frac{\lambda^n}{n!},\quad x\ge 0.\]
+</div>
+<p style="font-size:13px;color:var(--muted)">Note (C1-9 p. 42): upper CDF limit is written \(x\); for general real \(x\ge 0\) write \(\lfloor x\rfloor\).</p>
+<p>Here \(E[X]=\operatorname{Var}(X)=\lambda\), \(\sigma=\sqrt{\lambda}\), and mode is \(\lfloor\lambda\rfloor\) (\(\lambda\notin\mathbb{Z}\)) or both \(\lambda-1,\lambda\) (\(\lambda\in\mathbb{Z}^+\)). Its probability generating function (PGF) is \(P_X(t)=e^{\lambda(t-1)}\), MGF is \(M_X(t)=e^{\lambda(e^t-1)}\), and CGF is \(K_X(t)=\lambda(e^t-1)\), so every cumulant equals \(\lambda\) (\(\kappa_r=\lambda\)). With \(\mu=\lambda\), central moments are \(\mu_1=0,\mu_2=\mu,\mu_3=\mu,\mu_4=\mu+3\mu^2\), giving \(\gamma_1=1/\sqrt{\lambda}\gt 0\) and \(\gamma_2=1/\lambda\).</p>
+<p>Under the <strong>Poisson limit theorem</strong>, \(\operatorname{Bin}(n,p)\to\operatorname{Poisson}(\lambda)\) as \(n\to\infty\) and \(p\to 0\) with \(np\to\lambda\) fixed. By the <strong>reproductive property</strong>, independent \(X_i\sim\operatorname{Poisson}(\lambda_i)\) sum to \(\operatorname{Poisson}(\sum_{i=1}^n\lambda_i)\). The difference \(X_1-X_2\) is never Poisson (it can be negative; it follows a Skellam distribution).</p>
+<p style="font-size:13px;color:var(--muted)">Note (C1-9 p. 41): restored fixed \(np\to\lambda\) and subscript \(i\) in \(\sum\lambda_i\).</p>
+
+<h3>Binomial distribution: counting successes in fixed trials</h3>
+<p>Introduced by Jacob Bernoulli, the <strong>Binomial distribution</strong> requires the <strong>BINS criteria</strong>: <b>B</b>inary outcomes, <b>I</b>ndependent trials, fixed <b>N</b>umber \(n\), and constant <b>S</b>uccess probability \(p\) (coin tosses, die rolls, drug trials, polling, defect sampling). At \(n=1\), it equals \(\operatorname{Bernoulli}(p)\).</p>
+<div class="box"><b class="t">PMF and summaries of \(X\sim\operatorname{Bin}(n,p)\), \(q=1-p\)</b>
+\[P(X=x)=\binom{n}{x}p^x q^{n-x}\;(x=0,\dots,n),\qquad E[X]=np,\quad \operatorname{Var}(X)=npq,\quad M_X(t)=(pe^t+q)^n,\quad P_X(t)=(q+pt)^n.\]
+</div>
+<p>Its \(r\)-th factorial moment is \(\mu'_{(r)}=E[X(X-1)\cdots(X-r+1)]=n(n-1)\cdots(n-r+1)p^r\). Mode is \(\lfloor(n+1)p\rfloor\) (non-integer) or \((n+1)p-1,(n+1)p\) (integer). It is symmetric for \(p=0.5\), right skewed for \(p\lt 0.5\), and left skewed for \(p\gt 0.5\), and equals the sum of \(n\) i.i.d. \(\operatorname{Bernoulli}(p)\) trials.</p>
+<p style="font-size:13px;color:var(--muted)">Note (C1-9 p. 40): restored exponent \(r\) on \(p^r\) in the factorial moment.</p>
+</section>
+
+<section id="normal">
+<h2>5 · The Normal (Gaussian) distribution</h2>
+<p>The <strong>Normal distribution</strong> models sums of many small, independent effects (height, measurement error, IQ, blood pressure). De Moivre introduced the curve, Gauss derived the formula, Laplace proved the Central Limit Theorem, and Karl Pearson popularized the name.</p>
+<div class="box"><b class="t">PDF, standardization, and CDF of \(X\sim N(\mu,\sigma^2)\)</b>
+\[f(x)=\frac{1}{\sigma\sqrt{2\pi}}\exp\!\left[-\frac{(x-\mu)^2}{2\sigma^2}\right],\quad -\infty\lt x\lt\infty,\;\sigma\gt 0.\]
+With \(Z=(X-\mu)/\sigma\sim N(0,1)\), \(f(z)=\frac{1}{\sqrt{2\pi}}e^{-z^2/2}\), \(F(z)=\int_{-\infty}^z \frac{1}{\sqrt{2\pi}}e^{-t^2/2}\,dt\), and \(F(-z)=1-F(z)\).
+</div>
+<p style="font-size:13px;color:var(--muted)">Note (C1-9 p. 22): fixed \(F(z)=1-F(z)\) to \(F(-z)=1-F(z)\) with dummy variable \(t\).</p>
+<p>Its MGF is \(M_X(t)=e^{\mu t+\sigma^2 t^2/2}\) (\(M_Z(t)=e^{t^2/2}\)), and its characteristic function is \(\phi_X(t)=e^{i\mu t-\sigma^2 t^2/2}\). Odd central moments vanish (\(\mu_{2n+1}=0\)), even ones satisfy \(\mu_{2n}=\frac{(2n)!}{2^n n!}\sigma^{2n}\), so \(\gamma_1=0\) (symmetric), \(\gamma_2=0\) (mesokurtic), \(\kappa_1=\mu,\kappa_2=\sigma^2\), and \(\kappa_n=0\) for \(n\ge 3\). Spread measures satisfy \(\text{M.D.}=\sqrt{2/\pi}\,\sigma\approx\frac{4}{5}\sigma\), \(\text{Q.D.}\approx\frac{2}{3}\sigma\), and \(\text{Q.D.}:\text{M.D.}:\text{S.D.}\approx 10:12:15\). The empirical rule gives \(68\%\) in \(\mu\pm\sigma\), \(95\%\) in \(\mu\pm 2\sigma\), and \(99.7\%\) in \(\mu\pm 3\sigma\).</p>
+<ul>
+<li>\(aX+b\sim N(a\mu+b,a^2\sigma^2)\) for \(a\ne 0\); independent \(X_1+X_2\sim N(\mu_1+\mu_2,\sigma_1^2+\sigma_2^2)\).</li>
+<li>Independent \(Z_1/Z_2\sim\operatorname{Cauchy}(0,1)\); \(Z^2\sim\chi^2_1=\operatorname{Gamma}(\frac{1}{2},\text{rate }\frac{1}{2})\); \(\sum_{i=1}^n Z_i^2\sim\chi^2_n\).</li>
+<li>\(e^X\) is log-normal, and Student's \(t_n\to N(0,1)\) as \(n\to\infty\).</li>
+</ul>
+<p style="font-size:13px;color:var(--muted)">Note (C1-9 p. 23): CF sign before \(\frac{1}{2}\sigma^2 t^2\) is minus; \(\chi^2_1=\operatorname{Gamma}(1/2,1/2)\) has <strong>rate</strong> \(1/2\) (scale \(2\)), not scale \(1/2\); independence is required for sums.</p>
+</section>
+
+<section id="compare">
+<h2>6 · Side-by-side comparison of all five families</h2>
+<div class="tw"><table class="l">
+<tr><th>Family</th><th>Support</th><th>Mean / Variance</th><th>Skew \(\gamma_1\)</th><th>MGF \(M_X(t)\)</th><th>Signature property</th></tr>
+<tr><td>Poisson(\(\lambda\))</td><td>\(\{0, 1, 2, \dots\}\)</td><td>\(\lambda\) / \(\lambda\)</td><td>\(1/\sqrt{\lambda}\)</td><td>\(e^{\lambda(e^t - 1)}\), all \(t\)</td><td>Mean equals variance; all cumulants \(\lambda\)</td></tr>
+<tr><td>Binomial(\(n, p\))</td><td>\(\{0, 1, \dots, n\}\)</td><td>\(np\) / \(npq\)</td><td>\((q-p)/\sqrt{npq}\)</td><td>\((pe^t + q)^n\), all \(t\)</td><td>Sum of \(n\) i.i.d. Bernoulli(\(p\)) trials</td></tr>
+<tr><td>Normal(\(\mu, \sigma^2\))</td><td>\((-\infty, \infty)\)</td><td>\(\mu\) / \(\sigma^2\)</td><td>\(0\)</td><td>\(e^{\mu t + \sigma^2 t^2/2}\), all \(t\)</td><td>All cumulants \(\kappa_n = 0\) for \(n \ge 3\)</td></tr>
+<tr><td>Exponential(\(\lambda\))</td><td>\([0, \infty)\)</td><td>\(1/\lambda\) / \(1/\lambda^2\)</td><td>\(2\)</td><td>\(\lambda/(\lambda - t)\), \(t \lt \lambda\)</td><td>Memoryless waiting time; mode at \(0\)</td></tr>
+<tr><td>Uniform(\(a, b\))</td><td>\([a, b]\)</td><td>\(\frac{a+b}{2}\) / \(\frac{(b-a)^2}{12}\)</td><td>\(0\)</td><td>\(\frac{e^{bt} - e^{at}}{t(b-a)}\) (\(t \ne 0\)), \(1\) (\(t=0\))</td><td>Maximum entropy on bounded \([a, b]\)</td></tr>
+</table></div>
+</section>
+
+<section id="expunif">
+<h2>7 · Exponential and Continuous Uniform distributions</h2>
+
+<h3>Exponential distribution: waiting until the next event</h3>
+<p>Models gaps in a constant-rate Poisson process (radioactive decay, risk assessment, constant-hazard lifetimes, arrivals, earthquakes).</p>
+<div class="box"><b class="t">Rate vs. mean parameterization</b>
+Rate \(\lambda\gt 0\): \(f(x)=\lambda e^{-\lambda x}\), \(F(x)=1-e^{-\lambda x}\) (\(x\ge 0\)). Mean \(\mu=1/\lambda\): \(f(x)=\frac{1}{\mu}e^{-x/\mu}\). Always check whether a problem specifies rate or mean.</div>
+<p>We have \(E[X]=\sigma=1/\lambda\), \(\operatorname{Var}(X)=1/\lambda^2\), mode \(0\), \(M_X(t)=\lambda/(\lambda-t)\) (\(t\lt\lambda\)), and \(\gamma_1=2\). Its <strong>memoryless property</strong> states \(P(X\gt t+s\mid X\gt t)=P(X\gt s)\): past waiting time does not affect the remaining wait. If \(U\sim U(0,1)\), then \(-\frac{1}{\lambda}\ln U\) and \(-\frac{1}{\lambda}\ln(1-U)\) follow \(\operatorname{Exp}(\lambda)\). Also, \(\chi^2(2)=\operatorname{Exp}(\text{mean }2)\).</p>
+
+<h3>Continuous Uniform distribution: equal density on \([a,b]\)</h3>
+<p>Founded by Thomas Bayes, it is the maximum-entropy model on bounded \([a,b]\) (\(a\lt b\)) and powers simulation and random number generation.</p>
+<div class="box"><b class="t">PDF, CDF, and \(U(0,1)\)</b>
+\[f(x)=\frac{1}{b-a}\;(a\le x\le b),\quad 0\text{ otherwise;}\qquad F(x)=\frac{x-a}{b-a}\;(a\le x\le b),\;0\;(x\lt a),\;1\;(x\gt b).\]
+Standard \(U(0,1)\) has \(f(x)=1\) on \([0,1]\) and equals \(\operatorname{Beta}(1,1)\).</div>
+<p>Summaries: \(E[X]=(a+b)/2\), \(\operatorname{Var}(X)=(b-a)^2/12\), \(\sigma=(b-a)/\sqrt{12}\), \(\text{MAD}=(b-a)/4\). Linear maps preserve the Uniform family, and the sum of two <strong>independent</strong> \(U(0,1)\) variables is \(\operatorname{Triangular}(0,2,1)\).</p>
+<div class="box warn"><b class="t">Two handwritten slips (C1-9 p. 26)</b>
+The \(U(1,3)\) sketch shows height \(0.3\); true height is \(1/(3-1)=0.5\). Both MGF and CF write \(e^{t(b-a)}\) instead of \(e^{bt}-e^{at}\). Correct formulas: \(M_X(t)=\frac{e^{bt}-e^{at}}{t(b-a)}\) and \(\phi_X(t)=\frac{e^{ibt}-e^{iat}}{it(b-a)}\) for \(t\ne 0\), and \(1\) at \(t=0\).</div>
+</section>
+
+<section id="practice">
+<h2>8 · Solved problems</h2>
+
+<h3>Problem 1 · Memoryless waiting time</h3>
+<div class="card">
+<p>A server receives jobs according to a Poisson process with mean gap \(10\text{ min}\). Given that a job has not arrived for \(12\text{ min}\), find the probability of waiting at least \(8\) more minutes.</p>
+<div class="step"><b>Step 1 · Set the rate.</b> Mean \(1/\lambda = 10\text{ min}\), so \(\lambda = 0.1\text{ min}^{-1}\). Let \(T \sim \operatorname{Exp}(0.1)\).</div>
+<div class="step"><b>Step 2 · Apply memorylessness.</b> \(P(T \gt 12 + 8 \mid T \gt 12) = P(T \gt 8)\).</div>
+<div class="step"><b>Step 3 · Evaluate the tail.</b> \(P(T \gt 8) = 1 - F(8) = e^{-0.1 \times 8} = e^{-0.8} \approx 0.4493\).</div>
+<div class="sol">There is about a \(44.93\%\) chance of waiting at least \(8\) more minutes, unchanged by the \(12\) minutes already elapsed.</div>
+</div>
+
+<h3>Problem 2 · Poisson approximation to a rare Binomial</h3>
+<div class="card">
+<p>A factory produces \(n = 1{,}000\) microchips, each independently defective with probability \(p = 0.002\). Approximate the probability of at most \(2\) defective chips using Poisson.</p>
+<div class="step"><b>Step 1 · Check limit conditions.</b> Here \(n = 1{,}000\) is large, \(p = 0.002\) is small, and \(\lambda = np = 1{,}000 \times 0.002 = 2\).</div>
+<div class="step"><b>Step 2 · Sum Poisson probabilities for \(x = 0, 1, 2\).</b> \[P(X \le 2) = e^{-2}\left(\frac{2^0}{0!} + \frac{2^1}{1!} + \frac{2^2}{2!}\right) = e^{-2}(1 + 2 + 2) = 5e^{-2} \approx 5(0.135335) = 0.6767.\]</div>
+<div class="sol">\(P(X \le 2) \approx 0.6767\) (\(67.67\%\)). (The exact Binomial value is \(0.67668\), matching to four decimals.)</div>
+</div>
+
+<h3>Problem 3 · Uniform interval probability and MAD</h3>
+<div class="card">
+<p>A bus arrives uniformly on \([1, 3]\) minutes past the hour. Find its density height, \(P(1.4 \le X \le 2.2)\), variance, and MAD.</p>
+<div class="step"><b>Step 1 · Height.</b> \(f(x) = \dfrac{1}{3 - 1} = 0.5\) for \(1 \le x \le 3\).</div>
+<div class="step"><b>Step 2 · Interval probability.</b> \(P(1.4 \le X \le 2.2) = F(2.2) - F(1.4) = \dfrac{2.2 - 1}{2} - \dfrac{1.4 - 1}{2} = \dfrac{0.8}{2} = 0.40\).</div>
+<div class="step"><b>Step 3 · Variance and MAD.</b> \(\operatorname{Var}(X) = \dfrac{(3-1)^2}{12} = \dfrac{4}{12} = \dfrac{1}{3} \approx 0.3333\), and \(\text{MAD} = \dfrac{3-1}{4} = 0.5\).</div>
+<div class="sol">Density height is \(0.5\), \(P(1.4 \le X \le 2.2) = 0.40\), \(\operatorname{Var}(X) = 1/3\), and \(\text{MAD} = 0.5\).</div>
+</div>
+
+<h3>Problem 4 · Normal spread ratio check</h3>
+<div class="card">
+<p>Test scores follow \(X \sim N(72, 100)\). Find \(P(52 \le X \le 92)\), approximate the quartile deviation and mean deviation, and compare to the \(10 : 12 : 15\) ratio.</p>
+<div class="step"><b>Step 1 · Standardize bounds.</b> Here \(\mu = 72\) and \(\sigma = \sqrt{100} = 10\). Thus \(z_1 = (52 - 72)/10 = -2\) and \(z_2 = (92 - 72)/10 = +2\).</div>
+<div class="step"><b>Step 2 · Apply empirical rule.</b> \(P(-2 \le Z \le 2) \approx 0.95\) (exact: \(F(2) - F(-2) = 2F(2) - 1 = 2(0.97725) - 1 = 0.9545\)).</div>
+<div class="step"><b>Step 3 · Spread measures.</b> \(\text{Q.D.} \approx \frac{2}{3}(10) = 6.67\), \(\text{M.D.} \approx \frac{4}{5}(10) = 8.00\), \(\text{S.D.} = 10.00\). Dividing by \(2/3\) yields \(10 : 12 : 15\).</div>
+<div class="sol">\(P(52 \le X \le 92) \approx 95.45\%\), with \(\text{Q.D.} \approx 6.67\), \(\text{M.D.} \approx 8.00\), and \(\text{S.D.} = 10\).</div>
+</div>
+</section>
+
+<section id="deriv">
+<h2>9 · Derivations</h2>
+<details open><summary>D1 · Proof of the Exponential memoryless property</summary>
+<p>Let \(X \sim \operatorname{Exp}(\lambda)\) with survival function \(P(X \gt x) = 1 - F(x) = e^{-\lambda x}\) for \(x \ge 0\). For any \(t \ge 0\) and \(s \ge 0\), \(\{X \gt t + s\} \subseteq \{X \gt t\}\), so:</p>
+\[P(X \gt t + s \mid X \gt t) = \frac{P(X \gt t + s)}{P(X \gt t)} = \frac{e^{-\lambda(t+s)}}{e^{-\lambda t}} = \frac{e^{-\lambda t} e^{-\lambda s}}{e^{-\lambda t}} = e^{-\lambda s} = P(X \gt s).\]
+</details>
+<details><summary>D2 · Inverse-CDF link \(X = -\frac{1}{\lambda}\ln(U) \sim \operatorname{Exp}(\lambda)\)</summary>
+<p>Let \(U \sim U(0, 1)\) and \(\lambda \gt 0\). For any \(x \ge 0\):</p>
+\[P(X \le x) = P\!\left(-\frac{1}{\lambda}\ln U \le x\right) = P(\ln U \ge -\lambda x) = P(U \ge e^{-\lambda x}) = 1 - e^{-\lambda x}.\]
+<p>Because \(F_U(u) = u\) on \([0, 1]\) and \(0 \lt e^{-\lambda x} \le 1\), this equals the exact CDF of \(\operatorname{Exp}(\lambda)\). Since \(1 - U\) also follows \(U(0, 1)\), \(-\frac{1}{\lambda}\ln(1 - U)\) has the same distribution.</p>
+</details>
+<details><summary>D3 · Normal mean deviation \(\text{M.D.} = \sqrt{2/\pi}\,\sigma\)</summary>
+<p>Substitute \(z = (x - \mu)/\sigma\), so \(dx = \sigma\,dz\). By symmetry around \(0\):</p>
+\[E[|X - \mu|] = \frac{\sigma}{\sqrt{2\pi}} \int_{-\infty}^{\infty} |z| e^{-z^2/2}\,dz = \frac{2\sigma}{\sqrt{2\pi}} \int_{0}^{\infty} z e^{-z^2/2}\,dz = \sigma\sqrt{\frac{2}{\pi}}\Big[-e^{-z^2/2}\Big]_0^\infty = \sigma\sqrt{\frac{2}{\pi}} \approx 0.7979\,\sigma \approx \frac{4}{5}\sigma.\]
+</details>
+</section>
+
+<section id="formulas">
+<h2>10 · Formula sheet</h2>
+<div class="tw"><table class="l">
+<tr><th>Quantity</th><th>Formula</th><th>Conditions / symbols</th></tr>
+<tr><td>Poisson PMF &amp; CDF</td><td>\(e^{-\lambda}\lambda^x / x!\); \(e^{-\lambda}\sum_{n=0}^{\lfloor x \rfloor}\lambda^n/n!\)</td><td>\(\lambda \gt 0\); PMF on \(x = 0,1,2,\dots\)</td></tr>
+<tr><td>Poisson cumulants</td><td>\(K_X(t) = \lambda(e^t - 1)\), \(\kappa_r = \lambda\)</td><td>All \(r \ge 1\); \(\gamma_1 = 1/\sqrt{\lambda}\), \(\gamma_2 = 1/\lambda\)</td></tr>
+<tr><td>Binomial PMF &amp; moments</td><td>\(\binom{n}{x}p^x q^{n-x}\); \(E = np\), \(\operatorname{Var} = npq\)</td><td>\(q = 1-p\), \(x = 0,\dots,n\)</td></tr>
+<tr><td>Binomial factorial moment</td><td>\(\mu'_{(r)} = n(n-1)\cdots(n-r+1)p^r\)</td><td>\(r \ge 1\); \(M_X(t)=(pe^t+q)^n\)</td></tr>
+<tr><td>Normal PDF &amp; symmetry</td><td>\(\frac{1}{\sigma\sqrt{2\pi}}e^{-(x-\mu)^2/(2\sigma^2)}\); \(F(-z)=1-F(z)\)</td><td>\(\sigma \gt 0\), \(Z=(X-\mu)/\sigma\)</td></tr>
+<tr><td>Normal even moments</td><td>\(\mu_{2n} = \frac{(2n)!}{2^n n!}\sigma^{2n}\); \(\mu_{2n+1}=0\)</td><td>\(\phi_X(t)=e^{i\mu t - \sigma^2 t^2/2}\)</td></tr>
+<tr><td>Normal spread ratios</td><td>\(\text{Q.D.}\approx \frac{2}{3}\sigma\), \(\text{M.D.}\approx \frac{4}{5}\sigma\)</td><td>\(\text{Q.D.}:\text{M.D.}:\text{S.D.}\approx 10:12:15\)</td></tr>
+<tr><td>Exponential PDF &amp; CDF</td><td>\(\lambda e^{-\lambda x}\); \(1 - e^{-\lambda x}\)</td><td>\(x \ge 0\), \(\lambda \gt 0\); mean \(1/\lambda\), \(\chi^2(2)=\operatorname{Exp}(1/2)\)</td></tr>
+<tr><td>Uniform PDF &amp; moments</td><td>\(\frac{1}{b-a}\); \(E=\frac{a+b}{2}\), \(\operatorname{Var}=\frac{(b-a)^2}{12}\)</td><td>\(a \le x \le b\); \(\text{MAD}=\frac{b-a}{4}\)</td></tr>
+</table></div>
+</section>
+
+<section id="calc">
+<h2>11 · Interactive lab and self-check</h2>
+<div class="card calc">
+<h3 style="margin-top:0">Distribution explorer and CDF calculator</h3>
+<div class="row">
+<label>Distribution
+<select id="d_sel">
+<option value="pois">Poisson (λ)</option>
+<option value="binom">Binomial (n, p)</option>
+<option value="norm">Normal (μ, σ)</option>
+<option value="exp">Exponential (rate λ)</option>
+<option value="unif">Uniform (a, b)</option>
+</select></label>
+<label id="l_p1">λ<input id="d_p1" type="number" value="6" step="any"></label>
+<label id="l_p2" style="display:none">p<input id="d_p2" type="number" value="0.3" step="any"></label>
+<label>Threshold x<input id="d_x" type="number" value="4" step="any"></label>
+</div>
+<div class="row" id="d_kpis"></div>
+<div id="d_svg"></div>
+</div>
+
+<h3>Quick self-check</h3>
+<div class="card q">
+<p><b>Q1.</b> What is the true density height of \(X \sim \operatorname{Uniform}(1, 3)\) on \([1, 3]\)?</p>
+<button class="opt" type="button" data-ok="0" data-fb="0.3 gives total area 2 x 0.3 = 0.6, not 1. That is the slip in the lecture sketch.">\(0.3\)</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. Height is 1/(b - a) = 1/(3 - 1) = 0.5, so area = 2 x 0.5 = 1.">\(0.5\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="That is 1/3, which ignores the lower endpoint a = 1.">\(0.333\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="That is the interval width b - a = 2, not its reciprocal.">\(2.0\)</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+<div class="card q">
+<p><b>Q2.</b> Wait time \(T \sim \operatorname{Exp}(\lambda = 0.2\text{ min}^{-1})\). Given \(T \gt 10\), what is \(P(T \gt 15 \mid T \gt 10)\)?</p>
+<button class="opt" type="button" data-ok="0" data-fb="This evaluates P(T > 15) without conditioning on T > 10.">\(e^{-3}\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="That uses the elapsed time 10 instead of the additional time s = 5.">\(e^{-2}\)</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. By memorylessness, P(T > 10 + 5 | T > 10) = P(T > 5) = e^(-0.2 x 5) = e^(-1).">\(e^{-1}\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="That is the CDF P(T <= 5), not the survival probability P(T > 5).">\(1 - e^{-1}\)</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+<div class="card q">
+<p><b>Q3.</b> Which condition is required for \(\operatorname{Bin}(n, p)\) to converge to \(\operatorname{Poisson}(\lambda)\)?</p>
+<button class="opt" type="button" data-ok="0" data-fb="Holding p fixed at 0.5 makes np diverge to infinity, giving a Normal limit instead.">\(n \to \infty\) with \(p = 0.5\) fixed</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. The Poisson limit theorem requires n -> infinity and p -> 0 with the product np converging to a fixed constant lambda > 0.">\(n \to \infty\), \(p \to 0\), and \(np \to \lambda\) (fixed constant)</button>
+<button class="opt" type="button" data-ok="0" data-fb="If np -> 0, all probability collapses onto X = 0.">\(n \to \infty\), \(p \to 0\), and \(np \to 0\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="Fixed n keeps the support bounded at n, whereas Poisson has unbounded support.">\(n\) fixed and \(p \to 0\)</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+<div class="card q">
+<p><b>Q4.</b> For \(Z \sim N(0, 1)\), which statement about \(\text{Q.D.} : \text{M.D.} : \text{S.D.}\) and \(Z^2\) is true?</p>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. QD:MD:SD is approximately 10:12:15, and Z^2 follows chi-square(1) = Gamma(shape 1/2, rate 1/2), which has scale 2.">\(10 : 12 : 15\), and \(Z^2 \sim \operatorname{Gamma}(1/2, \text{rate } 1/2)\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="Watch the Gamma convention: scale = 1/2 gives mean 1/4, whereas E[Z^2] = 1 requires rate = 1/2 (scale = 2).">\(10 : 12 : 15\), and \(Z^2 \sim \operatorname{Gamma}(1/2, \text{scale } 1/2)\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="Standard deviation is always larger than mean deviation, which is larger than quartile deviation.">\(15 : 12 : 10\), and \(Z^2 \sim \operatorname{Gamma}(1/2, \text{rate } 1/2)\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="chi-square(2) equals Exp(rate 1/2), not Z^2.">\(10 : 12 : 15\), and \(Z^2 \sim \operatorname{Exp}(\text{rate } 1/2)\)</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+</section>
+
+<footer>
+<p style="margin:0 0 8px">
+<a href="03_mgf_derivations_continuous_and_applications.html" style="color:var(--accent2);text-decoration:none">&larr; Previous: Continuous MGF Derivations &amp; Apps</a>
+ &nbsp;&middot;&nbsp;
+<a href="05_heavy_tailed_and_reliability_distributions.html" style="color:var(--accent2);text-decoration:none">Next: Heavy-Tailed &amp; Reliability Distributions &rarr;</a>
+</p>
+Study guide for STAT 201 &middot; Discrete and classical continuous distributions.
+</footer>
+</main>
+<script>
+/* theme */
+(function(){var r=document.documentElement,s=null;try{s=localStorage.getItem('th')}catch(e){}
+if(!s)s=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';r.dataset.theme=s;
+document.getElementById('th').onclick=function(){var t=r.dataset.theme==='dark'?'light':'dark';r.dataset.theme=t;try{localStorage.setItem('th',t)}catch(e){}}})();
+/* scrollspy */
+var links=[].slice.call(document.querySelectorAll('nav a'));
+var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+var lastC=-1;
+function spy(){var y=scrollY+120,c=0;secs.forEach(function(s,k){if(s&&s.getBoundingClientRect().top+scrollY<=y)c=k});links.forEach(function(a,k){a.classList.toggle('on',k===c)});
+if(c!==lastC){lastC=c;var n=document.getElementById('nav'),a=links[c];if(a)n.scrollTo({left:a.offsetLeft-n.clientWidth/2+a.offsetWidth/2,behavior:'smooth'})}}
+addEventListener('scroll',spy);spy();
+/* quiz */
+document.querySelectorAll('.card.q').forEach(function(card){
+var opts=[].slice.call(card.querySelectorAll('.opt')),fb=card.querySelector('.fb');
+opts.forEach(function(btn){
+btn.addEventListener('click',function(){
+opts.forEach(function(o){o.classList.remove('right','wrong')});
+var ok=btn.dataset.ok==='1'||btn.dataset.ok==='true';
+btn.classList.add(ok?'right':'wrong');
+if(fb){
+fb.textContent=btn.dataset.fb||(ok?'Correct.':'Not quite. Check the definition and try another option.');
+fb.style.color=ok?'#2e9e57':'var(--accent)';
+if(window.MathJax&&MathJax.typesetPromise)MathJax.typesetPromise([fb]);
+}
+});
+});
+});
+/* distribution explorer lab */
+(function(){
+var sel=document.getElementById('d_sel'),p1=document.getElementById('d_p1'),p2=document.getElementById('d_p2'),
+lp1=document.getElementById('l_p1'),lp2=document.getElementById('l_p2'),dx=document.getElementById('d_x'),
+kpis=document.getElementById('d_kpis'),svgBox=document.getElementById('d_svg');
+function logGamma(z){var c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.001208650973866179,-0.000005395239384953];
+var x=z,y=z,t=x+5.5;t-=(x+0.5)*Math.log(t);var s=1.000000000190015;for(var j=0;j<6;j++)s+=c[j]/++y;return -t+Math.log(2.5066282746310005*s/x);}
+function erf(x){var s=x<0?-1:1;x=Math.abs(x);var t=1/(1+0.3275911*x);
+var y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);return s*y;}
+function poisP(k,lam){if(k<0)return 0;return Math.exp(-lam+k*Math.log(lam)-logGamma(k+1));}
+function binP(k,n,p){if(k<0||k>n)return 0;if(p===0)return k===0?1:0;if(p===1)return k===n?1:0;
+return Math.exp(logGamma(n+1)-logGamma(k+1)-logGamma(n-k+1)+k*Math.log(p)+(n-k)*Math.log(1-p));}
+function setLabels(){
+var m=sel.value;
+if(m==='pois'){lp1.firstChild.textContent='λ';p1.value=6;lp2.style.display='none';dx.value=4;}
+else if(m==='binom'){lp1.firstChild.textContent='n';p1.value=20;lp2.style.display='flex';lp2.firstChild.textContent='p';p2.value=0.3;dx.value=6;}
+else if(m==='norm'){lp1.firstChild.textContent='μ';p1.value=0;lp2.style.display='flex';lp2.firstChild.textContent='σ';p2.value=1;dx.value=1;}
+else if(m==='exp'){lp1.firstChild.textContent='λ (rate)';p1.value=0.5;lp2.style.display='none';dx.value=2;}
+else{lp1.firstChild.textContent='a';p1.value=1;lp2.style.display='flex';lp2.firstChild.textContent='b';p2.value=3;dx.value=2.2;}
+draw();
+}
+function kpiHtml(arr){return arr.map(function(o){return '<div class="kpi"><small>'+o[0]+'</small><b>'+o[1]+'</b></div>';}).join('');}
+function draw(){
+var m=sel.value,a=parseFloat(p1.value),b=parseFloat(p2.value),x=parseFloat(dx.value);
+if(isNaN(a)||isNaN(x)||(m!=='pois'&&m!=='exp'&&isNaN(b)))return;
+var W=640,H=210,pl=44,pr=18,pt=18,pb=30,pw=W-pl-pr,ph=H-pt-pb,svg='';
+var mean,vr,sk,valAt,cdfAt,kind='PDF';
+if(m==='pois'){
+kind='PMF';a=Math.max(0.1,Math.min(60,a));var k=Math.floor(x);
+mean=a;vr=a;sk=1/Math.sqrt(a);valAt=k>=0?poisP(k,a):0;cdfAt=0;
+for(var i=0;i<=Math.min(k,200);i++)cdfAt+=poisP(i,a);
+var kmax=Math.max(12,Math.ceil(a+4*Math.sqrt(a)));var ys=[],ymax=0;
+for(var i=0;i<=kmax;i++){var y=poisP(i,a);ys.push(y);if(y>ymax)ymax=y;}
+var bw=Math.max(2,Math.min(24,pw/(kmax+1)*0.7));
+for(var i=0;i<=kmax;i++){var cx=pl+(i+0.5)/(kmax+1)*pw,bh=ys[i]/ymax*(ph-6),fill=i<=k?'var(--accent)':'var(--accent2)';
+svg+='<rect x="'+(cx-bw/2).toFixed(1)+'" y="'+(pt+ph-bh).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+bh.toFixed(1)+'" fill="'+fill+'" opacity="0.8"/>';
+if(kmax<=25||i%5===0)svg+='<text x="'+cx.toFixed(1)+'" y="'+(H-10)+'" text-anchor="middle">'+i+'</text>';}
+svg+='<text x="'+(pl-6)+'" y="'+(pt+10)+'" text-anchor="end">'+ymax.toFixed(2)+'</text>';
+}else if(m==='binom'){
+kind='PMF';a=Math.max(1,Math.min(80,Math.round(a)));b=Math.max(0,Math.min(1,b));var k=Math.floor(x);
+mean=a*b;vr=a*b*(1-b);sk=vr>0?(1-2*b)/Math.sqrt(vr):0;valAt=binP(k,a,b);cdfAt=0;
+for(var i=0;i<=Math.min(k,a);i++)cdfAt+=binP(i,a,b);
+var ys=[],ymax=0;for(var i=0;i<=a;i++){var y=binP(i,a,b);ys.push(y);if(y>ymax)ymax=y;}
+if(ymax===0)ymax=1;var bw=Math.max(2,Math.min(24,pw/(a+1)*0.7));
+for(var i=0;i<=a;i++){var cx=pl+(i+0.5)/(a+1)*pw,bh=ys[i]/ymax*(ph-6),fill=i<=k?'var(--accent)':'var(--accent2)';
+svg+='<rect x="'+(cx-bw/2).toFixed(1)+'" y="'+(pt+ph-bh).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+bh.toFixed(1)+'" fill="'+fill+'" opacity="0.8"/>';
+if(a<=24||i%5===0)svg+='<text x="'+cx.toFixed(1)+'" y="'+(H-10)+'" text-anchor="middle">'+i+'</text>';}
+svg+='<text x="'+(pl-6)+'" y="'+(pt+10)+'" text-anchor="end">'+ymax.toFixed(2)+'</text>';
+}else{
+var xmin,xmax,fn;
+if(m==='norm'){b=Math.max(0.05,b);mean=a;vr=b*b;sk=0;xmin=a-4*b;xmax=a+4*b;
+fn=function(t){return Math.exp(-0.5*Math.pow((t-a)/b,2))/(b*Math.sqrt(2*Math.PI));};cdfAt=0.5*(1+erf((x-a)/(b*Math.sqrt(2))));}
+else if(m==='exp'){a=Math.max(0.05,a);mean=1/a;vr=1/(a*a);sk=2;xmin=0;xmax=Math.max(x*1.2,5/a);
+fn=function(t){return t<0?0:a*Math.exp(-a*t);};cdfAt=x<0?0:1-Math.exp(-a*x);}
+else{if(b<=a)b=a+1;mean=(a+b)/2;vr=(b-a)*(b-a)/12;sk=0;var pad=0.25*(b-a);xmin=a-pad;xmax=b+pad;
+fn=function(t){return(t>=a&&t<=b)?1/(b-a):0;};cdfAt=x<a?0:(x>b?1:(x-a)/(b-a));}
+valAt=fn(x);var N=160,ymax=0,pts=[];
+for(var i=0;i<=N;i++){var t=xmin+(xmax-xmin)*i/N,y=fn(t);pts.push([t,y]);if(y>ymax)ymax=y;}
+if(ymax===0)ymax=1;
+var sx=function(t){return pl+(t-xmin)/(xmax-xmin)*pw;};
+var sy=function(y){return pt+ph-y/(ymax*1.08)*ph;};
+var line='',area='';
+for(var i=0;i<=N;i++){var px=sx(pts[i][0]).toFixed(1),py=sy(pts[i][1]).toFixed(1);line+=(i===0?'M':'L')+px+','+py;}
+var xend=Math.max(xmin,Math.min(xmax,x));
+area='M'+sx(xmin).toFixed(1)+','+(pt+ph);
+for(var i=0;i<=N;i++){if(pts[i][0]<=xend)area+='L'+sx(pts[i][0]).toFixed(1)+','+sy(pts[i][1]).toFixed(1);}
+area+='L'+sx(xend).toFixed(1)+','+sy(fn(xend)).toFixed(1)+'L'+sx(xend).toFixed(1)+','+(pt+ph)+'Z';
+svg+='<path d="'+area+'" fill="var(--accent)" fill-opacity="0.22"/>';
+svg+='<path d="'+line+'" fill="none" stroke="var(--accent2)" stroke-width="2.2"/>';
+for(var t=0;t<=4;t++){var xv=xmin+(xmax-xmin)*t/4;svg+='<text x="'+sx(xv).toFixed(1)+'" y="'+(H-10)+'" text-anchor="middle">'+xv.toFixed(1)+'</text>';}
+svg+='<text x="'+(pl-6)+'" y="'+(pt+10)+'" text-anchor="end">'+ymax.toFixed(2)+'</text>';
+}
+svg+='<line x1="'+pl+'" y1="'+(pt+ph)+'" x2="'+(W-pr)+'" y2="'+(pt+ph)+'" stroke="var(--line)" stroke-width="1.5"/>';
+svg+='<line x1="'+pl+'" y1="'+pt+'" x2="'+pl+'" y2="'+(pt+ph)+'" stroke="var(--line)" stroke-width="1.5"/>';
+kpis.innerHTML=kpiHtml([[kind+' at x',valAt.toFixed(4)],['CDF P(X ≤ x)',cdfAt.toFixed(4)],['Mean E[X]',mean.toFixed(3)],['Var(X)',vr.toFixed(3)],['Skewness γ₁',sk.toFixed(3)]]);
+svgBox.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Interactive distribution plot with shaded CDF region">'+svg+'</svg>';
+}
+sel.addEventListener('change',setLabels);
+[p1,p2,dx].forEach(function(el){el.addEventListener('input',draw);});
+draw();
+})();
+</script>
+</body>
+</html>

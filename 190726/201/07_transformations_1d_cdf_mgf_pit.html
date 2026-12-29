@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CDF, MGF and Probability Integral Transform – Study Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet">
+<script>
+window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea']}};
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+:root{--bg:#fbfaf7;--card:#fff;--ink:#1d2433;--muted:#5d6678;--line:#e3e0d8;--accent:#8b1a1a;--accent2:#1f3a8a;--soft:#f4efe9;--def:#eef3ff;--key:#fff6e0;--ok:#e8f6ec;--bad:#fdeaea;--nav:#fffffff2;--shadow:0 1px 3px rgba(20,25,40,.08)}
+:root[data-theme=dark]{--bg:#12151c;--card:#1a1f2b;--ink:#e8eaf0;--muted:#9aa3b5;--line:#2c3446;--accent:#ff8a80;--accent2:#8fb0ff;--soft:#222839;--def:#1b2540;--key:#2e2915;--ok:#16301f;--bad:#3a1b1b;--nav:#12151cf2;--shadow:none}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Inter,system-ui,sans-serif}
+nav{position:sticky;top:0;z-index:50;background:var(--nav);backdrop-filter:blur(8px);border-bottom:2px solid var(--accent);display:flex;align-items:center;gap:4px;padding:8px 16px;overflow-x:auto;white-space:nowrap}
+nav a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;padding:6px 11px;border-radius:7px}
+nav a:hover{background:var(--soft);color:var(--ink)}nav a.on{background:var(--accent);color:#fff}
+nav button{margin-left:auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:5px 10px;cursor:pointer;font-size:15px}
+main{max-width:920px;margin:0 auto;padding:0 18px 80px}
+header.hero{padding:44px 0 10px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.tag{display:inline-block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1,h2,h3{font-family:'Source Serif 4',Georgia,serif;line-height:1.25}
+h1{font-size:2.3rem;margin:.2em 0}h2{font-size:1.65rem;margin:2.4em 0 .5em;padding-bottom:.25em;border-bottom:2px solid var(--accent)}h3{font-size:1.2rem;margin:1.6em 0 .4em;color:var(--accent2)}
+p{margin:.6em 0}.lead{color:var(--muted);font-size:1.05rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:16px 0;box-shadow:var(--shadow)}
+.box{border-left:4px solid var(--accent2);background:var(--def);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.box.key{border-color:#d49a00;background:var(--key)}.box.warn{border-color:var(--accent);background:var(--bad)}.box b.t{display:block;font-size:12px;letter-spacing:.07em;text-transform:uppercase;margin-bottom:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.step{margin:10px 0;padding-left:14px;border-left:3px solid var(--line)}.step>b:first-child{color:var(--accent2)}
+.sol{background:var(--ok);border-radius:10px;padding:10px 16px;margin:12px 0;font-weight:500}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:12px 0}th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right}th{background:var(--soft);font-weight:600}td:first-child,th:first-child{text-align:center}
+.tw{overflow-x:auto}table.l td,table.l th{text-align:left}
+mark{background:#ffe27a66;color:inherit;padding:0 3px;border-radius:3px;font-weight:600}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin:10px 0;background:var(--card)}summary{cursor:pointer;font-weight:600;color:var(--accent2)}
+.mjx-chtml{outline:0}mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;margin:.9em 0!important}
+.calc label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:3px}.calc input,.calc select{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin:10px 0}
+button.b{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font:inherit;font-weight:600;margin:4px 6px 4px 0}button.b.alt{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.kpi{background:var(--soft);border-radius:10px;padding:10px 12px}.kpi small{display:block;color:var(--muted);font-size:12px}.kpi b{font-size:1.15rem}
+.opt{display:block;width:100%;text-align:left;margin:5px 0;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer;font:inherit}.opt:hover{background:var(--soft)}.opt.right{background:var(--ok);border-color:#2e9e57}.opt.wrong{background:var(--bad);border-color:var(--accent)}
+.q p.fb{font-weight:600}svg text{fill:var(--muted);font-size:11px}
+footer{color:var(--muted);font-size:13px;text-align:center;padding:30px 0}
+@media(max-width:600px){h1{font-size:1.7rem}h2{font-size:1.35rem}.card{padding:14px}}
+/* ===== polish: overflow, spacing, consistency ===== */
+html{-webkit-text-size-adjust:100%}
+body{overflow-x:hidden}
+p,li,td,th,summary,h1,h2,h3{overflow-wrap:break-word}
+main>section,header.hero{min-width:0}
+h2{margin:2.4em 0 .6em}
+h3{margin:1.7em 0 .5em}h2+h3,section>h3:first-child{margin-top:1em}
+h3+.card,h3+.box,h3+.tw{margin-top:8px}
+.card>:first-child,.box>:first-child,.sol>:first-child{margin-top:0}
+.card>:last-child,.box>:last-child,.sol>:last-child,details>p:last-child{margin-bottom:0}
+nav{scrollbar-width:thin;gap:2px}
+nav a{flex:0 0 auto}
+nav button{position:sticky;right:0;flex:0 0 auto;box-shadow:-10px 0 8px -4px var(--nav)}
+.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.grid>.card{margin:0;overflow-x:auto;overflow-y:hidden}
+.grid>.card mjx-container:not([display=true]){display:inline-block;max-width:none}
+.step,.sol,.box{overflow-x:auto;overflow-y:hidden}
+.step mjx-container:not([display=true]),.sol mjx-container:not([display=true]){max-width:none}
+.card,.box,.step,.sol,details{min-width:0}
+.step{margin:12px 0}
+.sol{line-height:1.6}
+mjx-container,mjx-container *{overflow-wrap:normal!important;word-break:normal!important;white-space:nowrap}
+mjx-container:not([display=true]){display:inline-block;max-width:none;vertical-align:baseline}
+mjx-container[display=true]{display:block;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:.2em 0;margin:.8em 0!important}
+.tw{-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;margin:12px 0}
+.tw table{margin:0;min-width:520px}
+.tw table.l{min-width:640px}
+.tw tr:last-child td{border-bottom:0}
+table.l td,table.l th{vertical-align:top;text-align:left}
+table.l td:first-child{font-weight:600;min-width:130px}
+td,th{overflow-wrap:normal}
+details>summary{outline:0}details[open]>summary{margin-bottom:6px}
+.calc input,.calc select{width:100%;min-width:0;font-size:16px}
+.calc .row{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
+.calc h3{margin-bottom:.6em}
+.row>*{min-width:0}
+.kpi b{overflow-wrap:anywhere;display:block}
+button.b{min-height:40px}
+svg{max-width:100%;height:auto;display:block}
+footer{border-top:1px solid var(--line);margin-top:48px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(max-width:600px){main{padding:0 14px 60px}header.hero{padding-top:28px}nav{padding:6px 10px}table{font-size:13.5px}th,td{padding:6px 8px}button.b{width:100%;margin:4px 0}.card{padding:14px 14px}}
+@media print{nav{display:none}.card,.box,details{break-inside:avoid;box-shadow:none}}
+</style>
+</head>
+<body>
+<nav id="nav">
+<a href="#scen">Scenario</a><a href="#def">Definition</a><a href="#concept">Concept</a><a href="#cdf">CDF Method</a><a href="#mgf">MGF Method</a><a href="#compare">Compare</a><a href="#pit">PIT &amp; Pitfalls</a><a href="#practice">Practice</a><a href="#deriv">Derivations</a><a href="#formulas">Formulas</a><a href="#calc">Lab &amp; Quiz</a>
+<button id="th" title="Toggle theme" aria-label="Toggle theme">☀☾</button>
+</nav>
+<main>
+<header class="hero">
+<span class="tag">STAT 201 · Unit 4 · Transformations</span>
+<h1>CDF, MGF and PIT Methods</h1>
+<p class="lead">Three practical tools turn a known distribution into the distribution of a new variable: transforming cumulative probabilities directly, multiplying moment generating functions, and inverting a Uniform(0, 1) draw into any continuous model.</p>
+</header>
+
+<section id="scen">
+<h2>1 · A real-life case, solved</h2>
+<div class="card">
+<p>A reliability engineer builds a simulation for a wind turbine farm. The software only supplies standard random draws \(U\) uniformly spread across \((0,1)\). One draw returns \(u=0.6321\). From that single number, the engineer needs two simulated quantities: a gap between maintenance requests following \(\text{Exponential}(\text{rate } \lambda=0.5\text{ per hour})\), and a bearing lifetime following \(\text{Weibull}(k=2,\theta=100\text{ hours})\). How do you convert \(u=0.6321\) into both values?</p>
+<div class="step"><b>Step 1 · Write the target CDF.</b> The <b>cumulative distribution function (CDF)</b> \(F_X(x)=P(X \le x)\) gives the probability of observing at most \(x\). For \(\text{Exponential}(\lambda)\), \(F_X(x)=1-e^{-\lambda x}\) for \(x \gt 0\). Set \(u=1-e^{-\lambda x}\) and solve for \(x\):
+\[e^{-\lambda x}=1-u \implies-\lambda x=\ln(1-u) \implies x=-\frac{1}{\lambda}\ln(1-u).\]</div>
+<div class="step"><b>Step 2 · Compute the Exponential draw.</b> Substitute \(\lambda=0.5\) and \(u=0.6321\). First compute \(1-u=1-0.6321=0.3679\). Taking the natural logarithm gives \(\ln(0.3679) \approx-0.999944\). Divide by \(-0.5\):
+\[x_{\text{exp}}=-\frac{1}{0.5}(-0.999944) \approx 2.000\text{ hours}.\]</div>
+<div class="step"><b>Step 3 · Invert the Weibull CDF.</b> For \(\text{Weibull}(k,\theta)\), \(F_X(x)=1-e^{-(x/\theta)^k}\) for \(x \gt 0\). Setting equal to \(u\) gives \(e^{-(x/\theta)^k}=1-u\), then \((x/\theta)^k=-\ln(1-u)=\ln\!\bigl(\frac{1}{1-u}\bigr)\), so \(x=\theta\bigl[-\ln(1-u)\bigr]^{1/k}\).</div>
+<div class="step"><b>Step 4 · Compute the Weibull draw.</b> Plug in \(k=2\), \(\theta=100\), and \(-\ln(1-0.6321) \approx 0.999944\):
+\[x_{\text{weib}}=100\sqrt{0.999944} \approx 99.997\text{ hours}.\]</div>
+<div class="sol">Using the inverse Probability Integral Transform, the same draw \(u=0.6321\) becomes a \(2.000\text{-hour}\) Exponential wait time and a \(99.997\text{-hour}\) Weibull lifetime. Repeating with thousands of independent draws reproduces both distributions.</div>
+</div>
+</section>
+
+<section id="def">
+<h2>2 · Definition</h2>
+<p>When a new variable \(Y=g(X)\) is formed from a random variable \(X\), we often want the distribution of \(Y\) without relying on a one-to-one derivative formula. This guide covers <mark>the CDF technique</mark> (rewriting \(P(Y \le y)\) in terms of \(X\)), <mark>the MGF technique</mark> (matching moment generating functions), and <mark>the Probability Integral Transform (PIT)</mark> (linking any continuous CDF to \(\text{Uniform}(0,1)\)).</p>
+<div class="box"><b class="t">Core definitions</b>
+A <b>support</b> is the set of values where a random variable has positive density or probability. A function is <b>strictly increasing</b> on an interval if \(x_1 \lt x_2\) always implies \(F_X(x_1) \lt F_X(x_2)\). An <b>MGF (moment generating function)</b> is \(M_X(t)=E[e^{tX}]\), defined for all \(t\) in an interval where the expectation is finite. Two variables are <b>i.i.d.</b> (independent and identically distributed) when they do not affect one another and share the same distribution.</div>
+<div class="grid">
+<div class="card"><b>CDF technique</b><br>Find \(F_Y(y)=P(g(X) \le y)\) using \(F_X\), then differentiate to get \(f_Y(y)=\frac{d}{dy}F_Y(y)\) on the valid \(y\)-support. Works even when \(g\) folds two values together (like \(X^2\) or \(|X|\)).</div>
+<div class="card"><b>MGF technique</b><br>Compute \(M_Y(t)=E[e^{tY}]\). By the <b>uniqueness theorem</b>, if two distributions have the same finite MGF on an open interval containing \(t=0\), they are the exact same distribution.</div>
+<div class="card"><b>PIT (Forward &amp; Backward)</b><br>Forward: if \(X\) is continuous with strictly increasing CDF \(F_X\), then \(U=F_X(X) \sim U(0,1)\). Backward: if \(U \sim U(0,1)\), then \(X=F_X^{-1}(U)\) has CDF \(F_X\). Here \(F_X^{-1}\) is the <b>quantile function</b>.</div>
+</div>
+</section>
+
+<section id="concept">
+<h2>3 · The idea in plain words</h2>
+<div class="card">
+<p>Think of a CDF curve \(u=F_X(x)\) as a probability ruler. The vertical axis measures cumulative probability from \(0\) to \(1\). If you slice that vertical axis into equal bands of height \(0.20\) and project them across to the curve and straight down to the \(x\)-axis, every band holds the exact same probability mass (\(20\%\)). Where the CDF climbs steeply, the horizontal slices pack tightly together; that is where the density \(f_X(x)\) is tall. Where the CDF flattens out in the right tail, the horizontal slices stretch wide; that is where observations are rare.</p>
+<svg viewBox="0 0 640 250" width="100%" role="img" aria-label="Probability Integral Transform mapping equal vertical probability bands on U in (0,1) through an Exponential CDF curve to unevenly spaced intervals on x">
+  <line x1="70" y1="215" x2="590" y2="215" stroke="var(--muted)" stroke-width="1.5"/><line x1="70" y1="215" x2="70" y2="22" stroke="var(--muted)" stroke-width="1.5"/><line x1="70" y1="30" x2="575" y2="30" stroke="var(--line)" stroke-width="1" stroke-dasharray="5,4"/>
+  <rect x="62" y="178" width="8" height="37" fill="var(--accent2)" opacity="0.35"/><rect x="62" y="141" width="8" height="37" fill="var(--accent)" opacity="0.35"/><rect x="62" y="104" width="8" height="37" fill="#2e7d5b" opacity="0.35"/><rect x="62" y="67" width="8" height="37" fill="#d49a00" opacity="0.35"/><rect x="62" y="30" width="8" height="37" fill="var(--muted)" opacity="0.25"/>
+  <line x1="70" y1="178" x2="96.6" y2="178" stroke="var(--accent2)" stroke-width="1.2" stroke-dasharray="4,3"/><line x1="70" y1="141" x2="130.8" y2="141" stroke="var(--accent)" stroke-width="1.2" stroke-dasharray="4,3"/><line x1="70" y1="104" x2="179.1" y2="104" stroke="#2e7d5b" stroke-width="1.2" stroke-dasharray="4,3"/><line x1="70" y1="67" x2="261.6" y2="67" stroke="#d49a00" stroke-width="1.2" stroke-dasharray="4,3"/>
+  <line x1="96.6" y1="178" x2="96.6" y2="215" stroke="var(--accent2)" stroke-width="1.2" stroke-dasharray="4,3"/><line x1="130.8" y1="141" x2="130.8" y2="215" stroke="var(--accent)" stroke-width="1.2" stroke-dasharray="4,3"/><line x1="179.1" y1="104" x2="179.1" y2="215" stroke="#2e7d5b" stroke-width="1.2" stroke-dasharray="4,3"/><line x1="261.6" y1="67" x2="261.6" y2="215" stroke="#d49a00" stroke-width="1.2" stroke-dasharray="4,3"/>
+  <rect x="70" y="215" width="26.6" height="8" fill="var(--accent2)" opacity="0.45"/><rect x="96.6" y="215" width="34.2" height="8" fill="var(--accent)" opacity="0.45"/><rect x="130.8" y="215" width="48.3" height="8" fill="#2e7d5b" opacity="0.45"/><rect x="179.1" y="215" width="82.5" height="8" fill="#d49a00" opacity="0.45"/><rect x="261.6" y="215" width="308.4" height="8" fill="var(--muted)" opacity="0.25"/>
+  <polyline fill="none" stroke="var(--accent2)" stroke-width="2.6" points="70.0,215.0 81.9,197.4 93.8,181.5 105.7,167.1 117.6,154.0 129.5,142.2 141.4,131.5 153.3,121.9 165.2,113.1 177.1,105.2 189.0,98.1 201.0,91.6 212.9,85.7 224.8,80.4 236.7,75.6 248.6,71.3 260.5,67.4 272.4,63.8 284.3,60.6 296.2,57.7 308.1,55.0 320.0,52.7 331.9,50.5 343.8,48.5 355.7,46.8 367.6,45.2 379.5,43.7 391.4,42.4 403.3,41.2 415.2,40.2 427.1,39.2 439.0,38.3 451.0,37.5 462.9,36.8 474.8,36.2 486.7,35.6 498.6,35.1 510.5,34.6 522.4,34.1 534.3,33.7 546.2,33.4 558.1,33.1 570.0,32.8"/>
+  <circle cx="96.6" cy="178" r="3.5" fill="var(--accent2)"/><circle cx="130.8" cy="141" r="3.5" fill="var(--accent)"/><circle cx="179.1" cy="104" r="3.5" fill="#2e7d5b"/><circle cx="261.6" cy="67" r="3.5" fill="#d49a00"/>
+  <text x="54" y="218" text-anchor="end">0.0</text><text x="54" y="181" text-anchor="end">0.2</text><text x="54" y="144" text-anchor="end">0.4</text><text x="54" y="107" text-anchor="end">0.6</text><text x="54" y="70" text-anchor="end">0.8</text><text x="54" y="34" text-anchor="end">1.0</text>
+  <text x="70" y="238" text-anchor="middle">0</text><text x="96.6" y="238" text-anchor="middle">0.22</text><text x="130.8" y="238" text-anchor="middle">0.51</text><text x="179.1" y="238" text-anchor="middle">0.92</text><text x="261.6" y="238" text-anchor="middle">1.61</text><text x="415" y="238" text-anchor="middle">x (longer intervals in the tail)</text>
+  <text x="315" y="128" fill="var(--accent2)" font-weight="600">u = F(x) = 1 - e^(-x)</text><text x="22" y="125" transform="rotate(-90 22 125)" text-anchor="middle">U = F(X) ~ Uniform(0,1)</text>
+</svg>
+</div>
+<div class="box key"><b class="t">Big picture</b>The CDF method reads the probability ruler forward to find a density, PIT walks it sideways to turn uniform draws into any continuous distribution, and the MGF method skips densities entirely when independent random variables are added together.</div>
+</section>
+
+<section id="cdf">
+<h2>4 · Method II: The CDF technique</h2>
+<p>To find the PDF (probability density function) of \(Y=g(X)\), start from \(F_Y(y)=P(Y \le y)=P(g(X) \le y)\), rewrite the event in terms of \(X\), evaluate using \(F_X\), and differentiate with respect to \(y\). (Lecture notes sometimes say "using \(f_X\)" informally, though the step directly evaluates \(F_X\).)</p>
+
+<h3>Example 1 · Square of a Uniform(0, 1) variable</h3>
+<div class="card">
+<p>Let \(X \sim U(0,1)\) with \(F_X(x)=x\) for \(0 \lt x \lt 1\), and set \(Y=X^2\). Since \(X \in (0,1)\), we also have \(0 \lt Y \lt 1\).</p>
+<div class="step"><b>Step 1 · Set up the CDF.</b> For \(0 \lt y \lt 1\), since \(X \gt 0\), \(X^2 \le y\) is equivalent to \(X \le \sqrt{y}\):
+\[F_Y(y)=P(X^2 \le y)=P(X \le \sqrt{y})=F_X(\sqrt{y})=\frac{\sqrt{y}-0}{1-0}=\sqrt{y}.\]</div>
+<div class="step"><b>Step 2 · Differentiate.</b> Take the derivative with respect to \(y\) on \(0 \lt y \lt 1\):
+\[f_Y(y)=\frac{d}{dy}\bigl(y^{1/2}\bigr)=\frac{1}{2}y^{-1/2}=\frac{1}{2\sqrt{y}},\qquad 0 \lt y \lt 1.\]</div>
+<div class="sol">\(Y \sim \text{Beta}\!\bigl(\tfrac{1}{2},1\bigr)\), since \(B(\tfrac{1}{2},1)=\frac{\Gamma(1/2)\Gamma(1)}{\Gamma(3/2)}=\frac{\sqrt{\pi}}{(\sqrt{\pi}/2)}=2\). (Outside \((0,1)\), \(f_Y(y)=0\).)</div>
+<p style="font-size:13px;color:var(--muted)">Note on lecture notes: the upper bound \(y \lt 1\) is omitted in the original line, writing only \(y \gt 0\). Also, the serif on the numeral \(1\) can look like \(7/2\); the true distribution is \(\text{Beta}(1/2,1)\).</p>
+</div>
+
+<h3>Example 2 · Square of a standard normal variable</h3>
+<div class="card">
+<p>Let \(Z \sim N(0,1)\) with density \(\phi(z)=\frac{1}{\sqrt{2\pi}}e^{-z^2/2}\), and let \(Y=Z^2\). Since \(Z\) can be negative or positive, \(Y \gt 0\) is two-to-one.</p>
+<div class="step"><b>Step 1 · Rewrite the inequality.</b> For \(y \gt 0\):
+\[F_Y(y)=P(Z^2 \le y)=P(-\sqrt{y} \le Z \le \sqrt{y})=F_Z(\sqrt{y})-F_Z(-\sqrt{y}).\]</div>
+<div class="step"><b>Step 2 · Differentiate with the chain rule.</b> Note \(\phi(-\sqrt{y})=\phi(\sqrt{y})\) because \(\phi\) is even:
+\[f_Y(y)=\phi(\sqrt{y})\cdot\frac{1}{2\sqrt{y}}-\phi(-\sqrt{y})\cdot\left(-\frac{1}{2\sqrt{y}}\right)=2\cdot\frac{1}{\sqrt{2\pi}}e^{-y/2}\cdot\frac{1}{2\sqrt{y}}=\frac{1}{\sqrt{2\pi y}}e^{-y/2},\quad y \gt 0.\]</div>
+<div class="sol">\(Y \sim \chi^2(1)\) (chi-square with \(1\) degree of freedom, equal to \(\text{Gamma}(\tfrac{1}{2},\text{rate }\tfrac{1}{2})\)). For \(y \le 0\), \(F_Y(y)=0\) and \(f_Y(y)=0\).</div>
+</div>
+
+<h3>Example 3 · Minimum of two independent Exponentials</h3>
+<div class="card">
+<p>Let \(X_1,X_2\) be independent \(\text{Exponential}(\lambda)\) random variables (\(\lambda \gt 0\)). Find the PDF of \(Y=\min(X_1,X_2)\).</p>
+<div class="step"><b>Step 1 · Use the survival probability.</b> The minimum exceeds \(y\) if and only if both variables exceed \(y\). For \(y \gt 0\):
+\[P(Y \gt y)=P(X_1 \gt y,X_2 \gt y)=P(X_1 \gt y)\cdot P(X_2 \gt y)=\bigl(e^{-\lambda y}\bigr)\bigl(e^{-\lambda y}\bigr)=e^{-2\lambda y}.\]</div>
+<div class="step"><b>Step 2 · Convert to CDF and differentiate.</b>
+\[F_Y(y)=1-P(Y \gt y)=1-e^{-2\lambda y} \implies f_Y(y)=\frac{d}{dy}\bigl(1-e^{-2\lambda y}\bigr)=2\lambda e^{-2\lambda y},\quad y \gt 0.\]</div>
+<div class="sol">\(Y \sim \text{Exponential}(2\lambda)\), with PDF \(f_Y(y)=2\lambda e^{-2\lambda y}\) for \(y \gt 0\) (and \(0\) for \(y \le 0\)).</div>
+<p style="font-size:13px;color:var(--muted)">Note on lecture notes: the handwritten solution stops at \(F_Y(y)=1-e^{-2\lambda y}\) and names \(\text{Exp}(2\lambda)\) without differentiating to write the requested PDF \(f_Y(y)=2\lambda e^{-2\lambda y}\).</p>
+</div>
+
+<h3>Example 4 · Folding Uniform(-1, 1) with \(Y=|X|\)</h3>
+<div class="card">
+<p>Let \(X \sim \text{Uniform}(-1,1)\), so \(f_X(x)=\frac{1}{2}\) and \(F_X(x)=\frac{x+1}{2}\) for \(-1 \lt x \lt 1\). Find the PDF of \(Y=|X|\).</p>
+<div class="step"><b>Step 1 · Evaluate the CDF on \(0 \lt y \lt 1\).</b>
+\[F_Y(y)=P(|X|\le y)=P(-y \le X \le y)=F_X(y)-F_X(-y)=\frac{y+1}{2}-\frac{-y+1}{2}=\frac{2y}{2}=y.\]</div>
+<div class="step"><b>Step 2 · Differentiate.</b> \(f_Y(y)=\frac{d}{dy}(y)=1\) for \(0 \lt y \lt 1\), with \(F_Y(y)=0\) for \(y \le 0\) and \(F_Y(y)=1\) for \(y \ge 1\).</div>
+<div class="sol">\(Y \sim \text{Uniform}(0,1)\). (Lecture notes omit the explicit domain \(0 \lt y \lt 1\).)</div>
+</div>
+</section>
+
+<section id="mgf">
+<h2>5 · Method III: The MGF technique</h2>
+<p>For a sum of independent random variables \(Y=X_1+X_2\), the MGF factors into a product: \(M_{X_1+X_2}(t)=E[e^{tX_1}e^{tX_2}]=M_{X_1}(t)M_{X_2}(t)\). If the product matches a known MGF on an open interval around \(t=0\), uniqueness identifies the distribution of \(Y\).</p>
+
+<div class="card">
+<div class="step"><b>Example 1 · Sum of independent Poissons.</b> Let \(X_1 \sim \text{Poisson}(\lambda_1)\) and \(X_2 \sim \text{Poisson}(\lambda_2)\) be independent, with \(M_{X_i}(t)=e^{\lambda_i(e^t-1)}\) for all \(t \in \mathbb{R}\).
+\[M_{X_1+X_2}(t)=e^{\lambda_1(e^t-1)} \cdot e^{\lambda_2(e^t-1)}=e^{(\lambda_1+\lambda_2)(e^t-1)} \implies X_1+X_2 \sim \text{Poisson}(\lambda_1+\lambda_2).\]</div>
+<div class="step"><b>Example 2 · Sum of independent Normals.</b> Let \(X_1 \sim N(\mu_1,\sigma_1^2)\) and \(X_2 \sim N(\mu_2,\sigma_2^2)\) be independent, with \(M_{X_i}(t)=e^{\mu_i t+\frac{1}{2}\sigma_i^2 t^2}\) for all \(t \in \mathbb{R}\). (This corrects a faint subscript overwrite of \(\sigma_2^2\) in the notes.)
+\[M_{X_1+X_2}(t)=e^{(\mu_1+\mu_2)t+\frac{1}{2}(\sigma_1^2+\sigma_2^2)t^2} \implies X_1+X_2 \sim N(\mu_1+\mu_2,\sigma_1^2+\sigma_2^2).\]</div>
+<div class="step"><b>Example 3 · Affine transform of a Normal.</b> Let \(X \sim N(\mu,\sigma^2)\) and \(Y=aX+b\) with \(a \ne 0\). Then:
+\[M_Y(t)=E[e^{t(aX+b)}]=e^{bt}E[e^{(at)X}]=e^{bt}\exp\!\left(\mu(at)+\tfrac{1}{2}\sigma^2(at)^2\right)=\exp\!\left((a\mu+b)t+\tfrac{1}{2}(a\sigma)^2 t^2\right).\]
+Thus \(Y \sim N(a\mu+b,a^2\sigma^2)\). If \(a=0\), \(Y=b\) is degenerate (constant) with \(M_Y(t)=e^{bt}\).</div>
+<div class="step"><b>Example 4 · Sum of independent Gammas (common rate).</b> Let \(X_1 \sim \text{Gamma}(\alpha_1,\beta)\) and \(X_2 \sim \text{Gamma}(\alpha_2,\beta)\) be independent using the shape-rate parameterization, so \(M_{X_i}(t)=\bigl(\frac{\beta}{\beta-t}\bigr)^{\alpha_i}\) for \(t \lt \beta\).
+\[M_{X_1+X_2}(t)=\left(\frac{\beta}{\beta-t}\right)^{\alpha_1}\left(\frac{\beta}{\beta-t}\right)^{\alpha_2}=\left(\frac{\beta}{\beta-t}\right)^{\alpha_1+\alpha_2},\quad t \lt \beta.\]
+By uniqueness, \(X_1+X_2 \sim \text{Gamma}(\alpha_1+\alpha_2,\beta)\). (Notes omit the domain restriction \(t \lt \beta\).)</div>
+</div>
+</section>
+
+<section id="compare">
+<h2>6 · Comparing all four 1D transformation methods</h2>
+<div class="tw"><table class="l">
+<tr><th>Method</th><th>Core formula</th><th>Best used when</th><th>Watch out for</th></tr>
+<tr><td>Change of variable</td><td>\(f_Y(y)=\sum f_X(x_i)\left|\frac{dx_i}{dy}\right|\)</td><td>One-to-one or simple two-to-one smooth maps of a continuous RV</td><td>Missing Jacobian factor or wrong branch count</td></tr>
+<tr><td>CDF technique</td><td>\(F_Y(y)=P(g(X) \le y)\), then \(F_Y'(y)\)</td><td>Non-monotone maps (\(X^2\), \(|X|\)), minimums, maximums, and piecewise supports</td><td>Forgetting endpoints of the \(y\)-support or sign reversals when dividing</td></tr>
+<tr><td>MGF technique</td><td>\(M_Y(t)=E[e^{tY}]\), match known form</td><td>Sums of independent RVs (Poisson, Normal, Gamma with same rate) and affine shifts</td><td>Checking the valid \(t\)-domain around \(0\); independence is required for products</td></tr>
+<tr><td>Probability integral transform</td><td>\(U=F_X(X)\) and \(X=F_X^{-1}(U)\)</td><td>Random variable simulation and converting continuous variables to \(\text{Uniform}(0,1)\)</td><td>Requires a continuous, strictly increasing CDF on the support</td></tr>
+</table></div>
+</section>
+
+<section id="pit">
+<h2>7 · Method IV: PIT examples and pitfalls</h2>
+<p>Forward PIT converts a continuous variable \(X\) with strictly increasing CDF \(F_X\) into \(U=F_X(X) \sim U(0,1)\). Backward (inverse) PIT turns \(U \sim U(0,1)\) into \(X=F_X^{-1}(U) \sim F_X\). Complete proofs appear in Section 9 (D1).</p>
+
+<div class="card">
+<div class="step"><b>PIT Ex 1 · Exponential forward.</b> Let \(X \sim \text{Exp}(\lambda)\) (\(\lambda \gt 0\)) with \(F_X(x)=1-e^{-\lambda x}\) for \(x \gt 0\). Define \(U=1-e^{-\lambda X}\). For \(0 \lt u \lt 1\):
+\[F_U(u)=P(1-e^{-\lambda X} \le u)=P(e^{-\lambda X} \ge 1-u)=P(-\lambda X \ge \ln(1-u))=P\!\left(X \le-\frac{1}{\lambda}\ln(1-u)\right).\]
+Evaluating \(F_X\) cancels the two minus signs in the exponent:
+\[F_U(u)=1-e^{-\lambda\left(-\frac{1}{\lambda}\ln(1-u)\right)}=1-e^{\ln(1-u)}=1-(1-u)=u,\qquad 0 \lt u \lt 1.\]
+Differentiating gives \(f_U(u)=1\) on \((0,1)\), so \(U \sim \text{Uniform}(0,1)\).</div>
+<div class="step"><b>PIT Ex 2 · Exponential inverse.</b> Set \(X=-\frac{1}{\lambda}\ln(1-U)\) with \(U \sim U(0,1)\) and \(\lambda \gt 0\). For \(x \gt 0\), note \(0 \lt 1-e^{-\lambda x} \lt 1\), so:
+\[F_X(x)=P\!\left(-\frac{1}{\lambda}\ln(1-U) \le x\right)=P(\ln(1-U) \ge-\lambda x)=P(1-U \ge e^{-\lambda x})=P(U \le 1-e^{-\lambda x})=1-e^{-\lambda x}.\]
+Differentiating yields \(f_X(x)=\lambda e^{-\lambda x}\) for \(x \gt 0\) (and \(0\) for \(x \le 0\)).</div>
+<div class="step"><b>PIT Ex 3 · Uniform\((a,b)\) forward.</b> Let \(X \sim U(a,b)\) with \(a \lt b\) and \(F_X(x)=\frac{x-a}{b-a}\) for \(a \le x \le b\). (Lecture notes have a typo writing \(X \sim U(0,1)\) in the prompt.) Set \(U=\frac{X-a}{b-a}\). For \(0 \lt u \lt 1\):
+\[F_U(u)=P(X \le a+u(b-a))=\frac{[a+u(b-a)]-a}{b-a}=\frac{u(b-a)}{b-a}=u \implies f_U(u)=1,\quad 0 \lt u \lt 1.\]</div>
+<div class="step"><b>PIT Ex 4 · Weibull inverse.</b> For \(F_X(x)=1-e^{-(x/\theta)^k}\) (\(x \gt 0,k \gt 0,\theta \gt 0\)), solve \(u=1-e^{-(x/\theta)^k}\) to get \(X=\theta\bigl[\ln\frac{1}{1-U}\bigr]^{1/k}\). Then for \(x \gt 0\):
+\[F_X(x)=P(U \le 1-e^{-(x/\theta)^k})=1-e^{-(x/\theta)^k},\]
+\[f_X(x)=-e^{-(x/\theta)^k}\frac{d}{dx}\!\left[-\left(\frac{x}{\theta}\right)^k\right]=+e^{-(x/\theta)^k}\frac{d}{dx}\!\left[\left(\frac{x}{\theta}\right)^k\right]=\frac{k}{\theta}\left(\frac{x}{\theta}\right)^{k-1}e^{-(x/\theta)^k},\quad x \gt 0.\]
+(Lecture notes drop the inner minus sign in the intermediate derivative line before recovering the correct final PDF.)</div>
+</div>
+
+<div class="box warn"><b class="t">Common pitfalls to check on every problem</b>
+<b>1. Negative scaling in \(Y=aX+b\).</b> When \(a \lt 0\), dividing by \(a\) reverses the inequality, so \(F_Y(y)=1-F_X\bigl(\frac{y-b}{a}\bigr)\) and \(f_Y(y)=-\frac{1}{a}f_X\bigl(\frac{y-b}{a}\bigr)=\frac{1}{|a|}f_X\bigl(\frac{y-b}{a}\bigr)\). The density stays non-negative and the variance is always \(a^2\sigma^2\).<br>
+<b>2. Missing support boundaries.</b> For \(U(0,1)\) transformed by \(X^2\) or \(|X|\) on \((-1,1)\), writing only \(y \gt 0\) loses the upper limit \(y \lt 1\).<br>
+<b>3. Forgetting the exponent or factor of \(1/2\).</b> In moments like \(E[1/X^2]\), keep every constant in \(f_X(x)\) and subtract \((E[Y])^2\), never \(E[Y]\).</div>
+</section>
+
+<section id="practice">
+<h2>8 · Solved problems</h2>
+
+<h3>Problem 1 · Cube of a power density via CDF</h3>
+<div class="card">
+<p>Let \(f_X(x)=3x^2\) for \(0 \lt x \lt 1\). Find the distribution, mean, and variance of \(Y=X^3\) using the CDF method.</p>
+<div class="step"><b>Step 1 · Find \(F_Y(y)\).</b> Since \(0 \lt X \lt 1\), the support of \(Y\) is \(0 \lt y \lt 1\).
+\[F_Y(y)=P(X^3 \le y)=P(X \le y^{1/3})=\int_0^{y^{1/3}} 3x^2\,dx=\bigl[x^3\bigr]_0^{y^{1/3}}=y,\qquad 0 \lt y \lt 1.\]</div>
+<div class="step"><b>Step 2 · Differentiate and compute moments.</b> \(f_Y(y)=1\) for \(0 \lt y \lt 1\), so \(Y \sim U(0,1)\). Using \(a=0,b=1\):
+\[E[Y]=\frac{b+a}{2}=\frac{1+0}{2}=\frac{1}{2},\qquad \text{Var}(Y)=\frac{(b-a)^2}{12}=\frac{(1-0)^2}{12}=\frac{1}{12}.\]</div>
+<div class="sol">\(Y \sim \text{Uniform}(0,1)\) on \((0,1)\), with \(E[Y]=\frac{1}{2}\) and \(\text{Var}(Y)=\frac{1}{12}\).</div>
+<p style="font-size:13px;color:var(--muted)">Note on lecture notes: the final lines label these \(E[X]\) and \(\text{Var}(X)\) instead of \(E[Y]\) and \(\text{Var}(Y)\), and write \((1-0)/2\) instead of \((b+a)/2=(1+0)/2\).</p>
+</div>
+
+<h3>Problem 2 · Combined insurance loss from three cities</h3>
+<div class="card">
+<p>A firm insures homes in three independent cities \(J,K,L\) with MGFs \(M_J(t)=(1-2t)^{-3}\), \(M_K(t)=(1-2t)^{-2.5}\), and \(M_L(t)=(1-2t)^{-4.5}\) for \(t \lt \frac{1}{2}\). Let \(X=J+K+L\). Find the distribution of \(X\) and compute \(E[X^3]\).</p>
+<div class="step"><b>Step 1 · Multiply MGFs.</b> By independence, add the exponents \(-3-2.5-4.5=-10\):
+\[M_X(t)=(1-2t)^{-3}(1-2t)^{-2.5}(1-2t)^{-4.5}=(1-2t)^{-10}=\left(\frac{1/2}{1/2-t}\right)^{10},\quad t \lt \frac{1}{2}.\]</div>
+<div class="step"><b>Step 2 · Differentiate three times.</b>
+\[M_X'(t)=20(1-2t)^{-11},\qquad M_X''(t)=440(1-2t)^{-12},\qquad M_X'''(t)=10{,}560(1-2t)^{-13}.\]
+(Check: \((-10)(-2)=20\), \(20(-11)(-2)=440\), and \(440(-12)(-2)=10{,}560\).)</div>
+<div class="sol">Setting \(t=0\) gives \(E[X^3]=M_X'''(0)=10{,}560\). In shape-rate form, \(X \sim \text{Gamma}(10,\text{rate }\frac{1}{2})\), which is identically \(\text{Gamma}(10,\text{scale } 2)\) and \(\chi^2_{20}\).</div>
+</div>
+
+<h3>Problem 3 · Mean and variance of \(Y=Z^2\) via the Gamma integral</h3>
+<div class="card">
+<p>Given \(f_Y(y)=\frac{1}{\sqrt{2\pi}}y^{-1/2}e^{-y/2}\) for \(y \gt 0\) (from Section 4, Example 2), find \(E[Y]\) and \(\text{Var}(Y)\) directly.</p>
+<div class="step"><b>Step 1 · Substitute \(u=y/2\), so \(y=2u\) and \(dy=2\,du\).</b>
+\[E[Y]=\frac{1}{\sqrt{2\pi}}\int_0^\infty y^{1/2}e^{-y/2}\,dy=\frac{1}{\sqrt{2\pi}}\int_0^\infty (2u)^{1/2}e^{-u}\cdot 2\,du=\frac{2}{\sqrt{\pi}}\int_0^\infty u^{3/2-1}e^{-u}\,du=\frac{2}{\sqrt{\pi}}\Gamma\!\left(\frac{3}{2}\right).\]
+Since \(\Gamma(\frac{3}{2})=\frac{1}{2}\Gamma(\frac{1}{2})=\frac{\sqrt{\pi}}{2}\), we get \(E[Y]=\frac{2}{\sqrt{\pi}}\cdot\frac{\sqrt{\pi}}{2}=1\).</div>
+<div class="step"><b>Step 2 · Compute \(E[Y^2]\) and \(\text{Var}(Y)\).</b>
+\[E[Y^2]=\frac{1}{\sqrt{2\pi}}\int_0^\infty y^{3/2}e^{-y/2}\,dy=\frac{1}{\sqrt{2\pi}}\int_0^\infty (2u)^{3/2}e^{-u}\cdot 2\,du=\frac{4}{\sqrt{\pi}}\Gamma\!\left(\frac{5}{2}\right)=\frac{4}{\sqrt{\pi}}\cdot\frac{3}{2}\cdot\frac{1}{2}\sqrt{\pi}=3.\]
+Hence \(\text{Var}(Y)=E[Y^2]-(E[Y])^2=3-1^2=2\).</div>
+<div class="sol">\(E[Y]=1\) and \(\text{Var}(Y)=2\), matching \(\chi^2(\nu)\) with mean \(\nu=1\) and variance \(2\nu=2\).</div>
+</div>
+
+<h3>Problem 4 · Reciprocal of a Gamma(3, 1) variable</h3>
+<div class="card">
+<p>Let \(X\) have density \(f_X(x)=\frac{1}{2}x^2 e^{-x}\) for \(x \gt 0\) (i.e., \(\text{Gamma}(3,\text{rate } 1)\)), and let \(Y=1/X\). Find \(E[Y]\), \(\text{Var}(Y)\), and \(\text{SD}(Y)\).</p>
+<div class="step"><b>Step 1 · Compute \(E[Y]\).</b>
+\[E[Y]=\int_0^\infty \frac{1}{x}\cdot\frac{1}{2}x^2 e^{-x}\,dx=\frac{1}{2}\int_0^\infty x e^{-x}\,dx=\frac{1}{2}\Gamma(2)=\frac{1}{2}\cdot 1!=\frac{1}{2}.\]</div>
+<div class="step"><b>Step 2 · Compute \(E[Y^2]\), keeping the factor \(\frac{1}{2}\).</b>
+\[E[Y^2]=\int_0^\infty \frac{1}{x^2}\cdot\frac{1}{2}x^2 e^{-x}\,dx=\frac{1}{2}\int_0^\infty e^{-x}\,dx=\frac{1}{2}\bigl[-e^{-x}\bigr]_0^\infty=\frac{1}{2}.\]</div>
+<div class="step"><b>Step 3 · Compute variance and standard deviation.</b>
+\[\text{Var}(Y)=E[Y^2]-(E[Y])^2=\frac{1}{2}-\left(\frac{1}{2}\right)^2=\frac{1}{2}-\frac{1}{4}=\frac{1}{4},\qquad \text{SD}(Y)=\sqrt{\frac{1}{4}}=\frac{1}{2}.\]</div>
+<div class="sol">\(E[Y]=\frac{1}{2}\), \(\text{Var}(Y)=\frac{1}{4}\), and \(\text{SD}(Y)=\frac{1}{2}\).</div>
+<p style="font-size:13px;color:var(--muted)">Note on lecture notes: three slips appear on that page: (1) dropping \(\frac{1}{2}\) in \(E[Y^2]\), giving \(1\) instead of \(\frac{1}{2}\); (2) subtracting \(E[Y]\) instead of \((E[Y])^2\); and (3) stopping at variance without taking the square root for \(\text{SD}(Y)\).</p>
+</div>
+</section>
+
+<section id="deriv">
+<h2>9 · Derivations</h2>
+<details open><summary>D1 · Forward and backward proofs of the Probability Integral Transform</summary>
+<p>Assume \(X\) is continuous and \(F_X\) is strictly increasing on the support of \(X\). Then \(F_X^{-1}(u)\) exists uniquely for every \(u \in (0,1)\), and \(F_X(x) \in [0,1]\) for all real \(x\).</p>
+<p><b>Forward proof (\(U=F_X(X) \sim U(0,1)\)):</b> For \(0 \lt u \lt 1\), applying the strictly increasing inverse \(F_X^{-1}\) to both sides of the inequality preserves its direction:</p>
+\[F_U(u)=P(U \le u)=P(F_X(X) \le u)=P(X \le F_X^{-1}(u))=F_X(F_X^{-1}(u))=u.\]
+<p>For \(u \le 0\), \(F_U(u)=0\); for \(u \ge 1\), \(F_U(u)=1\). Thus \(U \sim \text{Uniform}(0,1)\).</p>
+<p><b>Backward proof (\(X=F_X^{-1}(U)\) has CDF \(F_X\)):</b> Let \(U \sim U(0,1)\) and set \(X=F_X^{-1}(U)\). For any \(x\) in the support of \(X\), \(0 \lt F_X(x) \lt 1\), and applying the strictly increasing function \(F_X\) to both sides gives:</p>
+\[P(X \le x)=P(F_X^{-1}(U) \le x)=P(U \le F_X(x))=F_U(F_X(x))=F_X(x).\]
+<p>Therefore \(X=F_X^{-1}(U)\) has CDF \(F_X\).</p></details>
+
+<details><summary>D2 · Affine Normal transformation \(Y=aX+b\) via the CDF method (both signs of \(a\))</summary>
+<p>Let \(X \sim N(\mu,\sigma^2)\) and \(a \ne 0\). (Lecture notes cover only \(a \gt 0\); below are both cases.)</p>
+<p><b>Case \(a \gt 0\):</b> \(F_Y(y)=P(aX+b \le y)=P\bigl(X \le \frac{y-b}{a}\bigr)=F_X\bigl(\frac{y-b}{a}\bigr)\). Differentiating gives \(f_Y(y)=\frac{1}{a}f_X\bigl(\frac{y-b}{a}\bigr)\).</p>
+<p><b>Case \(a \lt 0\):</b> Dividing by a negative number flips the inequality: \(F_Y(y)=P\bigl(X \ge \frac{y-b}{a}\bigr)=1-F_X\bigl(\frac{y-b}{a}\bigr)\). Differentiating gives \(f_Y(y)=-\frac{1}{a}f_X\bigl(\frac{y-b}{a}\bigr)=\frac{1}{|a|}f_X\bigl(\frac{y-b}{a}\bigr)\).</p>
+<p>In both cases, substituting the Normal PDF and using \(|a|=\sqrt{a^2}\) yields:</p>
+\[f_Y(y)=\frac{1}{|a|\sqrt{2\pi\sigma^2}}\exp\!\left(-\frac{1}{2}\left[\frac{(y-b)/a-\mu}{\sigma}\right]^2\right)=\frac{1}{\sqrt{2\pi a^2\sigma^2}}\exp\!\left(-\frac{1}{2}\left[\frac{y-(a\mu+b)}{|a|\sigma}\right]^2\right).\]
+<p>Hence \(Y \sim N(a\mu+b,a^2\sigma^2)\) for every \(a \ne 0\).</p></details>
+
+<details><summary>D3 · Check of \(\frac{2}{\sqrt{2\pi}} \cdot 2^{1/2}=\frac{2}{\sqrt{\pi}}\) in Problem 3</summary>
+<p>In \(E[Y]\), substituting \(y=2u\) and \(dy=2\,du\) multiplies the integrand by \(2^{1/2}\cdot 2=2^{3/2}\). Dividing by \(\sqrt{2\pi}=2^{1/2}\sqrt{\pi}\) cancels \(2^{1/2}\) and leaves \(\frac{2}{\sqrt{\pi}}\). In \(E[Y^2]\), the factor is \(2^{3/2}\cdot 2=2^{5/2}\); dividing by \(2^{1/2}\sqrt{\pi}\) leaves \(\frac{2^2}{\sqrt{\pi}}=\frac{4}{\sqrt{\pi}}\).</p></details>
+</section>
+
+<section id="formulas">
+<h2>10 · Formula sheet</h2>
+<div class="tw"><table class="l">
+<tr><th>Quantity</th><th>Formula</th><th>Conditions / symbols</th></tr>
+<tr><td>CDF technique</td><td>\(F_Y(y)=P(g(X) \le y),\quad f_Y(y)=\frac{d}{dy}F_Y(y)\)</td><td>Specify exact \(y\)-support; check inequality flips</td></tr>
+<tr><td>Normal affine shift</td><td>\(aX+b \sim N(a\mu+b,a^2\sigma^2)\)</td><td>\(X \sim N(\mu,\sigma^2)\), \(a \ne 0\)</td></tr>
+<tr><td>Minimum of \(2\) i.i.d. Exp</td><td>\(f_Y(y)=2\lambda e^{-2\lambda y},\quad Y \sim \text{Exp}(2\lambda)\)</td><td>\(y \gt 0\), \(\lambda \gt 0\)</td></tr>
+<tr><td>Square of \(N(0,1)\)</td><td>\(f_Y(y)=\frac{1}{\sqrt{2\pi y}}e^{-y/2},\quad Y \sim \chi^2_1\)</td><td>\(y \gt 0\); \(E[Y]=1,\ \text{Var}(Y)=2\)</td></tr>
+<tr><td>MGF of independent sum</td><td>\(M_{X_1+X_2}(t)=M_{X_1}(t)M_{X_2}(t)\)</td><td>\(X_1,X_2\) independent; valid on shared \(t\)-interval</td></tr>
+<tr><td>Gamma sum (rate form)</td><td>\(\text{Gamma}(\alpha_1,\beta)+\text{Gamma}(\alpha_2,\beta) \sim \text{Gamma}(\alpha_1+\alpha_2,\beta)\)</td><td>Independent; same rate \(\beta\); \(t \lt \beta\)</td></tr>
+<tr><td>Forward PIT</td><td>\(U=F_X(X) \sim \text{Uniform}(0,1)\)</td><td>\(X\) continuous, \(F_X\) strictly increasing on support</td></tr>
+<tr><td>Inverse PIT (Exp)</td><td>\(X=-\frac{1}{\lambda}\ln(1-U)\)</td><td>\(U \sim U(0,1)\), \(\lambda \gt 0\)</td></tr>
+<tr><td>Inverse PIT (Weibull)</td><td>\(X=\theta\bigl[-\ln(1-U)\bigr]^{1/k}\)</td><td>\(U \sim U(0,1)\), \(k \gt 0\), \(\theta \gt 0\)</td></tr>
+</table></div>
+</section>
+
+<section id="calc">
+<h2>11 · Interactive lab and self-check</h2>
+<div class="card calc">
+<h3 style="margin-top:0">Inverse-PIT random sampler</h3>
+<p style="font-size:14px;color:var(--muted)">Generates \(n\) independent \(U \sim \text{Uniform}(0,1)\) draws, transforms them via \(X=F_X^{-1}(U)\), and compares the simulated histogram against the exact theoretical density curve.</p>
+<div class="row">
+<label>Distribution<select id="pit_dist">
+<option value="exp">Exponential (rate &lambda;)</option>
+<option value="weib">Weibull (shape k, scale &theta;)</option>
+<option value="unif">Uniform (a, b)</option>
+</select></label>
+<label id="lbl_p1">Rate &lambda;<input id="pit_p1" type="number" value="0.5" step="0.1" min="0.1"></label>
+<label id="lbl_p2" style="display:none">Scale &theta;<input id="pit_p2" type="number" value="2" step="0.2" min="0.1"></label>
+<label>Sample size n<input id="pit_n" type="number" value="1500" step="100" min="200" max="5000"></label>
+</div>
+<button class="b" type="button" id="pit_run">Resample via F&#8315;&#185;(U)</button>
+<div class="row" id="pit_kpis"></div>
+<div id="pit_svg"></div>
+</div>
+
+<h3>Quick self-check</h3>
+<div class="card q">
+<p><b>Q1.</b> If \(X_1,X_2\) are independent \(\text{Exponential}(\lambda)\) variables, what is the PDF of \(Y=\min(X_1,X_2)\) for \(y \gt 0\)?</p>
+<button class="opt" type="button" data-ok="0" data-fb="That is the survival probability P(Y &gt; y), not the PDF. Differentiate F_Y(y) = 1 - e^{-2\lambda y}.">\(e^{-2\lambda y}\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="That is the CDF F_Y(y). Take d/dy to get the density.">\(1-e^{-2\lambda y}\)</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. Differentiating F_Y(y) = 1 - e^{-2\lambda y} yields f_Y(y) = 2\lambda e^{-2\lambda y} for y &gt; 0.">\(2\lambda e^{-2\lambda y}\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="The rate doubles because either variable can trigger the minimum, not halves.">\(\frac{\lambda}{2}e^{-\lambda y / 2}\)</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+
+<div class="card q">
+<p><b>Q2.</b> Let \(X \sim \text{Gamma}(3,\text{rate } 1)\) with \(f_X(x)=\frac{1}{2}x^2 e^{-x}\) for \(x \gt 0\), and let \(Y=1/X\). What are \(\text{Var}(Y)\) and \(\text{SD}(Y)\)?</p>
+<button class="opt" type="button" data-ok="0" data-fb="That occurs if you drop 1/2 in E[Y^2] and subtract E[Y] instead of (E[Y])^2.">\(\text{Var}(Y)=\frac{1}{2},\ \text{SD}(Y)=\frac{1}{2}\)</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. E[Y] = 1/2 and E[Y^2] = 1/2, so Var(Y) = 1/2 - (1/2)^2 = 1/4 and SD(Y) = sqrt(1/4) = 1/2.">\(\text{Var}(Y)=\frac{1}{4},\ \text{SD}(Y)=\frac{1}{2}\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="Variance is E[Y^2] - (E[Y])^2 = 1/2 - 1/4 = 1/4, not 3/4.">\(\text{Var}(Y)=\frac{3}{4},\ \text{SD}(Y)=\frac{\sqrt{3}}{2}\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="SD(Y) is the square root of Var(Y) = 1/4, which is 1/2, not 1/16.">\(\text{Var}(Y)=\frac{1}{4},\ \text{SD}(Y)=\frac{1}{16}\)</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+
+<div class="card q">
+<p><b>Q3.</b> Suppose \(X \sim N(\mu,\sigma^2)\) and \(Y=aX+b\) with \(a \lt 0\). Which statement is true?</p>
+<button class="opt" type="button" data-ok="0" data-fb="A variance can never be negative. The chain rule gives -1/a = 1/|a| &gt; 0.">The density is negative because \(1/a \lt 0\).</button>
+<button class="opt" type="button" data-ok="0" data-fb="The inequality reverses, so P(Y &le; y) = P(X &ge; (y - b)/a) = 1 - F_X((y - b)/a).">\(F_Y(y)=F_X\bigl((y-b)/a\bigr)\) stays unchanged.</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. Flipping the inequality adds a minus sign when differentiating, producing 1/|a| and variance a^2\sigma^2.">\(Y \sim N(a\mu+b,a^2\sigma^2)\), with density factor \(1/|a|\).</button>
+<button class="opt" type="button" data-ok="0" data-fb="The Normal family is closed under all non-zero linear transforms, positive or negative.">The result is no longer a Normal distribution.</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+
+<div class="card q">
+<p><b>Q4.</b> For the combined insurance loss \(X=J+K+L\) with \(M_J(t)=(1-2t)^{-3}\), \(M_K(t)=(1-2t)^{-2.5}\), and \(M_L(t)=(1-2t)^{-4.5}\) (independent), what are the distribution of \(X\) and \(E[X^3]\)?</p>
+<button class="opt" type="button" data-ok="0" data-fb="Add the exponents: 3 + 2.5 + 4.5 = 10, giving (1 - 2t)^{-10} = Gamma(10, rate 1/2).">\(\text{Gamma}(10,\text{rate } 2),\ E[X^3]=1{,}320\)</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. M_X(t) = (1 - 2t)^{-10} matches Gamma(10, rate 1/2) = chi-square(20), and M_X'''(0) = 20*11*12*4 = 10,560.">\(\text{Gamma}(10,\text{rate } \tfrac{1}{2})=\chi^2_{20},\ E[X^3]=10{,}560\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="M_X'''(0) multiplies 10*11*12 by 2^3 = 8, not 2^2 = 4.">\(\chi^2_{20},\ E[X^3]=5{,}280\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="With rate 1/2 (scale 2), the equivalent chi-square has 2*alpha = 20 degrees of freedom, not 10.">\(\chi^2_{10},\ E[X^3]=10{,}560\)</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+</section>
+
+<footer>
+<p style="margin:0 0 8px">
+<a href="06_transformations_1d_change_of_variable.html" style="color:var(--accent2);text-decoration:none">&larr; Previous: 1D Change of Variable</a>
+ &nbsp;&middot;&nbsp;
+<a href="08_transformations_2d_jacobian.html" style="color:var(--accent2);text-decoration:none">Next: 2D Jacobian Transformations &rarr;</a>
+</p>
+Study guide for STAT 201 &middot; 1D Transformations: CDF, MGF &amp; PIT Methods.
+</footer>
+</main>
+<script>
+/* theme */
+(function(){var r=document.documentElement,s=null;try{s=localStorage.getItem('th')}catch(e){}
+if(!s)s=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';r.dataset.theme=s;
+document.getElementById('th').onclick=function(){var t=r.dataset.theme==='dark'?'light':'dark';r.dataset.theme=t;try{localStorage.setItem('th',t)}catch(e){}}})();
+/* scrollspy */
+var links=[].slice.call(document.querySelectorAll('nav a'));
+var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+var lastC=-1;
+function spy(){var y=scrollY+120,c=0;secs.forEach(function(s,k){if(s&&s.getBoundingClientRect().top+scrollY<=y)c=k});links.forEach(function(a,k){a.classList.toggle('on',k===c)});
+if(c!==lastC){lastC=c;var n=document.getElementById('nav'),a=links[c];if(a)n.scrollTo({left:a.offsetLeft-n.clientWidth/2+a.offsetWidth/2,behavior:'smooth'})}}
+addEventListener('scroll',spy);spy();
+/* quiz */
+document.querySelectorAll('.card.q').forEach(function(card){
+var opts=[].slice.call(card.querySelectorAll('.opt')),fb=card.querySelector('.fb');
+opts.forEach(function(btn){
+btn.addEventListener('click',function(){
+opts.forEach(function(o){o.classList.remove('right','wrong')});
+var ok=btn.dataset.ok==='1'||btn.dataset.ok==='true';
+btn.classList.add(ok?'right':'wrong');
+if(fb){
+fb.textContent=btn.dataset.fb||(ok?'Correct.':'Not quite. Check the definition and try another option.');
+fb.style.color=ok?'#2e9e57':'var(--accent)';
+if(window.MathJax&&MathJax.typesetPromise)MathJax.typesetPromise([fb]);
+}
+});
+});
+});
+/* inverse-PIT lab */
+(function(){
+var dEl=document.getElementById('pit_dist'),p1=document.getElementById('pit_p1'),p2=document.getElementById('pit_p2');
+var l1=document.getElementById('lbl_p1'),l2=document.getElementById('lbl_p2'),nEl=document.getElementById('pit_n');
+var kEl=document.getElementById('pit_kpis'),sEl=document.getElementById('pit_svg');
+function gammaFn(z){
+  var c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.001208650973866179,-0.000005395239384953];
+  var y=z,t=z+5.5;t-=(z+0.5)*Math.log(t);var ser=1.000000000190015;
+  for(var j=0;j<6;j+=1){y+=1;ser+=c[j]/y;}
+  return Math.exp(-t+Math.log(2.5066282746310005*ser/z));
+}
+function syncLabels(){
+  var d=dEl.value;
+  if(d==='exp'){l1.firstChild.nodeValue='Rate \u03bb';p1.value='0.5';p1.min='0.1';p1.step='0.1';l2.style.display='none';}
+  else if(d==='weib'){l1.firstChild.nodeValue='Shape k';p1.value='2';p1.min='0.5';p1.step='0.2';l2.firstChild.nodeValue='Scale \u03b8';p2.value='100';p2.min='1';p2.step='10';l2.style.display='flex';}
+  else{l1.firstChild.nodeValue='Lower a';p1.value='2';p1.min='-20';p1.step='0.5';l2.firstChild.nodeValue='Upper b';p2.value='8';p2.min='-19';p2.step='0.5';l2.style.display='flex';}
+}
+function run(){
+  var d=dEl.value,a=parseFloat(p1.value),b=parseFloat(p2.value),n=Math.max(200,Math.min(5000,parseInt(nEl.value,10)||1500));
+  if(d==='exp' && !(a>0))a=0.5;
+  if(d==='weib'){if(!(a>=0.5))a=2;if(!(b>0))b=100;}
+  if(d==='unif'){if(!isFinite(a))a=0;if(!isFinite(b)||b<=a)b=a+4;}
+  var xs=[],sum=0,sum2=0,tMean=0,tSd=0,xMin=0,xMax=1,pdf=function(){return 0;};
+  for(var i=0;i<n;i+=1){
+    var u=Math.min(1-1e-9,Math.max(1e-9,Math.random())),x=0;
+    if(d==='exp'){x=-Math.log(1-u)/a;}
+    else if(d==='weib'){x=b*Math.pow(-Math.log(1-u),1/a);}
+    else{x=a+u*(b-a);}
+    xs.push(x);sum+=x;sum2+=x*x;
+  }
+  if(d==='exp'){tMean=1/a;tSd=1/a;xMin=0;xMax=6/a;pdf=function(x){return x>=0?a*Math.exp(-a*x):0;};}
+  else if(d==='weib'){var g1=gammaFn(1+1/a),g2=gammaFn(1+2/a);tMean=b*g1;tSd=b*Math.sqrt(Math.max(0,g2-g1*g1));xMin=0;xMax=b*Math.pow(4.6,1/a);pdf=function(x){return x>0?(a/b)*Math.pow(x/b,a-1)*Math.exp(-Math.pow(x/b,a)):0;};}
+  else{tMean=(a+b)/2;tSd=(b-a)/Math.sqrt(12);xMin=a;xMax=b;pdf=function(x){return (x>=a&&x<=b)?1/(b-a):0;};}
+  var sMean=sum/n,sVar=Math.max(0,(sum2-n*sMean*sMean)/(n-1)),sSd=Math.sqrt(sVar);
+  kEl.innerHTML='<div class="kpi"><small>Sample mean</small><b>'+sMean.toFixed(3)+'</b></div>'+
+    '<div class="kpi"><small>True mean</small><b>'+tMean.toFixed(3)+'</b></div>'+
+    '<div class="kpi"><small>Sample SD</small><b>'+sSd.toFixed(3)+'</b></div>'+
+    '<div class="kpi"><small>True SD</small><b>'+tSd.toFixed(3)+'</b></div>';
+  var bins=24,bw=(xMax-xMin)/bins,cnt=new Array(bins).fill(0);
+  for(var k=0;k<n;k+=1){var idx=Math.floor((xs[k]-xMin)/bw);if(idx>=0&&idx<bins)cnt[idx]+=1;}
+  var maxD=0;
+  for(var j=0;j<bins;j+=1){var h=cnt[j]/(n*bw);if(h>maxD)maxD=h;}
+  for(var m=0;m<=80;m+=1){var xm=xMin+(xMax-xMin)*m/80;var pv=pdf(xm);if(isFinite(pv)&&pv>maxD)maxD=pv;}
+  if(maxD<=0)maxD=1;maxD*=1.12;
+  var W=640,H=220,L=48,R=20,T=18,B=34,pw=W-L-R,ph=H-T-B;
+  var svg='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Simulated inverse-PIT histogram compared with theoretical density">';
+  svg+='<line x1="'+L+'" y1="'+(H-B)+'" x2="'+(W-R)+'" y2="'+(H-B)+'" stroke="var(--muted)" stroke-width="1.2"/><line x1="'+L+'" y1="'+T+'" x2="'+L+'" y2="'+(H-B)+'" stroke="var(--muted)" stroke-width="1.2"/>';
+  for(var j=0;j<bins;j+=1){var hd=cnt[j]/(n*bw),bh=hd/maxD*ph,bx=L+j/bins*pw,bww=pw/bins-1;svg+='<rect x="'+bx.toFixed(1)+'" y="'+(H-B-bh).toFixed(1)+'" width="'+Math.max(1,bww).toFixed(1)+'" height="'+bh.toFixed(1)+'" fill="var(--accent2)" opacity="0.45"/>';}
+  var pts=[];for(var m=0;m<=80;m+=1){var xx=xMin+(xMax-xMin)*m/80,yy=pdf(xx);if(!isFinite(yy))yy=maxD;pts.push((L+(m/80)*pw).toFixed(1)+','+(H-B-Math.min(yy,maxD)/maxD*ph).toFixed(1));}
+  svg+='<polyline fill="none" stroke="var(--accent)" stroke-width="2.4" points="'+pts.join(' ')+'"/>';
+  svg+='<text x="'+L+'" y="'+(H-10)+'" text-anchor="middle">'+xMin.toFixed(1)+'</text><text x="'+(L+pw/2)+'" y="'+(H-10)+'" text-anchor="middle">'+((xMin+xMax)/2).toFixed(1)+'</text><text x="'+(W-R)+'" y="'+(H-10)+'" text-anchor="end">'+xMax.toFixed(1)+'</text><text x="'+(W-R)+'" y="30" text-anchor="end" fill="var(--accent)">Red curve: exact PDF</text></svg>';
+  sEl.innerHTML=svg;
+}
+dEl.addEventListener('change',function(){syncLabels();run();});
+p1.addEventListener('input',run);p2.addEventListener('input',run);nEl.addEventListener('change',run);
+document.getElementById('pit_run').addEventListener('click',run);
+run();
+})();
+</script>
+</body>
+</html>

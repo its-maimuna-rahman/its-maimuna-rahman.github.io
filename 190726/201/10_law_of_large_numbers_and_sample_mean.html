@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Law of Large Numbers and Sample Mean – Study Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet">
+<script>
+window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea']}};
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+:root{--bg:#fbfaf7;--card:#fff;--ink:#1d2433;--muted:#5d6678;--line:#e3e0d8;--accent:#8b1a1a;--accent2:#1f3a8a;--soft:#f4efe9;--def:#eef3ff;--key:#fff6e0;--ok:#e8f6ec;--bad:#fdeaea;--nav:#fffffff2;--shadow:0 1px 3px rgba(20,25,40,.08)}
+:root[data-theme=dark]{--bg:#12151c;--card:#1a1f2b;--ink:#e8eaf0;--muted:#9aa3b5;--line:#2c3446;--accent:#ff8a80;--accent2:#8fb0ff;--soft:#222839;--def:#1b2540;--key:#2e2915;--ok:#16301f;--bad:#3a1b1b;--nav:#12151cf2;--shadow:none}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Inter,system-ui,sans-serif}
+nav{position:sticky;top:0;z-index:50;background:var(--nav);backdrop-filter:blur(8px);border-bottom:2px solid var(--accent);display:flex;align-items:center;gap:4px;padding:8px 16px;overflow-x:auto;white-space:nowrap}
+nav a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;padding:6px 11px;border-radius:7px}
+nav a:hover{background:var(--soft);color:var(--ink)}nav a.on{background:var(--accent);color:#fff}
+nav button{margin-left:auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:5px 10px;cursor:pointer;font-size:15px}
+main{max-width:920px;margin:0 auto;padding:0 18px 80px}
+header.hero{padding:44px 0 10px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.tag{display:inline-block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1,h2,h3{font-family:'Source Serif 4',Georgia,serif;line-height:1.25}
+h1{font-size:2.3rem;margin:.2em 0}h2{font-size:1.65rem;margin:2.4em 0 .5em;padding-bottom:.25em;border-bottom:2px solid var(--accent)}h3{font-size:1.2rem;margin:1.6em 0 .4em;color:var(--accent2)}
+p{margin:.6em 0}.lead{color:var(--muted);font-size:1.05rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:16px 0;box-shadow:var(--shadow)}
+.box{border-left:4px solid var(--accent2);background:var(--def);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.box.key{border-color:#d49a00;background:var(--key)}.box.warn{border-color:var(--accent);background:var(--bad)}.box b.t{display:block;font-size:12px;letter-spacing:.07em;text-transform:uppercase;margin-bottom:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.step{margin:10px 0;padding-left:14px;border-left:3px solid var(--line)}.step>b:first-child{color:var(--accent2)}
+.sol{background:var(--ok);border-radius:10px;padding:10px 16px;margin:12px 0;font-weight:500}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:12px 0}th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right}th{background:var(--soft);font-weight:600}td:first-child,th:first-child{text-align:center}
+.tw{overflow-x:auto}table.l td,table.l th{text-align:left}
+mark{background:#ffe27a66;color:inherit;padding:0 3px;border-radius:3px;font-weight:600}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin:10px 0;background:var(--card)}summary{cursor:pointer;font-weight:600;color:var(--accent2)}
+.mjx-chtml{outline:0}mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;margin:.9em 0!important}
+.calc label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:3px}.calc input,.calc select{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin:10px 0}
+button.b{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font:inherit;font-weight:600;margin:4px 6px 4px 0}button.b.alt{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.kpi{background:var(--soft);border-radius:10px;padding:10px 12px}.kpi small{display:block;color:var(--muted);font-size:12px}.kpi b{font-size:1.15rem}
+.opt{display:block;width:100%;text-align:left;margin:5px 0;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer;font:inherit}.opt:hover{background:var(--soft)}.opt.right{background:var(--ok);border-color:#2e9e57}.opt.wrong{background:var(--bad);border-color:var(--accent)}
+.q p.fb{font-weight:600}svg text{fill:var(--muted);font-size:11px}
+footer{color:var(--muted);font-size:13px;text-align:center;padding:30px 0}
+@media(max-width:600px){h1{font-size:1.7rem}h2{font-size:1.35rem}.card{padding:14px}}
+/* ===== polish: overflow, spacing, consistency ===== */
+html{-webkit-text-size-adjust:100%}
+body{overflow-x:hidden}
+p,li,td,th,summary,h1,h2,h3{overflow-wrap:break-word}
+main>section,header.hero{min-width:0}
+h2{margin:2.4em 0 .6em}
+h3{margin:1.7em 0 .5em}h2+h3,section>h3:first-child{margin-top:1em}
+h3+.card,h3+.box,h3+.tw{margin-top:8px}
+.card>:first-child,.box>:first-child,.sol>:first-child{margin-top:0}
+.card>:last-child,.box>:last-child,.sol>:last-child,details>p:last-child{margin-bottom:0}
+nav{scrollbar-width:thin;gap:2px}
+nav a{flex:0 0 auto}
+nav button{position:sticky;right:0;flex:0 0 auto;box-shadow:-10px 0 8px -4px var(--nav)}
+.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.grid>.card{margin:0;overflow-x:auto;overflow-y:hidden}
+.grid>.card mjx-container:not([display=true]){display:inline-block;max-width:none}
+.step,.sol,.box{overflow-x:auto;overflow-y:hidden}
+.step mjx-container:not([display=true]),.sol mjx-container:not([display=true]){max-width:none}
+.card,.box,.step,.sol,details{min-width:0}
+.step{margin:12px 0}
+.sol{line-height:1.6}
+mjx-container,mjx-container *{overflow-wrap:normal!important;word-break:normal!important;white-space:nowrap}
+mjx-container:not([display=true]){display:inline-block;max-width:none;vertical-align:baseline}
+mjx-container[display=true]{display:block;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:.2em 0;margin:.8em 0!important}
+.tw{-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;margin:12px 0}
+.tw table{margin:0;min-width:520px}
+.tw table.l{min-width:640px}
+.tw tr:last-child td{border-bottom:0}
+table.l td,table.l th{vertical-align:top;text-align:left}
+table.l td:first-child{font-weight:600;min-width:130px}
+td,th{overflow-wrap:normal}
+details>summary{outline:0}details[open]>summary{margin-bottom:6px}
+.calc input,.calc select{width:100%;min-width:0;font-size:16px}
+.calc .row{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
+.calc h3{margin-bottom:.6em}
+.row>*{min-width:0}
+.kpi b{overflow-wrap:anywhere;display:block}
+button.b{min-height:40px}
+svg{max-width:100%;height:auto;display:block}
+footer{border-top:1px solid var(--line);margin-top:48px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(max-width:600px){main{padding:0 14px 60px}header.hero{padding-top:28px}nav{padding:6px 10px}table{font-size:13.5px}th,td{padding:6px 8px}button.b{width:100%;margin:4px 0}.card{padding:14px 14px}}
+@media print{nav{display:none}.card,.box,details{break-inside:avoid;box-shadow:none}}
+</style>
+</head>
+<body>
+<nav id="nav">
+<a href="#scen">Scenario</a><a href="#def">Definition</a><a href="#concept">Concept</a><a href="#wlln">Weak LLN</a><a href="#slln">Strong LLN</a><a href="#clt">LLN vs CLT</a><a href="#dist">Sample mean</a><a href="#practice">Practice</a><a href="#deriv">Derivations</a><a href="#formulas">Formulas</a><a href="#calc">Lab &amp; Quiz</a>
+<button id="th" title="Toggle theme" aria-label="Toggle theme">☀☾</button>
+</nav>
+<main>
+<header class="hero">
+<span class="tag">STAT 201 · Unit 5 · Limit Theorems</span>
+<h1>Law of Large Numbers and Sample Mean</h1>
+<p class="lead">Why sample averages settle down near the population mean as you gather more observations, when that settling fails, and what exact distribution the sample mean follows for six standard populations.</p>
+</header>
+
+<!-- 1. SCENARIO -->
+<section id="scen">
+<h2>1 · A real-life case, solved</h2>
+<div class="card">
+<p>A student draws <b>n = 10,000</b> independent values from a process whose true mean is \(\mu = 5\) and standard deviation is \(\sigma = 2\). The sample average comes out as \(\bar X_n = 4.998\). The student claims: <i>"The Law of Large Numbers is violated, because the average is not exactly 5."</i></p>
+<p><b>Question:</b> What is wrong with this claim, and how large a gap should we expect by ordinary random chance?</p>
+<div class="step"><b>Step 1 · Read the law.</b> The Law of Large Numbers (LLN) never guarantees \(\bar X_n=\mu\) at a finite \(n\). It only says \(\bar X_n\to\mu\) as \(n\to\infty\) (in probability, or almost surely).</div>
+<div class="step"><b>Step 2 · Standard error of \(\bar X_n\).</b> By the Central Limit Theorem (CLT), the standard deviation of the sample mean (its <b>standard error</b>) is:
+\[\frac{\sigma}{\sqrt n}=\frac{2}{\sqrt{10{,}000}}=\frac{2}{100}=0.02.\]</div>
+<div class="step"><b>Step 3 · Compare the gap.</b> The gap is \(|4.998-5|=0.002\), which equals:
+\[\frac{0.002}{0.02}=0.1\ \text{standard errors.}\]</div>
+<div class="sol">A gap of 0.002 is 0.1 standard errors from \(\mu=5\): ordinary sampling fluctuation, not an LLN violation.</div>
+</div>
+</section>
+
+<!-- 2. DEFINITION -->
+<section id="def">
+<h2>2 · Definition</h2>
+<p>Four pieces appeared in the opening case: <mark>i.i.d. random variables</mark>, a <mark>finite mean</mark>, the <mark>sample mean</mark>, and behavior <mark>as the sample size grows</mark>. Here <b>i.i.d.</b> means <i>independent and identically distributed</i>: each draw follows the same probability distribution and does not depend on any other draw.</p>
+<div class="box"><b class="t">Law of Large Numbers (LLN)</b>
+The LLN connects theoretical expectations (population averages) to empirical observations (data averages). It describes how the sample mean of i.i.d. random variables concentrates around the true population mean \(\mu\) as the sample size \(n\) increases without bound.</div>
+<div class="grid">
+<div class="card"><b>Setup</b><br>Let \(X_1, X_2, \dots, X_n\) be i.i.d. random variables with finite mean \(E[X_i] = \mu\).</div>
+<div class="card"><b>Sample mean</b><br>\(\displaystyle \bar X_n = \frac{1}{n}\sum_{i=1}^{n} X_i\)</div>
+<div class="card"><b>Two versions</b><br>The <b>Weak LLN</b> (convergence in probability) and the <b>Strong LLN</b> (almost sure convergence).</div>
+</div>
+</section>
+
+<!-- 3. CONCEPT -->
+<section id="concept">
+<h2>3 · The idea in plain words</h2>
+<div class="card">
+<p>Think of the LLN as saying: "the average calms down as you collect more data." A single draw can land far from \(\mu\). The average of ten draws is usually closer, and the average of ten thousand is closer still because unusual highs and lows cancel against the bulk of ordinary values.</p>
+<svg viewBox="0 0 640 220" width="100%" role="img" aria-label="Running sample mean path converging inside a shrinking funnel around the true mean mu equals 5">
+<line x1="48" y1="192" x2="592" y2="192" stroke="var(--line)" stroke-width="1.2"/>
+<line x1="48" y1="28" x2="48" y2="192" stroke="var(--line)" stroke-width="1.2"/>
+<polygon points="52.1,30.3 53.5,30.3 54.8,35.6 57.5,45.6 60.3,52.4 63.0,57.4 67.1,63.0 73.9,69.3 80.7,73.6 87.5,76.7 101.2,81.2 114.8,84.2 135.3,87.4 155.7,89.6 183.0,91.8 223.9,94.0 264.8,95.6 319.3,97.1 387.5,98.5 455.7,99.5 523.8,100.3 592.0,100.9 592.0,119.1 523.8,119.7 455.7,120.5 387.5,121.5 319.3,122.9 264.8,124.4 223.9,126.0 183.0,128.2 155.7,130.4 135.3,132.6 114.8,135.8 101.2,138.8 87.5,143.3 80.7,146.4 73.9,150.7 67.1,157.0 63.0,162.6 60.3,167.6 57.5,174.4 54.8,184.4 53.5,189.7 52.1,189.7" fill="var(--accent2)" opacity="0.12"/>
+<polyline fill="none" stroke="var(--accent2)" stroke-width="1" stroke-dasharray="4 3" opacity="0.7" points="52.1,30.3 53.5,30.3 54.8,35.6 57.5,45.6 60.3,52.4 63.0,57.4 67.1,63.0 73.9,69.3 80.7,73.6 87.5,76.7 101.2,81.2 114.8,84.2 135.3,87.4 155.7,89.6 183.0,91.8 223.9,94.0 264.8,95.6 319.3,97.1 387.5,98.5 455.7,99.5 523.8,100.3 592.0,100.9"/>
+<polyline fill="none" stroke="var(--accent2)" stroke-width="1" stroke-dasharray="4 3" opacity="0.7" points="52.1,189.7 53.5,189.7 54.8,184.4 57.5,174.4 60.3,167.6 63.0,162.6 67.1,157.0 73.9,150.7 80.7,146.4 87.5,143.3 101.2,138.8 114.8,135.8 135.3,132.6 155.7,130.4 183.0,128.2 223.9,126.0 264.8,124.4 319.3,122.9 387.5,121.5 455.7,120.5 523.8,119.7 592.0,119.1"/>
+<line x1="48" y1="110.0" x2="592" y2="110.0" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="6 4"/>
+<polyline fill="none" stroke="#2e7d5b" stroke-width="2" points="48.0,189.7 49.4,189.7 50.7,149.9 52.1,166.2 53.5,164.3 54.8,147.9 57.5,148.7 60.3,127.6 63.0,122.8 67.1,132.8 73.9,118.8 80.7,117.5 87.5,103.5 94.4,108.2 101.2,105.4 108.0,113.3 114.8,108.0 121.6,113.5 128.4,112.5 135.3,108.2 142.1,103.0 148.9,102.5 155.7,96.4 162.5,97.4 169.3,100.4 176.2,101.1 183.0,104.7 189.8,104.5 196.6,105.6 203.4,105.3 210.2,106.3 217.1,104.9 223.9,104.4 230.7,103.0 237.5,104.2 244.3,103.0 251.1,102.9 258.0,100.6 264.8,103.5 271.6,102.8 278.4,102.7 285.2,101.4 292.1,102.0 298.9,101.4 305.7,103.6 312.5,102.2 319.3,103.5 326.1,104.6 333.0,103.5 339.8,105.2 346.6,104.8 353.4,105.5 360.2,105.7 367.0,106.9 373.9,107.5 380.7,106.0 387.5,105.3 394.3,106.9 401.1,105.3 407.9,105.4 414.8,105.4 421.6,104.6 428.4,105.2 435.2,106.5 442.0,106.8 448.8,107.3 455.7,106.1 462.5,105.3 469.3,105.4 476.1,105.2 482.9,104.8 489.7,104.8 496.6,105.9 503.4,106.1 510.2,107.0 517.0,106.5 523.8,106.1 530.6,106.6 537.5,107.4 544.3,107.7 551.1,107.8 557.9,108.6 564.7,109.0 571.5,108.9 578.4,109.7 585.2,110.2 592.0,110.0"/>
+<text x="42" y="34" text-anchor="end">6.8</text>
+<text x="42" y="114" text-anchor="end">5.0</text>
+<text x="42" y="194" text-anchor="end">3.2</text>
+<text x="48" y="210" text-anchor="middle">1</text>
+<text x="183" y="210" text-anchor="middle">100</text>
+<text x="319" y="210" text-anchor="middle">200</text>
+<text x="456" y="210" text-anchor="middle">300</text>
+<text x="592" y="210" text-anchor="middle">400</text>
+<text x="588" y="96" text-anchor="end">mu + 2 sigma / sqrt(n)</text>
+<text x="588" y="132" text-anchor="end">mu - 2 sigma / sqrt(n)</text>
+<text x="320" y="16" text-anchor="middle">Sample mean path (green) inside the shrinking error band (mu = 5, sigma = 2)</text>
+</svg>
+<p>The shaded funnel shrinks at the rate \(1/\sqrt{n}\). When \(n\) multiplies by 4, the typical wobble cuts in half. To cut the wobble by a factor of 10, you need 100 times as many observations.</p>
+</div>
+<div class="box key"><b class="t">Big picture</b>
+The LLN answers where the sample average ends up (at \(\mu\)). It does not tell you the probability shape of the wobble at a finite \(n\); that shape comes from the Central Limit Theorem in section 6.</div>
+</section>
+
+<!-- 4. WLLN -->
+<section id="wlln">
+<h2>4 · Weak Law of Large Numbers (WLLN)</h2>
+<div class="box"><b class="t">Statement</b>
+The sample mean converges <b>in probability</b> to the true mean \(\mu\), written \(\bar X_n \xrightarrow{P} \mu\). Formally, for every tolerance \(\epsilon > 0\):
+\[\lim_{n \to \infty} P\big(|\bar X_n - \mu| > \epsilon\big) = 0 \qquad \text{or equivalently} \qquad \lim_{n \to \infty} P\big(|\bar X_n - \mu| < \epsilon\big) = 1.\]</div>
+<p><b>Convergence in probability</b> means that for any positive margin \(\epsilon\), the chance of seeing \(\bar X_n\) land farther than \(\epsilon\) from \(\mu\) drops toward zero as \(n\) grows. It does not force \(\bar X_n\) to hit \(\mu\) exactly at a fixed \(n\); it only makes large misses increasingly rare.</p>
+
+<h3>Proof when the variance is finite</h3>
+<div class="card">
+<p>Assume \(X_1, \dots, X_n\) are i.i.d. (or uncorrelated with equal mean \(\mu\) and equal variance \(\sigma^2 < \infty\)).</p>
+<div class="step"><b>Step 1 · Variance of \(\bar X_n\).</b> By linearity and independence (zero covariance between distinct terms):
+\[E[\bar X_n]=\mu, \qquad \mathrm{Var}(\bar X_n)=\frac{1}{n^2}\sum_{i=1}^{n}\mathrm{Var}(X_i)=\frac{n\sigma^2}{n^2}=\frac{\sigma^2}{n}.\]</div>
+<div class="step"><b>Step 2 · Chebyshev's inequality.</b> For any \(\epsilon > 0\):
+\[P(|\bar X_n-\mu|\ge\epsilon)\le\frac{\mathrm{Var}(\bar X_n)}{\epsilon^2}=\frac{\sigma^2}{n\epsilon^2}.\]</div>
+<div class="step"><b>Step 3 · Squeeze to zero.</b> Since probabilities are nonnegative and \(|\bar X_n-\mu| > \epsilon\) implies \(|\bar X_n-\mu|\ge\epsilon\):
+\[0\le P(|\bar X_n-\mu| > \epsilon)\le P(|\bar X_n-\mu|\ge\epsilon)\le\frac{\sigma^2}{n\epsilon^2}\xrightarrow{n\to\infty}0.\]
+By the squeeze theorem, \(\lim_{n\to\infty}P(|\bar X_n-\mu| > \epsilon)=0\).</div>
+<p style="font-size:13px;color:var(--muted)">Lecture note fix: adding the lower bound \(0\le P(\cdot)\) completes the squeeze theorem argument.</p>
+</div>
+<div class="box key"><b class="t">Khinchin's theorem (1929)</b>
+Aleksandr Khinchin showed that for i.i.d. variables, \(E[|X|] < \infty\) is <b>sufficient</b> for \(\bar X_n\xrightarrow{P}E[X]\); finite variance is not required.</div>
+<p style="font-size:13px;color:var(--muted)">Precision note: the lecture notes call finite \(E[X]\) necessary and sufficient for WLLN. Strictly, \(E[|X|] < \infty\) is sufficient for \(\bar X_n\xrightarrow{P}E[X]\), and necessary and sufficient for SLLN.</p>
+</section>
+
+<!-- 5. SLLN -->
+<section id="slln">
+<h2>5 · Strong Law of Large Numbers (SLLN)</h2>
+<div class="box"><b class="t">Statement</b>
+The SLLN upgrades convergence to <b>almost sure convergence</b>, written \(\bar X_n \xrightarrow{a.s.} \mu\). Formally:
+\[P\!\left(\lim_{n \to \infty} \bar X_n = \mu\right) = 1.\]</div>
+<p><b>Almost sure convergence</b> looks at the entire infinite sequence of running averages \(\bar X_1, \bar X_2, \bar X_3, \dots\) at once. It says that with probability 1, the ordinary calculus limit of that sequence exists and equals \(\mu\): for any \(\epsilon > 0\), the sample mean leaves the band \((\mu - \epsilon, \mu + \epsilon)\) only finitely many times.</p>
+
+<h3>Historical milestones</h3>
+<div class="card">
+<ul>
+<li><b>Émile Borel (1909)</b> proved the first SLLN for independent Bernoulli trials (coin flips) using measure theory on the interval \([0, 1]\).</li>
+<li><b>A. N. Kolmogorov (1930/1933)</b> proved the definitive SLLN for i.i.d. sequences, establishing that \(E[|X_1|] < \infty\) is both necessary and sufficient for almost sure convergence to \(E[X_1]\).</li>
+<li><b>Nasrollah Etemadi (1981)</b> showed that pairwise independence suffices instead of full mutual independence.</li>
+</ul>
+</div>
+
+<h3>WLLN compared with SLLN</h3>
+<div class="tw"><table class="l">
+<tr><th>Aspect</th><th>WLLN</th><th>SLLN</th></tr>
+<tr><td>Mode of convergence</td><td>In probability (\(\xrightarrow{P}\))</td><td>Almost sure (\(\xrightarrow{a.s.}\))</td></tr>
+<tr><td>Formal expression</td><td>\(\lim_{n \to \infty} P(|\bar X_n - \mu| > \epsilon) = 0\)</td><td>\(P(\lim_{n \to \infty} \bar X_n = \mu) = 1\)</td></tr>
+<tr><td>What happens to large swings</td><td>They grow rarer, but rare swings can still recur infinitely often</td><td>For any fixed \(\epsilon > 0\), swings beyond \(\epsilon\) eventually stop forever (with probability 1)</td></tr>
+<tr><td>Condition for i.i.d. data</td><td>Finite \(\sigma^2\) for the Chebyshev proof; \(E[|X|] < \infty\) suffices (Khinchin)</td><td>\(E[|X_1|] < \infty\) is necessary and sufficient</td></tr>
+</table></div>
+<p>Because almost sure convergence always implies convergence in probability, the SLLN implies the WLLN. The converse does not hold in general.</p>
+</section>
+
+<!-- 6. LLN VS CLT -->
+<section id="clt">
+<h2>6 · Comparing LLN and CLT</h2>
+<p>The LLN and the Central Limit Theorem (CLT) answer two separate questions about the same sample mean \(\bar X_n\).</p>
+<div class="tw"><table class="l">
+<tr><th>Aspect</th><th>Law of Large Numbers (LLN)</th><th>Central Limit Theorem (CLT)</th></tr>
+<tr><td>Question answered</td><td>Where does \(\bar X_n\) settle as \(n \to \infty\)?</td><td>What shape and spread describe the wobble around \(\mu\)?</td></tr>
+<tr><td>Target quantity</td><td>Sample mean \(\bar X_n = \frac{1}{n}\sum_{i=1}^{n} X_i\)</td><td>Standardized score \(Z_n = \dfrac{\bar X_n - \mu}{\sigma/\sqrt{n}}\)</td></tr>
+<tr><td>Limiting object</td><td>A single deterministic constant \(\mu\)</td><td>A random variable following \(N(0, 1)\)</td></tr>
+<tr><td>Convergence type</td><td>In probability (WLLN) or almost sure (SLLN)</td><td>In distribution (\(\xrightarrow{d}\))</td></tr>
+<tr><td>Moment requirement</td><td>Finite mean \(E[|X_1|] < \infty\)</td><td>Finite mean and finite positive variance \(0 < \sigma^2 < \infty\)</td></tr>
+</table></div>
+<div class="box key"><b class="t">How they work together</b>
+In the opening scenario (\(\mu = 5, \sigma = 2, n = 10{,}000\)), the LLN says \(\bar X_n\) should be close to 5. The CLT adds the scale: the standard error is \(2/\sqrt{10{,}000} = 0.02\), and roughly 95% of samples fall inside \(5 \pm 1.96(0.02) = [4.9608, 5.0392]\).</div>
+</section>
+
+<!-- 7. SAMPLE MEAN DISTRIBUTION -->
+<section id="dist">
+<h2>7 · Exact distribution of the sample mean</h2>
+<p>When \(X_1, \dots, X_n\) are i.i.d. with finite mean \(\mu\) and finite variance \(\sigma^2\), the identities \(E[\bar X] = \mu\) and \(\mathrm{Var}(\bar X) = \sigma^2/n\) hold for every parent population. The exact shape of \(\bar X\)'s distribution, however, depends on the parent population itself.</p>
+
+<h3>1 · Normal population: \(X_i \sim N(\mu, \sigma^2)\)</h3>
+<div class="card">
+<p>Any linear combination of independent normals is normal: if \(X_i\sim N(\mu_i,\sigma_i^2)\) independently, then \(\sum a_i X_i\sim N(\sum a_i\mu_i, \sum a_i^2\sigma_i^2)\). Setting \(a_i=1/n\) for i.i.d. \(X_i\sim N(\mu,\sigma^2)\) yields:
+\[\bar X\sim N\!\left(\mu,\frac{\sigma^2}{n}\right) \qquad \text{for every } n\ge 1.\]</p>
+<p><b>\(\sigma\) known:</b> \(Z=\dfrac{\bar X-\mu}{\sigma/\sqrt n}\sim N(0,1)\). <b>\(\sigma\) unknown:</b> \(T=\dfrac{\bar X-\mu}{S/\sqrt n}\sim t_{n-1}\).</p>
+<p style="font-size:13px;color:var(--muted)">Notation note: the handwritten line mixes \(\mu_i\) with \(\sigma^2\); keep subscripts consistent (\(\sum a_i\mu_i, \sum a_i^2\sigma_i^2\)).</p>
+</div>
+
+<h3>2 · Cauchy population: \(X_i \sim \operatorname{Cauchy}(\mu, a)\)</h3>
+<div class="card">
+<p>The Cauchy has no finite mean or variance. Its characteristic function is \(\varphi_X(t)=e^{i\mu t - a|t|}\), so:
+\[\varphi_{\bar X}(t)=\left[\varphi_X(t/n)\right]^n=\left[e^{i\mu t/n - a|t|/n}\right]^n=e^{i\mu t - a|t|},\]
+giving \(\bar X\sim\operatorname{Cauchy}(\mu,a)\) with zero variance reduction.</p>
+<div class="box warn"><b class="t">Why LLN fails here</b>
+Cauchy fails the finite-mean hypothesis, so LLN does not apply. Test it in section 11.</div>
+</div>
+
+<h3>3 to 6 · Four more exact parent families</h3>
+<div class="grid">
+<div class="card"><b>Gamma (shape \(r\), rate \(\lambda\))</b><br>\(X_i \sim \operatorname{Gamma}(r, \lambda)\)<br>\(\sum X_i \sim \operatorname{Gamma}(nr, \lambda)\)<br>\(\bar X \sim \operatorname{Gamma}(nr, n\lambda)\)<br><small style="color:var(--muted)">Scaling by \(1/n\) multiplies the rate by \(n\).</small></div>
+<div class="card"><b>Exponential (rate \(\lambda\))</b><br>\(X_i \sim \operatorname{Exp}(\lambda) = \operatorname{Gamma}(1, \lambda)\)<br>\(\sum X_i \sim \operatorname{Gamma}(n, \lambda)\)<br>\(\bar X \sim \operatorname{Gamma}(n, n\lambda)\)<br><small style="color:var(--muted)">Mean \(1/\lambda\), variance \(1/(n\lambda^2)\).</small></div>
+<div class="card"><b>Bernoulli(\(p\))</b><br>\(S_n = \sum X_i \sim \operatorname{Binomial}(n, p)\)<br>\(P(\bar X = k/n) = \binom{n}{k} p^k (1 - p)^{n - k}\)<br>\(k = 0, 1, \dots, n\)<br><small style="color:var(--muted)">Exact finite support stops at \(k = n\).</small></div>
+<div class="card"><b>Poisson(\(\lambda\))</b><br>\(S_n = \sum X_i \sim \operatorname{Poisson}(n\lambda)\)<br>\(P(\bar X = k/n) = \dfrac{e^{-n\lambda} (n\lambda)^k}{k!}\)<br>\(k = 0, 1, 2, \dots\)<br><small style="color:var(--muted)">Countable infinite support.</small></div>
+</div>
+<p style="font-size:13px;color:var(--muted)">Support note: the lecture notes accidentally write \(k = 0, 1, 2, 3, \dots\) for the Bernoulli sample mean. Because there are only \(n\) trials, the sum \(S_n\) cannot exceed \(n\), so \(k\) stops at \(n\).</p>
+</section>
+
+<!-- 8. PRACTICE -->
+<section id="practice">
+<h2>8 · Solved problems</h2>
+
+<h3>Problem 1 · Minimum fair-die rolls (Chebyshev)</h3>
+<div class="card">
+<p>A fair die is rolled repeatedly. Each roll \(X_i\) has mean \(\mu = 3.5\) and variance \(\sigma^2 = 35/12 \approx 2.917\). How many rolls guarantee \(P(|\bar X_n - 3.5| > 0.1) \le 0.05\)?</p>
+<div class="step"><b>Step 1 · Write the Chebyshev bound.</b> With tolerance \(\epsilon = 0.1\) and allowed failure probability \(\delta = 0.05\):
+\[P(|\bar X_n - 3.5| > 0.1) \le \frac{\sigma^2}{n\epsilon^2}.\]</div>
+<div class="step"><b>Step 2 · Solve for \(n\).</b> Force the upper bound to be at most \(0.05\):
+\[\frac{2.917}{n(0.1)^2} \le 0.05 \implies n \ge \frac{2.917}{(0.01)(0.05)} = \frac{2.917}{0.0005} = 5834.\]</div>
+<div class="step"><b>Step 3 · Verify exact fraction.</b> Using exact \(\sigma^2 = 35/12 \approx 2.91667\) gives \(n \ge (35/12)/0.0005 = 5833.33\dots\). Rounding up to the next whole roll gives \(5834\).</div>
+<div class="sol">\(n_{\min} = 5{,}834\) rolls.</div>
+</div>
+
+<h3>Problem 2 · Component lifetimes (CLT)</h3>
+<div class="card">
+<p>Component lifetimes (in hours) are i.i.d. with \(\mu = 500\) and \(\sigma = 40\). For a random sample of \(n = 64\) components, approximate \(P(\bar X_{64} > 510)\).</p>
+<div class="step"><b>Step 1 · Compute the standard error.</b>
+\[\frac{\sigma}{\sqrt{n}} = \frac{40}{\sqrt{64}} = \frac{40}{8} = 5\ \text{hours}.\]</div>
+<div class="step"><b>Step 2 · Standardize the threshold.</b>
+\[P(\bar X_{64} > 510) = P\!\left(\frac{\bar X_{64} - 500}{5} > \frac{510 - 500}{5}\right) = P\!\left(Z_{64} > \frac{10}{5}\right) \approx P(Z > 2).\]</div>
+<div class="step"><b>Step 3 · Read the standard normal table.</b> Since \(\Phi(2) = P(Z < 2) = 0.97725\):
+\[P(Z > 2) = 1 - 0.97725 = 0.02275 \approx 0.0228.\]</div>
+<div class="sol">\(P(\bar X_{64} > 510) \approx 0.0228\) (about 2.3%).</div>
+</div>
+
+<h3>Problem 3 · Total insurance claims (CLT)</h3>
+<div class="card">
+<p>An insurer expects \(n = 900\) independent claims next year. Each claim has mean \(\mu = \$2{,}000\) and standard deviation \(\sigma = \$500\). Approximate the probability that total claims \(S_{900}\) exceed \$1,830,000.</p>
+<div class="step"><b>Step 1 · Rewrite the total as an average.</b> Divide both sides by \(n = 900\):
+\[S_{900} > 1{,}830{,}000 \iff \bar X_{900} > \frac{1{,}830{,}000}{900} = \frac{6100}{3} = 2033.333\dots\]</div>
+<div class="step"><b>Step 2 · Compute the standard error and standardize.</b>
+\[\frac{\sigma}{\sqrt{n}} = \frac{500}{\sqrt{900}} = \frac{500}{30} = \frac{50}{3} \approx 16.6667.\]
+\[z = \frac{6100/3 - 2000}{50/3} = \frac{100/3}{50/3} = 2\ \text{exactly.}\]</div>
+<div class="step"><b>Step 3 · Evaluate the upper tail.</b>
+\[P(S_{900} > 1{,}830{,}000) \approx P(Z > 2) = 1 - 0.9772 = 0.0228.\]</div>
+<div class="sol">\(P(S_{900} > 1{,}830{,}000) \approx 0.0228\) (about 2.3%).</div>
+<p style="font-size:13px;color:var(--muted)">Correction note: the handwritten lecture page prints \(0.228\) on its final line, off by one decimal place. Because \(z = 2\) exactly, \(P(Z > 2) = 0.0228\), identical to Problem 2.</p>
+</div>
+
+<h3>Problem 4 · Student claim about \(\bar X_{10{,}000} = 4.998\)</h3>
+<div class="card">
+<p>Worked in full in section 1: with \(n = 10{,}000, \mu = 5, \sigma = 2\), the standard error is \(0.02\) and the gap \(0.002\) is \(0.1\) standard errors, which matches ordinary fluctuation under the LLN and CLT.</p>
+</div>
+</section>
+
+<!-- 9. DERIVATIONS -->
+<section id="deriv">
+<h2>9 · Derivations</h2>
+<details open><summary>D1 · Variance of \(\bar X_n\) and Chebyshev WLLN</summary>
+<p>For independent \(X_i\) with mean \(\mu\) and variance \(\sigma^2 < \infty\), \(\mathrm{Var}(\bar X_n)=\frac{1}{n^2}\sum\mathrm{Var}(X_i)+\frac{2}{n^2}\sum_{i < j}\mathrm{Cov}(X_i,X_j)=\frac{n\sigma^2}{n^2}=\frac{\sigma^2}{n}\) because covariances vanish. Chebyshev gives \(0\le P(|\bar X_n-\mu| > \epsilon)\le P(|\bar X_n-\mu|\ge\epsilon)\le\sigma^2/(n\epsilon^2)\to 0\).</p></details>
+
+<details><summary>D2 · Exact sample mean for Gamma(\(r, \lambda\))</summary>
+<p>With shape \(r\) and rate \(\lambda\), \(M_{X_i}(t)=(1-t/\lambda)^{-r}\) for \(t < \lambda\). Thus \(M_{\bar X}(t)=\prod_{i=1}^n M_{X_i}(t/n)=(1-t/(n\lambda))^{-nr}\) for \(t < n\lambda\), identifying \(\bar X\sim\operatorname{Gamma}(nr,n\lambda)\). Setting \(r=1\) gives \(\operatorname{Gamma}(n,n\lambda)\) for \(\operatorname{Exp}(\lambda)\).</p></details>
+
+<details><summary>D3 · Exact sample mean for Normal(\(\mu, \sigma^2\))</summary>
+<p>For independent \(X_i\sim N(\mu_i,\sigma_i^2)\), \(M_{\sum a_i X_i}(t)=\prod\exp(a_i\mu_i t + \frac12 a_i^2\sigma_i^2 t^2)=\exp(t\sum a_i\mu_i + \frac12 t^2\sum a_i^2\sigma_i^2)\). With \(a_i=1/n\) and i.i.d. parameters, \(M_{\bar X}(t)=\exp(\mu t + \sigma^2 t^2/(2n))\), matching \(N(\mu,\sigma^2/n)\).</p></details>
+
+<details><summary>D4 · Why Chebyshev is conservative</summary>
+<p>Without assuming shape, Chebyshev needed \(n\ge 5{,}834\) in Problem 1. Under the CLT with \(\sigma=\sqrt{35/12}\approx 1.7078\), \(0.1/(\sigma/\sqrt n)\ge 1.96\) needs only \(n\ge(1.96\times 1.7078/0.1)^2\approx 1{,}121\) rolls.</p></details>
+</section>
+
+<!-- 10. FORMULAS -->
+<section id="formulas">
+<h2>10 · Formula sheet</h2>
+<div class="tw"><table class="l">
+<tr><th>Quantity</th><th>Formula</th><th>Conditions / symbols</th></tr>
+<tr><td>Sample mean</td><td>\(\bar X_n = \frac{1}{n}\sum_{i=1}^{n} X_i\)</td><td>\(X_i\) i.i.d., \(E[X_i] = \mu\)</td></tr>
+<tr><td>Mean and variance of \(\bar X_n\)</td><td>\(E[\bar X_n] = \mu,\ \mathrm{Var}(\bar X_n) = \frac{\sigma^2}{n}\)</td><td>Finite \(\mu, \sigma^2\); uncorrelated suffices</td></tr>
+<tr><td>WLLN</td><td>\(\lim_{n \to \infty} P(|\bar X_n - \mu| > \epsilon) = 0\)</td><td>Every \(\epsilon > 0\); written \(\bar X_n \xrightarrow{P} \mu\)</td></tr>
+<tr><td>SLLN</td><td>\(P(\lim_{n \to \infty} \bar X_n = \mu) = 1\)</td><td>i.i.d. iff \(E[|X_1|] < \infty\); \(\bar X_n \xrightarrow{a.s.} \mu\)</td></tr>
+<tr><td>Chebyshev sample bound</td><td>\(P(|\bar X_n - \mu| \ge \epsilon) \le \frac{\sigma^2}{n\epsilon^2}\)</td><td>Minimum \(n = \lceil \sigma^2 / (\epsilon^2 \delta) \rceil\)</td></tr>
+<tr><td>CLT standardization</td><td>\(Z_n = \frac{\bar X_n - \mu}{\sigma/\sqrt{n}} \xrightarrow{d} N(0, 1)\)</td><td>\(0 < \sigma^2 < \infty\), large \(n\)</td></tr>
+<tr><td>Normal parent (\(\sigma\) known / unknown)</td><td>\(Z = \frac{\bar X - \mu}{\sigma/\sqrt{n}} \sim N(0,1);\ T = \frac{\bar X - \mu}{S/\sqrt{n}} \sim t_{n-1}\)</td><td>Exact for all \(n \ge 1\) (\(n \ge 2\) for \(t\))</td></tr>
+<tr><td>Cauchy parent</td><td>\(\bar X_n \sim \operatorname{Cauchy}(\mu, a)\)</td><td>No finite mean; no LLN</td></tr>
+<tr><td>Gamma / Exp parent (rate \(\lambda\))</td><td>\(\operatorname{Gamma}(nr, n\lambda)\) / \(\operatorname{Gamma}(n, n\lambda)\)</td><td>\(r\) shape, \(\lambda\) rate</td></tr>
+<tr><td>Bernoulli / Poisson parent</td><td>\(P(\bar X = k/n) = \binom{n}{k} p^k (1-p)^{n-k}\) / \(\frac{e^{-n\lambda}(n\lambda)^k}{k!}\)</td><td>\(k = 0..n\) (Bernoulli); \(k \ge 0\) (Poisson)</td></tr>
+</table></div>
+</section>
+
+<!-- 11. INTERACTIVE LAB & SELF-CHECK -->
+<section id="calc">
+<h2>11 · Interactive lab and self-check</h2>
+<div class="card calc">
+<h3 style="margin-top:0">Running average simulator</h3>
+<div class="row">
+<label>Population<select id="dist_sel"><option value="die">Fair die (mu = 3.5)</option><option value="bern">Bernoulli p = 0.3 (mu = 0.3)</option><option value="exp">Exponential rate 1 (mu = 1)</option><option value="cauchy">Cauchy (no mean)</option></select></label>
+<label>Sample size n<input id="N" type="number" value="2000" min="10" max="50000" step="1"></label>
+</div>
+<button class="b" id="btn_run" type="button">New run</button>
+<button class="b alt" id="btn_cauchy" type="button">Try Cauchy</button>
+<div class="row" id="skpis"></div>
+<div id="schart"></div>
+<p style="font-size:13px;color:var(--muted)">For the first three populations the green line settles near the dashed true mean. For Cauchy it keeps jumping because no finite mean exists.</p>
+</div>
+
+<div class="card calc">
+<h3 style="margin-top:0">Chebyshev minimum sample size</h3>
+<div class="row">
+<label>Variance sigma^2<input id="c_v" type="number" value="2.917" step="any"></label>
+<label>Tolerance epsilon<input id="c_e" type="number" value="0.1" step="any"></label>
+<label>Max probability delta<input id="c_d" type="number" value="0.05" step="any"></label>
+</div>
+<div class="row" id="ckpi"></div>
+</div>
+
+<div class="card calc">
+<h3 style="margin-top:0">CLT upper-tail probability for sample mean</h3>
+<div class="row">
+<label>Mean mu<input id="z_m" type="number" value="500" step="any"></label>
+<label>Std. dev. sigma<input id="z_s" type="number" value="40" step="any"></label>
+<label>Sample size n<input id="z_n" type="number" value="64" min="1" step="1"></label>
+<label>Threshold for X-bar<input id="z_x" type="number" value="510" step="any"></label>
+</div>
+<div class="row" id="zkpi"></div>
+<p style="font-size:13px;color:var(--muted)">For a total \(S_n\) exceeding \(s\), enter \(s/n\) as the threshold (for Problem 3, enter 1830000/900 = 2033.3333).</p>
+</div>
+
+<h3>Quick self-check</h3>
+<div class="card q">
+<p><b>Q1.</b> With \(n = 10{,}000\), \(\mu = 5\), and \(\sigma = 2\), why does \(\bar X_n = 4.998\) not violate the LLN?</p>
+<button class="opt" type="button" data-ok="0" data-fb="No. Chebyshev guarantees a bound on probability, not exact equality at finite n.">Because Chebyshev's inequality fails whenever \(n\) is even.</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. The LLN is a limit statement as n goes to infinity, and 0.002 is only 0.1 standard errors (0.002 / 0.02).">Because the LLN is a limit theorem, and 0.002 is only 0.1 standard errors from 5.</button>
+<button class="opt" type="button" data-ok="0" data-fb="No. A smaller gap than one standard error is completely typical; the standard error here is 0.02.">Because the standard error is 0.0002, making 4.998 a rounding artifact.</button>
+<button class="opt" type="button" data-ok="0" data-fb="No. The LLN works for any i.i.d. distribution with finite mean, normal or not.">Because the LLN only applies to normal populations.</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+
+<div class="card q">
+<p><b>Q2.</b> How does the Strong LLN differ from the Weak LLN for a sequence \(\bar X_n\)?</p>
+<button class="opt" type="button" data-ok="0" data-fb="No. Both laws converge to the exact same population mean mu.">The SLLN converges to the median, while the WLLN converges to the mean.</button>
+<button class="opt" type="button" data-ok="0" data-fb="No. The WLLN gives no bell-curve shape; the CLT does.">The WLLN produces a normal distribution, while the SLLN produces a point.</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. WLLN allows rare large excursions to recur infinitely often, whereas SLLN guarantees they eventually stop forever with probability 1.">WLLN allows rare excursions beyond \(\epsilon\) to recur forever; SLLN says they eventually stop forever with probability 1.</button>
+<button class="opt" type="button" data-ok="0" data-fb="No. Finite mean E[|X_1|] &lt; infinity suffices for both laws on i.i.d. data.">The SLLN requires finite fourth moments, while the WLLN requires only a finite mean.</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+
+<div class="card q">
+<p><b>Q3.</b> If \(X_1, \dots, X_n\) are i.i.d. \(\operatorname{Cauchy}(0, 1)\), what is the exact distribution of \(\bar X_n\)?</p>
+<button class="opt" type="button" data-ok="0" data-fb="No. Averaging Cauchy draws gives zero variance reduction.">\(\operatorname{Cauchy}(0, 1/n)\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="No. The denominator grows at rate sqrt(n) only when variance is finite.">\(\operatorname{Cauchy}(0, 1/\sqrt{n})\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="No. Cauchy has no mean or variance, so the CLT does not apply.">Approximately \(N(0, 1/n)\) for large \(n\)</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. Its characteristic function stays e^{-|t|}, so the sample mean has the exact same Cauchy(0, 1) distribution.">\(\operatorname{Cauchy}(0, 1)\), unchanged for every \(n\)</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+
+<div class="card q">
+<p><b>Q4.</b> If \(X_1, \dots, X_n\) are i.i.d. \(\operatorname{Exp}(\lambda)\) (rate \(\lambda\)), what is the exact distribution of \(\bar X_n\)?</p>
+<button class="opt" type="button" data-ok="0" data-fb="No. That is the distribution of the sum S_n, not the average X-bar.">\(\operatorname{Gamma}(n, \lambda)\)</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. The sum is Gamma(n, rate lambda); dividing by n multiplies the rate by n to give Gamma(n, rate n*lambda).">\(\operatorname{Gamma}(n, n\lambda)\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="No. Exponential is not closed under averaging; the shape parameter grows to n.">\(\operatorname{Exp}(n\lambda)\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="No. That would give variance 1/(lambda^2) instead of 1/(n*lambda^2).">\(\operatorname{Gamma}(n, \lambda/n)\)</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+</section>
+
+<footer>
+<p style="margin:0 0 8px">
+<a href="09_central_limit_theorem_and_sums.html" style="color:var(--accent2);text-decoration:none">&larr; Previous: CLT &amp; Exponential Sums</a>
+ &nbsp;&middot;&nbsp;
+<a href="11_central_sampling_distributions.html" style="color:var(--accent2);text-decoration:none">Next: Central Sampling Distributions &rarr;</a>
+</p>
+Study guide for STAT 201 &middot; Law of Large Numbers and exact distribution of the sample mean.
+</footer>
+</main>
+
+<script>
+/* theme */
+(function(){var r=document.documentElement,s=null;try{s=localStorage.getItem('th')}catch(e){}
+if(!s)s=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';r.dataset.theme=s;
+document.getElementById('th').onclick=function(){var t=r.dataset.theme==='dark'?'light':'dark';r.dataset.theme=t;try{localStorage.setItem('th',t)}catch(e){}}})();
+/* scrollspy */
+var links=[].slice.call(document.querySelectorAll('nav a'));
+var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+var lastC=-1;
+function spy(){var y=scrollY+120,c=0;secs.forEach(function(s,k){if(s&&s.getBoundingClientRect().top+scrollY<=y)c=k});links.forEach(function(a,k){a.classList.toggle('on',k===c)});
+if(c!==lastC){lastC=c;var n=document.getElementById('nav'),a=links[c];if(a)n.scrollTo({left:a.offsetLeft-n.clientWidth/2+a.offsetWidth/2,behavior:'smooth'})}}
+addEventListener('scroll',spy);spy();
+/* quiz */
+document.querySelectorAll('.card.q').forEach(function(card){
+var opts=[].slice.call(card.querySelectorAll('.opt')),fb=card.querySelector('.fb');
+opts.forEach(function(btn){
+btn.addEventListener('click',function(){
+opts.forEach(function(o){o.classList.remove('right','wrong')});
+var ok=btn.dataset.ok==='1'||btn.dataset.ok==='true';
+btn.classList.add(ok?'right':'wrong');
+if(fb){
+fb.textContent=btn.dataset.fb||(ok?'Correct.':'Not quite. Check the definition and try another option.');
+fb.style.color=ok?'#2e9e57':'var(--accent)';
+if(window.MathJax&&MathJax.typesetPromise)MathJax.typesetPromise([fb]);
+}
+});
+});
+});
+/* helpers */
+function f(x,d){return x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})}
+function Phi(z){var t=1/(1+0.2316419*Math.abs(z)),d=0.3989423*Math.exp(-z*z/2),p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p}
+/* simulator */
+var sel=document.getElementById('dist_sel'),Ni=document.getElementById('N');
+var D={die:{mu:3.5,sd:Math.sqrt(35/12),g:function(){return 1+Math.floor(Math.random()*6)}},
+bern:{mu:.3,sd:Math.sqrt(.21),g:function(){return Math.random()<.3?1:0}},
+exp:{mu:1,sd:1,g:function(){return -Math.log(1-Math.random())}},
+cauchy:{mu:null,sd:null,g:function(){return Math.tan(Math.PI*(Math.random()-.5))}}};
+function sim(){var d=D[sel.value],n=Math.max(10,Math.min(50000,Math.round(+Ni.value)||2000)),s=0,m=[];
+for(var t=1;t<=n;t++){s+=d.g();m.push(s/t)}
+var lo=Infinity,hi=-Infinity,st=Math.min(5,n-1);for(var t=st;t<n;t++){lo=Math.min(lo,m[t]);hi=Math.max(hi,m[t])}
+if(d.mu!==null){lo=Math.min(lo,d.mu);hi=Math.max(hi,d.mu)}
+if(hi-lo<1e-9){hi+=1;lo-=1}
+var W=640,H=230,p=50,pts=[],step=Math.max(1,Math.floor(n/600));
+for(var t=0;t<n;t+=step){pts.push((p+(W-2*p)*t/(n-1)).toFixed(1)+','+(H-p-(H-2*p)*(m[t]-lo)/(hi-lo)).toFixed(1))}
+var sv='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Running sample mean plot"><line x1="'+p+'" y1="'+(H-p)+'" x2="'+(W-p)+'" y2="'+(H-p)+'" stroke="var(--line)" stroke-width="1.2"/>';
+if(d.mu!==null){var y=H-p-(H-2*p)*(d.mu-lo)/(hi-lo);sv+='<line x1="'+p+'" y1="'+y.toFixed(1)+'" x2="'+(W-p)+'" y2="'+y.toFixed(1)+'" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="5 4"/><text x="'+(W-p)+'" y="'+(y-4).toFixed(1)+'" text-anchor="end">mu = '+d.mu+'</text>'}
+sv+='<polyline fill="none" stroke="#2e7d5b" stroke-width="1.8" points="'+pts.join(' ')+'"/><text x="'+p+'" y="'+(H-p+16)+'">1</text><text x="'+(W-p)+'" y="'+(H-p+16)+'" text-anchor="end">n = '+n+'</text><text x="'+(p-6)+'" y="'+(p+4)+'" text-anchor="end">'+f(hi,2)+'</text><text x="'+(p-6)+'" y="'+(H-p+4)+'" text-anchor="end">'+f(lo,2)+'</text></svg>';
+document.getElementById('schart').innerHTML=sv;
+var fin=m[n-1],k=[['Final mean X-bar',f(fin,4)]];
+if(d.mu!==null){k.push(['True mean mu',String(d.mu)],['Gap',f(Math.abs(fin-d.mu),4)],['Typical gap sigma/sqrt(n)',f(d.sd/Math.sqrt(n),4)])}else{k.push(['True mean','does not exist'],['Typical gap','not defined'])}
+document.getElementById('skpis').innerHTML=k.map(function(x){return '<div class="kpi"><small>'+x[0]+'</small><b>'+x[1]+'</b></div>'}).join('')}
+sel.addEventListener('change',sim);Ni.addEventListener('input',sim);
+document.getElementById('btn_run').addEventListener('click',sim);
+document.getElementById('btn_cauchy').addEventListener('click',function(){sel.value='cauchy';sim()});
+/* chebyshev */
+var c_v=document.getElementById('c_v'),c_e=document.getElementById('c_e'),c_d=document.getElementById('c_d');
+function cheb(){var v=+c_v.value,e=+c_e.value,d=+c_d.value,o=document.getElementById('ckpi');
+if(!(v>0&&e>0&&d>0)){o.innerHTML='<div class="kpi"><small>Status</small><b>Enter positive values</b></div>';return}
+var n=Math.ceil(v/(e*e*d)-1e-9);o.innerHTML=[['Minimum n',f(n,0)],['Bound at that n',f(v/(n*e*e),4)]].map(function(x){return '<div class="kpi"><small>'+x[0]+'</small><b>'+x[1]+'</b></div>'}).join('')}
+[c_v,c_e,c_d].forEach(function(el){el.addEventListener('input',cheb)});cheb();
+/* clt tail */
+var z_m=document.getElementById('z_m'),z_s=document.getElementById('z_s'),z_n=document.getElementById('z_n'),z_x=document.getElementById('z_x');
+function zt(){var m=+z_m.value,s=+z_s.value,n=+z_n.value,x=+z_x.value,o=document.getElementById('zkpi');
+if(!(s>0&&n>=1)){o.innerHTML='<div class="kpi"><small>Status</small><b>Enter sigma &gt; 0, n &ge; 1</b></div>';return}
+var se=s/Math.sqrt(n),z=(x-m)/se;
+o.innerHTML=[['Std. error sigma/sqrt(n)',f(se,4)],['z-score',f(z,4)],['P(X-bar &gt; x)',f(1-Phi(z),4)]].map(function(item){return '<div class="kpi"><small>'+item[0]+'</small><b>'+item[1]+'</b></div>'}).join('')}
+[z_m,z_s,z_n,z_x].forEach(function(el){el.addEventListener('input',zt)});zt();sim();
+</script>
+</body>
+</html>

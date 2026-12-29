@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Central Limit Theorem and Exponential Sums – Study Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet">
+<script>
+window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea']}};
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+:root{--bg:#fbfaf7;--card:#fff;--ink:#1d2433;--muted:#5d6678;--line:#e3e0d8;--accent:#8b1a1a;--accent2:#1f3a8a;--soft:#f4efe9;--def:#eef3ff;--key:#fff6e0;--ok:#e8f6ec;--bad:#fdeaea;--nav:#fffffff2;--shadow:0 1px 3px rgba(20,25,40,.08)}
+:root[data-theme=dark]{--bg:#12151c;--card:#1a1f2b;--ink:#e8eaf0;--muted:#9aa3b5;--line:#2c3446;--accent:#ff8a80;--accent2:#8fb0ff;--soft:#222839;--def:#1b2540;--key:#2e2915;--ok:#16301f;--bad:#3a1b1b;--nav:#12151cf2;--shadow:none}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Inter,system-ui,sans-serif}
+nav{position:sticky;top:0;z-index:50;background:var(--nav);backdrop-filter:blur(8px);border-bottom:2px solid var(--accent);display:flex;align-items:center;gap:4px;padding:8px 16px;overflow-x:auto;white-space:nowrap}
+nav a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;padding:6px 11px;border-radius:7px}
+nav a:hover{background:var(--soft);color:var(--ink)}nav a.on{background:var(--accent);color:#fff}
+nav button{margin-left:auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:5px 10px;cursor:pointer;font-size:15px}
+main{max-width:920px;margin:0 auto;padding:0 18px 80px}
+header.hero{padding:44px 0 10px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.tag{display:inline-block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1,h2,h3{font-family:'Source Serif 4',Georgia,serif;line-height:1.25}
+h1{font-size:2.3rem;margin:.2em 0}h2{font-size:1.65rem;margin:2.4em 0 .5em;padding-bottom:.25em;border-bottom:2px solid var(--accent)}h3{font-size:1.2rem;margin:1.6em 0 .4em;color:var(--accent2)}
+p{margin:.6em 0}.lead{color:var(--muted);font-size:1.05rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:16px 0;box-shadow:var(--shadow)}
+.box{border-left:4px solid var(--accent2);background:var(--def);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.box.key{border-color:#d49a00;background:var(--key)}.box.warn{border-color:var(--accent);background:var(--bad)}.box b.t{display:block;font-size:12px;letter-spacing:.07em;text-transform:uppercase;margin-bottom:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.step{margin:10px 0;padding-left:14px;border-left:3px solid var(--line)}.step>b:first-child{color:var(--accent2)}
+.sol{background:var(--ok);border-radius:10px;padding:10px 16px;margin:12px 0;font-weight:500}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:12px 0}th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right}th{background:var(--soft);font-weight:600}td:first-child,th:first-child{text-align:center}
+.tw{overflow-x:auto}table.l td,table.l th{text-align:left}
+mark{background:#ffe27a66;color:inherit;padding:0 3px;border-radius:3px;font-weight:600}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin:10px 0;background:var(--card)}summary{cursor:pointer;font-weight:600;color:var(--accent2)}
+.mjx-chtml{outline:0}mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;margin:.9em 0!important}
+.calc label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:3px}.calc input,.calc select{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin:10px 0}
+button.b{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font:inherit;font-weight:600;margin:4px 6px 4px 0}button.b.alt{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.kpi{background:var(--soft);border-radius:10px;padding:10px 12px}.kpi small{display:block;color:var(--muted);font-size:12px}.kpi b{font-size:1.15rem}
+.opt{display:block;width:100%;text-align:left;margin:5px 0;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer;font:inherit}.opt:hover{background:var(--soft)}.opt.right{background:var(--ok);border-color:#2e9e57}.opt.wrong{background:var(--bad);border-color:var(--accent)}
+.q p.fb{font-weight:600}svg text{fill:var(--muted);font-size:11px}
+footer{color:var(--muted);font-size:13px;text-align:center;padding:30px 0}
+@media(max-width:600px){h1{font-size:1.7rem}h2{font-size:1.35rem}.card{padding:14px}}
+/* ===== polish: overflow, spacing, consistency ===== */
+html{-webkit-text-size-adjust:100%}
+body{overflow-x:hidden}
+p,li,td,th,summary,h1,h2,h3{overflow-wrap:break-word}
+main>section,header.hero{min-width:0}
+h2{margin:2.4em 0 .6em}
+h3{margin:1.7em 0 .5em}h2+h3,section>h3:first-child{margin-top:1em}
+h3+.card,h3+.box,h3+.tw{margin-top:8px}
+.card>:first-child,.box>:first-child,.sol>:first-child{margin-top:0}
+.card>:last-child,.box>:last-child,.sol>:last-child,details>p:last-child{margin-bottom:0}
+nav{scrollbar-width:thin;gap:2px}
+nav a{flex:0 0 auto}
+nav button{position:sticky;right:0;flex:0 0 auto;box-shadow:-10px 0 8px -4px var(--nav)}
+.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.grid>.card{margin:0;overflow-x:auto;overflow-y:hidden}
+.grid>.card mjx-container:not([display=true]){display:inline-block;max-width:none}
+.step,.sol,.box{overflow-x:auto;overflow-y:hidden}
+.step mjx-container:not([display=true]),.sol mjx-container:not([display=true]){max-width:none}
+.card,.box,.step,.sol,details{min-width:0}
+.step{margin:12px 0}
+.sol{line-height:1.6}
+mjx-container,mjx-container *{overflow-wrap:normal!important;word-break:normal!important;white-space:nowrap}
+mjx-container:not([display=true]){display:inline-block;max-width:none;vertical-align:baseline}
+mjx-container[display=true]{display:block;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:.2em 0;margin:.8em 0!important}
+.tw{-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;margin:12px 0}
+.tw table{margin:0;min-width:520px}
+.tw table.l{min-width:640px}
+.tw tr:last-child td{border-bottom:0}
+table.l td,table.l th{vertical-align:top;text-align:left}
+table.l td:first-child{font-weight:600;min-width:130px}
+td,th{overflow-wrap:normal}
+details>summary{outline:0}details[open]>summary{margin-bottom:6px}
+.calc input,.calc select{width:100%;min-width:0;font-size:16px}
+.calc .row{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
+.calc h3{margin-bottom:.6em}
+.row>*{min-width:0}
+.kpi b{overflow-wrap:anywhere;display:block}
+button.b{min-height:40px}
+svg{max-width:100%;height:auto;display:block}
+footer{border-top:1px solid var(--line);margin-top:48px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(max-width:600px){main{padding:0 14px 60px}header.hero{padding-top:28px}nav{padding:6px 10px}table{font-size:13.5px}th,td{padding:6px 8px}button.b{width:100%;margin:4px 0}.card{padding:14px 14px}}
+@media print{nav{display:none}.card,.box,details{break-inside:avoid;box-shadow:none}}
+</style>
+</head>
+<body>
+<nav id="nav">
+<a href="#scen">Scenario</a><a href="#def">Definition</a><a href="#concept">Concept</a><a href="#proof">CLT Proof</a><a href="#expsum">Exp Sums</a><a href="#compare">Compare</a><a href="#pitfalls">Pitfalls</a><a href="#practice">Practice</a><a href="#deriv">Derivations</a><a href="#formulas">Formulas</a><a href="#calc">Lab &amp; Quiz</a>
+<button id="th" title="Toggle theme" aria-label="Toggle theme">☀☾</button>
+</nav>
+<main>
+<header class="hero">
+<span class="tag">STAT 201 · Unit 5 · Limit Theorems</span>
+<h1>Central Limit Theorem and Sums</h1>
+<p class="lead">Adding many independent, identically distributed variables with finite variance erases skewness and heavy peaks. This guide proves the Lindeberg-L&eacute;vy CLT via MGFs and measures the exact convergence rate on sums of Exponential waiting times.</p>
+</header>
+
+<section id="scen">
+<h2>1 · A real-life case, solved</h2>
+<div class="card">
+<p>During a morning rush, a bakery serves \(n = 36\) consecutive customers. Individual service times \(X_i\) are independent and strongly right-skewed, following \(\text{Exponential}(\text{mean } \theta = 2\text{ min})\), equivalent to rate \(\lambda = 0.5\text{ per min}\). Each individual service time has skewness \(\gamma_1 = 2\) and excess kurtosis \(\gamma_2 = 6\). Find the exact mean, SD, skewness, and excess kurtosis of the total time \(S_{36} = \sum_{i=1}^{36} X_i\), and estimate \(P(S_{36} \gt 90\text{ min})\).</p>
+<div class="step"><b>Step 1 · Exact mean and standard deviation.</b> As proved in Section 5, \(S_n \sim \text{Gamma}(n, \text{rate }\lambda)\), so:
+\[E[S_{36}] = \frac{36}{0.5} = 72\text{ min}, \qquad \text{Var}(S_{36}) = \frac{36}{0.5^2} = 144\text{ min}^2, \qquad \text{SD}(S_{36}) = \sqrt{144} = 12\text{ min}.\]</div>
+<div class="step"><b>Step 2 · Measure how close \(S_{36}\) is to a bell curve.</b> For \(\text{Gamma}(n, \lambda)\), cumulants add, so \(\gamma_1 = \frac{2}{\sqrt{n}}\) and \(\gamma_2 = \frac{6}{n}\). At \(n = 36\):
+\[\gamma_1 = \frac{2}{\sqrt{36}} = \frac{2}{6} \approx 0.333, \qquad \gamma_2 = \frac{6}{36} \approx 0.167.\]
+Compared with a single customer (\(\gamma_1 = 2, \gamma_2 = 6\)), skewness dropped by a factor of \(6\) and excess kurtosis dropped by a factor of \(36\).</div>
+<div class="step"><b>Step 3 · Standardize and apply the CLT.</b> Compute the standardized score \(z\) and compare with a standard normal table:
+\[z = \frac{90 - 72}{12} = \frac{18}{12} = 1.50 \implies P(S_{36} \gt 90) \approx P(Z \gt 1.50) = 1 - \Phi(1.50) \approx 1 - 0.9332 = 0.0668.\]</div>
+<div class="sol">The normal approximation gives \(6.68\%\). For comparison, the exact \(\text{Gamma}(36, 0.5)\) tail probability is \(7.42\%\): close enough for staffing estimates, with the small \(0.74\%\) gap explained by the remaining right skew \(\gamma_1 = 0.333\).</div>
+</div>
+</section>
+
+<section id="def">
+<h2>2 · Definition</h2>
+<p>The <b>Central Limit Theorem (CLT)</b> explains why the bell curve appears throughout statistics. Even when individual measurements are skewed or flat, the <mark>sample mean \(\bar{X}\)</mark> and the <mark>total sum \(S_n = \sum_{i=1}^n X_i\)</mark> of many independent draws settle toward a normal shape once <mark>standardized by \(\sigma/\sqrt{n}\)</mark>.</p>
+<div class="box"><b class="t">Lindeberg-L&eacute;vy Central Limit Theorem</b>
+Let \(X_1, X_2, \ldots, X_n\) be <b>i.i.d.</b> (independent and identically distributed) random variables with finite mean \(\mu = E[X_i]\) and finite non-zero variance \(0 \lt \sigma^2 = \text{Var}(X_i) \lt \infty\). Define the sample mean \(\bar{X} = \frac{1}{n}\sum_{i=1}^n X_i\) and the standardized score
+\[Z_n = \frac{\bar{X} - \mu}{\sigma / \sqrt{n}} = \frac{S_n - n\mu}{\sigma\sqrt{n}}.\]
+Then as \(n \to \infty\), \(Z_n \xrightarrow{d} N(0, 1)\), meaning the CDF of \(Z_n\) converges to the standard normal CDF \(\Phi(z)\) at every real \(z\).</div>
+<p style="font-size:13px;color:var(--muted)">Note on lecture notes: one page leaves off the theorem name at the end of the opening sentence ("Central Limit Theorem.") and spells Lindeberg as "Lindeborg" while writing "hence" instead of "since". The conditions above state the exact Lindeberg-L&eacute;vy version.</p>
+<div class="grid">
+<div class="card"><b>Core conditions</b><br>Random selection, mutual independence, finite non-zero variance (which automatically guarantees a finite mean), and large \(n\) (rule of thumb \(n \ge 30\)).</div>
+<div class="card"><b>Normal parent exception</b><br>If the population is already \(N(\mu, \sigma^2)\) with i.i.d. draws, then \(\bar{X} \sim N(\mu, \sigma^2/n)\) holds <b>exactly</b> for all \(n \ge 1\), not just approximately for \(n \lt 30\).</div>
+<div class="card"><b>Shape jargon defined</b><br><b>Skewness</b> \(\gamma_1 = \kappa_3 / \kappa_2^{3/2}\) measures lopsidedness (\(0\) when symmetric). <b>Excess kurtosis</b> \(\gamma_2 = \kappa_4 / \kappa_2^2\) compares tail weight to a normal curve (\(0\) for normal; positive means <b>leptokurtic</b>, heavier tails and sharper peak).</div>
+</div>
+</section>
+
+<section id="concept">
+<h2>3 · The idea in plain words</h2>
+<div class="card">
+<p>When you add independent Exponential waiting times, one unusually slow customer is balanced out by dozens of typical customers. The standardized densities \(Z_n = (S_n - n)/\sqrt{n}\) for \(\text{Gamma}(n, \text{rate } 1)\) below show that transition explicitly: the wall at \(z = -1\) disappears by \(n = 5\), and by \(n = 25\) the solid curve nearly hugs the dashed \(N(0, 1)\) bell curve.</p>
+<svg viewBox="0 0 640 245" width="100%" role="img" aria-label="Standardized Gamma(n, 1) densities for n=1, n=5, and n=25 converging toward the dashed standard normal bell curve">
+  <line x1="52" y1="212" x2="612" y2="212" stroke="var(--muted)" stroke-width="1.3"/>
+  <line x1="284.7" y1="212" x2="284.7" y2="24" stroke="var(--line)" stroke-width="1" stroke-dasharray="4,4"/>
+  <!-- Exact curves: z in [-3.2, 4.5] -->
+  <polyline fill="none" stroke="var(--accent)" stroke-width="2.1" points="212.0,36.8 222.9,61.2 233.8,82.2 244.7,100.3 255.6,115.8 266.5,129.2 277.5,140.8 288.4,150.7 299.3,159.2 310.2,166.6 321.1,172.9 332.0,178.3 342.9,183.0 353.8,187.1 364.7,190.5 375.6,193.5 386.5,196.1 397.5,198.3 408.4,200.2 419.3,201.9 430.2,203.3 441.1,204.5 452.0,205.5 462.9,206.4 473.8,207.2 484.7,207.9 495.6,208.5 506.5,208.9 517.5,209.4 528.4,209.7 539.3,210.1 550.2,210.3 561.1,210.6 572.0,210.8 582.9,210.9 593.8,211.1 604.7,211.2"/>
+  <polyline fill="none" stroke="#d49a00" stroke-width="2.1" points="122.5,212.0 133.5,211.8 144.4,210.2 155.3,205.6 166.2,197.8 177.1,187.4 188.0,175.7 198.9,164.1 209.8,153.8 220.7,145.5 231.6,139.6 242.5,136.3 253.5,135.5 264.4,136.7 275.3,139.6 286.2,143.9 297.1,149.0 308.0,154.6 318.9,160.4 329.8,166.3 340.7,171.9 351.6,177.1 362.5,182.0 373.5,186.4 384.4,190.3 395.3,193.7 406.2,196.7 417.1,199.3 428.0,201.5 438.9,203.4 449.8,204.9 460.7,206.2 471.6,207.3 482.5,208.2 493.5,208.9 504.4,209.5 515.3,210.0 526.2,210.4 537.1,210.8 548.0,211.0 558.9,211.2 569.8,211.4 580.7,211.5 591.6,211.6 602.5,211.7"/>
+  <polyline fill="none" stroke="#2e7d5b" stroke-width="2.3" points="52.0,212.0 62.9,212.0 73.8,211.9 84.7,211.7 95.6,211.3 106.5,210.6 117.5,209.4 128.4,207.5 139.3,204.7 150.2,200.9 161.1,196.0 172.0,190.1 182.9,183.2 193.8,175.8 204.7,168.1 215.6,160.8 226.5,154.1 237.5,148.5 248.4,144.3 259.3,141.7 270.2,140.9 281.1,141.7 292.0,144.0 302.9,147.6 313.8,152.2 324.7,157.5 335.6,163.2 346.5,169.0 357.5,174.7 368.4,180.1 379.3,185.1 390.2,189.7 401.1,193.7 412.0,197.2 422.9,200.1 433.8,202.6 444.7,204.6 455.6,206.3 466.5,207.6 477.5,208.7 488.4,209.5 499.3,210.1 510.2,210.6 521.1,211.0 532.0,211.3 542.9,211.5 553.8,211.6 564.7,211.7 575.6,211.8 586.5,211.9 597.5,211.9 608.4,211.9"/>
+  <polyline fill="none" stroke="var(--accent2)" stroke-width="2.2" stroke-dasharray="6,4" points="52.0,211.6 62.9,211.3 73.8,211.0 84.7,210.4 95.6,209.6 106.5,208.5 117.5,207.0 128.4,205.1 139.3,202.5 150.2,199.4 161.1,195.5 172.0,191.0 182.9,185.8 193.8,180.0 204.7,173.8 215.6,167.5 226.5,161.2 237.5,155.4 248.4,150.3 259.3,146.2 270.2,143.5 281.1,142.2 292.0,142.4 302.9,144.2 313.8,147.5 324.7,151.9 335.6,157.3 346.5,163.3 357.5,169.6 368.4,175.9 379.3,182.0 390.2,187.6 401.1,192.6 412.0,196.9 422.9,200.5 433.8,203.4 444.7,205.8 455.6,207.6 466.5,208.9 477.5,209.9 488.4,210.6 499.3,211.1 510.2,211.4 521.1,211.6 532.0,211.8 542.9,211.9 553.8,211.9 564.7,212.0 575.6,212.0 586.5,212.0 597.5,212.0 608.4,212.0"/>
+  <!-- Legend -->
+  <line x1="418" y1="36" x2="444" y2="36" stroke="var(--accent)" stroke-width="2.2"/><text x="450" y="40">n = 1 (Exp, &gamma;&#8321; = 2.00)</text>
+  <line x1="418" y1="54" x2="444" y2="54" stroke="#d49a00" stroke-width="2.2"/><text x="450" y="58">n = 5 (&gamma;&#8321; = 0.89)</text>
+  <line x1="418" y1="72" x2="444" y2="72" stroke="#2e7d5b" stroke-width="2.3"/><text x="450" y="76">n = 25 (&gamma;&#8321; = 0.40)</text>
+  <line x1="418" y1="90" x2="444" y2="90" stroke="var(--accent2)" stroke-width="2.2" stroke-dasharray="6,4"/><text x="450" y="94">N(0, 1) limit (&gamma;&#8321; = 0)</text>
+  <!-- Axis ticks -->
+  <text x="66.5" y="229" text-anchor="middle">-3</text>
+  <text x="139.3" y="229" text-anchor="middle">-2</text>
+  <text x="212.0" y="229" text-anchor="middle">-1</text>
+  <text x="284.7" y="229" text-anchor="middle">0</text>
+  <text x="357.5" y="229" text-anchor="middle">1</text>
+  <text x="430.2" y="229" text-anchor="middle">2</text>
+  <text x="502.9" y="229" text-anchor="middle">3</text>
+  <text x="575.6" y="229" text-anchor="middle">4</text>
+</svg>
+</div>
+<div class="box key"><b class="t">Big picture</b>Standardizing subtracts \(n\mu\) to center at \(0\) and divides by \(\sigma\sqrt{n}\) to lock the variance at \(1\). Once centered and scaled, the third cumulant shrinks as \(n^{-1/2}\) and the fourth shrinks as \(n^{-1}\), pulling the shape smoothly to \(N(0, 1)\).</div>
+</section>
+
+<section id="proof">
+<h2>4 · Proof of the CLT via MGFs</h2>
+<div class="card">
+<p>We want to show that \(M_{Z_n}(t) \to e^{t^2/2}\), the MGF of \(N(0, 1)\), as \(n \to \infty\).</p>
+<div class="step"><b>Step 1 · Rewrite \(\bar{X} - \mu\) as a centered sum.</b>
+\[\bar{X} - \mu = \frac{1}{n}\sum_{i=1}^n X_i - \mu = \frac{1}{n}\left(\sum_{i=1}^n X_i - n\mu\right) = \frac{1}{n}\sum_{i=1}^n (X_i - \mu).\]</div>
+<div class="step"><b>Step 2 · Substitute into \(M_{Z_n}(t)\) and factor.</b> Because \(\frac{t}{\sigma/\sqrt{n}}\cdot\frac{1}{n} = \frac{t}{\sigma\sqrt{n}}\), independence turns the expectation of a product into a product of expectations, and identical distribution raises a single factor to the \(n\)-th power:
+\[M_{Z_n}(t) = E\!\left[\exp\!\left(\frac{t}{\sigma\sqrt{n}}\sum_{i=1}^n (X_i - \mu)\right)\right] = \prod_{i=1}^n E\!\left[e^{\frac{t(X_i - \mu)}{\sigma\sqrt{n}}}\right] = \left(E\!\left[e^{u(X - \mu)}\right]\right)^n,\]
+where we set \(u = \frac{t}{\sigma\sqrt{n}}\).</div>
+<div class="step"><b>Step 3 · Expand \(e^{u(X - \mu)}\) in a Taylor series.</b>
+\[E\!\left[e^{u(X - \mu)}\right] = E\!\left[1 + u(X - \mu) + \frac{u^2(X - \mu)^2}{2!} + \frac{u^3(X - \mu)^3}{3!} + \cdots\right].\]
+Use \(E[1] = 1\), \(E[X - \mu] = 0\), and \(E[(X - \mu)^2] = \sigma^2\). Since \(u^2 = \frac{t^2}{\sigma^2 n}\), the quadratic term simplifies to \(\frac{u^2\sigma^2}{2} = \frac{t^2}{2n}\). Higher powers start at \(u^3 = \frac{t^3}{\sigma^3 n^{3/2}}\), which shrinks faster than \(1/n\) (written \(o(1/n)\)).</div>
+<div class="step"><b>Step 4 · Apply the exponential limit lemma.</b> Using \(\lim_{n\to\infty}\bigl(1 + \frac{a}{n} + o(\frac{1}{n})\bigr)^n = e^a\) with \(a = \frac{t^2}{2}\) (proved in Derivation D3):
+\[M_{Z_n}(t) = \left(1 + \frac{t^2}{2n} + o\!\left(\frac{1}{n}\right)\right)^n \longrightarrow e^{t^2/2} \quad \text{as } n \to \infty.\]</div>
+<div class="sol">Since \(e^{t^2/2}\) is the MGF of \(N(0, 1)\), uniqueness and continuity of generating functions yield \(Z_n \xrightarrow{d} N(0, 1)\).</div>
+</div>
+<div class="box warn"><b class="t">Rigor note: hidden assumption in the MGF proof</b>
+This proof silently assumes that \(M_X(t)\) exists on an open interval around \(t = 0\) (so every moment is finite and the Taylor expansion is valid). Some distributions, such as the Student's \(t\) with \(\nu = 5\) degrees of freedom or Log-normal, have finite mean and variance yet lack a finite MGF near \(0\). The general Lindeberg-L&eacute;vy CLT requires only finite \(\mu\) and \(0 \lt \sigma^2 \lt \infty\); its complete proof replaces \(M_Z(t)\) with the characteristic function \(\phi_Z(t) = E[e^{itZ}]\), which always exists for every random variable.</div>
+</section>
+
+<section id="expsum">
+<h2>5 · Sum of \(n\) independent Exponential variables</h2>
+<div class="card">
+<p>Let \(X_1, X_2, \ldots, X_n\) be i.i.d. \(\text{Exponential}(\text{rate }\lambda)\) with \(f(x) = \lambda e^{-\lambda x}\) for \(x \gt 0\). Each has MGF \(M_{X_i}(t) = \frac{\lambda}{\lambda - t}\) for \(t \lt \lambda\). Let \(S = X_1 + X_2 + \cdots + X_n\).</p>
+<div class="step"><b>Step 1 · Find the distribution of \(S\) via MGF.</b> By independence and identical distribution:
+\[M_S(t) = E[e^{t(X_1 + \cdots + X_n)}] = \prod_{i=1}^n M_{X_i}(t) = \left(\frac{\lambda}{\lambda - t}\right)^n = \left(1 - \frac{t}{\lambda}\right)^{-n}, \qquad t \lt \lambda.\]
+This is the MGF of \(\text{Gamma}(\text{shape } n, \text{rate }\lambda)\), also called the <b>Erlang distribution</b> when \(n\) is a positive integer.</div>
+<div class="step"><b>Step 2 · Compute the first two raw moments.</b> Differentiate \(M_S(t) = (1 - t/\lambda)^{-n}\):
+\[M_S'(t) = (-n)\left(-\frac{1}{\lambda}\right)\left(1 - \frac{t}{\lambda}\right)^{-n - 1} = \frac{n}{\lambda}\left(1 - \frac{t}{\lambda}\right)^{-n - 1} \implies \mu_1' = M_S'(0) = \frac{n}{\lambda}.\]
+\[M_S''(t) = \frac{n}{\lambda}(-n - 1)\left(-\frac{1}{\lambda}\right)\left(1 - \frac{t}{\lambda}\right)^{-n - 2} = \frac{n(n + 1)}{\lambda^2}\left(1 - \frac{t}{\lambda}\right)^{-n - 2} \implies \mu_2' = M_S''(0) = \frac{n(n + 1)}{\lambda^2}.\]</div>
+<div class="step"><b>Step 3 · Compute the first two central moments.</b>
+\[\mu_1 = E[S - \mu_1'] = 0, \qquad \mu_2 = \text{Var}(S) = \mu_2' - (\mu_1')^2 = \frac{n(n + 1)}{\lambda^2} - \frac{n^2}{\lambda^2} = \frac{n}{\lambda^2}.\]</div>
+<div class="sol">\(S \sim \text{Gamma}(n, \text{rate }\lambda)\), with mean \(n/\lambda\), variance \(n/\lambda^2\), and SD \(\sqrt{n}/\lambda\).</div>
+</div>
+</section>
+
+<section id="compare">
+<h2>6 · Exact convergence of \(S_n \sim \text{Gamma}(n, \lambda)\) to \(N(0, 1)\)</h2>
+<p>Standardizing \(S_n\) keeps mean \(0\) and variance \(1\) for every \(n\). Because cumulants add across independent terms, \(\kappa_r(S_n) = n\kappa_r(X_1)\), so \(\gamma_1 = \frac{2}{\sqrt{n}}\) and \(\gamma_2 = \frac{6}{n}\) drop cleanly to zero regardless of \(\lambda\).</p>
+<div class="tw"><table class="l">
+<tr><th>Sample size \(n\)</th><th>Skewness \(\gamma_1 = 2/\sqrt{n}\)</th><th>Excess kurtosis \(\gamma_2 = 6/n\)</th><th>Shape compared with \(N(0, 1)\)</th></tr>
+<tr><td>\(1\)</td><td>\(2.000\)</td><td>\(6.000\)</td><td>Pure Exponential: hard wall at \(z = -1\), heavy right tail</td></tr>
+<tr><td>\(5\)</td><td>\(0.894\)</td><td>\(1.200\)</td><td>Right-skewed unimodal curve</td></tr>
+<tr><td>\(10\)</td><td>\(0.632\)</td><td>\(0.600\)</td><td>Moderately skewed; right tail still noticeably thicker</td></tr>
+<tr><td>\(30\)</td><td>\(0.365\)</td><td>\(0.200\)</td><td>Mild skew; standard CLT rule-of-thumb threshold</td></tr>
+<tr><td>\(100\)</td><td>\(0.200\)</td><td>\(0.060\)</td><td>Nearly symmetric; closely tracks \(N(0, 1)\)</td></tr>
+</table></div>
+<div class="tw"><table class="l">
+<tr><th>Aspect</th><th>MGF proof</th><th>Characteristic function (\(\phi\)) proof</th></tr>
+<tr><td>Transform used</td><td>\(M_Z(t) = E[e^{tZ}]\)</td><td>\(\phi_Z(t) = E[e^{itZ}]\)</td></tr>
+<tr><td>Existence requirement</td><td>Finite MGF in an open interval around \(0\)</td><td>Always exists for every probability distribution</td></tr>
+<tr><td>Distribution assumption</td><td>Implies all moments exist</td><td>Needs only finite \(\mu\) and \(0 \lt \sigma^2 \lt \infty\)</td></tr>
+</table></div>
+</section>
+
+<section id="pitfalls">
+<h2>7 · Pitfalls and parameter checks</h2>
+<div class="card">
+<p><b>Rate \(\lambda\) vs scale \(\theta = 1/\lambda\).</b> Section 5 writes \(f(x) = \lambda e^{-\lambda x}\) (rate \(\lambda\), mean \(1/\lambda\)), while Problem 1 and Problem 2 in Section 8 write \(f(x) = \frac{1}{\theta}e^{-x/\theta}\) (scale \(\theta\), mean \(\theta\)). Always check whether \(\theta\) sits in the denominator of the exponent or the numerator.</p>
+<p><b>Using \(\sigma\) instead of \(\sigma/\sqrt{n}\).</b> Individual observations have standard deviation \(\sigma\). The sample mean \(\bar{X}\) has standard deviation \(\sigma/\sqrt{n}\), while the sum \(S_n\) has standard deviation \(\sigma\sqrt{n}\). Mixing up \(\sigma\), \(\sigma/\sqrt{n}\), and \(\sigma\sqrt{n}\) is the single most common CLT calculation error.</p>
+<p><b>When the CLT fails.</b> The theorem requires \(0 \lt \sigma^2 \lt \infty\). A Cauchy sample mean follows the exact same Cauchy distribution as a single observation for every \(n\); it never becomes bell-shaped.</p>
+<p><b>\(n \ge 30\) is a guideline, not a cliff.</b> For symmetric or uniform data, \(n = 10\) already looks nearly normal. For extremely skewed data (such as \(\gamma_1 \gt 4\)), even \(n = 30\) leaves noticeable tail error.</p>
+</div>
+</section>
+
+<section id="practice">
+<h2>8 · Solved problems</h2>
+
+<h3>Problem 1 · Characteristic function of \(\text{Exponential}(\text{scale }\theta)\)</h3>
+<div class="card">
+<p>Let \(f(x) = \frac{1}{\theta}e^{-x/\theta}\) for \(x \ge 0, \theta \gt 0\). Find the characteristic function \(\phi_X(t) = E[e^{itX}]\).</p>
+<div class="step"><b>Step 1 · Combine exponentials and integrate.</b>
+\[\phi_X(t) = \frac{1}{\theta}\int_0^\infty e^{-x/\theta}e^{itx}\,dx = \frac{1}{\theta}\int_0^\infty e^{-x\left(\frac{1}{\theta} - it\right)}\,dx = -\frac{1}{\theta\left(\frac{1}{\theta} - it\right)}\left[e^{-x\left(\frac{1}{\theta} - it\right)}\right]_0^\infty.\]</div>
+<div class="step"><b>Step 2 · Check the upper boundary.</b> Because \(\operatorname{Re}\!\bigl(\frac{1}{\theta} - it\bigr) = \frac{1}{\theta} \gt 0\), the magnitude \(\bigl|e^{-x(1/\theta - it)}\bigr| = e^{-x/\theta} \to 0\) as \(x \to \infty\). At \(x = 0\) the bracket equals \(1\), giving \(0 - 1 = -1\):
+\[\phi_X(t) = -\frac{1}{1 - it\theta}(-1) = \frac{1}{1 - it\theta}, \qquad t \in \mathbb{R}.\]</div>
+<div class="sol">\(\phi_X(t) = \frac{1}{1 - it\theta}\) for all real \(t\) (valid even though \(M_X(t)\) requires \(t \lt 1/\theta\)).</div>
+</div>
+
+<h3>Problem 2 · First four cumulants, \(\gamma_1\), and \(\gamma_2\) of \(\text{Exponential}(\text{scale }\theta)\)</h3>
+<div class="card">
+<p>Using \(M_X(t) = (1 - \theta t)^{-1}\) for \(t \lt 1/\theta\), find the <b>cumulant generating function (CGF)</b> \(K_X(t) = \ln M_X(t)\), the first four cumulants \(\kappa_1, \kappa_2, \kappa_3, \kappa_4\), skewness \(\gamma_1\), and excess kurtosis \(\gamma_2\).</p>
+<div class="step"><b>Step 1 · Write the CGF and differentiate four times.</b> \(K_X(t) = \ln(1 - \theta t)^{-1} = -\ln(1 - \theta t)\).
+\[K_X'(t) = -\frac{1}{1 - \theta t}(-\theta) = \theta(1 - \theta t)^{-1} \implies \kappa_1 = K_X'(0) = \theta,\]
+\[K_X''(t) = \theta(-1)(-\theta)(1 - \theta t)^{-2} = \theta^2(1 - \theta t)^{-2} \implies \kappa_2 = K_X''(0) = \theta^2,\]
+\[K_X'''(t) = \theta^2(-2)(-\theta)(1 - \theta t)^{-3} = 2\theta^3(1 - \theta t)^{-3} \implies \kappa_3 = K_X'''(0) = 2\theta^3,\]
+\[K_X^{(4)}(t) = 2\theta^3(-3)(-\theta)(1 - \theta t)^{-4} = 6\theta^4(1 - \theta t)^{-4} \implies \kappa_4 = K_X^{(4)}(0) = 6\theta^4.\]</div>
+<div class="step"><b>Step 2 · Compute skewness and excess kurtosis.</b> Notice that \(\theta\) cancels completely:
+\[\gamma_1 = \frac{\kappa_3}{\kappa_2^{3/2}} = \frac{2\theta^3}{(\theta^2)^{3/2}} = \frac{2\theta^3}{\theta^3} = 2, \qquad \gamma_2 = \frac{\kappa_4}{\kappa_2^2} = \frac{6\theta^4}{(\theta^2)^2} = \frac{6\theta^4}{\theta^4} = 6.\]</div>
+<div class="sol">Every Exponential distribution is strongly right-skewed (\(\gamma_1 = 2\)) and leptokurtic (\(\gamma_2 = 6\)), independent of \(\theta\).</div>
+<p style="font-size:13px;color:var(--muted)">Note on lecture notes: in the first line of \(K_X^{(4)}(t)\), the chain-rule factor is written as \((\theta)\) instead of \((-\theta)\). With \((-\theta)\), \((-3)(-\theta)(2\theta^3) = 6\theta^4\).</p>
+</div>
+
+<h3>Problem 3 · Checkout time total for \(n = 25\) customers</h3>
+<div class="card">
+<p>Suppose \(n = 25\) independent checkout times follow \(\text{Exp}(\text{rate }\lambda = 0.5\text{ per min})\). Find the exact distribution, mean, and SD of \(S_{25}\), and approximate \(P(S_{25} \le 60\text{ min})\).</p>
+<div class="step"><b>Step 1 · Exact distribution and parameters.</b> \(S_{25} \sim \text{Gamma}(25, \text{rate } 0.5)\), with mean \(E[S_{25}] = 25/0.5 = 50\text{ min}\), variance \(25/0.5^2 = 100\), and SD \(\sqrt{100} = 10\text{ min}\).</div>
+<div class="step"><b>Step 2 · Normal approximation.</b> Standardize \(60\text{ min}\): \(z = \frac{60 - 50}{10} = 1.00\). Thus \(P(S_{25} \le 60) \approx \Phi(1.00) \approx 0.8413\). (Exact Gamma probability: \(0.8428\).)</div>
+<div class="sol">\(S_{25} \sim \text{Gamma}(25, 0.5)\) with mean \(50\), SD \(10\), and \(P(S_{25} \le 60) \approx 84.13\%\).</div>
+</div>
+
+<h3>Problem 4 · Normal parent vs Exponential parent at \(n = 9\)</h3>
+<div class="card">
+<p>Compare the sample mean \(\bar{X}_9\) of \(n = 9\) i.i.d. draws from \(N(100, 15^2)\) against \(\bar{Y}_9\) from \(\text{Exp}(\text{mean } 100)\).</p>
+<div class="step"><b>Step 1 · Normal parent.</b> \(\bar{X}_9 \sim N(100, 15^2/9) = N(100, 25)\) holds <b>exactly</b> with SD \(5\), \(\gamma_1 = 0\), and \(\gamma_2 = 0\).</div>
+<div class="step"><b>Step 2 · Exponential parent.</b> \(\bar{Y}_9\) has mean \(100\) and SD \(100/\sqrt{9} \approx 33.33\), but exact skewness \(\gamma_1 = 2/\sqrt{9} = 0.667\) and excess kurtosis \(\gamma_2 = 6/9 = 0.667\).</div>
+<div class="sol">Small samples stay exact only for normal populations. For skewed parents at \(n = 9\), substantial right skew remains.</div>
+</div>
+</section>
+
+<section id="deriv">
+<h2>9 · Derivations</h2>
+<details open><summary>D1 · Why cumulants give \(\gamma_1(S_n) = 2/\sqrt{n}\) and \(\gamma_2(S_n) = 6/n\)</summary>
+<p>For independent i.i.d. \(X_1, \ldots, X_n\), \(M_{S_n}(t) = [M_X(t)]^n\). Taking the natural logarithm gives \(K_{S_n}(t) = n K_X(t)\). Differentiating \(r\) times at \(t = 0\) gives \(\kappa_r(S_n) = n\kappa_r(X)\). For \(\text{Exp}(\theta)\), \(\kappa_2(S_n) = n\theta^2\), \(\kappa_3(S_n) = 2n\theta^3\), and \(\kappa_4(S_n) = 6n\theta^4\). Therefore:</p>
+\[\gamma_1(S_n) = \frac{2n\theta^3}{(n\theta^2)^{3/2}} = \frac{2}{\sqrt{n}}, \qquad \gamma_2(S_n) = \frac{6n\theta^4}{(n\theta^2)^2} = \frac{6}{n}.\]
+<p>Scaling \(S_n\) by any positive constant (such as dividing by \(n\) to form \(\bar{X}_n\)) leaves \(\gamma_1\) and \(\gamma_2\) unchanged.</p></details>
+
+<details><summary>D2 · Verification of general pattern \(\kappa_r = (r - 1)!\theta^r\) for \(\text{Exp}(\theta)\)</summary>
+<p>The Taylor series of \(-\ln(1 - w)\) for \(|w| \lt 1\) is \(\sum_{r=1}^{\infty} \frac{w^r}{r}\). Setting \(w = \theta t\) gives \(K_X(t) = \sum_{r=1}^{\infty} \frac{\theta^r}{r}t^r = \sum_{r=1}^{\infty} \bigl[(r - 1)!\theta^r\bigr]\frac{t^r}{r!}\). Matching coefficients yields \(\kappa_r = (r - 1)!\theta^r\): \(0!\theta = \theta\), \(1!\theta^2 = \theta^2\), \(2!\theta^3 = 2\theta^3\), and \(3!\theta^4 = 6\theta^4\).</p></details>
+
+<details><summary>D3 · Exponential limit lemma used in the CLT proof</summary>
+<p>Let \(a_n = \frac{t^2}{2n} + r_n\) where \(n r_n \to 0\). For large \(n\), \(|a_n| \lt 1\), so \(\ln(1 + a_n) = a_n + O(a_n^2)\). Multiplying by \(n\) gives \(n\ln(1 + a_n) = \frac{t^2}{2} + n r_n + n O(a_n^2) \to \frac{t^2}{2}\). Exponentiating both sides yields \((1 + a_n)^n \to e^{t^2/2}\).</p></details>
+</section>
+
+<section id="formulas">
+<h2>10 · Formula sheet</h2>
+<div class="tw"><table class="l">
+<tr><th>Quantity</th><th>Formula</th><th>Conditions / symbols</th></tr>
+<tr><td>CLT standardization (mean)</td><td>\(Z_n = \frac{\bar{X} - \mu}{\sigma/\sqrt{n}} \xrightarrow{d} N(0, 1)\)</td><td>i.i.d., finite \(\mu\), \(0 \lt \sigma^2 \lt \infty\)</td></tr>
+<tr><td>CLT standardization (sum)</td><td>\(Z_n = \frac{S_n - n\mu}{\sigma\sqrt{n}} \xrightarrow{d} N(0, 1)\)</td><td>\(S_n = \sum_{i=1}^n X_i\)</td></tr>
+<tr><td>Normal exact sampling law</td><td>\(\bar{X} \sim N(\mu, \sigma^2/n)\)</td><td>Exact for all \(n \ge 1\) if parent is normal</td></tr>
+<tr><td>Sum of i.i.d. \(\text{Exp}(\lambda)\)</td><td>\(S_n \sim \text{Gamma}(n, \text{rate }\lambda)\)</td><td>\(E[S_n] = n/\lambda\), \(\text{Var}(S_n) = n/\lambda^2\)</td></tr>
+<tr><td>\(\text{Exp}(\text{scale }\theta)\) CF</td><td>\(\phi_X(t) = \frac{1}{1 - it\theta}\)</td><td>\(\theta = 1/\lambda \gt 0\), all \(t \in \mathbb{R}\)</td></tr>
+<tr><td>\(\text{Exp}(\text{scale }\theta)\) CGF</td><td>\(K_X(t) = -\ln(1 - \theta t)\)</td><td>\(t \lt 1/\theta\); \(\kappa_r = (r - 1)!\theta^r\)</td></tr>
+<tr><td>Skewness &amp; excess kurtosis</td><td>\(\gamma_1 = \frac{\kappa_3}{\kappa_2^{3/2}},\quad \gamma_2 = \frac{\kappa_4}{\kappa_2^2}\)</td><td>For \(\text{Gamma}(n, \lambda)\): \(2/\sqrt{n}\) and \(6/n\)</td></tr>
+</table></div>
+</section>
+
+<section id="calc">
+<h2>11 · Interactive lab and self-check</h2>
+<div class="card calc">
+<h3 style="margin-top:0">Live CLT and sum-of-exponentials simulator</h3>
+<p style="font-size:14px;color:var(--muted)">Simulates \(M = 2{,}000\) independent samples of size \(n\), standardizes each sum \(Z_n = (S_n - n\mu)/(\sigma\sqrt{n})\), and compares the histogram against \(N(0, 1)\).</p>
+<div class="row">
+<label>Parent distribution<select id="clt_dist">
+<option value="exp">Exponential(rate 1)</option>
+<option value="unif">Uniform(0, 1)</option>
+<option value="bern">Bernoulli(p = 0.2)</option>
+<option value="gam2">Gamma(shape 2, rate 1)</option>
+</select></label>
+<label>Sample size n: <span id="clt_nv">10</span><input id="clt_n" type="range" min="1" max="50" value="10" step="1"></label>
+<label>Trials M<input id="clt_m" type="number" value="2000" min="500" max="5000" step="500"></label>
+</div>
+<button class="b" type="button" id="clt_run">Resample Z&#8345;</button>
+<div class="row" id="clt_kpis"></div>
+<div id="clt_svg"></div>
+</div>
+
+<h3>Quick self-check</h3>
+<div class="card q">
+<p><b>Q1.</b> What extra assumption is hidden inside the MGF proof of the CLT compared with the general Lindeberg-L&eacute;vy CLT?</p>
+<button class="opt" type="button" data-ok="0" data-fb="Symmetry is never needed for the CLT; skewed parents converge to N(0, 1).">The parent distribution must be symmetric.</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. The MGF proof assumes M_X(t) exists in a neighborhood of 0; the general theorem needs only finite mean and variance (proved with characteristic functions).">\(M_X(t)\) must exist in an open interval around \(t = 0\).</button>
+<button class="opt" type="button" data-ok="0" data-fb="The theorem works for discrete parents such as Bernoulli and Poisson too.">The parent distribution must be continuous.</button>
+<button class="opt" type="button" data-ok="0" data-fb="No upper bound on n is required; convergence holds as n tends to infinity.">The sample size must satisfy \(n \ge 100\).</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+
+<div class="card q">
+<p><b>Q2.</b> Let \(X_1, \ldots, X_n\) be i.i.d. \(\text{Exp}(\text{rate }\lambda)\). What are the distribution, mean, and variance of \(S_n = \sum_{i=1}^n X_i\)?</p>
+<button class="opt" type="button" data-ok="0" data-fb="That confuses rate with scale. With rate \lambda, each X_i has mean 1/\lambda and variance 1/\lambda^2.">\(\text{Gamma}(n, \text{rate }\lambda),\ E = n\lambda,\ \text{Var} = n\lambda^2\)</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. Multiplying n copies of (\lambda/(\lambda - t)) gives Gamma(n, rate \lambda) with mean n/\lambda and variance n/\lambda^2.">\(\text{Gamma}(n, \text{rate }\lambda),\ E = n/\lambda,\ \text{Var} = n/\lambda^2\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="The sum of n Exponentials is Gamma(n, \lambda), not Exponential(n\lambda).">\(\text{Exp}(n\lambda),\ E = 1/(n\lambda),\ \text{Var} = 1/(n\lambda)^2\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="Variance grows linearly with n for a sum, not as n^2.">\(\text{Gamma}(n, \text{rate }\lambda),\ E = n/\lambda,\ \text{Var} = n^2/\lambda^2\)</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+
+<div class="card q">
+<p><b>Q3.</b> What are the skewness \(\gamma_1\) and excess kurtosis \(\gamma_2\) of an \(\text{Exponential}(\text{scale }\theta)\) distribution?</p>
+<button class="opt" type="button" data-ok="0" data-fb="Both measures are dimensionless, so \theta cancels out.">\(\gamma_1 = 2\theta,\ \gamma_2 = 6\theta^2\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="0 and 0 describe a normal distribution, not a skewed Exponential.">\(\gamma_1 = 0,\ \gamma_2 = 0\)</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. \kappa_3 / \kappa_2^{3/2} = 2\theta^3 / \theta^3 = 2 and \kappa_4 / \kappa_2^2 = 6\theta^4 / \theta^4 = 6.">\(\gamma_1 = 2,\ \gamma_2 = 6\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="The values are 2 and 6, not 6 and 2.">\(\gamma_1 = 6,\ \gamma_2 = 2\)</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+
+<div class="card q">
+<p><b>Q4.</b> Why does \(Z_n = (\bar{X} - \mu)/(\sigma/\sqrt{n})\) divide by \(\sigma/\sqrt{n}\) instead of \(\sigma\)?</p>
+<button class="opt" type="button" data-ok="0" data-fb="Dividing by \sigma gives variance 1/n, which collapses to 0 instead of 1.">To force the mean of \(Z_n\) to equal \(1\).</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. Because Var(\bar{X}) = \sigma^2/n, SD(\bar{X}) = \sigma/\sqrt{n}, so dividing by \sigma/\sqrt{n} keeps Var(Z_n) = 1 as n grows.">Because \(\text{SD}(\bar{X}) = \sigma/\sqrt{n}\), so dividing by it keeps \(\text{Var}(Z_n) = 1\).</button>
+<button class="opt" type="button" data-ok="0" data-fb="Skewness does not depend on scaling at all.">To remove the skewness of \(\bar{X}\) instantaneously.</button>
+<button class="opt" type="button" data-ok="0" data-fb="It works for every finite n as a standardization, not just normal parents.">Only because the parent distribution is unknown.</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+</section>
+
+<footer>
+<p style="margin:0 0 8px">
+<a href="08_transformations_2d_jacobian.html" style="color:var(--accent2);text-decoration:none">&larr; Previous: 2D Jacobian Transformations</a>
+ &nbsp;&middot;&nbsp;
+<a href="10_law_of_large_numbers_and_sample_mean.html" style="color:var(--accent2);text-decoration:none">Next: Law of Large Numbers &rarr;</a>
+</p>
+Study guide for STAT 201 &middot; Central Limit Theorem, Exponential Sums &amp; Cumulants.
+</footer>
+</main>
+<script>
+/* theme */
+(function(){var r=document.documentElement,s=null;try{s=localStorage.getItem('th')}catch(e){}
+if(!s)s=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';r.dataset.theme=s;
+document.getElementById('th').onclick=function(){var t=r.dataset.theme==='dark'?'light':'dark';r.dataset.theme=t;try{localStorage.setItem('th',t)}catch(e){}}})();
+/* scrollspy */
+var links=[].slice.call(document.querySelectorAll('nav a'));
+var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+var lastC=-1;
+function spy(){var y=scrollY+120,c=0;secs.forEach(function(s,k){if(s&&s.getBoundingClientRect().top+scrollY<=y)c=k});links.forEach(function(a,k){a.classList.toggle('on',k===c)});
+if(c!==lastC){lastC=c;var n=document.getElementById('nav'),a=links[c];if(a)n.scrollTo({left:a.offsetLeft-n.clientWidth/2+a.offsetWidth/2,behavior:'smooth'})}}
+addEventListener('scroll',spy);spy();
+/* quiz */
+document.querySelectorAll('.card.q').forEach(function(card){
+var opts=[].slice.call(card.querySelectorAll('.opt')),fb=card.querySelector('.fb');
+opts.forEach(function(btn){
+btn.addEventListener('click',function(){
+opts.forEach(function(o){o.classList.remove('right','wrong')});
+var ok=btn.dataset.ok==='1'||btn.dataset.ok==='true';
+btn.classList.add(ok?'right':'wrong');
+if(fb){
+fb.textContent=btn.dataset.fb||(ok?'Correct.':'Not quite. Check the definition and try another option.');
+fb.style.color=ok?'#2e9e57':'var(--accent)';
+if(window.MathJax&&MathJax.typesetPromise)MathJax.typesetPromise([fb]);
+}
+});
+});
+});
+/* CLT simulator */
+(function(){
+var dEl=document.getElementById('clt_dist'),nEl=document.getElementById('clt_n'),nvEl=document.getElementById('clt_nv');
+var mEl=document.getElementById('clt_m'),kEl=document.getElementById('clt_kpis'),sEl=document.getElementById('clt_svg');
+function cfg(d){
+  if(d==='exp')return{mu:1,sd:1,g1:2,g2:6,draw:function(){return -Math.log(Math.max(1e-9,Math.random()));}};
+  if(d==='unif')return{mu:0.5,sd:1/Math.sqrt(12),g1:0,g2:-1.2,draw:function(){return Math.random();}};
+  if(d==='bern')return{mu:0.2,sd:0.4,g1:1.5,g2:0.25,draw:function(){return Math.random()<0.2?1:0;}};
+  return{mu:2,sd:Math.sqrt(2),g1:Math.sqrt(2),g2:3,draw:function(){return -Math.log(Math.max(1e-9,Math.random()))-Math.log(Math.max(1e-9,Math.random()));}};
+}
+function run(){
+  var n=parseInt(nEl.value,10)||10;nvEl.textContent=String(n);
+  var M=Math.max(500,Math.min(5000,parseInt(mEl.value,10)||2000)),c=cfg(dEl.value);
+  var zs=[],s1=0,s2=0,s3=0,s4=0,denom=c.sd*Math.sqrt(n);
+  for(var i=0;i<M;i+=1){
+    var sum=0;for(var j=0;j<n;j+=1){sum+=c.draw();}
+    var z=(sum-n*c.mu)/denom;zs.push(z);s1+=z;
+  }
+  var mean=s1/M;
+  for(var i=0;i<M;i+=1){var dz=zs[i]-mean,dz2=dz*dz;s2+=dz2;s3+=dz2*dz;s4+=dz2*dz2;}
+  var v=s2/M,empG1=v>0?(s3/M)/Math.pow(v,1.5):0,empG2=v>0?(s4/M)/(v*v)-3:0;
+  var thG1=c.g1/Math.sqrt(n),thG2=c.g2/n;
+  kEl.innerHTML='<div class="kpi"><small>Empirical &gamma;&#8321; (skew)</small><b>'+empG1.toFixed(3)+'</b></div>'+
+    '<div class="kpi"><small>Exact &gamma;&#8321;</small><b>'+thG1.toFixed(3)+'</b></div>'+
+    '<div class="kpi"><small>Empirical &gamma;&#8322; (kurtosis)</small><b>'+empG2.toFixed(3)+'</b></div>'+
+    '<div class="kpi"><small>Exact &gamma;&#8322;</small><b>'+thG2.toFixed(3)+'</b></div>';
+  var xMin=-3.5,xMax=4.0,bins=30,bw=(xMax-xMin)/bins,cnt=new Array(bins).fill(0);
+  for(var k=0;k<M;k+=1){var idx=Math.floor((zs[k]-xMin)/bw);if(idx>=0&&idx<bins)cnt[idx]+=1;}
+  var maxD=0.45;
+  for(var j=0;j<bins;j+=1){var h=cnt[j]/(M*bw);if(h>maxD)maxD=h;}
+  maxD*=1.1;
+  var W=640,H=225,L=46,R=18,T=18,B=34,pw=W-L-R,ph=H-T-B;
+  var svg='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Simulated histogram of standardized Z_n compared with standard normal bell curve">';
+  svg+='<line x1="'+L+'" y1="'+(H-B)+'" x2="'+(W-R)+'" y2="'+(H-B)+'" stroke="var(--muted)" stroke-width="1.2"/>';
+  for(var j=0;j<bins;j+=1){
+    var hd=cnt[j]/(M*bw),bh=Math.min(hd,maxD)/maxD*ph,bx=L+j/bins*pw,bww=pw/bins-1;
+    svg+='<rect x="'+bx.toFixed(1)+'" y="'+(H-B-bh).toFixed(1)+'" width="'+Math.max(1,bww).toFixed(1)+'" height="'+bh.toFixed(1)+'" fill="#2e7d5b" opacity="0.45"/>';
+  }
+  var pts=[];
+  for(var m=0;m<=80;m+=1){
+    var xx=xMin+(xMax-xMin)*m/80,yy=Math.exp(-0.5*xx*xx)/Math.sqrt(2*Math.PI);
+    pts.push((L+(m/80)*pw).toFixed(1)+','+(H-B-yy/maxD*ph).toFixed(1));
+  }
+  svg+='<polyline fill="none" stroke="var(--accent2)" stroke-width="2.4" stroke-dasharray="6,4" points="'+pts.join(' ')+'"/>';
+  for(var tx=-3;tx<=4;tx+=1){var txp=L+(tx-xMin)/(xMax-xMin)*pw;svg+='<text x="'+txp.toFixed(1)+'" y="'+(H-12)+'" text-anchor="middle">'+tx+'</text>';}
+  svg+='<text x="'+(W-R)+'" y="30" text-anchor="end" fill="var(--accent2)">Dashed curve: N(0, 1)</text>';
+  svg+='</svg>';
+  sEl.innerHTML=svg;
+}
+dEl.addEventListener('change',run);nEl.addEventListener('input',run);mEl.addEventListener('change',run);
+document.getElementById('clt_run').addEventListener('click',run);
+run();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2D Transformations and the Jacobian – Study Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet">
+<script>
+window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea']}};
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+:root{--bg:#fbfaf7;--card:#fff;--ink:#1d2433;--muted:#5d6678;--line:#e3e0d8;--accent:#8b1a1a;--accent2:#1f3a8a;--soft:#f4efe9;--def:#eef3ff;--key:#fff6e0;--ok:#e8f6ec;--bad:#fdeaea;--nav:#fffffff2;--shadow:0 1px 3px rgba(20,25,40,.08)}
+:root[data-theme=dark]{--bg:#12151c;--card:#1a1f2b;--ink:#e8eaf0;--muted:#9aa3b5;--line:#2c3446;--accent:#ff8a80;--accent2:#8fb0ff;--soft:#222839;--def:#1b2540;--key:#2e2915;--ok:#16301f;--bad:#3a1b1b;--nav:#12151cf2;--shadow:none}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Inter,system-ui,sans-serif}
+nav{position:sticky;top:0;z-index:50;background:var(--nav);backdrop-filter:blur(8px);border-bottom:2px solid var(--accent);display:flex;align-items:center;gap:4px;padding:8px 16px;overflow-x:auto;white-space:nowrap}
+nav a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;padding:6px 11px;border-radius:7px}
+nav a:hover{background:var(--soft);color:var(--ink)}nav a.on{background:var(--accent);color:#fff}
+nav button{margin-left:auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:5px 10px;cursor:pointer;font-size:15px}
+main{max-width:920px;margin:0 auto;padding:0 18px 80px}
+header.hero{padding:44px 0 10px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.tag{display:inline-block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1,h2,h3{font-family:'Source Serif 4',Georgia,serif;line-height:1.25}
+h1{font-size:2.3rem;margin:.2em 0}h2{font-size:1.65rem;margin:2.4em 0 .5em;padding-bottom:.25em;border-bottom:2px solid var(--accent)}h3{font-size:1.2rem;margin:1.6em 0 .4em;color:var(--accent2)}
+p{margin:.6em 0}.lead{color:var(--muted);font-size:1.05rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:16px 0;box-shadow:var(--shadow)}
+.box{border-left:4px solid var(--accent2);background:var(--def);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.box.key{border-color:#d49a00;background:var(--key)}.box.warn{border-color:var(--accent);background:var(--bad)}.box b.t{display:block;font-size:12px;letter-spacing:.07em;text-transform:uppercase;margin-bottom:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.step{margin:10px 0;padding-left:14px;border-left:3px solid var(--line)}.step>b:first-child{color:var(--accent2)}
+.sol{background:var(--ok);border-radius:10px;padding:10px 16px;margin:12px 0;font-weight:500}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:12px 0}th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right}th{background:var(--soft);font-weight:600}td:first-child,th:first-child{text-align:center}
+.tw{overflow-x:auto}table.l td,table.l th{text-align:left}
+mark{background:#ffe27a66;color:inherit;padding:0 3px;border-radius:3px;font-weight:600}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin:10px 0;background:var(--card)}summary{cursor:pointer;font-weight:600;color:var(--accent2)}
+.mjx-chtml{outline:0}mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;margin:.9em 0!important}
+.calc label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:3px}.calc input,.calc select{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin:10px 0}
+button.b{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font:inherit;font-weight:600;margin:4px 6px 4px 0}button.b.alt{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.kpi{background:var(--soft);border-radius:10px;padding:10px 12px}.kpi small{display:block;color:var(--muted);font-size:12px}.kpi b{font-size:1.15rem}
+.opt{display:block;width:100%;text-align:left;margin:5px 0;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer;font:inherit}.opt:hover{background:var(--soft)}.opt.right{background:var(--ok);border-color:#2e9e57}.opt.wrong{background:var(--bad);border-color:var(--accent)}
+.q p.fb{font-weight:600}svg text{fill:var(--muted);font-size:11px}
+footer{color:var(--muted);font-size:13px;text-align:center;padding:30px 0}
+@media(max-width:600px){h1{font-size:1.7rem}h2{font-size:1.35rem}.card{padding:14px}}
+/* ===== polish: overflow, spacing, consistency ===== */
+html{-webkit-text-size-adjust:100%}
+body{overflow-x:hidden}
+p,li,td,th,summary,h1,h2,h3{overflow-wrap:break-word}
+main>section,header.hero{min-width:0}
+h2{margin:2.4em 0 .6em}
+h3{margin:1.7em 0 .5em}h2+h3,section>h3:first-child{margin-top:1em}
+h3+.card,h3+.box,h3+.tw{margin-top:8px}
+.card>:first-child,.box>:first-child,.sol>:first-child{margin-top:0}
+.card>:last-child,.box>:last-child,.sol>:last-child,details>p:last-child{margin-bottom:0}
+nav{scrollbar-width:thin;gap:2px}
+nav a{flex:0 0 auto}
+nav button{position:sticky;right:0;flex:0 0 auto;box-shadow:-10px 0 8px -4px var(--nav)}
+.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.grid>.card{margin:0;overflow-x:auto;overflow-y:hidden}
+.grid>.card mjx-container:not([display=true]){display:inline-block;max-width:none}
+.step,.sol,.box{overflow-x:auto;overflow-y:hidden}
+.step mjx-container:not([display=true]),.sol mjx-container:not([display=true]){max-width:none}
+.card,.box,.step,.sol,details{min-width:0}
+.step{margin:12px 0}
+.sol{line-height:1.6}
+mjx-container,mjx-container *{overflow-wrap:normal!important;word-break:normal!important;white-space:nowrap}
+mjx-container:not([display=true]){display:inline-block;max-width:none;vertical-align:baseline}
+mjx-container[display=true]{display:block;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:.2em 0;margin:.8em 0!important}
+.tw{-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;margin:12px 0}
+.tw table{margin:0;min-width:520px}
+.tw table.l{min-width:640px}
+.tw tr:last-child td{border-bottom:0}
+table.l td,table.l th{vertical-align:top;text-align:left}
+table.l td:first-child{font-weight:600;min-width:130px}
+td,th{overflow-wrap:normal}
+details>summary{outline:0}details[open]>summary{margin-bottom:6px}
+.calc input,.calc select{width:100%;min-width:0;font-size:16px}
+.calc .row{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
+.calc h3{margin-bottom:.6em}
+.row>*{min-width:0}
+.kpi b{overflow-wrap:anywhere;display:block}
+button.b{min-height:40px}
+svg{max-width:100%;height:auto;display:block}
+footer{border-top:1px solid var(--line);margin-top:48px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(max-width:600px){main{padding:0 14px 60px}header.hero{padding-top:28px}nav{padding:6px 10px}table{font-size:13.5px}th,td{padding:6px 8px}button.b{width:100%;margin:4px 0}.card{padding:14px 14px}}
+@media print{nav{display:none}.card,.box,details{break-inside:avoid;box-shadow:none}}
+</style>
+</head>
+<body>
+<nav id="nav">
+<a href="#scen">Scenario</a><a href="#def">Definition</a><a href="#concept">Concept</a><a href="#sums">Sums</a><a href="#ratios">Ratios &amp; Products</a><a href="#compare">Compare</a><a href="#pitfalls">Pitfalls</a><a href="#practice">Practice</a><a href="#deriv">Derivations</a><a href="#formulas">Formulas</a><a href="#calc">Lab &amp; Quiz</a>
+<button id="th" title="Toggle theme" aria-label="Toggle theme">☀☾</button>
+</nav>
+<main>
+<header class="hero">
+<span class="tag">STAT 201 · Unit 4 · Bivariate Methods</span>
+<h1>2D Transformations and the Jacobian</h1>
+<p class="lead">When a statistic combines two continuous random variables through a sum, difference, product, or ratio, the Jacobian determinant tracks how area stretches so the new joint and marginal densities stay exact.</p>
+</header>
+
+<section id="scen">
+<h2>1 · A real-life case, solved</h2>
+<div class="card">
+<p>Two calibrated laboratory sensors emit independent background noise readings \(X\) and \(Y\), both following \(N(0,1)\). A technician computes the signal ratio \(U=X/Y\) and expects values near zero with normal-like tail probabilities. Compare the exact tail probability \(P(|U|\gt 5)\) of the ratio against \(P(|Z|\gt 5)\) for a standard normal variable \(Z \sim N(0,1)\).</p>
+<div class="step"><b>Step 1 · Density of the ratio.</b> Section 5 derives that the ratio of two independent standard normals follows a standard Cauchy distribution, \(f_U(u)=\frac{1}{\pi(u^2+1)}\) for \(u \in \mathbb{R}\). At \(u=0\), the Cauchy peak is \(1/\pi \approx 0.3183\), slightly shorter than the normal peak \(1/\sqrt{2\pi} \approx 0.3989\).</div>
+<div class="step"><b>Step 2 · Compare densities at \(u=2\) and \(u=5\).</b>
+\[f_U(2)=\frac{1}{5\pi} \approx 0.0637 \quad\text{vs}\quad \phi(2) \approx 0.0540,\]
+\[f_U(5)=\frac{1}{26\pi} \approx 0.01224 \quad\text{vs}\quad \phi(5) \approx 0.00000149.\]
+At \(u=5\), the ratio density is over \(8{,}200\) times taller than the normal density because \(Y\) occasionally lands near zero.</div>
+<div class="step"><b>Step 3 · Compute exact tail probabilities.</b> The Cauchy CDF is \(F_U(u)=\frac{1}{2}+\frac{1}{\pi}\arctan(u)\), so:
+\[P(|U|\gt 5)=2\left(\frac{1}{2}-\frac{\arctan(5)}{\pi}\right) \approx 0.1257 \quad (12.6\%),\]
+whereas for \(Z \sim N(0,1)\), \(P(|Z|\gt 5) \approx 5.73 \times 10^{-7}\) (less than one in a million).</div>
+<div class="sol">More than \(1\) in \(8\) sensor ratios exceeds \(\pm 5\), producing wild spikes with no finite mean or variance. Meanwhile, adding or subtracting two independent \(\text{Exp}(\lambda)\) waiting times gives well-behaved \(\text{Gamma}(2,\lambda)\) and \(\text{Laplace}(0,1/\lambda)\) laws.</div>
+</div>
+</section>
+
+<section id="def">
+<h2>2 · Definition</h2>
+<p>Suppose \((X,Y)\) is a continuous <b>random vector</b> (a pair of random variables) with joint density \(f_{X,Y}(x,y) \ge 0\) defined on \(\mathbb{R}^2\). We often want the density of a single function \(U=g_1(X,Y)\), such as \(X+Y\) or \(X/Y\). We introduce a convenient <mark>auxiliary variable \(V=g_2(X,Y)\)</mark>, invert the pair to write <mark>\(x=h_1(u,v),y=h_2(u,v)\)</mark>, rescale by the <mark>absolute Jacobian determinant \(|J|\)</mark>, and integrate out \(v\).</p>
+<div class="box"><b class="t">2D change-of-variable theorem</b>
+Let \((u,v)=(g_1(x,y),g_2(x,y))\) be a one-to-one differentiable map on the support of \((X,Y)\) with inverse \(x=h_1(u,v)\), \(y=h_2(u,v)\) having continuous first partial derivatives. Define the <b>Jacobian determinant</b> \(J\) and its absolute value \(|J|\):
+\[|J|=\left|\frac{\partial(x,y)}{\partial(u,v)}\right|=\left|\det \begin{pmatrix} \frac{\partial h_1}{\partial u}&\frac{\partial h_1}{\partial v} \\ \frac{\partial h_2}{\partial u}&\frac{\partial h_2}{\partial v} \end{pmatrix}\right|=\left|\frac{\partial x}{\partial u}\frac{\partial y}{\partial v}-\frac{\partial x}{\partial v}\frac{\partial y}{\partial u}\right|.\]
+Then the transformed joint density is \(f_{U,V}(u,v)=f_{X,Y}(h_1(u,v),h_2(u,v))\,|J|\) on the transformed support, and the <b>marginal density</b> of \(U\) is \(f_U(u)=\int_{-\infty}^{\infty} f_{U,V}(u,v)\,dv\).</div>
+<p style="font-size:13px;color:var(--muted)">Note on lecture notes: the handwritten intro writes "random factor" instead of "random vector", states \(f_{X,Y}(x,y) \in \mathbb{R}^2\) instead of non-negative values \([0,\infty)\) on \(\mathbb{R}^2\), and omits the outer absolute value bars around \(\det(\cdots)\). Those bars are mandatory whenever \(J\) can be negative.</p>
+<div class="grid">
+<div class="card"><b>1. Inverse map &amp; \(V\)</b><br>Pick \(V\) to make solving for \(x\) and \(y\) easy (often \(V=Y\) or \(V=X+Y\)). Then compute all four partial derivatives.</div>
+<div class="card"><b>2. Area factor \(|J|\)</b><br>\(|J|\) measures how a tiny rectangle \(du\,dv\) in \((u,v)\)-space stretches into an area \(dx\,dy=|J|\,du\,dv\) in \((x,y)\)-space.</div>
+<div class="card"><b>3. Exact support</b><br>Translate every inequality on \(x\) and \(y\) into inequalities on \(u\) and \(v\). Those determine the limits when integrating out \(v\).</div>
+</div>
+</section>
+
+<section id="concept">
+<h2>3 · The idea in plain words</h2>
+<div class="card">
+<p>Almost every mistake in 2D transformations comes from skipping the geometry of the support. When you integrate \(v\) out of \(f_{U,V}(u,v)\), the limits of \(v\) usually depend on \(u\). Drawing the transformed region makes those limits immediate, as shown below for the product \(U=XY\) on the unit square and the difference \(U=X-Y\) on the first quadrant.</p>
+<svg viewBox="0 0 640 230" width="100%" role="img" aria-label="Two support mapping panels: left shows unit square (0,1)^2 mapping under U=XY, V=Y to the triangle 0 less than u less than v less than 1; right shows first quadrant mapping under U=X-Y, V=Y to v greater than max(0, -u)">
+  <text x="155" y="18" text-anchor="middle" font-weight="600" fill="var(--ink)">U = XY, V = Y from (0, 1)&sup2;</text>
+  <line x1="55" y1="190" x2="265" y2="190" stroke="var(--muted)" stroke-width="1.3"/><line x1="55" y1="190" x2="55" y2="35" stroke="var(--muted)" stroke-width="1.3"/>
+  <polygon points="55,190 55,48 197,48" fill="var(--accent2)" opacity="0.28" stroke="var(--accent2)" stroke-width="2"/><line x1="55" y1="190" x2="197" y2="48" stroke="var(--accent2)" stroke-width="2"/>
+  <line x1="112" y1="133" x2="112" y2="48" stroke="var(--accent)" stroke-width="2.5"/><circle cx="112" cy="133" r="3.5" fill="var(--accent)"/><circle cx="112" cy="48" r="3.5" fill="var(--accent)"/>
+  <text x="116" y="142" fill="var(--accent)">v = u</text><text x="116" y="42" fill="var(--accent)">v = 1</text><text x="108" y="206" text-anchor="middle">u</text><text x="197" y="206" text-anchor="middle">1</text><text x="45" y="52" text-anchor="end">1</text><text x="260" y="206" text-anchor="end">u</text><text x="42" y="40" text-anchor="end">v</text>
+  <text x="155" y="222" text-anchor="middle">Integrate v from u to 1 (0 &lt; u &lt; 1)</text>
+  <line x1="320" y1="20" x2="320" y2="215" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="4,4"/>
+  <text x="480" y="18" text-anchor="middle" font-weight="600" fill="var(--ink)">U = X - Y, V = Y from x &gt; 0, y &gt; 0</text>
+  <line x1="355" y1="190" x2="610" y2="190" stroke="var(--muted)" stroke-width="1.3"/><line x1="480" y1="190" x2="480" y2="35" stroke="var(--muted)" stroke-width="1.3"/>
+  <polygon points="480,190 605,190 605,40 355,40 355,65" fill="#2e7d5b" opacity="0.22"/><line x1="480" y1="190" x2="355" y2="65" stroke="#2e7d5b" stroke-width="2"/>
+  <line x1="415" y1="125" x2="415" y2="42" stroke="var(--accent)" stroke-width="2.4"/><circle cx="415" cy="125" r="3.5" fill="var(--accent)"/><line x1="540" y1="190" x2="540" y2="42" stroke="var(--accent2)" stroke-width="2.4"/><circle cx="540" cy="190" r="3.5" fill="var(--accent2)"/>
+  <text x="398" y="138" text-anchor="end" fill="var(--accent)">v = -u</text><text x="546" y="182" fill="var(--accent2)">v = 0</text><text x="480" y="206" text-anchor="middle">0</text><text x="605" y="206" text-anchor="end">u</text><text x="470" y="42" text-anchor="end">v</text>
+  <text x="480" y="222" text-anchor="middle">Split at u = 0: v &gt; max(0, -u)</text>
+</svg>
+</div>
+<div class="box key"><b class="t">Five-step recipe</b>(1) Choose auxiliary \(V\). (2) Invert to express \(x,y\) in terms of \(u,v\). (3) Compute \(|J|\), keeping absolute value bars. (4) Rewrite all \(x,y\) inequalities in terms of \(u,v\) to map the support. (5) Integrate \(f_{U,V}(u,v)\) over \(v\) using those exact limits.</div>
+</section>
+
+<section id="sums">
+<h2>4 · Sums of independent Exponentials and Gammas</h2>
+<p>Setting \(U=X+Y\) and \(V=X\) (or \(V=Y\)) produces a constant unit Jacobian \(|J|=1\), making additive transformations the cleanest entry point.</p>
+
+<h3>Derivation 1 · \(U=X+Y\) for independent \(\text{Exp}(\lambda)\)</h3>
+<div class="card">
+<p>Let \(X,Y\) be independent \(\text{Exp}(\lambda)\) with \(f_{X,Y}(x,y)=\lambda^2 e^{-\lambda(x+y)}\) for \(x \gt 0,y \gt 0\).</p>
+<div class="step"><b>Step 1 · Invert and compute \(|J|\).</b> Choose \(U=X+Y\) and \(V=X\), so \(x=v\) and \(y=u-v\).
+\[|J|=\left|\det\begin{pmatrix} \partial x/\partial u&\partial x/\partial v \\ \partial y/\partial u&\partial y/\partial v \end{pmatrix}\right|=\left|\det\begin{pmatrix} 0&1 \\ 1&-1 \end{pmatrix}\right|=|0-1|=|-1|=1.\]</div>
+<div class="step"><b>Step 2 · Support and marginal integral.</b> The conditions \(x \gt 0\) and \(y \gt 0\) give \(v \gt 0\) and \(u-v \gt 0\), so \(0 \lt v \lt u\) and \(u \gt 0\). Substituting \(x+y=u\):
+\[f_{U,V}(u,v)=\lambda^2 e^{-\lambda u}\cdot 1=\lambda^2 e^{-\lambda u},\qquad f_U(u)=\int_0^u \lambda^2 e^{-\lambda u}\,dv=\lambda^2 u e^{-\lambda u},\quad u \gt 0.\]</div>
+<div class="sol">\(U \sim \text{Gamma}(2,\text{rate }\lambda)\), since \(\frac{\lambda^2}{\Gamma(2)}u^{2-1}e^{-\lambda u}=\lambda^2 u e^{-\lambda u}\). Setting \(\lambda=1\) recovers the special case \(f_{X,Y}=e^{-(x+y)} \implies Z=X+Y \sim \text{Gamma}(2,1)\) with \(f_Z(z)=z e^{-z}\) for \(z \gt 0\).</div>
+</div>
+
+<h3>Derivation 2 · \(U=X+Y\) for independent \(\text{Gamma}(\alpha,\lambda)\)</h3>
+<div class="card">
+<p>Let \(X,Y\) be i.i.d. \(\text{Gamma}(\alpha,\text{rate }\lambda)\), so \(f_{X,Y}(x,y)=\frac{\lambda^{2\alpha}}{(\Gamma(\alpha))^2}x^{\alpha-1}y^{\alpha-1}e^{-\lambda(x+y)}\) for \(x \gt 0,y \gt 0\).</p>
+<div class="step"><b>Step 1 · Invert, Jacobian, and support.</b> Set \(U=X+Y\) and \(V=Y\), so \(x=u-v\) and \(y=v\).
+\[|J|=\left|\det\begin{pmatrix} 1&-1 \\ 0&1 \end{pmatrix}\right|=|1-0|=1,\qquad 0 \lt v \lt u,\ u \gt 0.\]</div>
+<div class="step"><b>Step 2 · Integrate via the Beta integral.</b> Substitute \(v=um\), \(dv=u\,dm\) (as \(v: 0 \to u\), \(m: 0 \to 1\)):
+\[f_U(u)=\frac{\lambda^{2\alpha}}{(\Gamma(\alpha))^2}e^{-\lambda u}\int_0^u v^{\alpha-1}(u-v)^{\alpha-1}\,dv=\frac{\lambda^{2\alpha}}{(\Gamma(\alpha))^2}u^{2\alpha-1}e^{-\lambda u}\int_0^1 m^{\alpha-1}(1-m)^{\alpha-1}\,dm.\]
+The Beta integral evaluates to \(B(\alpha,\alpha)=\frac{\Gamma(\alpha)\Gamma(\alpha)}{\Gamma(2\alpha)}\), cancelling \((\Gamma(\alpha))^2\).</div>
+<div class="sol">\(f_U(u)=\frac{\lambda^{2\alpha}}{\Gamma(2\alpha)}u^{2\alpha-1}e^{-\lambda u}\) for \(u \gt 0\), so \(U \sim \text{Gamma}(2\alpha,\text{rate }\lambda)\).</div>
+<p style="font-size:13px;color:var(--muted)">Note on lecture notes: the partial derivatives of \(y=v\) are swapped in the written matrix (\(\partial y/\partial u=1,\partial y/\partial v=0\)). The true partials are \(0\) and \(1\); both matrices yield \(|J|=1\).</p>
+</div>
+</section>
+
+<section id="ratios">
+<h2>5 · Ratios and products</h2>
+
+<h3>Derivation 3 · Ratio of two independent \(N(0,1)\) variables</h3>
+<div class="card">
+<p>Let \(X,Y\) be independent \(N(0,1)\) with \(f_{X,Y}(x,y)=\frac{1}{2\pi}e^{-(x^2+y^2)/2}\) on \(\mathbb{R}^2\). Find the density of \(U=X/Y\) (excluding the zero-probability line \(Y=0\)).</p>
+<div class="step"><b>Step 1 · Invert and compute \(|J|\).</b> Set \(U=X/Y\) and \(V=Y\), so \(x=uv\) and \(y=v\) for \(u \in \mathbb{R},v \ne 0\).
+\[|J|=\left|\det\begin{pmatrix} v&u \\ 0&1 \end{pmatrix}\right|=|v|.\]
+Because \(v\) takes both negative and positive values, keeping the absolute value bars is critical.</div>
+<div class="step"><b>Step 2 · Use symmetry to integrate \(v\).</b> The joint density is \(f_{U,V}(u,v)=\frac{|v|}{2\pi}e^{-\frac{1}{2}v^2(u^2+1)}\), which is an even function of \(v\). Double the integral over \((0,\infty)\), where \(|v|=v\), and substitute \(m=v^2\) (\(v\,dv=\frac{1}{2}dm\)):
+\[f_U(u)=2\int_0^\infty \frac{v}{2\pi}e^{-\frac{1}{2}v^2(u^2+1)}\,dv=\frac{1}{2\pi}\int_0^\infty e^{-\frac{u^2+1}{2}m}\,dm=\frac{1}{2\pi}\cdot\frac{2}{u^2+1}\bigl[-e^{-\frac{u^2+1}{2}m}\bigr]_0^\infty=\frac{1}{\pi(u^2+1)}.\]</div>
+<div class="sol">\(U \sim \text{Cauchy}(0,1)\) with \(f_U(u)=\frac{1}{\pi(u^2+1)}\) for all \(u \in \mathbb{R}\).</div>
+<p style="font-size:13px;color:var(--muted)">Note on lecture notes: two corrections are made here. First, the notes drop absolute value bars around \(v\), making an intermediate integral odd and mis-mapping \(m=v^2\) from \(-\infty\) to \(\infty\) before switching to symmetry. Second, the boxed general Cauchy formula includes an extra \(a\) in the numerator; the true \(\text{Cauchy}(\mu,a)\) PDF is \(\frac{1}{\pi a[1+((x-\mu)/a)^2]}=\frac{a}{\pi[(x-\mu)^2+a^2]}\).</p>
+</div>
+
+<h3>Derivation 4 · Beta ratio from independent Gammas</h3>
+<div class="card">
+<p>Let \(X \sim \text{Gamma}(\alpha,1)\) and \(Y \sim \text{Gamma}(\beta,1)\) be independent, with \(x \gt 0,y \gt 0\). Find the PDF of \(U=\frac{X}{X+Y}\).</p>
+<div class="step"><b>Step 1 · Invert, Jacobian, and support.</b> Set \(V=X+Y\) and \(U=X/V\), so \(x=uv\) and \(y=v(1-u)\).
+\[|J|=\left|\det\begin{pmatrix} v&u \\-v&1-u \end{pmatrix}\right|=|v(1-u)-(-uv)|=|v|=v \quad (v \gt 0).\]
+Since \(x=uv \gt 0\) and \(y=v(1-u) \gt 0\) with \(v \gt 0\), we obtain \(0 \lt u \lt 1\) and \(0 \lt v \lt \infty\).</div>
+<div class="step"><b>Step 2 · Integrate out \(v\).</b>
+\[f_U(u)=\frac{u^{\alpha-1}(1-u)^{\beta-1}}{\Gamma(\alpha)\Gamma(\beta)}\int_0^\infty v^{\alpha+\beta-1}e^{-v}\,dv=\frac{\Gamma(\alpha+\beta)}{\Gamma(\alpha)\Gamma(\beta)}u^{\alpha-1}(1-u)^{\beta-1},\quad 0 \lt u \lt 1.\]</div>
+<div class="sol">\(U \sim \text{Beta}(\alpha,\beta)\) for \(0 \lt u \lt 1\). (The notes write the transpose Jacobian matrix, which yields the same \(|J|=v\).)</div>
+</div>
+
+<h3>Derivation 5 · Product of two independent Uniform(0, 1) variables</h3>
+<div class="card">
+<p>Let \(X,Y\) be i.i.d. \(U(0,1)\), so \(f_{X,Y}(x,y)=1\) on \((0,1)^2\). Set \(U=XY\) and \(V=Y\).</p>
+<div class="step"><b>Step 1 · Invert, Jacobian, and limits.</b> Here \(x=u/v\) and \(y=v\), so \(\partial x/\partial u=1/v\), \(\partial x/\partial v=-u/v^2\), \(\partial y/\partial u=0\), \(\partial y/\partial v=1\), giving \(|J|=1/v\) (\(v \gt 0\)). From \(0 \lt u/v \lt 1\) and \(0 \lt v \lt 1\), we get \(0 \lt u \lt v \lt 1\).</div>
+<div class="step"><b>Step 2 · Integrate over \(v \in (u,1)\).</b>
+\[f_U(u)=\int_u^1 \frac{1}{v}\,dv=\bigl[\ln v\bigr]_u^1=0-\ln u=-\ln u=\ln\!\left(\frac{1}{u}\right),\qquad 0 \lt u \lt 1.\]</div>
+<div class="sol">\(f_U(u)=-\ln u\) for \(0 \lt u \lt 1\) (and \(0\) otherwise). Check: \(\int_0^1 (-\ln u)\,du=[u-u\ln u]_0^1=1\).</div>
+<p style="font-size:13px;color:var(--muted)">Note on lecture notes: the final line writes support \(0 \lt u,v\), leaving in the integrated variable \(v\). The marginal support is strictly \(0 \lt u \lt 1\).</p>
+</div>
+</section>
+
+<section id="compare">
+<h2>6 · Summary of all nine bivariate transformations</h2>
+<div class="tw"><table class="l">
+<tr><th>Input \((X,Y)\)</th><th>Map \((U,V)\)</th><th>\(|J|\)</th><th>\(v\)-range (and \(u\)-support)</th><th>Marginal density / law</th></tr>
+<tr><td>i.i.d. \(\text{Exp}(\lambda)\)</td><td>\((X+Y,X)\)</td><td>\(1\)</td><td>\(0 \lt v \lt u,\ u \gt 0\)</td><td>\(U \sim \text{Gamma}(2,\lambda)\)</td></tr>
+<tr><td>i.i.d. \(\text{Exp}(1)\)</td><td>\((X+Y,Y)\)</td><td>\(1\)</td><td>\(0 \lt v \lt u,\ u \gt 0\)</td><td>\(Z=U \sim \text{Gamma}(2,1)\)</td></tr>
+<tr><td>i.i.d. \(\text{Gamma}(\alpha,\lambda)\)</td><td>\((X+Y,Y)\)</td><td>\(1\)</td><td>\(0 \lt v \lt u,\ u \gt 0\)</td><td>\(U \sim \text{Gamma}(2\alpha,\lambda)\)</td></tr>
+<tr><td>i.i.d. \(N(0,1)\)</td><td>\((X/Y,Y)\)</td><td>\(|v|\)</td><td>\(v \in \mathbb{R}\setminus\{0\},\ u \in \mathbb{R}\)</td><td>\(U \sim \text{Cauchy}(0,1)\)</td></tr>
+<tr><td>\(\text{Gamma}(\alpha,1),\text{Gamma}(\beta,1)\)</td><td>\((X/(X+Y),X+Y)\)</td><td>\(v\)</td><td>\(v \gt 0,\ 0 \lt u \lt 1\)</td><td>\(U \sim \text{Beta}(\alpha,\beta)\)</td></tr>
+<tr><td>i.i.d. \(U(0,1)\)</td><td>\((XY,Y)\)</td><td>\(1/v\)</td><td>\(u \lt v \lt 1,\ 0 \lt u \lt 1\)</td><td>\(f_U(u)=-\ln u\)</td></tr>
+<tr><td>i.i.d. \(\text{Exp}(\lambda)\)</td><td>\((X-Y,Y)\)</td><td>\(1\)</td><td>\(v \gt \max(0,-u),\ u \in \mathbb{R}\)</td><td>\(U \sim \text{Laplace}(0,1/\lambda)\)</td></tr>
+<tr><td>i.i.d. \(N(0,1)\)</td><td>\((X_1+X_2,X_2-X_1)\)</td><td>\(1/2\)</td><td>\(y_1,y_2 \in \mathbb{R}\)</td><td>Indep. \(N(0,2),N(0,2)\)</td></tr>
+<tr><td>i.i.d. \(\text{Exp}(\lambda)\)</td><td>\((XY,X/Y)\)</td><td>\(1/(2v)\)</td><td>\(u \gt 0,\ v \gt 0\)</td><td>\(f_V(v)=1/(v+1)^2\)</td></tr>
+</table></div>
+</section>
+
+<section id="pitfalls">
+<h2>7 · Pitfalls and special cases</h2>
+<div class="box warn"><b class="t">Zero covariance does not prove independence in general</b>
+In Problem 2 below, \(Y_1=X_1+X_2\) and \(Y_2=X_2-X_1\) have \(\text{Cov}(Y_1,Y_2)=0\). That alone never implies independence for arbitrary random variables (for example, if \(X \sim U(-1,1)\) and \(Y=X^2\), then \(\text{Cov}(X,Y)=0\) yet \(Y\) is completely determined by \(X\)). Here, \(Y_1\) and \(Y_2\) are independent specifically because \((Y_1,Y_2)\) is jointly <b>bivariate normal</b>, being an invertible linear transform of independent normals.</div>
+<div class="card">
+<p><b>Why the transpose gives the same answer.</b> Several handwritten solutions write \(\begin{pmatrix} \partial x/\partial u&\partial y/\partial u \\ \partial x/\partial v&\partial y/\partial v \end{pmatrix}\) instead of the standard Jacobian. Because \(\det(A^T)=\det(A)\), the determinant is unaffected, though keeping rows for \(x,y\) and columns for \(u,v\) prevents accidental swaps.</p>
+<p><b>Scale invariance of ratios.</b> When \(X,Y \sim \text{Exp}(\lambda)\), writing \(X=\tilde{X}/\lambda\) and \(Y=\tilde{Y}/\lambda\) cancels \(\lambda\) in \(X/Y=\tilde{X}/\tilde{Y}\). That is why Problem 3 (\(\lambda=1\)) and Problem 4 (any \(\lambda \gt 0\)) produce the exact same ratio density \(1/(1+r)^2\).</p>
+</div>
+</section>
+
+<section id="practice">
+<h2>8 · Solved problems</h2>
+
+<h3>Problem 1 · Difference of two independent Exponentials</h3>
+<div class="card">
+<p>Let \(X,Y\) be independent \(\text{Exp}(\lambda)\) (\(\lambda \gt 0\)). Find the PDF of \(U=X-Y\).</p>
+<div class="step"><b>Step 1 · Invert, Jacobian, and support.</b> Set \(U=X-Y\) and \(V=Y\), so \(x=u+v\) and \(y=v\), giving \(|J|=\left|\det\begin{pmatrix} 1&1 \\ 0&1 \end{pmatrix}\right|=1\). From \(x \gt 0\) and \(y \gt 0\), we need \(v \gt-u\) and \(v \gt 0\), i.e., \(v \gt \max(0,-u)\).</div>
+<div class="step"><b>Step 2 · Case \(u \ge 0\) (\(\max(0,-u)=0\)).</b> Substitute \(x+y=u+2v\):
+\[f_U(u)=\int_0^\infty \lambda^2 e^{-\lambda(u+2v)}\,dv=\lambda^2 e^{-\lambda u}\left[\frac{e^{-2\lambda v}}{-2\lambda}\right]_0^\infty=\frac{\lambda}{2}e^{-\lambda u}.\]</div>
+<div class="step"><b>Step 3 · Case \(u \lt 0\) (\(\max(0,-u)=-u\)).</b>
+\[f_U(u)=\int_{-u}^\infty \lambda^2 e^{-\lambda(u+2v)}\,dv=\lambda^2 e^{-\lambda u}\left[\frac{e^{-2\lambda v}}{-2\lambda}\right]_{-u}^\infty=\lambda^2 e^{-\lambda u}\cdot\frac{e^{2\lambda u}}{2\lambda}=\frac{\lambda}{2}e^{\lambda u}.\]</div>
+<div class="sol">Combining both branches gives \(f_U(u)=\frac{\lambda}{2}e^{-\lambda|u|}\) for all \(u \in \mathbb{R}\), which is \(\text{Laplace}(0,\text{scale } 1/\lambda)\).</div>
+</div>
+
+<h3>Problem 2 · Sum and difference of independent \(N(0,1)\) variables</h3>
+<div class="card">
+<p>Let \(X_1,X_2\) be i.i.d. \(N(0,1)\), and define \(Y_1=X_1+X_2\) and \(Y_2=X_2-X_1\). Find the joint density of \((Y_1,Y_2)\).</p>
+<div class="step"><b>Step 1 · Means, variances, and covariance.</b> Both means are \(0\) and both variances are \(1+1=2\). By bilinearity and \(\text{Cov}(X_1,X_2)=0\):
+\[\text{Cov}(Y_1,Y_2)=\text{Cov}(X_1,X_2)-\text{Var}(X_1)+\text{Var}(X_2)-\text{Cov}(X_2,X_1)=0-1+1-0=0.\]</div>
+<div class="step"><b>Step 2 · Confirm independence and write joint PDF.</b> Because \((Y_1,Y_2)\) is an invertible linear transform of independent normals, it is jointly bivariate normal; thus zero covariance implies independence (verified directly by Jacobian in Derivation D2). Multiplying the two \(N(0,2)\) marginals gives:
+\[f_{Y_1,Y_2}(y_1,y_2)=\frac{1}{\sqrt{4\pi}}e^{-y_1^2/4}\cdot\frac{1}{\sqrt{4\pi}}e^{-y_2^2/4}=\frac{1}{4\pi}e^{-(y_1^2+y_2^2)/4},\qquad y_1,y_2 \in \mathbb{R}.\]</div>
+<div class="sol">\(Y_1\) and \(Y_2\) are independent \(N(0,2)\) random variables.</div>
+</div>
+
+<h3>Problem 3 · Ratio of two independent \(\text{Exp}(1)\) variables</h3>
+<div class="card">
+<p>Given \(f_{X,Y}(x,y)=e^{-(x+y)}\) for \(x,y \gt 0\), find the PDF of \(U=X/Y\).</p>
+<div class="step"><b>Step 1 · Transform.</b> Let \(U=X/Y\) and \(V=Y\), so \(x=uv\), \(y=v\), \(|J|=\left|\det\begin{pmatrix} v&u \\ 0&1 \end{pmatrix}\right|=v\) on \(u \gt 0,v \gt 0\). Thus \(f_{U,V}(u,v)=v e^{-v(u+1)}\).</div>
+<div class="step"><b>Step 2 · Substitute \(m=v(u+1)\), so \(v=\frac{m}{u+1}\) and \(dv=\frac{dm}{u+1}\).</b>
+\[f_U(u)=\int_0^\infty v e^{-v(u+1)}\,dv=\frac{1}{(u+1)^2}\int_0^\infty m e^{-m}\,dm=\frac{\Gamma(2)}{(u+1)^2}=\frac{1}{(u+1)^2},\qquad u \gt 0.\]</div>
+<div class="sol">\(f_U(u)=\frac{1}{(u+1)^2}\) for \(u \gt 0\) (and \(0\) otherwise), which is a special case of the \(F(2,2)\) distribution.</div>
+</div>
+
+<h3>Problem 4 · Joint \((U=XY,V=X/Y)\) for independent \(\text{Exp}(\lambda)\)</h3>
+<div class="card">
+<p>Let \(X,Y\) be independent \(\text{Exp}(\lambda)\). Find the joint PDF of \((U,V)=(XY,X/Y)\) and the marginal PDF of \(V\).</p>
+<div class="step"><b>Step 1 · Invert and compute \(|J|\).</b> Multiplying gives \(uv=x^2 \implies x=\sqrt{uv}\); dividing gives \(u/v=y^2 \implies y=\sqrt{u/v}\) for \(u \gt 0,v \gt 0\). As verified in Derivation D1, the signed Jacobian is \(J=-\frac{1}{2v}\), so \(|J|=\left|-\frac{1}{2v}\right|=\frac{1}{2v}\).</div>
+<div class="step"><b>Step 2 · Joint density.</b> Note \(x+y=\sqrt{u}(\sqrt{v}+1/\sqrt{v})\). Hence:
+\[f_{U,V}(u,v)=\frac{\lambda^2}{2v}\exp\!\left[-\lambda\sqrt{u}\left(\sqrt{v}+\frac{1}{\sqrt{v}}\right)\right],\qquad u \gt 0,\ v \gt 0.\]</div>
+<div class="step"><b>Step 3 · Marginal PDF of \(V\).</b> Let \(m=\lambda\sqrt{u}(\sqrt{v}+1/\sqrt{v})\), so \(u=\frac{m^2}{\lambda^2(\sqrt{v}+1/\sqrt{v})^2}\) and \(du=\frac{2m\,dm}{\lambda^2(\sqrt{v}+1/\sqrt{v})^2}\). Note \(v(\sqrt{v}+1/\sqrt{v})^2=v\left(\frac{v+1}{\sqrt{v}}\right)^2=(v+1)^2\):
+\[f_V(v)=\frac{\lambda^2}{2v}\int_0^\infty e^{-m}\frac{2m\,dm}{\lambda^2(\sqrt{v}+1/\sqrt{v})^2}=\frac{1}{(v+1)^2}\int_0^\infty m e^{-m}\,dm=\frac{\Gamma(2)}{(v+1)^2}=\frac{1}{(v+1)^2},\quad v \gt 0.\]</div>
+<div class="sol">\(f_V(v)=\frac{1}{(v+1)^2}\) for \(v \gt 0\), matching Problem 3 regardless of \(\lambda\).</div>
+<p style="font-size:13px;color:var(--muted)">Note on lecture notes: keep signed \(J=-1/(2v)\) distinct from \(|J|=1/(2v)\), retain the factor \(v\) in the denominator during the second line of substitution, and write strict support \(v \gt 0\).</p>
+</div>
+</section>
+
+<section id="deriv">
+<h2>9 · Derivations</h2>
+<details open><summary>D1 · Complete Jacobian calculation for \((U=XY,V=X/Y)\)</summary>
+<p>From \(x=(uv)^{1/2}\) and \(y=(u/v)^{1/2}\) for \(u \gt 0,v \gt 0\), the four partial derivatives are:</p>
+\[\frac{\partial x}{\partial u}=\frac{1}{2}\sqrt{\frac{v}{u}},\qquad \frac{\partial x}{\partial v}=\frac{1}{2}\sqrt{\frac{u}{v}},\qquad \frac{\partial y}{\partial u}=\frac{1}{2\sqrt{uv}},\qquad \frac{\partial y}{\partial v}=-\frac{1}{2}\sqrt{\frac{u}{v^3}}.\]
+<p>The signed determinant is:</p>
+\[J=\left(\frac{1}{2}\sqrt{\frac{v}{u}}\right)\left(-\frac{1}{2}\sqrt{\frac{u}{v^3}}\right)-\left(\frac{1}{2}\sqrt{\frac{u}{v}}\right)\left(\frac{1}{2\sqrt{uv}}\right)=-\frac{1}{4v}-\frac{1}{4v}=-\frac{1}{2v}.\]
+<p>Taking the absolute value for \(v \gt 0\) yields \(|J|=\frac{1}{2v}\).</p></details>
+
+<details><summary>D2 · Direct Jacobian proof that \(Y_1=X_1+X_2\) and \(Y_2=X_2-X_1\) are independent \(N(0,2)\)</summary>
+<p>Adding and subtracting gives \(x_2=\frac{1}{2}(y_1+y_2)\) and \(x_1=\frac{1}{2}(y_1-y_2)\). Thus:</p>
+\[|J|=\left|\det\begin{pmatrix} 1/2&-1/2 \\ 1/2&1/2 \end{pmatrix}\right|=\left|\frac{1}{4}-\left(-\frac{1}{4}\right)\right|=\frac{1}{2}.\]
+<p>Also \(x_1^2+x_2^2=\frac{1}{4}(y_1^2-2y_1y_2+y_2^2+y_1^2+2y_1y_2+y_2^2)=\frac{1}{2}(y_1^2+y_2^2)\). Substituting into \(f_{X_1,X_2}\) gives:</p>
+\[f_{Y_1,Y_2}(y_1,y_2)=\frac{1}{2\pi}e^{-\frac{1}{4}(y_1^2+y_2^2)}\cdot\frac{1}{2}=\left(\frac{1}{\sqrt{4\pi}}e^{-y_1^2/4}\right)\left(\frac{1}{\sqrt{4\pi}}e^{-y_2^2/4}\right),\]
+<p>which factors cleanly across all \((y_1,y_2) \in \mathbb{R}^2\), proving independence rigorously without relying on zero covariance alone.</p></details>
+
+<details><summary>D3 · Check of the Beta integral for \(U=X+Y\) of \(\text{Gamma}(\alpha,\lambda)\)</summary>
+<p>With \(v=um\), \(v^{\alpha-1}(u-v)^{\alpha-1}\,dv=(um)^{\alpha-1}(u(1-m))^{\alpha-1}u\,dm\). Summing the exponents of \(u\) gives \((\alpha-1)+(\alpha-1)+1=2\alpha-1\). The remaining integral over \((0,1)\) is \(B(\alpha,\alpha)=\frac{(\Gamma(\alpha))^2}{\Gamma(2\alpha)}\), matching \(\text{Gamma}(2\alpha,\lambda)\).</p></details>
+</section>
+
+<section id="formulas">
+<h2>10 · Formula sheet</h2>
+<div class="tw"><table class="l">
+<tr><th>Quantity</th><th>Formula</th><th>Conditions / notes</th></tr>
+<tr><td>2D transformation</td><td>\(f_{U,V}(u,v)=f_{X,Y}(h_1,h_2)\left|\frac{\partial(x,y)}{\partial(u,v)}\right|\)</td><td>1-to-1 smooth map; keep \(|\cdot|\)</td></tr>
+<tr><td>Marginal density</td><td>\(f_U(u)=\int_{-\infty}^{\infty} f_{U,V}(u,v)\,dv\)</td><td>Limits come from transformed support</td></tr>
+<tr><td>Sum of i.i.d. Exp</td><td>\(X+Y \sim \text{Gamma}(2,\text{rate }\lambda)\)</td><td>\(f_U(u)=\lambda^2 u e^{-\lambda u},\ u \gt 0\)</td></tr>
+<tr><td>Difference of i.i.d. Exp</td><td>\(X-Y \sim \text{Laplace}(0,\text{scale } 1/\lambda)\)</td><td>\(f_U(u)=\frac{\lambda}{2}e^{-\lambda|u|},\ u \in \mathbb{R}\)</td></tr>
+<tr><td>Ratio of i.i.d. Exp</td><td>\(f_U(u)=\frac{1}{(u+1)^2}\)</td><td>\(u \gt 0\); independent of \(\lambda\)</td></tr>
+<tr><td>Ratio of i.i.d. \(N(0,1)\)</td><td>\(X/Y \sim \text{Cauchy}(0,1)\)</td><td>\(f_U(u)=\frac{1}{\pi(u^2+1)},\ u \in \mathbb{R}\)</td></tr>
+<tr><td>General Cauchy PDF</td><td>\(\frac{1}{\pi a[1+((x-\mu)/a)^2]}=\frac{a}{\pi[(x-\mu)^2+a^2]}\)</td><td>\(a \gt 0\), no finite mean or variance</td></tr>
+<tr><td>Gamma ratio</td><td>\(\frac{X}{X+Y} \sim \text{Beta}(\alpha,\beta)\)</td><td>Indep. \(\text{Gamma}(\alpha,1),\text{Gamma}(\beta,1)\)</td></tr>
+<tr><td>Product of i.i.d. \(U(0,1)\)</td><td>\(f_U(u)=-\ln u\)</td><td>\(0 \lt u \lt 1\)</td></tr>
+</table></div>
+</section>
+
+<section id="calc">
+<h2>11 · Interactive lab and self-check</h2>
+<div class="card calc">
+<h3 style="margin-top:0">2D Jacobian transformation simulator</h3>
+<p style="font-size:14px;color:var(--muted)">Draws \(n=2{,}000\) independent pairs \((X,Y)\), computes \(U\), and overlays the empirical histogram with the exact analytical PDF derived using the Jacobian.</p>
+<div class="row">
+<label>Transformation<select id="jac_mode">
+<option value="cauchy">U = X/Y (i.i.d. N(0, 1) &rarr; Cauchy)</option>
+<option value="laplace">U = X - Y (i.i.d. Exp(&lambda;=1) &rarr; Laplace)</option>
+<option value="beta">U = X/(X+Y) (Gamma(2,1), Gamma(3,1) &rarr; Beta(2,3))</option>
+<option value="prod">U = XY (i.i.d. U(0, 1) &rarr; -ln u)</option>
+</select></label>
+<label>Sample pairs n<input id="jac_n" type="number" value="2000" step="200" min="400" max="6000"></label>
+</div>
+<button class="b" type="button" id="jac_run">Resimulate pairs</button>
+<div class="row" id="jac_kpis"></div>
+<div id="jac_svg"></div>
+</div>
+
+<h3>Quick self-check</h3>
+<div class="card q">
+<p><b>Q1.</b> When finding the density of \(U=X/Y\) for independent \(N(0,1)\) variables with \(V=Y\), why must we write \(|J|=|v|\) instead of \(v\)?</p>
+<button class="opt" type="button" data-ok="0" data-fb="Without absolute value bars, the joint density becomes negative for v &lt; 0 and the integral vanishes by odd symmetry.">To make the joint density depend on \(u\) only.</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. Because v ranges over all real numbers (except 0), |v| keeps the density non-negative and makes the integrand even.">Because \(v\) can be negative; dropping \(|\cdot|\) makes \(f_{U,V}\) negative and the integrand odd.</button>
+<button class="opt" type="button" data-ok="0" data-fb="The signed determinant equals v, which can be negative.">Because the determinant equals \(v^2\) before taking a square root.</button>
+<button class="opt" type="button" data-ok="0" data-fb="Scale invariance does not apply here; Cauchy has no mean.">Because \(X\) and \(Y\) must be strictly positive.</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+
+<div class="card q">
+<p><b>Q2.</b> For \(X,Y\) i.i.d. \(\text{Uniform}(0,1)\) with \(U=XY\) and \(V=Y\), what are the exact limits of integration for \(f_U(u)\) and the support of \(U\)?</p>
+<button class="opt" type="button" data-ok="0" data-fb="x = u/v &lt; 1 requires v &gt; u, not v &lt; u.">\(\int_0^u \frac{1}{v}\,dv\) for \(0 \lt u \lt 1\)</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. 0 &lt; u/v &lt; 1 and 0 &lt; v &lt; 1 give 0 &lt; u &lt; v &lt; 1, yielding f_U(u) = -ln u on (0, 1).">\(\int_u^1 \frac{1}{v}\,dv\) for \(0 \lt u \lt 1\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="v is bounded above by 1 because Y ~ Uniform(0, 1).">\(\int_u^\infty \frac{1}{v}\,dv\) for \(u \gt 0\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="The marginal density depends on u only; v must be integrated out.">\(\int_u^1 \frac{1}{v}\,dv\) for \(0 \lt u,v\)</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+
+<div class="card q">
+<p><b>Q3.</b> Why does \(\text{Cov}(Y_1,Y_2)=0\) prove independence for \(Y_1=X_1+X_2,Y_2=X_2-X_1\) when \(X_1,X_2\) are i.i.d. \(N(0,1)\)?</p>
+<button class="opt" type="button" data-ok="0" data-fb="In general, zero covariance does not imply independence (e.g., X ~ U(-1, 1) and Y = X^2).">Zero covariance always proves independence for continuous variables.</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. Invertible linear combinations of independent normals are jointly bivariate normal, where zero covariance implies independence.">Because \((Y_1,Y_2)\) is jointly bivariate normal.</button>
+<button class="opt" type="button" data-ok="0" data-fb="Having equal variances never guarantees independence by itself.">Because \(\text{Var}(Y_1)=\text{Var}(Y_2)=2\).</button>
+<button class="opt" type="button" data-ok="0" data-fb="The Jacobian is 1/2, not 1.">Because the Jacobian determinant equals \(1\).</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+
+<div class="card q">
+<p><b>Q4.</b> If \(X \sim \text{Gamma}(\alpha,1)\) and \(Y \sim \text{Gamma}(\beta,1)\) are independent, what is the distribution of \(U=\frac{X}{X+Y}\)?</p>
+<button class="opt" type="button" data-ok="0" data-fb="The sum X + Y is Gamma(\alpha + \beta, 1), not the ratio.">\(\text{Gamma}(\alpha+\beta,1)\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="The parameter order matches X in the numerator (\alpha) and Y in the remaining part (\beta).">\(\text{Beta}(\beta,\alpha+\beta)\)</button>
+<button class="opt" type="button" data-ok="1" data-fb="Correct. Setting V = X + Y gives |J| = v and integrates out v to yield Beta(\alpha, \beta) on (0, 1).">\(\text{Beta}(\alpha,\beta)\)</button>
+<button class="opt" type="button" data-ok="0" data-fb="The ratio is bounded strictly between 0 and 1, unlike Cauchy.">\(\text{Cauchy}(0,\alpha/\beta)\)</button>
+<p class="fb" aria-live="polite"></p>
+</div>
+</section>
+
+<footer>
+<p style="margin:0 0 8px">
+<a href="07_transformations_1d_cdf_mgf_pit.html" style="color:var(--accent2);text-decoration:none">&larr; Previous: CDF, MGF &amp; PIT Methods</a>
+ &nbsp;&middot;&nbsp;
+<a href="09_central_limit_theorem_and_sums.html" style="color:var(--accent2);text-decoration:none">Next: CLT &amp; Exponential Sums &rarr;</a>
+</p>
+Study guide for STAT 201 &middot; 2D Transformations and the Jacobian.
+</footer>
+</main>
+<script>
+/* theme */
+(function(){var r=document.documentElement,s=null;try{s=localStorage.getItem('th')}catch(e){}
+if(!s)s=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';r.dataset.theme=s;
+document.getElementById('th').onclick=function(){var t=r.dataset.theme==='dark'?'light':'dark';r.dataset.theme=t;try{localStorage.setItem('th',t)}catch(e){}}})();
+/* scrollspy */
+var links=[].slice.call(document.querySelectorAll('nav a'));
+var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+var lastC=-1;
+function spy(){var y=scrollY+120,c=0;secs.forEach(function(s,k){if(s&&s.getBoundingClientRect().top+scrollY<=y)c=k});links.forEach(function(a,k){a.classList.toggle('on',k===c)});
+if(c!==lastC){lastC=c;var n=document.getElementById('nav'),a=links[c];if(a)n.scrollTo({left:a.offsetLeft-n.clientWidth/2+a.offsetWidth/2,behavior:'smooth'})}}
+addEventListener('scroll',spy);spy();
+/* quiz */
+document.querySelectorAll('.card.q').forEach(function(card){
+var opts=[].slice.call(card.querySelectorAll('.opt')),fb=card.querySelector('.fb');
+opts.forEach(function(btn){
+btn.addEventListener('click',function(){
+opts.forEach(function(o){o.classList.remove('right','wrong')});
+var ok=btn.dataset.ok==='1'||btn.dataset.ok==='true';
+btn.classList.add(ok?'right':'wrong');
+if(fb){
+fb.textContent=btn.dataset.fb||(ok?'Correct.':'Not quite. Check the definition and try another option.');
+fb.style.color=ok?'#2e9e57':'var(--accent)';
+if(window.MathJax&&MathJax.typesetPromise)MathJax.typesetPromise([fb]);
+}
+});
+});
+});
+/* 2D Jacobian simulator */
+(function(){
+var mEl=document.getElementById('jac_mode'),nEl=document.getElementById('jac_n');
+var kEl=document.getElementById('jac_kpis'),sEl=document.getElementById('jac_svg');
+function randN(){var u=Math.max(1e-9,Math.random()),v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function randExp(){return -Math.log(Math.max(1e-9,Math.random()));}
+function quantile(sorted,q){var pos=(sorted.length-1)*q,lo=Math.floor(pos),hi=Math.ceil(pos);return sorted[lo]+(sorted[hi]-sorted[lo])*(pos-lo);}
+function run(){
+  var mode=mEl.value,n=Math.max(400,Math.min(6000,parseInt(nEl.value,10)||2000));
+  var us=[],xMin=-6,xMax=6,pdf=function(){return 0;},label='',tMed=0,tMeanText='',inWin=0;
+  for(var i=0;i<n;i+=1){
+    var u=0;
+    if(mode==='cauchy'){var y=randN();if(Math.abs(y)<1e-6)y=1e-6;u=randN()/y;}
+    else if(mode==='laplace'){u=randExp()-randExp();}
+    else if(mode==='beta'){var x=randExp()+randExp(),yy=randExp()+randExp()+randExp();u=x/(x+yy);}
+    else{u=Math.random()*Math.random();}
+    us.push(u);
+  }
+  if(mode==='cauchy'){xMin=-6;xMax=6;pdf=function(x){return 1/(Math.PI*(1+x*x));};tMed=0;tMeanText='Not defined';label='Displayed window [-6, 6]';}
+  else if(mode==='laplace'){xMin=-5;xMax=5;pdf=function(x){return 0.5*Math.exp(-Math.abs(x));};tMed=0;tMeanText='0.000';label='Laplace(0, 1) density';}
+  else if(mode==='beta'){xMin=0;xMax=1;pdf=function(x){return (x>=0&&x<=1)?12*x*Math.pow(1-x,2):0;};tMed=0.386;tMeanText='0.400';label='Beta(2, 3) density';}
+  else{xMin=0;xMax=1;pdf=function(x){return (x>0&&x<1)?-Math.log(x):0;};tMed=0.187;tMeanText='0.250';label='f(u) = -ln(u) on (0, 1)';}
+  var sorted=us.slice().sort(function(a,b){return a-b;}),sMed=quantile(sorted,0.5),sIqr=quantile(sorted,0.75)-quantile(sorted,0.25);
+  var sum=0;for(var k=0;k<n;k+=1){sum+=us[k];if(us[k]>=xMin&&us[k]<=xMax)inWin+=1;}
+  var sMean=mode==='cauchy'?'No convergence':(sum/n).toFixed(3);
+  kEl.innerHTML='<div class="kpi"><small>Sample median</small><b>'+sMed.toFixed(3)+'</b></div>'+
+    '<div class="kpi"><small>Sample IQR</small><b>'+sIqr.toFixed(3)+'</b></div>'+
+    '<div class="kpi"><small>Sample mean</small><b>'+sMean+'</b></div>'+
+    '<div class="kpi"><small>True mean</small><b>'+tMeanText+'</b></div>';
+  var bins=28,bw=(xMax-xMin)/bins,cnt=new Array(bins).fill(0);
+  for(var k=0;k<n;k+=1){var idx=Math.floor((us[k]-xMin)/bw);if(idx>=0&&idx<bins)cnt[idx]+=1;}
+  var maxD=0;
+  for(var j=0;j<bins;j+=1){var h=cnt[j]/(n*bw);if(h>maxD)maxD=h;}
+  var curveMax=mode==='prod'?3.2:0;
+  for(var m=0;m<=80;m+=1){var xm=xMin+(xMax-xMin)*m/80;var pv=pdf(xm);if(isFinite(pv)&&pv>maxD)maxD=Math.min(pv,mode==='prod'?3.2:pv);}
+  if(curveMax>maxD)maxD=curveMax;
+  if(maxD<=0)maxD=1;maxD*=1.1;
+  var W=640,H=225,L=48,R=20,T=18,B=36,pw=W-L-R,ph=H-T-B;
+  var svg='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Simulated 2D transformation histogram overlaid with exact analytical PDF">';
+  svg+='<line x1="'+L+'" y1="'+(H-B)+'" x2="'+(W-R)+'" y2="'+(H-B)+'" stroke="var(--muted)" stroke-width="1.2"/>';
+  svg+='<line x1="'+L+'" y1="'+T+'" x2="'+L+'" y2="'+(H-B)+'" stroke="var(--muted)" stroke-width="1.2"/>';
+  for(var j=0;j<bins;j+=1){
+    var hd=cnt[j]/(n*bw),bh=Math.min(hd,maxD)/maxD*ph,bx=L+j/bins*pw,bww=pw/bins-1;
+    svg+='<rect x="'+bx.toFixed(1)+'" y="'+(H-B-bh).toFixed(1)+'" width="'+Math.max(1,bww).toFixed(1)+'" height="'+bh.toFixed(1)+'" fill="#2e7d5b" opacity="0.42"/>';
+  }
+  var pts=[];
+  for(var m=0;m<=80;m+=1){
+    var xx=xMin+(xMax-xMin)*m/80;if(mode==='prod'&&xx<0.015)xx=0.015;
+    var yy=pdf(xx);if(!isFinite(yy)||yy>maxD)yy=maxD;
+    pts.push((L+(m/80)*pw).toFixed(1)+','+(H-B-yy/maxD*ph).toFixed(1));
+  }
+  svg+='<polyline fill="none" stroke="var(--accent)" stroke-width="2.4" points="'+pts.join(' ')+'"/>';
+  svg+='<text x="'+L+'" y="'+(H-12)+'" text-anchor="middle">'+xMin.toFixed(1)+'</text>';
+  svg+='<text x="'+(L+pw/2)+'" y="'+(H-12)+'" text-anchor="middle">'+((xMin+xMax)/2).toFixed(1)+'</text>';
+  svg+='<text x="'+(W-R)+'" y="'+(H-12)+'" text-anchor="end">'+xMax.toFixed(1)+'</text>';
+  svg+='<text x="'+(W-R)+'" y="30" text-anchor="end" fill="var(--accent)">'+label+' (red line)</text>';
+  if(mode==='cauchy'){svg+='<text x="'+(L+8)+'" y="30" fill="var(--muted)">In window: '+(100*inWin/n).toFixed(1)+'% (true 89.5%)</text>';}
+  svg+='</svg>';
+  sEl.innerHTML=svg;
+}
+mEl.addEventListener('change',run);nEl.addEventListener('change',run);document.getElementById('jac_run').addEventListener('click',run);
+run();
+})();
+</script>
+</body>
+</html>
